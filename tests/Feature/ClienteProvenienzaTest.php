@@ -88,6 +88,19 @@ it('le intestazioni di Cloudflare non si credono se la richiesta non viene da un
     expect(intestazioniDellUltima())->toHaveKey('Zr-Agente')->not->toHaveKey('Zr-Luogo');
 });
 
+it('con ZR_AUTH_LUOGO_DA_CLOUDFLARE acceso il luogo parte anche senza trustProxies (il frontend che prende l\'IP da nginx), spento no (#2212, deve fallire se parte con l\'interruttore spento)', function (bool $acceso, bool $parte) {
+    BackofficeFinto::attiva()->persona('anna@example.com', PASSWORD);
+    config(['zr-auth.luogo_da_cloudflare' => $acceso]);
+    dalBrowser(CHROME_MAC, 'IT', 'Roma', proxyFidato: false);
+
+    Api::senzaGettone()->post('/v1/accessi', ['email' => 'anna@example.com', 'password' => PASSWORD]);
+
+    $parte ? expect(intestazioniDellUltima()['Zr-Luogo'][0])->toBe('IT;Roma') : expect(intestazioniDellUltima())->not->toHaveKey('Zr-Luogo');
+})->with([
+    'acceso' => [true, true],
+    'spento' => [false, false],
+]);
+
 it('il luogo: solo il paese se manca la città o non è un testo valido, nessun luogo per XX e T1 o per un paese che non è di due lettere (#2212)', function (?string $paese, ?string $citta, ?string $atteso) {
     BackofficeFinto::attiva()->persona('anna@example.com', PASSWORD);
     dalBrowser(null, $paese, $citta);
@@ -133,7 +146,7 @@ it('il finto è fedele al backoffice: un header non coperto dalla firma, o tolto
     }
 
     // E una zr2 con un solo header, il secondo vuoto, torna.
-    $ok = alFinto('POST', '/v1/accessi', ['email' => 'anna@example.com', 'password' => 'sbagliata'], intestazioni: $base + ['Zr-Firma' => $firma('zr2', CHROME_MAC), 'Zr-Agente' => CHROME_MAC]);
+    $ok = alFinto('POST', '/v1/accessi', ['email' => 'anna@example.com', 'password' => PASSWORD], intestazioni: $base + ['Zr-Firma' => $firma('zr2', CHROME_MAC), 'Zr-Agente' => CHROME_MAC]);
     expect($ok->json('codice'))->not->toBe('cliente_non_riconosciuto');
 });
 

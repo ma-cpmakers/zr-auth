@@ -567,7 +567,7 @@ final class Api
      *
      * Per i `POST` su `/v1/accessi…` (le cinque strade che aprono un accesso) i header diventano sei (#2212): `Zr-Agente` (lo user-agent del browser) e `Zr-Luogo`
      * (`PAESE` o `PAESE;città`, la città con la percent-encoding, dalle intestazioni di Cloudflare `CF-IPCountry` e `CF-IPCity`, che si credono solo se la richiesta viene da un proxy
-     * fidato: `request()->isFromTrustedProxy()`). La firma allora è `zr2` e li porta, uno per riga, vuoto se manca; senza nessuno dei due è `zr1` come prima.
+     * fidato: `request()->isFromTrustedProxy()`, o se `ZR_AUTH_LUOGO_DA_CLOUDFLARE` è acceso). La firma allora è `zr2` e li porta, uno per riga, vuoto se manca; senza nessuno dei due è `zr1` come prima.
      */
     private function firmata(PendingRequest $richiesta): PendingRequest
     {
@@ -619,14 +619,14 @@ final class Api
     }
 
     /**
-     * Il luogo dalle intestazioni di Cloudflare, `PAESE` o `PAESE;città` (la città con la percent-encoding): solo se la richiesta viene da un proxy fidato (altrimenti chiunque scriverebbe
+     * Il luogo dalle intestazioni di Cloudflare, `PAESE` o `PAESE;città` (la città con la percent-encoding): solo se la richiesta viene da un proxy fidato o se `zr-auth.luogo_da_cloudflare` è acceso (altrimenti chiunque scriverebbe
      * `CF-IPCountry`), con un paese di due lettere maiuscole e una città di UTF-8 valido fino a 100 caratteri. `XX` e `T1` non dicono un luogo.
      */
     private static function luogoDelBrowser(): ?string
     {
         $richiesta = request();
 
-        if (! $richiesta->isFromTrustedProxy()) {
+        if (! $richiesta->isFromTrustedProxy() && config('zr-auth.luogo_da_cloudflare') !== true) {
             return null;
         }
 

@@ -12,6 +12,10 @@ return [
     // conta le richieste fra gli anonimi.
     'cliente' => env('ZR_AUTH_CLIENTE'),
     'segreto' => env('ZR_BACKOFFICE_SEGRETO'),
+    // Il luogo dell'accesso (#2212): `Zr-Luogo` parte dalle intestazioni di Cloudflare (`CF-IPCountry`, `CF-IPCity`) solo se la richiesta viene da un proxy fidato di Laravel
+    // (`trustProxies`). Un frontend che non lo usa (l'IP viene da nginx con `real_ip_header CF-Connecting-IP`) lo accende qui, e solo se nginx tiene fuori chi non è Cloudflare:
+    // altrimenti chiunque scriverebbe il proprio luogo. Senza la variabile non parte nessun luogo.
+    'luogo_da_cloudflare' => (bool) env('ZR_AUTH_LUOGO_DA_CLOUDFLARE', false),
 
     // Quanto si aspetta il backoffice, in secondi: il pool PHP-FPM del server è uno per tutti i siti, e una pagina che
     // aspetta tiene fermo un processo, più quello del backoffice.

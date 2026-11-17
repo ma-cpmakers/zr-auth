@@ -446,7 +446,7 @@ con `limite` 25 il taglio arriva a 2.500.
   Sui `POST` di `/v1/accessi…` (le strade che aprono un accesso: password, provider, codice, link) il client manda anche `Zr-Agente` (lo user-agent del browser, se è un testo da 1 a 512
   caratteri senza caratteri di controllo) e `Zr-Luogo` (`PAESE` o `PAESE;città`, la città con la percent-encoding, dalle intestazioni di Cloudflare `CF-IPCountry` e `CF-IPCity`), e la
   firma diventa `zr2`: gli stessi campi di `zr1` più, uno per riga, lo user-agent e il luogo (vuoto se manca). Le intestazioni di Cloudflare si credono **solo** se la richiesta viene da un
-  proxy fidato (`trustProxies` sugli indirizzi di Cloudflare: `request()->isFromTrustedProxy()`); senza, `Zr-Luogo` non parte. Senza nessuno dei due la firma è `zr1` come prima. Il backoffice
+  proxy fidato (`trustProxies` sugli indirizzi di Cloudflare: `request()->isFromTrustedProxy()`) o se `ZR_AUTH_LUOGO_DA_CLOUDFLARE=true` (`zr-auth.luogo_da_cloudflare`, spento di default: per il frontend che prende l'IP da nginx con `real_ip_header CF-Connecting-IP` e non ha `trustProxies`; si accende solo se nginx tiene fuori chi non è Cloudflare, o chiunque scriverebbe il proprio luogo); senza, `Zr-Luogo` non parte. Senza nessuno dei due la firma è `zr1` come prima. Il backoffice
   ne ricava, per ogni accesso, `dispositivo` (browser e sistema ridotti: `Chrome 120`, `macOS`), `luogo` (`{citta, paese}`) e `ultimo_uso_il`, e li dà in `accessi.elenca`; non tiene
   né l'IP né lo user-agent intero. Il finto fa lo stesso (`accessi.elenca` ha le tre chiavi, `null` se non note).
   ⚠️ L'IP firmato è `request()->ip()` di Laravel: giusto solo se il frontend si fida dei soli proxy che lo precedono
