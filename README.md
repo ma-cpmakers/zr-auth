@@ -443,6 +443,12 @@ con `limite` 25 il taglio arriva a 2.500.
   client, istante, metodo, percorso e IP, valida 30 secondi); senza uno dei due, o da un comando artisan o da un job in coda (Laravel lega lì una richiesta finta, `127.0.0.1`), non parte niente
   e la richiesta conta fra le anonime. Una firma che non torna è `401` `cliente_non_riconosciuto`, e il client lo lancia come `ErroreApi`
   (finisce nel log, senza il segreto), non come `GettoneRifiutato`: un frontend configurato male si vede, non rimanda in silenzio all'ingresso.
+  Sui `POST` di `/v1/accessi…` (le strade che aprono un accesso: password, provider, codice, link) il client manda anche `Zr-Agente` (lo user-agent del browser, se è un testo da 1 a 512
+  caratteri senza caratteri di controllo) e `Zr-Luogo` (`PAESE` o `PAESE;città`, la città con la percent-encoding, dalle intestazioni di Cloudflare `CF-IPCountry` e `CF-IPCity`), e la
+  firma diventa `zr2`: gli stessi campi di `zr1` più, uno per riga, lo user-agent e il luogo (vuoto se manca). Le intestazioni di Cloudflare si credono **solo** se la richiesta viene da un
+  proxy fidato (`trustProxies` sugli indirizzi di Cloudflare: `request()->isFromTrustedProxy()`); senza, `Zr-Luogo` non parte. Senza nessuno dei due la firma è `zr1` come prima. Il backoffice
+  ne ricava, per ogni accesso, `dispositivo` (browser e sistema ridotti: `Chrome 120`, `macOS`), `luogo` (`{citta, paese}`) e `ultimo_uso_il`, e li dà in `accessi.elenca`; non tiene
+  né l'IP né lo user-agent intero. Il finto fa lo stesso (`accessi.elenca` ha le tre chiavi, `null` se non note).
   ⚠️ L'IP firmato è `request()->ip()` di Laravel: giusto solo se il frontend si fida dei soli proxy che lo precedono
   (Cloudflare, con `trustProxies` sui suoi indirizzi o `real_ip_header CF-Connecting-IP` in nginx). Con `trustProxies('*')` l'IP è
   quello che il browser scrive in `X-Forwarded-For`, e chi attacca sceglie il suo secchio; senza nessuna fiducia è l'IP del proxy,
@@ -520,7 +526,7 @@ Api::workspace()->caricaFile("/v1/bookings/vetrine/{$id}/materiale", 'file', $pd
 ## Lo staff di Zeiras: `Api::staff()` (da #2911, F1)
 
 Per il frontend dello staff (zr-superadmin), che chiama i quattordici metodi `staff.*` di `/v1/staff/*`. Il backoffice li vuole dal client `superadmin` e a **ogni**
-chiamata: la firma dei quattro header (`Zr-Cliente`, `Zr-Ip`, `Zr-Istante`, `Zr-Firma`, come sopra) parte sempre, anche col gettone.
+chiamata: la firma dei quattro header (`Zr-Cliente`, `Zr-Ip`, `Zr-Istante`, `Zr-Firma`, come sopra; `zr1`) parte sempre, anche col gettone.
 
 - Le variabili le legge zr-auth dall'ambiente del modulo: `ZR_AUTH_CLIENTE=superadmin` (`zr-auth.cliente`), `ZR_BACKOFFICE_SEGRETO` (`zr-auth.segreto`, il segreto del client
   `superadmin`: lo mette zr-devops nel `.env`) e `ZR_API_URL`, che resta `https://api.zeiras.com`.

@@ -564,6 +564,10 @@ final class Api
      * segreto o una richiesta del browser (un comando artisan o un job in coda: Laravel lega comunque una richiesta, con
      * 127.0.0.1) non si manda niente e il backoffice la conta fra gli anonimi: mai un X-Forwarded-For, che un chiamante
      * qualsiasi può scrivere.
+     *
+     * Per i `POST` su `/v1/accessi…` (le cinque strade che aprono un accesso) i header diventano sei (#2212): `Zr-Agente` (lo user-agent del browser) e `Zr-Luogo`
+     * (`PAESE` o `PAESE;città`, la città con la percent-encoding, dalle intestazioni di Cloudflare `CF-IPCountry` e `CF-IPCity`, che si credono solo se la richiesta viene da un proxy
+     * fidato: `request()->isFromTrustedProxy()`). La firma allora è `zr2` e li porta, uno per riga, vuoto se manca; senza nessuno dei due è `zr1` come prima.
      */
     private function firmata(PendingRequest $richiesta): PendingRequest
     {
@@ -573,21 +577,72 @@ final class Api
         // in console, la richiesta è quella che il test ha preparato.
         $delBrowser = app()->bound('request') && (! app()->runningInConsole() || app()->runningUnitTests());
         $ip = $delBrowser ? request()->ip() : null;
+        $agente = $delBrowser ? self::agenteDelBrowser() : null;
+        $luogo = $delBrowser ? self::luogoDelBrowser() : null;
 
         if (! is_string($cliente) || $cliente === '' || ! is_string($segreto) || $segreto === '' || ! is_string($ip) || $ip === '') {
             return $richiesta;
         }
 
-        return $richiesta->withRequestMiddleware(function (RequestInterface $spedita) use ($cliente, $segreto, $ip): RequestInterface {
+        return $richiesta->withRequestMiddleware(function (RequestInterface $spedita) use ($cliente, $segreto, $ip, $agente, $luogo): RequestInterface {
             $istante = Carbon::now()->timestamp;
-            $firma = hash_hmac('sha256', "zr1\n{$cliente}\n{$istante}\n".strtoupper($spedita->getMethod())."\n".$spedita->getUri()->getPath()."\n{$ip}", $segreto);
+            $percorso = $spedita->getUri()->getPath();
+            $metodo = strtoupper($spedita->getMethod());
+            // Dove e con che cosa si è entrati lo dicono solo le strade che aprono un accesso (#2212): le altre non ne hanno bisogno e non lo mandano.
+            $dellAccesso = $metodo === 'POST' && ($percorso === '/v1/accessi' || str_starts_with($percorso, '/v1/accessi/'));
+            $dichiarati = $dellAccesso && ($agente !== null || $luogo !== null);
+            $firma = hash_hmac('sha256', ($dichiarati ? 'zr2' : 'zr1')."\n{$cliente}\n{$istante}\n{$metodo}\n{$percorso}\n{$ip}".($dichiarati ? "\n{$agente}\n{$luogo}" : ''), $segreto);
 
-            return $spedita
+            $spedita = $spedita
                 ->withHeader('Zr-Cliente', $cliente)
                 ->withHeader('Zr-Ip', $ip)
                 ->withHeader('Zr-Istante', (string) $istante)
                 ->withHeader('Zr-Firma', $firma);
+
+            if ($dichiarati) {
+                $spedita = $agente !== null ? $spedita->withHeader('Zr-Agente', $agente) : $spedita;
+                $spedita = $luogo !== null ? $spedita->withHeader('Zr-Luogo', $luogo) : $spedita;
+            }
+
+            return $spedita;
         });
+    }
+
+    /**
+     * Lo user-agent del browser, se è un testo che il backoffice legge (da 1 a 512 caratteri, senza caratteri di controllo): oltre, il backoffice non lo legge e non c'è motivo di mandarlo.
+     */
+    private static function agenteDelBrowser(): ?string
+    {
+        $agente = request()->userAgent();
+
+        return is_string($agente) && $agente !== '' && strlen($agente) <= 512 && preg_match('/[\x00-\x1f\x7f]/', $agente) !== 1 ? $agente : null;
+    }
+
+    /**
+     * Il luogo dalle intestazioni di Cloudflare, `PAESE` o `PAESE;città` (la città con la percent-encoding): solo se la richiesta viene da un proxy fidato (altrimenti chiunque scriverebbe
+     * `CF-IPCountry`), con un paese di due lettere maiuscole e una città di UTF-8 valido fino a 100 caratteri. `XX` e `T1` non dicono un luogo.
+     */
+    private static function luogoDelBrowser(): ?string
+    {
+        $richiesta = request();
+
+        if (! $richiesta->isFromTrustedProxy()) {
+            return null;
+        }
+
+        $paese = $richiesta->headers->get('CF-IPCountry');
+
+        if (! is_string($paese) || preg_match('/^[A-Z]{2}\z/', $paese) !== 1 || in_array($paese, ['XX', 'T1'], true)) {
+            return null;
+        }
+
+        $citta = $richiesta->headers->get('CF-IPCity');
+
+        if (! is_string($citta) || $citta === '' || ! mb_check_encoding($citta, 'UTF-8') || mb_strlen($citta) > 100 || preg_match('/[\x00-\x1f\x7f]/', $citta) === 1) {
+            return $paese;
+        }
+
+        return $paese.';'.rawurlencode($citta);
     }
 
     /** ZR_API_URL, senza la barra finale; un indirizzo che non è https non parte. */
