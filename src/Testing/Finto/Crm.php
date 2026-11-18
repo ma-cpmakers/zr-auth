@@ -862,7 +862,7 @@ trait Crm
             if ($tipo === 'persone') {
                 $voce = $this->vocePersona($riga);
                 $celle[] = [
-                    $voce['id'], $voce['nome'], $voce['cognome'], $voce['ruolo'], $voce['stato'],
+                    $voce['id'], $voce['nome'], $voce['cognome'], $voce['ruolo'], $voce['professione'], $voce['stato'],
                     implode('; ', array_column($voce['email'], 'indirizzo')), implode('; ', array_column($voce['telefoni'], 'numero')),
                     $voce['organizzazione_id'], $voce['organizzazione']['nome'] ?? null, $voce['responsabile_id'], $nome($voce['responsabile_id']), $voce['creato_il'],
                 ];
@@ -877,7 +877,7 @@ trait Crm
         }
 
         $intestazione = $tipo === 'persone'
-            ? ['id', 'nome', 'cognome', 'ruolo', 'stato', 'email', 'telefoni', 'organizzazione_id', 'organizzazione', 'responsabile_id', 'responsabile', 'creato_il']
+            ? ['id', 'nome', 'cognome', 'ruolo', 'professione', 'stato', 'email', 'telefoni', 'organizzazione_id', 'organizzazione', 'responsabile_id', 'responsabile', 'creato_il']
             : ['id', 'nome', 'sito', 'telefono', ...self::CRM_INDIRIZZO, 'stato', 'responsabile_id', 'responsabile', 'numero_contatti', 'creata_il'];
         $file = "\xEF\xBB\xBF".implode('', array_map(self::rigaCsvCrm(...), [$intestazione, ...$celle]));
 
