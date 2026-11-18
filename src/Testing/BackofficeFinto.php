@@ -318,6 +318,8 @@ final class BackofficeFinto
         ['DELETE', '#^/v1/accessi/([^/]+)$#', 'accessi.elimina'],
         ['GET', '#^/v1/ricerca$#', 'ricerca.elenca'],
         ['POST', '#^/v1/ricerca$#', 'ricerca.crea'],
+        ['POST', '#^/v1/luoghi/suggerimenti$#', 'luoghi.suggerimenti.crea'],
+        ['POST', '#^/v1/luoghi/dettaglio$#', 'luoghi.dettaglio.crea'],
         ['GET', '#^/v1/board/cartelle$#', 'board.cartelle.elenca'],
         ['GET', '#^/v1/project/modelli-documento$#', 'project.modelli-documento.elenca'],
         ['GET', '#^/v1/project/modelli-documento/([^/]+)/anteprima$#', 'project.modelli-documento.anteprima.mostra'],
@@ -892,7 +894,7 @@ final class BackofficeFinto
      * I freni del backoffice (config zeiras.freni): per email, richieste in un minuto ai metodi senza gettone; `gettone`,
      * chiamate in un minuto per gettone (FrenoPerGettone); `gettoni`, gettoni di gettoni.crea in un'ora per persona.
      */
-    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'azienda_logo' => 20, 'project_modelli' => 120, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60, 'presenza_gettone' => 10];
+    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'azienda_logo' => 20, 'project_modelli' => 120, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60, 'presenza_gettone' => 10, 'luoghi_sessioni_workspace' => 30, 'luoghi_sessioni_persona' => 15, 'luoghi_suggerimenti_sessione' => 15, 'luoghi_google_giorno' => 250];
 
     /** La palette del colore del workspace (Workspace::COLORI, #2010). */
     private const COLORI = ['pine', 'citrus', 'coral', 'sky', 'plum', 'neutral'];
@@ -1192,6 +1194,15 @@ final class BackofficeFinto
 
     /** Il tetto alle esportazioni del CRM in corso è pieno (occupaEsportazioni()): le due esportazioni rispondono `429` `troppe_richieste`. */
     private bool $esportazioniOccupate = false;
+
+    /** @var ?list<array{id: string, descrizione: string, indirizzo: array<string, mixed>}> i luoghi che il finto di Google conosce (luoghiDiGoogle()); `null` i due di prova */
+    private ?array $luoghiDiGoogle = null;
+
+    /** La chiave di Google non c'è (spegniGoogleLuoghi()): `luoghi.*` rispondono `503` senza consumare nessun tetto. */
+    private bool $luoghiSpenti = false;
+
+    /** @var array<string, array{suggerimenti: int, scade: CarbonImmutable, chiusa: bool}> le sessioni di compilazione dei luoghi, per workspace, persona e ULID */
+    private array $sessioniDeiLuoghi = [];
 
     /** @var array<string, array{id: string, email: string, verificata: bool, nome: ?string}> il profilo che il provider dà per un codice (identitaDelProvider()), per slug e codice */
     private array $profili = [];
@@ -1600,6 +1611,28 @@ final class BackofficeFinto
     public function occupaEsportazioni(bool $occupate = true): self
     {
         $this->esportazioniOccupate = $occupate;
+
+        return $this;
+    }
+
+    /**
+     * I luoghi che il finto di Google Places conosce (#2517), per `luoghi.suggerimenti.crea` e `luoghi.dettaglio.crea`: ognuno con l'`id` che dà il suggerimento, la `descrizione` e l'`indirizzo` che
+     * rende il dettaglio (le dieci chiavi del CRM). I suggerimenti sono i luoghi la cui descrizione ha ogni parola del testo, senza maiuscole né accenti, al più cinque; `paese` tiene solo quelli di
+     * quel paese. Senza questa chiamata i luoghi sono due: «Via Roma 12, Milano» e «Milano».
+     *
+     * @param  list<array{id: string, descrizione: string, indirizzo: array<string, mixed>}>  $luoghi
+     */
+    public function luoghiDiGoogle(array $luoghi): self
+    {
+        $this->luoghiDiGoogle = $luoghi;
+
+        return $this;
+    }
+
+    /** La chiave di Google non c'è (#2517): `luoghi.suggerimenti.crea` e `luoghi.dettaglio.crea` sono `503` `servizio_non_disponibile`, senza consumare nessun tetto. `spegniGoogleLuoghi(false)` la rimette. */
+    public function spegniGoogleLuoghi(bool $spenti = true): self
+    {
+        $this->luoghiSpenti = $spenti;
 
         return $this;
     }
@@ -2074,6 +2107,8 @@ final class BackofficeFinto
                 'io.provider.elimina' => $this->scollegaProvider($richiesta, $parametri[0]),
                 'ricerca.elenca' => $this->elencaRicerca($richiesta),
                 'ricerca.crea' => $this->creaRicerca($richiesta, $corpo),
+                'luoghi.suggerimenti.crea' => $this->suggerisciILuoghi($richiesta, $corpo),
+                'luoghi.dettaglio.crea' => $this->dettaglioDelLuogo($richiesta, $corpo),
                 'board.cartelle.elenca' => $this->elencaCartelle($richiesta),
                 'project.modelli-documento.elenca' => $this->elencaModelli($richiesta),
                 'project.modelli-documento.mostra' => $this->mostraModello($richiesta, $parametri[0]),
@@ -2757,6 +2792,129 @@ final class BackofficeFinto
         $voci = $this->appAttiva($chi['workspace'], 'pm') ? $this->boardECartelleTrovate($chi['workspace'], (string) $query['q'], false) : [];
 
         return $this->pagina($richiesta, 'ricerca.elenca', 'id', $voci, $posizione, $dalCursore);
+    }
+
+    /**
+     * luoghi.suggerimenti.crea (LuoghiController::suggerimentiCrea, #2517): i suggerimenti per `testo` (da 3 a 200 caratteri) nel corpo, mai nell'indirizzo, con la `sessione` (un ULID che genera chi chiama)
+     * e `meta.resta`, le sessioni rimaste oggi (il minimo fra workspace e persona). Il corpo si valida prima; la chiave assente è 503 prima di ogni tetto; poi la sessione chiusa è 422 su `sessione`, la
+     * prima chiamata di una sessione conta per workspace (30) e per persona (15) al giorno, ogni sessione ha 15 suggerimenti, e in tutto 250 richieste a Google al giorno: oltre, 429 `troppe_richieste`.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function suggerisciILuoghi(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+        $campi = $this->testi->validaStretta($corpo, [
+            'testo' => ['bail', 'required', 'string', 'min:3', 'max:200'],
+            'paese' => ['nullable', 'string', 'regex:/^[A-Z]{2}$/'],
+            'sessione' => ['bail', 'required', 'string', 'ulid'],
+        ]);
+
+        $this->luoghiSpenti && throw new Problema('servizio_non_disponibile');
+
+        $chiave = $chi['workspace'].'|'.$chi['persona'].'|'.Str::lower((string) $campi['sessione']);
+        $ora = CarbonImmutable::now();
+        $sessione = $this->sessioniDeiLuoghi[$chiave] ?? null;
+
+        if ($sessione !== null && ($sessione['chiusa'] || $sessione['scade'] <= $ora)) {
+            unset($this->sessioniDeiLuoghi[$chiave]);
+            $sessione = $sessione['chiusa'] ? throw $this->sessioneDeiLuoghiSconosciuta() : null;
+        }
+
+        if ($sessione === null) {
+            $this->frena('luoghi.workspace:'.$chi['workspace'], self::FRENI['luoghi_sessioni_workspace'], 86400);
+            $this->frena('luoghi.persona:'.$chi['persona'], self::FRENI['luoghi_sessioni_persona'], 86400);
+            $sessione = ['suggerimenti' => 0, 'scade' => $ora->addMinutes(30), 'chiusa' => false];
+        }
+
+        if ($sessione['suggerimenti'] >= self::FRENI['luoghi_suggerimenti_sessione']) {
+            throw new Problema('troppe_richieste', header: ['Retry-After' => (string) max(1, $ora->diffInSeconds($sessione['scade']))]);
+        }
+
+        $this->frena('luoghi.google', self::FRENI['luoghi_google_giorno'], 86400);
+        $sessione['suggerimenti']++;
+        $this->sessioniDeiLuoghi[$chiave] = $sessione;
+
+        $parole = preg_split('/\s+/u', Str::lower(Str::ascii(trim((string) $campi['testo']))), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $voci = [];
+
+        foreach ($this->luoghiNoti() as $luogo) {
+            $testo = Str::lower(Str::ascii($luogo['descrizione']));
+
+            if (array_filter($parole, fn (string $parola) => ! str_contains($testo, $parola)) === []
+                && (($campi['paese'] ?? null) === null || ($luogo['indirizzo']['paese'] ?? null) === $campi['paese'])) {
+                $voci[] = ['id' => $luogo['id'], 'descrizione' => $luogo['descrizione']];
+            }
+        }
+
+        $resta = max(0, min(
+            self::FRENI['luoghi_sessioni_workspace'] - $this->freni->attempts('luoghi.workspace:'.$chi['workspace']),
+            self::FRENI['luoghi_sessioni_persona'] - $this->freni->attempts('luoghi.persona:'.$chi['persona']),
+        ));
+
+        return [200, ['data' => array_slice($voci, 0, 5), 'meta' => ['resta' => $resta]]];
+    }
+
+    /**
+     * luoghi.dettaglio.crea (LuoghiController::dettaglioCrea, #2517): l'indirizzo del luogo scelto, nella forma del CRM, e chiude la sessione. Una sessione chiusa, scaduta, mai aperta o di un'altra
+     * persona è 422 su `sessione`; un `id` che il finto non conosce è 404 `non_trovato` e la sessione resta aperta. Conta nel tetto di 250 richieste a Google al giorno.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function dettaglioDelLuogo(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+        $campi = $this->testi->validaStretta($corpo, [
+            'id' => ['bail', 'required', 'string', 'regex:/^[A-Za-z0-9_-]{1,255}$/'],
+            'sessione' => ['bail', 'required', 'string', 'ulid'],
+        ]);
+
+        $this->luoghiSpenti && throw new Problema('servizio_non_disponibile');
+
+        $chiave = $chi['workspace'].'|'.$chi['persona'].'|'.Str::lower((string) $campi['sessione']);
+        $sessione = $this->sessioniDeiLuoghi[$chiave] ?? null;
+
+        if ($sessione === null || $sessione['chiusa'] || $sessione['scade'] <= CarbonImmutable::now()) {
+            throw $this->sessioneDeiLuoghiSconosciuta();
+        }
+
+        $this->frena('luoghi.google', self::FRENI['luoghi_google_giorno'], 86400);
+
+        foreach ($this->luoghiNoti() as $luogo) {
+            if ($luogo['id'] === $campi['id']) {
+                $this->sessioniDeiLuoghi[$chiave]['chiusa'] = true;
+
+                return [200, ['data' => $luogo['indirizzo']]];
+            }
+        }
+
+        throw new Problema('non_trovato');
+    }
+
+    private function sessioneDeiLuoghiSconosciuta(): Problema
+    {
+        return new Problema('dati_non_validi', [['detail' => $this->testi->testo('regole.sessione_dei_luoghi'), 'regola' => 'non_trovato', 'pointer' => '#/sessione']]);
+    }
+
+    /**
+     * I luoghi del finto di Google: quelli di luoghiDiGoogle(), o i due di prova.
+     *
+     * @return list<array{id: string, descrizione: string, indirizzo: array<string, mixed>}>
+     */
+    private function luoghiNoti(): array
+    {
+        return $this->luoghiDiGoogle ?? [
+            ['id' => 'finto-via-roma-12-milano', 'descrizione' => 'Via Roma 12, Milano MI, Italia', 'indirizzo' => [
+                'via' => 'Via Roma 12', 'cap' => '20121', 'citta' => 'Milano', 'provincia' => 'MI', 'paese' => 'IT', 'testo' => null,
+                'lat' => 45.4642, 'lng' => 9.19, 'place_id' => 'finto-via-roma-12-milano', 'precisione' => 'indirizzo',
+            ]],
+            ['id' => 'finto-milano', 'descrizione' => 'Milano MI, Italia', 'indirizzo' => [
+                'via' => null, 'cap' => null, 'citta' => 'Milano', 'provincia' => 'MI', 'paese' => 'IT', 'testo' => null,
+                'lat' => 45.4642, 'lng' => 9.19, 'place_id' => 'finto-milano', 'precisione' => 'citta',
+            ]],
+        ];
     }
 
     /**

@@ -231,6 +231,7 @@ return [
         'ordina' => 'sort order',
         'limite' => 'limit',
         'cursore' => 'cursor',
+        'sessione' => 'session',
         'q' => 'search text',
         'rate' => 'installments',
         'rate.*.scade_il' => 'installment due date',
