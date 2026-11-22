@@ -186,6 +186,7 @@ final class Problema extends RuntimeException
         'account_sospeso' => 403,
         'workspace_sospeso' => 403,
         'gia_sospeso' => 409,
+        'aggiunta_gia_fatta' => 409,
         'utente_mai_acceduto' => 409,
         'impersonificazione_non_consentita' => 403,
         'azione_non_consentita_in_assistenza' => 403,

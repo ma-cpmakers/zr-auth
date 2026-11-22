@@ -689,6 +689,10 @@ return [
         'title' => 'Già sospeso',
         'detail' => 'Questa persona o questo workspace è già sospeso, e la richiesta non ha cambiato niente.',
     ],
+    'aggiunta_gia_fatta' => [
+        'title' => 'Aggiunta già fatta',
+        'detail' => 'Questo riepilogo ha già ricevuto le sue voci tardive, e ne accetta una sola: la richiesta non ha cambiato niente.',
+    ],
     'utente_mai_acceduto' => [
         'title' => 'Persona mai entrata',
         'detail' => 'Questa persona non è mai entrata in Zeiras: non ha un accesso su cui lo staff possa lavorare. Il metodo non ha scritto niente.',

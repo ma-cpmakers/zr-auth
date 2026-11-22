@@ -689,6 +689,10 @@ return [
         'title' => 'Ya suspendida',
         'detail' => 'Esta persona o este workspace ya está suspendido, y la solicitud no cambió nada.',
     ],
+    'aggiunta_gia_fatta' => [
+        'title' => 'Adición ya hecha',
+        'detail' => 'Este resumen ya recibió sus entradas tardías y admite una sola: la solicitud no cambió nada.',
+    ],
     'utente_mai_acceduto' => [
         'title' => 'Persona que nunca ha entrado',
         'detail' => 'Esta persona nunca ha entrado en Zeiras, así que no hay una sesión sobre la que el equipo pueda trabajar. El método no escribió nada.',

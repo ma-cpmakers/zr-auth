@@ -57,6 +57,7 @@ use Zeiras\Auth\Testing\Finto\NotifichePreferenze;
 use Zeiras\Auth\Testing\Finto\Problema;
 use Zeiras\Auth\Testing\Finto\Regola;
 use Zeiras\Auth\Testing\Finto\RichiestaSconosciuta;
+use Zeiras\Auth\Testing\Finto\Riepiloghi;
 use Zeiras\Auth\Testing\Finto\Retrospettiva;
 use Zeiras\Auth\Testing\Finto\Staff;
 use Zeiras\Auth\Testing\Finto\StaffAssistenza;
@@ -135,6 +136,7 @@ final class BackofficeFinto
     use SchedeCrm;
     use Retrospettiva;
     use Staff;
+    use Riepiloghi;
     use StaffAssistenza;
     use StaffUtenti;
     use StaffWorkspace;
@@ -663,6 +665,10 @@ final class BackofficeFinto
         ['GET', '#^/v1/app$#', 'app.elenca'],
         ['PATCH', '#^/v1/app/([^/]+)$#', 'app.modifica'],
         ['GET', '#^/v1/assistenti/attivazioni$#', 'assistenti.attivazioni.elenca'],
+        ['GET', '#^/v1/assistenti/riepiloghi$#', 'assistenti.riepiloghi.elenca'],
+        ['POST', '#^/v1/assistenti/riepiloghi$#', 'assistenti.riepiloghi.crea'],
+        ['GET', '#^/v1/assistenti/riepiloghi/([^/]+)$#', 'assistenti.riepiloghi.mostra'],
+        ['POST', '#^/v1/assistenti/riepiloghi/([^/]+)/voci$#', 'assistenti.riepiloghi.voci.crea'],
         ['POST', '#^/v1/gettoni$#', 'gettoni.crea'],
         ['POST', '#^/v1/ingressi$#', 'ingressi.crea'],
         ['POST', '#^/v1/ingressi/clienti$#', 'ingressi.clienti.crea'],
@@ -2455,6 +2461,10 @@ final class BackofficeFinto
                 'app.elenca' => $this->elencaApp($richiesta),
                 'app.modifica' => $this->modificaApp($richiesta, $corpo, $parametri[0]),
                 'assistenti.attivazioni.elenca' => $this->elencaAttivazioniDegliAssistenti($richiesta),
+                'assistenti.riepiloghi.elenca' => $this->elencaRiepiloghi($richiesta),
+                'assistenti.riepiloghi.crea' => $this->creaRiepilogo($richiesta, $corpo),
+                'assistenti.riepiloghi.mostra' => $this->mostraRiepilogo($richiesta, $parametri[0]),
+                'assistenti.riepiloghi.voci.crea' => $this->aggiungiAlRiepilogo($richiesta, $corpo, $parametri[0]),
                 'gettoni.crea' => $this->creaGettone($richiesta, $corpo),
                 'ingressi.crea' => $this->creaIngresso($richiesta, $corpo),
                 'ingressi.clienti.crea' => $this->creaIngressoCliente($richiesta, $corpo),

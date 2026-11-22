@@ -689,6 +689,10 @@ return [
         'title' => 'Already suspended',
         'detail' => 'This person or this workspace is already suspended, and the request changed nothing.',
     ],
+    'aggiunta_gia_fatta' => [
+        'title' => 'Addition already made',
+        'detail' => 'This summary has already received its late entries and takes only one: the request changed nothing.',
+    ],
     'utente_mai_acceduto' => [
         'title' => 'Person never signed in',
         'detail' => 'This person has never signed in to Zeiras, so there is no session for staff to work on. The method wrote nothing.',
