@@ -20,6 +20,8 @@ trait Riepiloghi
 
     private const RIGA_DEL_RIEPILOGO = 500;
 
+    private const VOCI_DEI_DATI = 20;
+
     /** @var array<string, array{id: string, workspace: string, persona: string, data: string, sezioni: list<array<string, mixed>>, aggiunta: ?array{sezioni: list<array<string, mixed>>, creata_il: \Carbon\CarbonImmutable}, creato_il: \Carbon\CarbonImmutable}> i riepiloghi, per id */
     private array $riepiloghi = [];
 
@@ -131,6 +133,55 @@ trait Riepiloghi
             'sezioni.*.agente' => ['bail', 'required', 'string', 'distinct', Rule::in(self::AGENTI_ASSISTENTI)],
             'sezioni.*.righe' => ['bail', 'required', 'array', 'min:1', 'max:'.self::RIGHE_DEL_RIEPILOGO, 'list'],
             'sezioni.*.righe.*' => ['bail', 'required', 'string', 'max:'.self::RIGA_DEL_RIEPILOGO, new SenzaCarattereNullo],
+            ...$this->regoleDeiDatiDelRiepilogo(),
+        ];
+    }
+
+    /**
+     * Il campo facoltativo `dati` di una sezione (versione 1), come lo valida il backoffice (AssistentiRiepiloghiController::regoleDeiDati): tutte le chiavi obbligatorie e nessun'altra, gli
+     * array anche vuoti ma mai assenti e al più 20 voci, una `versione` che non è la 1 rifiutata, solo id, numeri, date e codici.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function regoleDeiDatiDelRiepilogo(): array
+    {
+        $dati = 'sezioni.*.dati';
+        $conDati = 'required_with:'.$dati;
+        $id = ['bail', 'required', 'string', 'regex:/^[0-9a-z]{1,64}\\z/'];
+        $conta = ['bail', 'required', 'integer:strict', 'min:0'];
+        $lista = fn () => ['bail', 'present_with:'.$dati, 'array', 'list', 'max:'.self::VOCI_DEI_DATI];
+
+        return [
+            $dati => ['bail', 'sometimes', 'array', 'min:1'],
+            "{$dati}.versione" => ['bail', $conDati, 'integer:strict', Rule::in([1])],
+            "{$dati}.soglie" => ['bail', $conDati, 'string', Rule::in(['da_decidere', 'decise'])],
+            "{$dati}.parziale" => ['bail', $conDati, 'boolean:strict'],
+            "{$dati}.carico" => $lista(),
+            "{$dati}.carico.*" => ['bail', 'required', 'array'],
+            "{$dati}.carico.*.persona" => $id,
+            "{$dati}.carico.*.fatte" => $conta,
+            "{$dati}.carico.*.aperte" => $conta,
+            "{$dati}.carico.*.in_scadenza" => $conta,
+            "{$dati}.carico.*.non_lavorabili" => $conta,
+            "{$dati}.carico.*.livello" => ['bail', 'required', 'string', Rule::in(['scarico', 'norma', 'troppo'])],
+            "{$dati}.altre_persone" => ['bail', $conDati, 'integer:strict', 'min:0'],
+            "{$dati}.avanzamento" => $lista(),
+            "{$dati}.avanzamento.*" => ['bail', 'required', 'array'],
+            "{$dati}.avanzamento.*.board" => $id,
+            "{$dati}.avanzamento.*.fatte" => $conta,
+            "{$dati}.avanzamento.*.totale" => $conta,
+            "{$dati}.altre_board" => ['bail', $conDati, 'integer:strict', 'min:0'],
+            "{$dati}.scadenze" => $lista(),
+            "{$dati}.scadenze.*" => ['bail', 'required', 'array'],
+            "{$dati}.scadenze.*.scheda" => $id,
+            "{$dati}.scadenze.*.data" => ['bail', 'required', 'string', 'date_format:Y-m-d'],
+            "{$dati}.altre_scadenze" => ['bail', $conDati, 'integer:strict', 'min:0'],
+            "{$dati}.aspettano" => $lista(),
+            "{$dati}.aspettano.*" => ['bail', 'required', 'array'],
+            "{$dati}.aspettano.*.scheda" => $id,
+            "{$dati}.aspettano.*.aspetta_da_giorni" => $conta,
+            "{$dati}.aspettano.*.blocca" => $conta,
+            "{$dati}.altre_aspettano" => ['bail', $conDati, 'integer:strict', 'min:0'],
         ];
     }
 
