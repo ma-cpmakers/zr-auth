@@ -292,9 +292,11 @@ trait Todo
         $totale = 0;
         $voci = function () use ($chi, $vista, $listaId, $schedaId, $fatti, $assegnati, &$totale) {
             $oggi = $this->oggiTodo($chi['persona']);
+            // La vista «fatti» legge le liste che la persona vede, le stesse del riepilogo (#3300).
+            $dellaVistaFatti = $vista === 'fatti' ? array_column($this->listeCoinvolteTodo($chi), 'id') : [];
             $righe = array_filter(
                 $this->elementiVisibiliTodo($chi),
-                fn (array $e) => $this->inVistaTodo($e, is_string($vista) ? $vista : null, is_string($listaId) ? strtolower($listaId) : null, is_string($schedaId) ? $schedaId : null, $fatti, $oggi, $chi['persona'], $assegnati),
+                fn (array $e) => $this->inVistaTodo($e, is_string($vista) ? $vista : null, is_string($listaId) ? strtolower($listaId) : null, is_string($schedaId) ? $schedaId : null, $fatti, $oggi, $chi['persona'], $assegnati, $dellaVistaFatti),
             );
             $totale = count($righe);
 
@@ -1291,12 +1293,14 @@ trait Todo
     }
 
     /**
-     * Se un to-do è nella lettura chiesta: una vista (i personali della persona e i suoi di progetto, cioè assegnati a lei), una lista
+     * Se un to-do è nella lettura chiesta: una vista (i personali della persona e i suoi di progetto, cioè assegnati a lei; la vista `fatti`
+     * è la colonna dei fatti del riepilogo: i fatti delle liste che la persona vede, `$listeDeiFatti`), una lista
      * (aperti, o fatti con `fatti=true`), una scheda (aperti e fatti) o gli assegnati a chi chiama (di progetto, aperti o fatti con `fatti=true`).
      *
      * @param  array<string, mixed>  $e
+     * @param  list<string>  $listeDeiFatti
      */
-    private function inVistaTodo(array $e, ?string $vista, ?string $lista, ?string $scheda, bool $fatti, CarbonImmutable $oggi, string $persona, bool $assegnati = false): bool
+    private function inVistaTodo(array $e, ?string $vista, ?string $lista, ?string $scheda, bool $fatti, CarbonImmutable $oggi, string $persona, bool $assegnati = false, array $listeDeiFatti = []): bool
     {
         if ($scheda !== null) {
             return $e['scheda'] === $scheda;
@@ -1308,6 +1312,11 @@ trait Todo
 
         if ($vista === null) {
             return $e['lista'] === $lista && ($fatti ? $e['fatto_il'] !== null : $e['fatto_il'] === null);
+        }
+
+        // «fatti»: tutti i to-do fatti delle liste che la persona vede, assegnati o no.
+        if ($vista === 'fatti') {
+            return $e['fatto_il'] !== null && in_array($e['lista'], $listeDeiFatti, true);
         }
 
         $dellaLista = $this->todoListe[$e['lista']];
