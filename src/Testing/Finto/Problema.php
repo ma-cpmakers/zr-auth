@@ -79,6 +79,7 @@ final class Problema extends RuntimeException
         'board_non_portabile' => 409,
         'progetto_modificato' => 409,
         'passaggio_annullato' => 409,
+        'conto_archiviato' => 409,
         'board_senza_metodo' => 409,
         'metodo_waterfall_fisso' => 409,
         'sprint_attivo' => 409,

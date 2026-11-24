@@ -809,6 +809,10 @@ return [
         'title' => 'Balance written by the bank',
         'detail' => 'The account comes from a bank connection and its balance is written by the bank on every read: it cannot be changed from here. The account has not changed. Do not send `saldo` or `saldo_il` for this account; the other fields can be changed as usual.',
     ],
+    'conto_archiviato' => [
+        'title' => 'Account archived',
+        'detail' => 'This account is archived: restore it before changing it or loading movements into it. The account has not changed.',
+    ],
     'accettazione_richiesta' => [
         'title' => 'Acceptance required',
         'detail' => 'To use Zeiras you must accept the privacy notice and the terms of use in their current version. The problem carries `mancanti` next to the code, the documents still to accept: accept them with legale.accettazioni.crea (legale.documenti.elenca lists them) and repeat the request.',

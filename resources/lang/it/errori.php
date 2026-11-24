@@ -809,6 +809,10 @@ return [
         'title' => 'Saldo scritto dalla banca',
         'detail' => 'Il conto nasce da un collegamento bancario e il suo saldo lo scrive la banca a ogni lettura: non si cambia da qui. Il conto non è cambiato. Non mandare `saldo` né `saldo_il` per questo conto; gli altri campi si cambiano come sempre.',
     ],
+    'conto_archiviato' => [
+        'title' => 'Conto archiviato',
+        'detail' => 'Questo conto è archiviato: ripristinalo prima di cambiarlo o di caricarci movimenti. Il conto non è cambiato.',
+    ],
     'accettazione_richiesta' => [
         'title' => 'Accettazione richiesta',
         'detail' => 'Per usare Zeiras devi accettare l\'informativa sulla privacy e i termini d\'uso nella versione in vigore. Il problema porta accanto al codice `mancanti`, i documenti da accettare: accettali con legale.accettazioni.crea (li elenca legale.documenti.elenca) e ripeti la richiesta.',
