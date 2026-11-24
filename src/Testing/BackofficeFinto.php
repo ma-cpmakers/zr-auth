@@ -691,6 +691,8 @@ final class BackofficeFinto
         ['PATCH', '#^/v1/io/notifiche/([^/]+)/lettura$#', 'io.notifiche.lettura.modifica'],
         ['GET', '#^/v1/aziende/([^/]+)$#', 'aziende.mostra'],
         ['PATCH', '#^/v1/aziende/([^/]+)$#', 'aziende.modifica'],
+        ['GET', '#^/v1/aziende/([^/]+)/profilo$#', 'aziende.profilo.mostra'],
+        ['PATCH', '#^/v1/aziende/([^/]+)/profilo$#', 'aziende.profilo.modifica'],
         ['GET', '#^/v1/aziende/([^/]+)/workspace$#', 'aziende.workspace.elenca'],
         ['GET', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.mostra'],
         ['PATCH', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.modifica'],
@@ -1072,6 +1074,13 @@ final class BackofficeFinto
 
     /** @var array<string, array{partita_iva: ?string, settore: ?string, persone: ?string, sito: ?string, paese: ?string, valuta: ?string, fuso_orario: ?string, lingua: ?string, indirizzo: ?array<string, ?string>, email: ?string, telefono: ?string, logo_aggiornato_il: ?string}> i dati di ogni azienda, per id: `null` se non dati */
     private array $datiAziende = [];
+
+    /**
+     * Il profilo di ogni azienda che l'ha scritto (#4179): azienda => i cinque testi e `confermato_il`. Un'azienda che non c'è qui ha il profilo vuoto, e la lettura non lo crea.
+     *
+     * @var array<string, array<string, string|CarbonInterface|null>>
+     */
+    private array $profiliAziende = [];
 
     /** @var array<string, array<string, string>> il ruolo, per workspace e per persona */
     private array $membri = [];
@@ -2539,6 +2548,8 @@ final class BackofficeFinto
                 'io.email.verifica.crea' => $this->verificaEmail($corpo),
                 'aziende.mostra' => $this->mostraAzienda($richiesta, $parametri[0]),
                 'aziende.modifica' => $this->modificaAzienda($richiesta, $corpo, $parametri[0]),
+                'aziende.profilo.mostra' => $this->mostraProfiloAzienda($richiesta, $parametri[0]),
+                'aziende.profilo.modifica' => $this->modificaProfiloAzienda($richiesta, $corpo, $parametri[0]),
                 'aziende.workspace.elenca' => $this->elencaWorkspaceDellAzienda($richiesta, $parametri[0]),
                 'aziende.logo.mostra' => $this->mostraLogoDellAzienda($richiesta, $parametri[0]),
                 'aziende.logo.modifica' => $this->modificaLogoDellAzienda($richiesta, $parametri[0]),
@@ -6656,6 +6667,98 @@ final class BackofficeFinto
         unset($this->datiAziende[$azienda]['id'], $this->datiAziende[$azienda]['nome']);
 
         return [200, ['data' => [...$this->voceAzienda($azienda), 'ruolo' => $piuAlto, 'accordo_trattamento_dati_da_accettare' => $this->accordoDaAccettare($azienda)]]];
+    }
+
+    /** I cinque testi del profilo di un'azienda (AziendaProfilo::TESTI), in quest'ordine. */
+    private const TESTI_PROFILO = ['cosa_vendi', 'a_chi', 'dove_lavori', 'come_scrivi', 'non_parlare'];
+
+    /**
+     * aziende.profilo.mostra (AziendeController::profiloMostra): il profilo dell'azienda a ogni membro di almeno un suo workspace, qualunque il ruolo e
+     * il gettone della persona. Un'azienda che non ha un profilo scritto risponde coi cinque testi e `confermato_il` a null, senza scrivere niente.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function mostraProfiloAzienda(Request $richiesta, string $azienda): array
+    {
+        $this->ruoliNellAzienda($this->autentica($richiesta)['persona'], $azienda);
+
+        return [200, ['data' => $this->voceProfilo($azienda)]];
+    }
+
+    /**
+     * aziende.profilo.modifica (AziendeController::profiloModifica): come aziende.modifica, nello stesso ordine: l'azienda (404, uguale per un'altra e per una
+     * che non c'è, prima del corpo), il ruolo (403 a chi è solo membro o ospite), il corpo (422, JSON Merge Patch: ne serve almeno un campo, `null` toglie un
+     * testo, al più 2.000 caratteri, `confermato` ammette solo `true`), il freno (quello di aziende.modifica, per persona) e la scrittura. `confermato: true`
+     * scrive `confermato_il` la prima volta e poi non lo sposta. Risponde con la forma di aziende.profilo.mostra. Non emette eventi.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaProfiloAzienda(Request $richiesta, array $corpo, string $azienda): array
+    {
+        $persona = $this->autentica($richiesta)['persona'];
+        $ruoli = $this->ruoliNellAzienda($persona, $azienda);
+
+        if (! in_array('proprietario', $ruoli, true) && ! in_array('amministratore', $ruoli, true)) {
+            throw new Problema('permesso_negato');
+        }
+
+        $regole = ['confermato' => ['sometimes', 'bail', 'boolean:strict', 'accepted']];
+
+        foreach (self::TESTI_PROFILO as $testo) {
+            $regole[$testo] = ['sometimes', 'nullable', 'bail', 'string', 'max:2000'];
+        }
+
+        $campi = $this->testi->validaStretta($corpo, $regole);
+
+        if ($campi === []) {
+            throw new Problema('dati_non_validi', [[
+                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_keys($regole))]),
+                'regola' => 'obbligatorio',
+                'pointer' => '#',
+            ]]);
+        }
+
+        $this->frena('freni:persona:aziende.profilo.modifica:'.$persona, self::FRENI['azienda_modifiche'], self::ORA);
+
+        $conferma = ($campi['confermato'] ?? false) === true;
+        $testi = array_intersect_key($campi, array_flip(self::TESTI_PROFILO));
+        $profilo = $this->profiliAziende[$azienda] ?? null;
+
+        // Un profilo che nasce senza testo né conferma (solo `null`) non ha niente da tenere: la riga non nasce.
+        if ($profilo === null && array_filter($testi, fn (mixed $testo) => $testo !== null) === [] && ! $conferma) {
+            return [200, ['data' => $this->voceProfilo($azienda)]];
+        }
+
+        $profilo ??= [...array_fill_keys(self::TESTI_PROFILO, null), 'confermato_il' => null];
+        $profilo = [...$profilo, ...$testi];
+
+        if ($conferma && $profilo['confermato_il'] === null) {
+            $profilo['confermato_il'] = now()->toImmutable()->startOfMillisecond();
+        }
+
+        $this->profiliAziende[$azienda] = $profilo;
+
+        return [200, ['data' => $this->voceProfilo($azienda)]];
+    }
+
+    /**
+     * Lo schema AziendaProfilo: i cinque testi e `confermato_il`, tutti null se l'azienda non ha scritto il profilo.
+     *
+     * @return array<string, string|null>
+     */
+    private function voceProfilo(string $azienda): array
+    {
+        $profilo = $this->profiliAziende[$azienda] ?? [];
+        $voce = [];
+
+        foreach (self::TESTI_PROFILO as $testo) {
+            $voce[$testo] = $profilo[$testo] ?? null;
+        }
+
+        $confermato = $profilo['confermato_il'] ?? null;
+
+        return [...$voce, 'confermato_il' => $confermato instanceof CarbonInterface ? self::iso($confermato) : null];
     }
 
     /**
