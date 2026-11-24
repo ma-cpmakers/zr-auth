@@ -1153,7 +1153,7 @@ final class BackofficeFinto
      * @param  array<string, mixed>|null  $autore  la persona che ha fatto, di persona(): `autore` dice il suo nome di oggi finché è membra del workspace, poi `null`; senza, `null` (lo ha fatto il sistema)
      * @param  string|null  $risorsaNome  il nome della cosa a cui si riferisce il soggetto; senza, `risorsa_nome` è `null`
      * @param  array{id: string, nome: string}|null  $board  la board di ciò che sta dentro una board (scheda, lista, etichetta, vista); senza, `null`
-     * @return array{id: string, workspace_id: string, tipo: string, app: ?string, soggetto: string, dati: array<string, mixed>, letta_il: ?string, creata_il: string, quando: null, ultima_azione_il: string, azioni: int, autore: ?array{nome: string}, risorsa_nome: ?string, workspace_nome: ?string, board: ?array{id: string, nome: string}, per_me: null, spazio_cliente: ?bool}
+     * @return array{id: string, workspace_id: string, tipo: string, app: ?string, soggetto: string, dati: array<string, mixed>, letta_il: ?string, creata_il: string, quando: null, ultima_azione_il: string, azioni: int, autore: ?array{nome: string}, persona: ?array{id: string, nome: ?string}, risorsa_nome: ?string, workspace_nome: ?string, board: ?array{id: string, nome: string}, per_me: null, spazio_cliente: ?bool}
      */
     public function notifica(array $workspace, array $persona, string $tipo, ?string $app = null, ?CarbonInterface $creataIl = null, ?CarbonInterface $lettaIl = null, array $dati = [], ?string $soggetto = null, ?array $autore = null, ?string $risorsaNome = null, ?array $board = null, int $azioni = 1, ?CarbonInterface $ultimaAzioneIl = null): array
     {
@@ -4708,6 +4708,7 @@ final class BackofficeFinto
             'ultima_azione_il' => self::iso($notifica['ultima_azione_il']),
             'azioni' => $notifica['azioni'],
             'autore' => $notifica['autore'] !== null && isset($this->membri[$notifica['workspace']][$notifica['autore']]) ? ['nome' => $this->persone[$notifica['autore']]['nome']] : null,
+            'persona' => $this->personaUscita($notifica),
             'risorsa_nome' => $notifica['risorsa_nome'],
             // Il nome di oggi dell'azienda che scrive alla persona, solo per una notifica da cliente (#3399); le altre null.
             'workspace_nome' => $daCliente ? ($this->workspace[$notifica['workspace']]['nome'] ?? null) : null,
@@ -4716,6 +4717,40 @@ final class BackofficeFinto
             // Una notifica da cliente dice se la persona ha uno spazio da aprire: cliente del workspace con lo spazio acceso e non nascosto (#3323); le altre null.
             'spazio_cliente' => $daCliente ? (isset($this->fornitoriDellaPersona($notifica['persona'])[$notifica['workspace']]) && ! isset($this->fornitoriNascosti[$notifica['persona']][$notifica['workspace']])) : null,
         ];
+    }
+
+    /**
+     * `persona` di una notifica (#4332): solo `com.zeiras.workspace.membro.eliminato`, e solo per chi la legge da proprietario o
+     * amministratore del workspace (il ruolo di oggi): `{id, nome}` con l'id di `dati.id`, e il nome di oggi finché la persona è
+     * membra di un workspace della stessa azienda, `null` dopo (come il backoffice: NOME_SOLO_DI_CHI_E_NELL_AZIENDA). Ogni altra
+     * notifica, e chi non è proprietario né amministratore, `null`.
+     *
+     * @param  array<string, mixed>  $notifica
+     * @return array{id: string, nome: ?string}|null
+     */
+    private function personaUscita(array $notifica): ?array
+    {
+        $uscita = $notifica['dati']['id'] ?? null;
+
+        if ($notifica['tipo'] !== 'com.zeiras.workspace.membro.eliminato' || ! is_string($uscita)
+            || ! in_array($this->membri[$notifica['workspace']][$notifica['persona']] ?? null, ['proprietario', 'amministratore'], true)) {
+            return null;
+        }
+
+        $azienda = $this->workspace[$notifica['workspace']]['azienda_id'];
+        $nome = null;
+
+        if (isset($this->persone[$uscita])) {
+            foreach ($this->workspace as $idWorkspace => $workspace) {
+                if ($workspace['azienda_id'] === $azienda && isset($this->membri[$idWorkspace][$uscita])) {
+                    $nome = $this->persone[$uscita]['nome'];
+
+                    break;
+                }
+            }
+        }
+
+        return ['id' => $uscita, 'nome' => $nome];
     }
 
     /** L'app di un tipo di evento (Forme::appDelTipo): quella del primo prefisso che il tipo ha, o null. */
