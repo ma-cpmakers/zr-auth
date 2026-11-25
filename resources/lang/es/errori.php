@@ -736,6 +736,30 @@ return [
         'title' => 'Clave de idempotencia reutilizada',
         'detail' => 'Esta Idempotency-Key ya se usó con un cuerpo distinto: para una solicitud nueva usa una clave nueva.',
     ],
+    'chiave_gia_registrata' => [
+        'title' => 'Clave ya registrada',
+        'detail' => 'Esta clave pública ya está registrada, en esta versión o en una anterior: las versiones no cambian. Registra una clave nueva.',
+    ],
+    'proposta_non_valida' => [
+        'title' => 'Propuesta no válida',
+        'detail' => 'La propuesta no se ha aceptado: la firma o los datos no coinciden. No ha cambiado nada.',
+    ],
+    'proposta_scaduta' => [
+        'title' => 'Propuesta caducada',
+        'detail' => 'La propuesta ha caducado y ya no se ejecuta: el asistente puede hacer una nueva. No ha cambiado nada.',
+    ],
+    'proposta_scartata' => [
+        'title' => 'Propuesta descartada',
+        'detail' => 'La propuesta se descartó y no se ejecuta. Si aún hace falta, pídesela de nuevo al asistente.',
+    ],
+    'proposta_gia_decisa' => [
+        'title' => 'Propuesta ya decidida',
+        'detail' => 'La propuesta ya se ejecutó o falló: ya no se puede descartar. No ha cambiado nada.',
+    ],
+    'persona_diversa' => [
+        'title' => 'Propuesta de otra persona',
+        'detail' => 'La propuesta es para otra persona: solo ella puede decir que sí. No ha cambiado nada.',
+    ],
     'troppe_richieste' => [
         'title' => 'Demasiadas solicitudes',
         // Una scelta plurale sui secondi di Retry-After, che RendeProblemi riempie (T7.1, D19).
@@ -745,6 +769,11 @@ return [
         'title' => 'Demasiados códigos de invitación',
         // Retry-After in secondi come troppe_richieste (#4166): il blocco dura 15 minuti dal quinto codice sbagliato.
         'detail' => '{0} Demasiados códigos de invitación incorrectos: inténtalo ahora.|{1} Demasiados códigos de invitación incorrectos para este correo o desde esta red: inténtalo de nuevo en :secondi segundo.|[2,*] Demasiados códigos de invitación incorrectos para este correo o desde esta red: inténtalo de nuevo en :secondi segundos.',
+    ],
+    'troppi_codici_collegamento' => [
+        'title' => 'Demasiados códigos de vinculación',
+        // Retry-After in secondi come troppi_codici_invito (#4288): il blocco dura 15 minuti dal quinto codice sbagliato.
+        'detail' => '{0} Demasiados códigos de vinculación incorrectos: inténtalo ahora.|{1} Demasiados códigos de vinculación incorrectos: inténtalo de nuevo en :secondi segundo.|[2,*] Demasiados códigos de vinculación incorrectos: inténtalo de nuevo en :secondi segundos.',
     ],
     'errore_interno' => [
         'title' => 'Error interno',

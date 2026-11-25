@@ -736,6 +736,30 @@ return [
         'title' => 'Idempotency key reused',
         'detail' => 'This Idempotency-Key was already used with a different body: use a new key for a new request.',
     ],
+    'chiave_gia_registrata' => [
+        'title' => 'Key already registered',
+        'detail' => 'This public key is already registered, in this or an earlier version: versions do not change. Register a new key.',
+    ],
+    'proposta_non_valida' => [
+        'title' => 'Invalid proposal',
+        'detail' => 'The proposal was not accepted: the signature or the data do not match. Nothing has changed.',
+    ],
+    'proposta_scaduta' => [
+        'title' => 'Proposal expired',
+        'detail' => 'The proposal has expired and can no longer be run: the assistant can make a new one. Nothing has changed.',
+    ],
+    'proposta_scartata' => [
+        'title' => 'Proposal discarded',
+        'detail' => 'The proposal was discarded and will not run. If it is still needed, ask the assistant again.',
+    ],
+    'proposta_gia_decisa' => [
+        'title' => 'Proposal already decided',
+        'detail' => 'The proposal has already run or failed: it can no longer be discarded. Nothing has changed.',
+    ],
+    'persona_diversa' => [
+        'title' => 'Proposal for another person',
+        'detail' => 'The proposal is for someone else: only they can say yes. Nothing has changed.',
+    ],
     'troppe_richieste' => [
         'title' => 'Too many requests',
         // Una scelta plurale sui secondi di Retry-After, che RendeProblemi riempie (T7.1, D19).
@@ -745,6 +769,11 @@ return [
         'title' => 'Too many invitation codes',
         // Retry-After in secondi come troppe_richieste (#4166): il blocco dura 15 minuti dal quinto codice sbagliato.
         'detail' => '{0} Too many wrong invitation codes: try again now.|{1} Too many wrong invitation codes for this email or from this network: try again in :secondi second.|[2,*] Too many wrong invitation codes for this email or from this network: try again in :secondi seconds.',
+    ],
+    'troppi_codici_collegamento' => [
+        'title' => 'Too many link codes',
+        // Retry-After in secondi come troppi_codici_invito (#4288): il blocco dura 15 minuti dal quinto codice sbagliato.
+        'detail' => '{0} Too many wrong link codes: try again now.|{1} Too many wrong link codes: try again in :secondi second.|[2,*] Too many wrong link codes: try again in :secondi seconds.',
     ],
     'errore_interno' => [
         'title' => 'Internal error',

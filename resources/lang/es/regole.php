@@ -340,4 +340,6 @@ return [
     'fattura_profilo_incompleto' => 'El perfil de facturación de quien paga no basta para facturar: lo que falta está en `mancano`. Complétalo con crm.profili-fatturazione.modifica.',
     'fattura_senza_aliquota' => 'El artículo de catálogo de esta compra ya no existe o no tiene tipo de IVA: defínelo con crm.catalogo.modifica. El tipo nunca se inventa.',
     'fattura_senza_importo' => 'Esta cuota o esta compra no tiene un importe que facturar.',
+    'preferenze_silenzio' => 'El silencio tiene un inicio y un final: manda `silenzio.da` y `silenzio.fino`, o quita los dos con `null`.',
+    'preferenze_board' => 'Este tablero no está en el workspace: elige uno que `board.board.elenca` muestre.',
 ];

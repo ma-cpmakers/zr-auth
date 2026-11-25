@@ -340,4 +340,6 @@ return [
     'fattura_profilo_incompleto' => 'The billing profile of whoever pays is not enough to invoice: what is missing is listed in `mancano`. Complete it with crm.profili-fatturazione.modifica.',
     'fattura_senza_aliquota' => "This purchase's catalog item no longer exists or has no VAT rate: set it with crm.catalogo.modifica. The rate is never made up.",
     'fattura_senza_importo' => 'This installment or purchase has no amount to invoice.',
+    'preferenze_silenzio' => 'Quiet hours have a start and an end: send both `silenzio.da` and `silenzio.fino`, or clear both with `null`.',
+    'preferenze_board' => 'This board is not in the workspace: pick one that `board.board.elenca` returns.',
 ];
