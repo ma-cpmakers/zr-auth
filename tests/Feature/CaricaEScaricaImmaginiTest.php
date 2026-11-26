@@ -115,3 +115,29 @@ it('un tipo fuori dall\'elenco (svg, html) non è un file ammesso, e la richiest
     Http::assertSent(fn (Request $r) => $r->header('Accept') === [implode(', ', Scaricamento::TIPI)]
         && str_contains($r->header('Accept')[0], 'image/webp') && str_contains($r->header('Accept')[0], 'application/octet-stream'));
 });
+
+it('un file di tipo octet-stream tiene il nome della persona, con la sua estensione, e non prende «.bin» (zr-board, UAT del 26/11: «nome.txt» arrivava come «nome.txt.bin»)', function () {
+    expect(Scaricamento::nomeDi('attachment; filename="UAT-allegato-1.txt"', 'application/octet-stream'))->toBe('UAT-allegato-1.txt')
+        ->and(Scaricamento::nomeDi('attachment; filename="foto.PNG"', 'application/octet-stream'))->toBe('foto.PNG')
+        ->and(Scaricamento::nomeDi('attachment; filename="senza-estensione"', 'application/octet-stream'))->toBe('senza-estensione')
+        ->and(Scaricamento::nomeDi('attachment; filename="doc.bin"', 'application/octet-stream'))->toBe('doc.bin')
+        // Gli altri tipi non cambiano: l'estensione del tipo c'è sempre.
+        ->and(Scaricamento::nomeDi('attachment; filename="a.txt"', 'application/pdf'))->toBe('a.txt.pdf');
+});
+
+it('i nomi ostili di un octet-stream restano ripuliti come prima: percorso, doppia estensione, punti e spazi finali, caratteri di controllo, nome vuoto', function (string $disposizione, string $atteso) {
+    expect(Scaricamento::nomeDi($disposizione, 'application/octet-stream'))->toBe($atteso);
+})->with([
+    'percorso' => ['attachment; filename="../../etc/passwd"', 'passwd'],
+    'percorso con barre rovesce' => ['attachment; filename="..\\..\\windows\\sistema.txt"', 'sistema.txt'],
+    'doppia estensione' => ['attachment; filename="fattura.pdf.exe"', 'fattura.pdf.exe'],
+    'punti finali' => ['attachment; filename="nome.txt..."', 'nome.txt'],
+    'spazi finali' => ['attachment; filename="nome.txt   "', 'nome.txt'],
+    'spazi in mezzo' => ['attachment; filename="mio file.txt"', 'mio-file.txt'],
+    'caratteri di controllo' => ["attachment; filename=\"no\x00me\x1F.txt\x7F\"", 'nome.txt'],
+    'a capo' => ["attachment; filename=\"no\r\nme.txt\"", 'nome.txt'],
+    'solo punti' => ['attachment; filename=".."', 'file.bin'],
+    'vuoto dopo la pulizia' => ['attachment; filename="%%%"', 'file.bin'],
+    'nessun nome' => ['attachment', 'file.bin'],
+    'più di 100 caratteri' => ['attachment; filename="'.str_repeat('a', 150).'.txt"', str_repeat('a', 100)],
+]);
