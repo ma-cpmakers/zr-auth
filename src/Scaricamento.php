@@ -68,7 +68,7 @@ final class Scaricamento
 
     /**
      * Il nome del file da `Content-Disposition`, ripulito: senza cartelle, solo lettere, cifre, punto, trattino e trattino basso, mai
-     * più di 100 caratteri, sempre con l'estensione del tipo (`.csv`, `.zip`, `.pdf`). Senza un nome che valga, `$predefinito` (ripulito allo
+     * più di 100 caratteri, sempre con l'estensione del tipo (`.csv`, `.zip`, `.pdf`; non per un `application/octet-stream`, che tiene il nome della persona). Senza un nome che valga, `$predefinito` (ripulito allo
      * stesso modo) o quello predefinito del tipo.
      */
     public static function nomeDi(string $intestazione, string $tipo = 'text/csv', ?string $predefinito = null): string
@@ -99,6 +99,11 @@ final class Scaricamento
 
         if ($nome === '') {
             return '';
+        }
+
+        // Un `application/octet-stream` non promette niente sul contenuto: il nome è quello della persona, con la sua estensione (`.bin` resta solo nel nome predefinito).
+        if ($tipo === 'application/octet-stream') {
+            return $nome;
         }
 
         return preg_match('/\.'.$estensione.'$/i', $nome) === 1 ? $nome : $nome.'.'.$estensione;
