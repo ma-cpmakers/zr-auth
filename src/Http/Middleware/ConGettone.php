@@ -13,7 +13,7 @@ use Zeiras\Auth\Sessione;
  * La guardia di zr-auth: ogni rotta dei gruppi `web` e `api` vuole una sessione con un gettone che non è scaduto
  * (ZrAuthServiceProvider la mette nei gruppi da sé). Senza, una pagina rimanda all'ingresso e ricorda dove voleva andare
  * (un GET di navigazione, non un'immagine né un fetch: la sua pagina, con la query se è corta; una scrittura: la pagina da cui è partita, dal Referer, Ritorno::dalReferer); una visita di Inertia
- * riceve 409 con `X-Inertia-Location`; una richiesta JSON 401.
+ * riceve 409 con `X-Inertia-Location`; una richiesta JSON 401 con `ingresso`, lo stesso indirizzo, perché il client segua la persona all'ingresso.
  */
 final class ConGettone
 {
@@ -39,7 +39,7 @@ final class ConGettone
         $inertia = $richiesta->header('X-Inertia') !== null;
 
         if (! $inertia && $richiesta->expectsJson()) {
-            return new JsonResponse(['message' => 'Unauthenticated.'], 401);
+            return new JsonResponse(['message' => 'Unauthenticated.', 'ingresso' => $ingresso], 401);
         }
 
         // La pagina chiesta si ricorda da un GET (l'indirizzo della richiesta) e da una scrittura (POST, PUT, PATCH, DELETE) solo dal

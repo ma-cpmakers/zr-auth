@@ -35,8 +35,9 @@ it('senza sessione una pagina rimanda all\'ingresso e ricorda dove voleva andare
     expect(session('url.intended'))->toBe(url('/pagina'));
 });
 
-it('senza sessione una richiesta JSON riceve 401, e una visita di Inertia 409', function () {
-    $this->getJson('/pagina')->assertStatus(401);
+it('senza sessione una richiesta JSON riceve 401 con l\'indirizzo d\'ingresso, e una visita di Inertia 409', function () {
+    $this->getJson('/pagina')->assertStatus(401)->assertExactJson(['message' => 'Unauthenticated.', 'ingresso' => INGRESSO]);
+    $this->postJson('/scrive')->assertStatus(401)->assertJsonPath('ingresso', INGRESSO);
     $this->get('/pagina', ['X-Inertia' => 'true'])->assertStatus(409)->assertHeader('X-Inertia-Location', INGRESSO);
 });
 
