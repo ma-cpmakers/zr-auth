@@ -776,6 +776,10 @@ return [
         'title' => 'Proposta già decisa',
         'detail' => 'La proposta è già stata eseguita o è fallita: non si può più scartare. Non è cambiato niente.',
     ],
+    'sospeso_dallo_staff' => [
+        'title' => 'Sospensione dello staff',
+        'detail' => "L'assistente è sospeso dallo staff di Zeiras (o dal sistema): solo lo staff può toglierla. Non è cambiato niente. Le impostazioni di Slack si possono cambiare lo stesso.",
+    ],
     'persona_diversa' => [
         'title' => "Proposta di un'altra persona",
         'detail' => "La proposta è per un'altra persona: solo lei può dire sì. Non è cambiato niente.",

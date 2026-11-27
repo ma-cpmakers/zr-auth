@@ -776,6 +776,10 @@ return [
         'title' => 'Proposal already decided',
         'detail' => 'The proposal has already run or failed: it can no longer be discarded. Nothing has changed.',
     ],
+    'sospeso_dallo_staff' => [
+        'title' => 'Suspended by staff',
+        'detail' => 'The assistant was suspended by the Zeiras staff (or by the system): only staff can lift it. Nothing has changed. The Slack settings can still be changed.',
+    ],
     'persona_diversa' => [
         'title' => 'Proposal for another person',
         'detail' => 'The proposal is for someone else: only they can say yes. Nothing has changed.',
