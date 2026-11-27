@@ -7,6 +7,7 @@ return [
     'codice_di_accesso' => 'Il codice non vale: controllalo, o chiedine uno nuovo.',
     'cursore' => 'Il campo :attribute non è un cursore di questa lista: usa il valore di successivo della pagina prima.',
     'chiave_idempotenza' => "L'header Idempotency-Key vuole da 1 a 255 caratteri ASCII visibili, senza spazi.",
+    'intervento_solo_agente' => "Un intervento lo scrive solo l'agente: con `autore` `persona` il tipo è `testo`.",
     'if_match' => "L'header If-Match vuole `*` oppure uno o più entity-tag fra virgolette separati da virgole (come l'`ETag` di una risposta).",
     'workspace_non_dellazienda' => "La chiave non è di un'azienda con un workspace con questo id.",
     'workspace_non_tuo' => "Non sei membro di un workspace con questo id: l'id lo dà io.workspace.crea, alla nascita del workspace.",

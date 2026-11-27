@@ -129,6 +129,10 @@ return [
         'title' => 'Niente da pianificare',
         'detail' => 'Non c\'è niente da portare nelle pronte: la board non ha una lista `backlog` e una `pronte` (col ruolo, non archiviate), oppure la soglia delle pronte è 0, oppure le pronte hanno già le schede della soglia, oppure il backlog non ha schede aperte. Non ripetere la richiesta uguale.',
     ],
+    'intervento_scaduto' => [
+        'title' => 'Intervento non più correggibile',
+        'detail' => 'Il testo di un intervento si corregge per 5 minuti dalla sua creazione: questo è più vecchio. Non ripetere la richiesta uguale: scrivi un nuovo messaggio con `assistenti.conversazioni.messaggi.crea`.',
+    ],
     'sprint_non_chiuso' => [
         'title' => 'Sprint non chiuso',
         'detail' => 'Questa richiesta riguarda uno sprint chiuso (la retrospettiva, le schede non completate): questo è ancora pianificato o attivo. Chiudilo con `board.sprint.chiusura.crea` e poi ripeti la richiesta.',

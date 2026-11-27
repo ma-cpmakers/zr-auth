@@ -129,6 +129,10 @@ return [
         'title' => 'Nada que planificar',
         'detail' => 'No hay nada que llevar a la lista `pronte`: el tablero no tiene una lista `backlog` y una `pronte` (con el rol, no archivadas), o el umbral de `pronte` es 0, o `pronte` ya tiene las tarjetas del umbral, o el backlog no tiene tarjetas abiertas. No repitas la misma solicitud.',
     ],
+    'intervento_scaduto' => [
+        'title' => 'La intervención ya no se puede corregir',
+        'detail' => 'El texto de una intervención se corrige durante 5 minutos desde su creación: esta es más antigua. No repitas la misma petición: escribe un mensaje nuevo con `assistenti.conversazioni.messaggi.crea`.',
+    ],
     'sprint_non_chiuso' => [
         'title' => 'Sprint no cerrado',
         'detail' => 'Esta petición trata de un sprint cerrado (la retrospectiva, las tarjetas sin terminar): este sigue planificado o activo. Ciérralo con `board.sprint.chiusura.crea` y repite la petición.',

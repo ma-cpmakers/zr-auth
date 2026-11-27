@@ -129,6 +129,10 @@ return [
         'title' => 'Nothing to plan',
         'detail' => 'There is nothing to move into the ready list: the board has no `backlog` list and `pronte` list (with the role, not archived), or the threshold of the ready list is 0, or the ready list already has the cards of its threshold, or the backlog has no open cards. Do not repeat the same request.',
     ],
+    'intervento_scaduto' => [
+        'title' => 'Intervention can no longer be edited',
+        'detail' => 'The text of an intervention can be edited for 5 minutes after it was created: this one is older. Do not repeat the same request: write a new message with `assistenti.conversazioni.messaggi.crea`.',
+    ],
     'sprint_non_chiuso' => [
         'title' => 'Sprint not closed',
         'detail' => 'This request is about a closed sprint (the retrospective, the cards left unfinished): this one is still planned or active. Close it with `board.sprint.chiusura.crea`, then repeat the request.',

@@ -6,6 +6,7 @@ return [
     'codice_di_accesso' => 'El código no es válido: compruébalo o pide uno nuevo.',
     'cursore' => 'El campo :attribute no es un cursor de esta lista: usa el valor de successivo de la página anterior.',
     'chiave_idempotenza' => 'El encabezado Idempotency-Key admite de 1 a 255 caracteres ASCII visibles, sin espacios.',
+    'intervento_solo_agente' => 'Una intervención solo la escribe el agente: con `autore` `persona` el tipo es `testo`.',
     'if_match' => 'El encabezado If-Match admite `*` o uno o más entity-tags entre comillas separados por comas (como el `ETag` de una respuesta).',
     'workspace_non_dellazienda' => 'La clave no es de una empresa con un workspace con este id.',
     'workspace_non_tuo' => 'No eres miembro de un workspace con este id: el id lo da io.workspace.crea, cuando nace el workspace.',
