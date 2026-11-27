@@ -76,6 +76,7 @@ trait NotifichePreferenze
         'board.scheda.scade_domani' => 'board',
         'board.scheda.scade_oggi' => 'board',
         'io.invito.accettato' => 'workspace',
+        'io.invito.codici_sbagliati' => 'workspace',
         'board.gate.deciso' => 'board',
         'flow.avviso.saldo_non_basta' => 'flow',
         'flow.avviso.addebito_non_arrivato' => 'flow',
