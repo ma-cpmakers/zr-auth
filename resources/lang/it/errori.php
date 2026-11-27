@@ -508,6 +508,10 @@ return [
         'title' => 'Ruolo insufficiente',
         'detail' => 'Per questa persona l\'assistente non lavora: non è membro del workspace, o il suo ruolo è sotto «membro». Il metodo non ha scritto niente.',
     ],
+    'chiave_fuori_ambito' => [
+        'title' => 'Chiave fuori ambito',
+        'detail' => 'La chiave non vale per questo workspace: chi l\'ha creata non ne è proprietario o amministratore. Non è nato nessun gettone.',
+    ],
     'workspace_sospeso' => [
         'title' => 'Workspace sospeso',
         'detail' => 'Questo workspace è sospeso da Zeiras: nessun membro può entrare finché lo è, e il gettone che hai in mano non vale per ora. Il metodo non ha scritto niente.',

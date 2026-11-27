@@ -508,6 +508,10 @@ return [
         'title' => 'Insufficient role',
         'detail' => 'The assistant does not work for this person: they are not a member of the workspace, or their role is below “member”. The method wrote nothing.',
     ],
+    'chiave_fuori_ambito' => [
+        'title' => 'Key out of scope',
+        'detail' => 'The key does not apply to this workspace: the person who created it is not its owner or an administrator. No token was created.',
+    ],
     'workspace_sospeso' => [
         'title' => 'Workspace suspended',
         'detail' => 'This workspace is suspended by Zeiras: no member can enter while it is, and the token you hold is not valid for now. The method wrote nothing.',
