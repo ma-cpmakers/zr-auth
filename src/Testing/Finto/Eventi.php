@@ -84,6 +84,8 @@ trait Eventi
             'time' => self::iso($istante ?? now()->toImmutable()->startOfMillisecond()),
             'sequence' => str_pad((string) (count($this->eventiDelWorkspace[$workspace] ?? []) + 1), self::EVENTI_CIFRE, '0', STR_PAD_LEFT),
             'autore' => $autore,
+            // Il finto non ha gettoni per esecuzione: come il backoffice per ogni altra scrittura, `null` (#4477).
+            'agente' => null,
             'causa' => $causa,
             'datacontenttype' => 'application/json',
             'data' => (object) $data,

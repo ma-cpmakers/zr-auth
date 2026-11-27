@@ -53,7 +53,7 @@ final class FintoConsegnaTest extends TestCase
 
         $corpo = json_decode($consegna['corpo'], true, flags: JSON_THROW_ON_ERROR);
         // Le chiavi di Forme::evento del backoffice, nel suo ordine.
-        $this->assertSame(['specversion', 'id', 'source', 'type', 'subject', 'time', 'sequence', 'autore', 'causa', 'datacontenttype', 'data'], array_keys($corpo));
+        $this->assertSame(['specversion', 'id', 'source', 'type', 'subject', 'time', 'sequence', 'autore', 'agente', 'causa', 'datacontenttype', 'data'], array_keys($corpo));
         $this->assertSame('1.0', $corpo['specversion']);
         $this->assertSame('board.scheda.creata', $corpo['type']);
         $this->assertSame('scheda/01k6r3b8d3f7h1k5m9n3q7r1s5', $corpo['subject']);

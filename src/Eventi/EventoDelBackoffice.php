@@ -10,7 +10,7 @@ final class EventoDelBackoffice
 {
     /**
      * @param  array<mixed>  $data  il `data` dell'evento, com'è
-     * @param  array<mixed>  $corpo  tutto il JSON ricevuto, decodificato: un campo che il pacchetto non conosce (`autore`, `causa`) sta qui
+     * @param  array<mixed>  $corpo  tutto il JSON ricevuto, decodificato: un campo che il pacchetto non conosce (`autore`, `agente`, `causa`) sta qui
      */
     public function __construct(
         public readonly string $id,

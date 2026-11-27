@@ -29,7 +29,7 @@ test('un workspace nasce con il suo evento, e ultimo lo dà nella forma dello sc
     $ultimo = alFinto('GET', '/v1/eventi/ultimo', null, $gettone);
 
     expect($ultimo->status())->toBe(200)
-        ->and(array_keys($ultimo->json('data')))->toBe(['specversion', 'id', 'source', 'type', 'subject', 'time', 'sequence', 'autore', 'causa', 'datacontenttype', 'data'])
+        ->and(array_keys($ultimo->json('data')))->toBe(['specversion', 'id', 'source', 'type', 'subject', 'time', 'sequence', 'autore', 'agente', 'causa', 'datacontenttype', 'data'])
         ->and($ultimo->json('data'))->toMatchArray([
             'specversion' => '1.0',
             'source' => 'https://api.zeiras.com/workspace/'.$studio['id'],

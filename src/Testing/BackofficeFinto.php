@@ -1501,6 +1501,7 @@ final class BackofficeFinto
             'time' => self::iso(CarbonImmutable::createFromTimestampUTC($timestamp)),
             'sequence' => str_pad((string) ++$this->sequenza, 12, '0', STR_PAD_LEFT),
             'autore' => null,
+            'agente' => null,
             'causa' => null,
             'datacontenttype' => 'application/json',
             'data' => (object) $data,
