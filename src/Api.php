@@ -389,7 +389,7 @@ final class Api
         }
 
         if ($risposta->status() !== 200) {
-            throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} a uno scaricamento, non un 200.");
+            throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} a uno scaricamento, non un 200.", riprovaFra: self::riprovaFra($risposta));
         }
 
         return Scaricamento::da($risposta, $nome);
@@ -487,7 +487,7 @@ final class Api
 
         if ($risposta->failed()) {
             if ($corpo === null) {
-                throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza un problema JSON.");
+                throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza un problema JSON.", riprovaFra: self::riprovaFra($risposta));
             }
 
             $errore = ErroreApi::daRisposta($risposta, $corpo);
@@ -525,7 +525,15 @@ final class Api
             return [];
         }
 
-        return $corpo ?? throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza JSON.");
+        return $corpo ?? throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza JSON.", riprovaFra: self::riprovaFra($risposta));
+    }
+
+    /** Il `Retry-After` in secondi di un 5xx, come `ErroreApi::riprovaFra`; null per ogni altro stato, se manca o non è un intero. */
+    private static function riprovaFra(Response $risposta): ?int
+    {
+        $riprova = $risposta->header('Retry-After');
+
+        return $risposta->status() >= 500 && ctype_digit($riprova) ? (int) $riprova : null;
     }
 
     /** L'ETag della risposta, se è un entity-tag; altrimenti `null`: un valore strano non passa a chi chiama. */
