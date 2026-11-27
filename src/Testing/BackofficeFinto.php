@@ -388,6 +388,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/io/email/codice$#', 'io.email.codice.crea'],
         ['POST', '#^/v1/io/email/verifica$#', 'io.email.verifica.crea'],
         ['PATCH', '#^/v1/io/password$#', 'io.password.modifica'],
+        ['POST', '#^/v1/io/presenza$#', 'io.presenza.crea'],
         ['GET', '#^/v1/io/workspace$#', 'io.workspace.elenca'],
         ['POST', '#^/v1/io/workspace$#', 'io.workspace.crea'],
         ['DELETE', '#^/v1/io/workspace/([^/]+)$#', 'io.workspace.elimina'],
@@ -567,7 +568,7 @@ final class BackofficeFinto
      * I freni del backoffice (config zeiras.freni): per email, richieste in un minuto ai metodi senza gettone; `gettone`,
      * chiamate in un minuto per gettone (FrenoPerGettone); `gettoni`, gettoni di gettoni.crea in un'ora per persona.
      */
-    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60];
+    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60, 'presenza_gettone' => 10];
 
     /** La palette del colore del workspace (Workspace::COLORI, #2010). */
     private const COLORI = ['pine', 'citrus', 'coral', 'sky', 'plum', 'neutral'];
@@ -800,6 +801,13 @@ final class BackofficeFinto
 
     /** @var array<string, array{etag: string}> la foto viva di ogni persona (FotoPersona del backoffice, #2870): l'impronta del file caricato; il file servito è sempre uno stesso WebP minimo */
     private array $foto = [];
+
+    /**
+     * I battiti di presenza vivi (io.presenza.crea, #4450): `<workspace>:<persona>` e l'istante in cui scadono, 90 secondi dopo il battito. Come nel backoffice, nessun evento e nessuna riga.
+     *
+     * @var array<string, \Carbon\CarbonImmutable>
+     */
+    private array $presenze = [];
 
     /** L'ordine in cui nascono le richieste di avviso (nel backoffice l'id): una richiesta tolta e rifatta ne ha uno nuovo. */
     private int $ordineInteresse = 0;
@@ -1865,6 +1873,7 @@ final class BackofficeFinto
                 'notifiche.disiscrizione.crea' => $this->disiscrivitiDallEmail($corpo),
                 'notifiche.disiscrizione.verifica.crea' => $this->verificaLaDisiscrizione($corpo),
                 'io.notifiche.letture.crea' => $this->segnaNotificheLette($richiesta, $corpo),
+                'io.presenza.crea' => $this->battePresenza($richiesta, $corpo),
                 'io.notifiche.lettura.modifica' => $this->segnaNotifica($richiesta, $corpo, $parametri[0]),
                 'io.modifica' => $this->modificaIo($richiesta, $corpo),
                 'io.elimina' => $this->eliminaPersona($richiesta),
@@ -4771,6 +4780,24 @@ final class BackofficeFinto
         $this->notifiche[$id]['letta_il'] = $letta ? ($notifica['letta_il'] ?? now()->toImmutable()->startOfMillisecond()) : null;
 
         return [200, ['data' => $this->voceNotifica($this->notifiche[$id])]];
+    }
+
+    /**
+     * io.presenza.crea (IoPresenzaController::crea): il battito «l'app è visibile adesso», 204. Persona e workspace dal gettone, ogni ruolo tranne l'ospite
+     * (403 permesso_negato), l'accesso senza workspace 403 gettone_senza_workspace; il corpo è vuoto (un campo è 422 sul suo pointer). Il battito vive 90 secondi
+     * e non lascia nient'altro: né un evento né una riga. Il freno è 10 al minuto, per accesso e workspace (il finto non ha l'id del gettone).
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, null}
+     */
+    private function battePresenza(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+        $this->testi->validaStretta($corpo, []);
+        $this->frena('io-presenza:'.$chi['accesso'].':'.$chi['workspace'], self::FRENI['presenza_gettone'], 60);
+        $this->presenze[$chi['workspace'].':'.$chi['persona']] = now()->toImmutable()->addSeconds(90);
+
+        return [204, null];
     }
 
     /**
