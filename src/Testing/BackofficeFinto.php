@@ -2902,6 +2902,18 @@ final class BackofficeFinto
             fn (string $id) => isset($this->cartelle[$id]) ? self::posizioneBoard($ordina)($this->cartelle[$id]) : null, $ordina === '-aggiornata_il', regole: self::REGOLA_ORDINA_BOARD);
     }
 
+    /**
+     * Il referente e lo stato del lavoro che board.board.elenca dà per una board (#4495). Il finto non li calcola: li scrive il test.
+     * `stato_lavoro` vale per una board `attiva`; una chiusa o nel cestino ha `null`.
+     *
+     * @param  array{id: string, nome: string}|null  $referente
+     */
+    public function lavoroDellaBoard(string $board, string $statoLavoro = 'in_corso', ?array $referente = null): void
+    {
+        $this->boards[$board]['stato_lavoro'] = $statoLavoro;
+        $this->boards[$board]['referente'] = $referente;
+    }
+
     /** Le schede non archiviate di una board: il `numero_schede` che la board dà (CS8). */
     private function schedeDellaBoard(string $board): int
     {
@@ -2933,6 +2945,8 @@ final class BackofficeFinto
                     'nel_cestino_il' => $board['nel_cestino_il'] === null ? null : self::iso($board['nel_cestino_il']),
                     'cancellata_il' => $board['nel_cestino_il'] === null ? null : self::iso($board['nel_cestino_il']->addDays(30)),
                     'portata_in_progetto' => null,
+                    'referente' => $board['referente'] ?? null,
+                    'stato_lavoro' => $board['stato'] !== 'attiva' ? null : ($board['stato_lavoro'] ?? 'in_corso'),
                 ];
             }
         }
