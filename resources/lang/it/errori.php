@@ -735,6 +735,10 @@ return [
         'title' => 'Documento già revocato',
         'detail' => 'Questo documento è già revocato e una revoca non si annulla: se il cliente dà di nuovo il consenso, fai firmare un documento nuovo con crm.documenti.crea. Il metodo non ha scritto niente.',
     ],
+    'gia_firmato' => [
+        'title' => 'Documento già firmato',
+        'detail' => 'Questo documento è già stato firmato con questo link: il link vale una firma sola e la tua è arrivata. Il problema porta firmato_il e fuso_orario per mostrare quando. Il metodo non ha scritto niente.',
+    ],
     'impronta_non_corrispondente' => [
         'title' => 'Il documento è stato aggiornato',
         'detail' => 'Il documento è stato aggiornato: rileggilo prima di firmare. L\'impronta che mandi non è quella del testo che il server compila dagli stessi dati (modello, versione, lingua, contatto e firmatario): chi firma potrebbe aver letto un testo diverso, e nessun documento è stato firmato. Rileggi il testo con crm.modelli.testo.crea (o con la lettura del link), mostralo di nuovo al firmatario e ripeti la firma con la sua impronta. Il metodo non ha scritto niente.',
