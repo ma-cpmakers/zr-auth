@@ -7,6 +7,7 @@ return [
     'cursore' => 'The :attribute field is not a cursor of this list: use the successivo value of the previous page.',
     'chiave_idempotenza' => 'The Idempotency-Key header needs 1 to 255 visible ASCII characters, without spaces.',
     'if_match' => 'The If-Match header needs `*` or one or more quoted entity-tags separated by commas (like a response `ETag`).',
+    'workspace_non_dellazienda' => 'The key does not belong to a company with a workspace with this id.',
     'workspace_non_tuo' => 'You are not a member of a workspace with this id: the id is given by io.workspace.crea, when the workspace is born.',
     'sequenza' => 'The :attribute field needs the sequence of an event: 1 to 12 digits.',
     'troppi_byte' => 'The :attribute field may be at most :max bytes long (accented letters count as 2).',
@@ -340,4 +341,6 @@ return [
     'fattura_profilo_incompleto' => 'The billing profile of whoever pays is not enough to invoice: what is missing is listed in `mancano`. Complete it with crm.profili-fatturazione.modifica.',
     'fattura_senza_aliquota' => "This purchase's catalog item no longer exists or has no VAT rate: set it with crm.catalogo.modifica. The rate is never made up.",
     'fattura_senza_importo' => 'This installment or purchase has no amount to invoice.',
+    'preferenze_silenzio' => 'Quiet hours have a start and an end: send both `silenzio.da` and `silenzio.fino`, or clear both with `null`.',
+    'preferenze_board' => 'This board is not in the workspace: pick one that `board.board.elenca` returns.',
 ];

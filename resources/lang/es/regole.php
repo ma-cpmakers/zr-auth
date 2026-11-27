@@ -7,6 +7,7 @@ return [
     'cursore' => 'El campo :attribute no es un cursor de esta lista: usa el valor de successivo de la página anterior.',
     'chiave_idempotenza' => 'El encabezado Idempotency-Key admite de 1 a 255 caracteres ASCII visibles, sin espacios.',
     'if_match' => 'El encabezado If-Match admite `*` o uno o más entity-tags entre comillas separados por comas (como el `ETag` de una respuesta).',
+    'workspace_non_dellazienda' => 'La clave no es de una empresa con un workspace con este id.',
     'workspace_non_tuo' => 'No eres miembro de un workspace con este id: el id lo da io.workspace.crea, cuando nace el workspace.',
     'sequenza' => 'El campo :attribute necesita la secuencia de un evento: de 1 a 12 cifras.',
     'troppi_byte' => 'El campo :attribute puede tener como máximo :max bytes (las letras con tilde valen 2).',
@@ -340,4 +341,6 @@ return [
     'fattura_profilo_incompleto' => 'El perfil de facturación de quien paga no basta para facturar: lo que falta está en `mancano`. Complétalo con crm.profili-fatturazione.modifica.',
     'fattura_senza_aliquota' => 'El artículo de catálogo de esta compra ya no existe o no tiene tipo de IVA: defínelo con crm.catalogo.modifica. El tipo nunca se inventa.',
     'fattura_senza_importo' => 'Esta cuota o esta compra no tiene un importe que facturar.',
+    'preferenze_silenzio' => 'El silencio tiene un inicio y un final: manda `silenzio.da` y `silenzio.fino`, o quita los dos con `null`.',
+    'preferenze_board' => 'Este tablero no está en el workspace: elige uno que `board.board.elenca` muestre.',
 ];

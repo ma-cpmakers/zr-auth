@@ -504,6 +504,10 @@ return [
         'title' => 'Account sospeso',
         'detail' => 'L\'account di questa persona è sospeso da Zeiras: le credenziali sono giuste, ma l\'accesso non è consentito. Il metodo non ha scritto niente.',
     ],
+    'ruolo_insufficiente' => [
+        'title' => 'Ruolo insufficiente',
+        'detail' => 'Per questa persona l\'assistente non lavora: non è membro del workspace, o il suo ruolo è sotto «membro». Il metodo non ha scritto niente.',
+    ],
     'workspace_sospeso' => [
         'title' => 'Workspace sospeso',
         'detail' => 'Questo workspace è sospeso da Zeiras: nessun membro può entrare finché lo è, e il gettone che hai in mano non vale per ora. Il metodo non ha scritto niente.',
@@ -736,6 +740,30 @@ return [
         'title' => "Chiave d'idempotenza riusata",
         'detail' => 'Questa Idempotency-Key è già stata usata con un corpo diverso: per una richiesta nuova usa una chiave nuova.',
     ],
+    'chiave_gia_registrata' => [
+        'title' => 'Chiave già registrata',
+        'detail' => 'Questa chiave pubblica è già registrata, con questa o con una versione precedente: le versioni non cambiano. Registra una chiave nuova.',
+    ],
+    'proposta_non_valida' => [
+        'title' => 'Proposta non valida',
+        'detail' => 'La proposta non è stata accettata: la firma o i dati non tornano. Non è cambiato niente.',
+    ],
+    'proposta_scaduta' => [
+        'title' => 'Proposta scaduta',
+        'detail' => "La proposta è scaduta e non si esegue più: l'assistente ne può fare una nuova. Non è cambiato niente.",
+    ],
+    'proposta_scartata' => [
+        'title' => 'Proposta scartata',
+        'detail' => "La proposta è stata scartata e non si esegue. Se serve ancora, chiedila di nuovo all'assistente.",
+    ],
+    'proposta_gia_decisa' => [
+        'title' => 'Proposta già decisa',
+        'detail' => 'La proposta è già stata eseguita o è fallita: non si può più scartare. Non è cambiato niente.',
+    ],
+    'persona_diversa' => [
+        'title' => "Proposta di un'altra persona",
+        'detail' => "La proposta è per un'altra persona: solo lei può dire sì. Non è cambiato niente.",
+    ],
     'troppe_richieste' => [
         'title' => 'Troppe richieste',
         // Una scelta plurale sui secondi di Retry-After, che RendeProblemi riempie (T7.1, D19).
@@ -745,6 +773,11 @@ return [
         'title' => "Troppi codici d'invito",
         // Retry-After in secondi come troppe_richieste (#4166): il blocco dura 15 minuti dal quinto codice sbagliato.
         'detail' => "{0} Troppi codici d'invito sbagliati: riprova adesso.|{1} Troppi codici d'invito sbagliati per questa email o da questa rete: riprova fra :secondi secondo.|[2,*] Troppi codici d'invito sbagliati per questa email o da questa rete: riprova fra :secondi secondi.",
+    ],
+    'troppi_codici_collegamento' => [
+        'title' => 'Troppi codici di collegamento',
+        // Retry-After in secondi come troppi_codici_invito (#4288): il blocco dura 15 minuti dal quinto codice sbagliato.
+        'detail' => '{0} Troppi codici di collegamento sbagliati: riprova adesso.|{1} Troppi codici di collegamento sbagliati: riprova fra :secondi secondo.|[2,*] Troppi codici di collegamento sbagliati: riprova fra :secondi secondi.',
     ],
     'errore_interno' => [
         'title' => 'Errore interno',

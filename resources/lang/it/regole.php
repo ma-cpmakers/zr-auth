@@ -8,6 +8,7 @@ return [
     'cursore' => 'Il campo :attribute non è un cursore di questa lista: usa il valore di successivo della pagina prima.',
     'chiave_idempotenza' => "L'header Idempotency-Key vuole da 1 a 255 caratteri ASCII visibili, senza spazi.",
     'if_match' => "L'header If-Match vuole `*` oppure uno o più entity-tag fra virgolette separati da virgole (come l'`ETag` di una risposta).",
+    'workspace_non_dellazienda' => "La chiave non è di un'azienda con un workspace con questo id.",
     'workspace_non_tuo' => "Non sei membro di un workspace con questo id: l'id lo dà io.workspace.crea, alla nascita del workspace.",
     'sequenza' => 'Il campo :attribute vuole il sequence di un evento: da 1 a 12 cifre.',
     'troppi_byte' => 'Il campo :attribute può essere lungo al più :max byte (le lettere accentate ne valgono 2).',
@@ -341,4 +342,6 @@ return [
     'fattura_profilo_incompleto' => "Il profilo di fatturazione di chi paga non basta per fatturare: l'elenco di ciò che manca è in `mancano`. Completalo con crm.profili-fatturazione.modifica.",
     'fattura_senza_aliquota' => "La voce di catalogo di questo acquisto non c'è più o non ha un'aliquota IVA: impostala con crm.catalogo.modifica. L'aliquota non si inventa.",
     'fattura_senza_importo' => 'Questa rata o questo acquisto non ha un importo da fatturare.',
+    'preferenze_silenzio' => 'Il silenzio ha un inizio e una fine: manda `silenzio.da` e `silenzio.fino`, o toglili tutti e due con `null`.',
+    'preferenze_board' => "Questa board non c'è nel workspace: scegline una che `board.board.elenca` mostra.",
 ];
