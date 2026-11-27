@@ -682,6 +682,10 @@ return [
         'title' => 'Documento ya revocado',
         'detail' => 'Este documento ya está revocado y una revocación no se anula: si el cliente vuelve a dar su consentimiento, haz firmar un documento nuevo con crm.documenti.crea. No se escribió nada.',
     ],
+    'gia_firmato' => [
+        'title' => 'Documento ya firmado',
+        'detail' => 'Este documento ya se firmó con este enlace: el enlace vale para una sola firma y la tuya llegó. El problema lleva firmato_il y fuso_orario para mostrar cuándo. No se escribió nada.',
+    ],
     'impronta_non_corrispondente' => [
         'title' => 'El documento se ha actualizado',
         'detail' => 'El documento se ha actualizado: léelo de nuevo antes de firmar. La huella que envías no es la del texto que el servidor compila con los mismos datos (modelo, versión, idioma, contacto y firmante): el firmante puede haber leído un texto distinto, y no se ha firmado ningún documento. Vuelve a leer el texto con crm.modelli.testo.crea (o con la lectura del enlace), muéstraselo otra vez al firmante y repite la firma con su huella. El método no ha escrito nada.',

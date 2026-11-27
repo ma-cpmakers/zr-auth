@@ -682,6 +682,10 @@ return [
         'title' => 'Document already revoked',
         'detail' => 'This document is already revoked and a revocation cannot be undone: if the client gives consent again, have a new document signed with crm.documenti.crea. Nothing was written.',
     ],
+    'gia_firmato' => [
+        'title' => 'Document already signed',
+        'detail' => 'This document has already been signed with this link: a link is good for one signature and yours went through. The problem carries firmato_il and fuso_orario to show when. Nothing was written.',
+    ],
     'impronta_non_corrispondente' => [
         'title' => 'The document has been updated',
         'detail' => 'The document has been updated: read it again before signing. The fingerprint you sent is not the one of the text the server compiles from the same data (template, version, language, contact and signer): the signer may have read a different text, and no document was signed. Read the text again with crm.modelli.testo.crea (or with the link reading), show it again to the signer and repeat the signature with its fingerprint. The method has written nothing.',

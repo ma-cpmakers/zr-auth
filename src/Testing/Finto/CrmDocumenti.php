@@ -32,6 +32,9 @@ trait CrmDocumenti
     /** I legami di chi firma (Documento::LEGAMI), quelli del minorenne, e i due tratti (Documento::TRATTI). */
     private const CRM_DOCUMENTI_LEGAMI = ['se_stesso', 'genitore', 'tutore', 'altro'];
 
+    /** Come si scrive il giorno nel testo, per lingua (Modelli::GIORNO, #4360). */
+    private const CRM_DOCUMENTI_GIORNO = ['it' => 'j F Y', 'en' => 'j F Y', 'es' => 'j \\d\\e F \\d\\e Y'];
+
     /** Le famiglie di browser della prova di una firma da link (Documento::BROWSER, #3012). */
     private const CRM_DOCUMENTI_BROWSER = ['chrome', 'firefox', 'safari', 'edge', 'opera', 'samsung', 'altro'];
 
@@ -105,7 +108,7 @@ trait CrmDocumenti
         $valori = [
             '{{nome}}' => trim((string) $persona['nome']),
             '{{cognome}}' => trim((string) $persona['cognome']),
-            '{{data}}' => self::oggiAcquistoCrm(),
+            '{{data}}' => self::giornoDelTestoCrm($lingua),
             '{{palestra}}' => (string) $this->workspace[$persona['workspace']]['nome'],
         ];
 
@@ -119,6 +122,12 @@ trait CrmDocumenti
         }
 
         return trim((string) preg_replace('/ {2,}/', ' ', strtr($testo, $valori)));
+    }
+
+    /** Oggi nel fuso del workspace, scritto per esteso nella lingua del documento: «25 novembre 2026», «25 November 2026», «25 de noviembre de 2026» (Modelli::giorno, #4360). */
+    private static function giornoDelTestoCrm(string $lingua): string
+    {
+        return CarbonImmutable::now(self::CRM_ACQUISTI_FUSO)->locale($lingua)->translatedFormat(self::CRM_DOCUMENTI_GIORNO[$lingua] ?? 'j F Y');
     }
 
     /**
@@ -585,8 +594,8 @@ trait CrmDocumenti
     }
 
     /**
-     * Il link di un token con il suo contatto (DocumentiPubblici::apri). Sconosciuto, scaduto, usato, revocato, di un contatto archiviato dall'oblio o
-     * eliminato, di un workspace con l'eliminazione programmata o con il CRM spento: sempre lo stesso 404 `non_trovato`.
+     * Il link di un token con il suo contatto (DocumentiPubblici::apri). Sconosciuto, scaduto non firmato, revocato, di un contatto archiviato dall'oblio o
+     * eliminato, di un workspace con l'eliminazione programmata o con il CRM spento: sempre lo stesso 404 `non_trovato`; già usato per firmare: 409 `gia_firmato`.
      *
      * @return array{0: array<string, mixed>, 1: array<string, mixed>}
      */
@@ -607,8 +616,18 @@ trait CrmDocumenti
 
         $persona = $this->crm['persone'][$link['persona_id']] ?? null;
 
-        if ($link['usato_il'] !== null || $link['scade_il']->lessThanOrEqualTo(self::adessoCrm()) || $persona === null || ($persona['eliminata'] ?? false)
-            || $persona['anonimizzata_il'] !== null || self::trovaModelloCrm($link['modello']) === null) {
+        if ($persona === null || ($persona['eliminata'] ?? false) || $persona['anonimizzata_il'] !== null || self::trovaModelloCrm($link['modello']) === null) {
+            throw new Problema('non_trovato');
+        }
+
+        // Un link già usato per firmare, non revocato, è 409 `gia_firmato` con il `firmato_il` del documento e il `fuso_orario` (#4364): solo per chi ha il token vero.
+        if ($link['usato_il'] !== null) {
+            $firmatoIl = collect($this->crm['documenti'])->firstWhere('link_id', $link['id'])['firmato_il'] ?? $link['usato_il'];
+
+            throw new Problema('gia_firmato', estensioni: ['firmato_il' => self::iso($firmatoIl), 'fuso_orario' => self::CRM_ACQUISTI_FUSO]);
+        }
+
+        if ($link['scade_il']->lessThanOrEqualTo(self::adessoCrm())) {
             throw new Problema('non_trovato');
         }
 
@@ -639,6 +658,7 @@ trait CrmDocumenti
             'lingua' => $link['lingua'],
             'testo' => $testo,
             'impronta' => hash('sha256', $testo),
+            'fuso_orario' => self::CRM_ACQUISTI_FUSO,
             'workspace' => ['nome' => $this->workspace[$link['workspace']]['nome'], 'logo' => null],
             'scade_il' => self::iso($link['scade_il']),
         ]]];
@@ -647,7 +667,7 @@ trait CrmDocumenti
     /**
      * documenti.pubblici.firma.crea (DocumentiPubbliciController::firma): `{token, versione, firmatario, tratto}`. Crea lo stesso documento di
      * `crm.documenti.crea` (stesse regole su minorenni, tratto e versione), con `modo: link` e `firmato_da: null`, e spegne il link. Risponde 201 con
-     * `stato` e `firmato_il`; una seconda firma dello stesso link è 404.
+     * `stato`, `firmato_il` e `fuso_orario`; una seconda firma dello stesso link è 409 `gia_firmato`.
      *
      * @param  array<mixed>  $corpo
      * @return array{int, array<string, mixed>}
@@ -665,7 +685,7 @@ trait CrmDocumenti
         $documento = $this->firmaDocumentoCrm($persona, ['modello' => $link['modello'], 'lingua' => $link['lingua'], 'prova' => $prova] + $campi, 'link', null, $link['id']);
         $this->crm['link_documenti'][$link['id']]['usato_il'] = self::adessoCrm();
 
-        return [201, ['data' => ['stato' => $documento['stato'], 'firmato_il' => self::iso($documento['firmato_il'])]]];
+        return [201, ['data' => ['stato' => $documento['stato'], 'firmato_il' => self::iso($documento['firmato_il']), 'fuso_orario' => self::CRM_ACQUISTI_FUSO]]];
     }
 
     /** @return list<mixed> la forma di un token: 43 caratteri di base64url */
