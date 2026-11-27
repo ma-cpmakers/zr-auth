@@ -329,7 +329,7 @@ trait CrmDocumenti
             'firmatario.nome' => ['bail', 'required', 'string', 'max:80', new NomeScritto, $this->regolaNomeDiChiFirmaCrm()],
             'firmatario.cognome' => ['bail', 'required', 'string', 'max:80', new NomeScritto, $this->regolaNomeDiChiFirmaCrm()],
             'firmatario.legame' => ['bail', 'required', 'string', Rule::in(self::CRM_DOCUMENTI_LEGAMI)],
-            'impronta' => ['sometimes', 'bail', 'string', 'regex:/^[0-9a-f]{64}$/D'],
+            'impronta' => ['bail', 'required', 'string', 'regex:/^[0-9a-f]{64}$/D'],
             'tratto' => ['bail', 'required', 'array'],
             'tratto.tipo' => ['bail', 'required', 'string', Rule::in(self::CRM_DOCUMENTI_TRATTI)],
             'tratto.immagine' => ['bail', 'required_if:tratto.tipo,immagine', 'prohibited_if:tratto.tipo,spunta', 'string', function (string $campo, mixed $valore, Closure $fail) {
@@ -443,8 +443,8 @@ trait CrmDocumenti
 
         $testo = $this->testoDelModelloCrm($modello, $versione, (string) $campi['lingua'], $persona, $campi['firmatario']);
 
-        // La firma legata al testo letto (#3039): l'impronta che chi firma manda deve essere quella del testo compilato qui.
-        if (isset($campi['impronta']) && ! hash_equals(hash('sha256', $testo), (string) $campi['impronta'])) {
+        // La firma legata al testo letto (#3039, obbligatoria dal #3011): l'impronta che chi firma manda deve essere quella del testo compilato qui.
+        if (! hash_equals(hash('sha256', $testo), (string) $campi['impronta'])) {
             throw new Problema('impronta_non_corrispondente');
         }
 
