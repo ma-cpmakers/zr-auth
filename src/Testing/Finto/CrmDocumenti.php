@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * I modelli e i documenti firmati del CRM nel finto (CRM-10, #2923 #2924 #2927): `crm.modelli.elenca` e `.mostra`, `crm.documenti.elenca`, `.crea`,
- * `.revoca.crea` e `.pdf.mostra`, `crm.documenti.link.crea` e `.elimina`, e i due metodi senza gettone `documenti.pubblici.lettura.crea` e `.firma.crea`,
+ * `.revoca.crea` e `.pdf.mostra`, `crm.documenti.link.crea`, `.elenca` e `.elimina`, e i due metodi senza gettone `documenti.pubblici.lettura.crea` e `.firma.crea`,
  * come ModelliController, DocumentiController, DocumentiLinkController e DocumentiPubbliciController del backoffice. I quattro modelli sono
  * `resources/crm/documenti/modelli.php`, copia byte per byte di quello del backoffice. Il testo lo compila il finto, dal modello e dal contatto; il PDF è
  * minimo (il nome del modello), con la forma vera (tipo, nome del file, niente cache). Non imita i freni (le creazioni, il PDF per persona), gli eventi
@@ -572,10 +572,42 @@ trait CrmDocumenti
         $id = self::id();
         $this->crm['link_documenti'][$id] = [
             'id' => $id, 'workspace' => $chi['workspace'], 'persona_id' => $persona['id'], 'modello' => $campi['modello'], 'lingua' => $campi['lingua'],
-            'impronta' => hash('sha256', $token), 'scade_il' => self::adessoCrm()->addDays(self::CRM_LINK_DOCUMENTI_GIORNI), 'usato_il' => null, 'creato_da' => $chi['persona'],
+            'impronta' => hash('sha256', $token), 'creato_il' => self::adessoCrm(), 'scade_il' => self::adessoCrm()->addDays(self::CRM_LINK_DOCUMENTI_GIORNI), 'usato_il' => null,
+            'creato_da' => $chi['persona'],
         ];
 
         return [201, ['data' => ['id' => $id, 'token' => $token, 'scade_il' => self::iso($this->crm['link_documenti'][$id]['scade_il'])]], ['Cache-Control' => 'no-store, private']];
+    }
+
+    /**
+     * crm.documenti.link.elenca (DocumentiLinkController::elenca, #4365): i link vivi di un contatto (non usati, non revocati, non scaduti), dal più recente
+     * (l'id), a cursore, ognuno `{id, modello, lingua, creato_il, scade_il, creato_da}`: mai il token né la sua impronta. `persona_id` è obbligatorio (un
+     * contatto che non è del workspace è 422 sul parametro, mai 404), `modello` filtra; un contatto anonimizzato è 409 `persona_anonimizzata`. Il cursore
+     * è legato al contatto e al modello.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaLinkDocumentoCrm(Request $richiesta): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $query = $this->testi->validaQuery(self::query($richiesta), [
+            'persona_id' => ['bail', 'required', 'string', $this->contattoDelWorkspaceCrm($chi['workspace'])],
+            'modello' => ['sometimes', 'bail', 'string', Rule::in(array_keys(self::modelliCrm()))],
+        ]);
+        $persona = strtolower($query['persona_id']);
+        $modello = $query['modello'] ?? null;
+
+        if (($this->crm['persone'][$persona]['anonimizzata_il'] ?? null) !== null) {
+            throw new Problema('persona_anonimizzata');
+        }
+
+        $righe = array_values(array_filter($this->crm['link_documenti'], fn (array $link) => $link['workspace'] === $chi['workspace'] && $link['persona_id'] === $persona
+            && ! ($link['eliminata'] ?? false) && $link['usato_il'] === null && $link['scade_il']->greaterThan(self::adessoCrm()) && ($modello === null || $link['modello'] === $modello)));
+
+        return $this->paginaCrm($richiesta, "crm.documenti.link.elenca:{$persona}:{$modello}", $righe, fn (array $una, array $altra) => strcmp($altra['id'], $una['id']), fn (array $link) => [
+            'id' => $link['id'], 'modello' => $link['modello'], 'lingua' => $link['lingua'], 'creato_il' => self::iso($link['creato_il']),
+            'scade_il' => self::iso($link['scade_il']), 'creato_da' => $link['creato_da'],
+        ]);
     }
 
     /**
