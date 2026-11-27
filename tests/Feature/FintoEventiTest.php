@@ -196,3 +196,104 @@ test('registraEvento rifiuta un workspace o un autore che non sono del finto (FE
     expect(fn () => $finto->registraEvento(['id' => 'non-del-finto'], 'com.zeiras.x', '/v1/x'))->toThrow(InvalidArgumentException::class)
         ->and(fn () => $finto->registraEvento($studio, 'com.zeiras.x', '/v1/x', autore: 'non-del-finto'))->toThrow(InvalidArgumentException::class);
 });
+
+// #2731 (zr-home, registro attività): i filtri `tipo`, `autore`, `da`, `a` e `ordine=recenti` di eventi.elenca, come EventiRequest ed EventiController
+// del backoffice.
+
+/** Il workspace di Anna con tre eventi in momenti diversi: [finto, gettone, anna, bruno, [gli id dei tre eventi]]. */
+function conEventiPerIFiltri(): array
+{
+    [$finto, $studio, $anna, $gettone] = conUnWorkspaceDiEventi();
+    $bruno = $finto->persona('bruno@example.com', PASSWORD, 'Bruno');
+    $uno = $finto->registraEvento($studio, 'com.zeiras.workspace.membro.creato', '/v1/workspace/membri/'.$bruno['id'], istante: CarbonImmutable::now()->subHours(3)->startOfMillisecond(), autore: $anna['id']);
+    $due = $finto->registraEvento($studio, 'com.zeiras.workspace.modificato', '/v1/workspace', istante: CarbonImmutable::now()->subHours(2)->startOfMillisecond(), autore: $bruno['id']);
+    $tre = $finto->registraEvento($studio, 'com.zeiras.workspace.membro.creato', '/v1/workspace/membri/'.$bruno['id'], istante: CarbonImmutable::now()->subHour()->startOfMillisecond(), autore: $bruno['id']);
+
+    return [$finto, $gettone, $anna, $bruno, [$uno['sequence'], $due['sequence'], $tre['sequence']]];
+}
+
+test('tipo, autore, da e a restringono la lista, insieme (FE.3)', function () {
+    [, $gettone, $anna, $bruno, [$uno, $due, $tre]] = conEventiPerIFiltri();
+    $sequence = fn ($risposta) => array_column($risposta->json('data'), 'sequence');
+
+    $perTipo = alFinto('GET', '/v1/eventi?tipo='.urlencode('com.zeiras.workspace.modificato,com.zeiras.workspace.inesistente'), null, $gettone);
+    $perAutore = alFinto('GET', '/v1/eventi?autore='.strtoupper($anna['id']), null, $gettone);
+    $perPeriodo = alFinto('GET', '/v1/eventi?da='.urlencode(now()->subMinutes(150)->utc()->format('Y-m-d\TH:i:s\Z')).'&a='.urlencode(now()->subMinutes(90)->utc()->format('Y-m-d\TH:i:s\Z')), null, $gettone);
+    $insieme = alFinto('GET', '/v1/eventi?tipo=com.zeiras.workspace.membro.creato&autore='.$bruno['id'], null, $gettone);
+
+    expect($sequence($perTipo))->toBe([$due])
+        ->and($sequence($perAutore))->toBe(['000000000001', $uno])
+        ->and($sequence($perPeriodo))->toBe([$due])
+        ->and($sequence($insieme))->toBe([$tre]);
+});
+
+test('un autore che non è nel workspace dà una lista vuota, come uno che non esiste (FE.3)', function () {
+    [, $gettone] = conEventiPerIFiltri();
+
+    $risposta = alFinto('GET', '/v1/eventi?autore=01J0000000000000000000000Z', null, $gettone);
+
+    expect($risposta->status())->toBe(200)->and($risposta->json())->toBe(['data' => [], 'successivo' => null]);
+});
+
+test('ordine=recenti dà dal più recente e il cursore porta gli stessi filtri e lo stesso ordine (FE.4)', function () {
+    [, $gettone, , , [$uno, $due, $tre]] = conEventiPerIFiltri();
+    $sequence = fn ($risposta) => array_column($risposta->json('data'), 'sequence');
+
+    $prima = alFinto('GET', '/v1/eventi?ordine=recenti&limite=2', null, $gettone);
+    $dopo = alFinto('GET', '/v1/eventi?ordine=recenti&limite=2&cursore='.urlencode($prima->json('successivo')), null, $gettone);
+    $senza = alFinto('GET', '/v1/eventi?limite=2', null, $gettone);
+    $altroOrdine = alFinto('GET', '/v1/eventi?limite=2&cursore='.urlencode($prima->json('successivo')), null, $gettone);
+
+    expect($sequence($prima))->toBe([$tre, $due])
+        ->and($sequence($dopo))->toBe([$uno, '000000000001'])
+        ->and($dopo->json('successivo'))->toBeNull()
+        ->and($sequence($senza))->toBe(['000000000001', $uno])
+        ->and($altroOrdine->status())->toBe(422)
+        ->and($altroOrdine->json('errors.0.parameter'))->toBe('cursore');
+});
+
+test('un filtro non si cambia a metà: il cursore preso con altri filtri non vale (FE.4)', function () {
+    [, $gettone, , , ] = conEventiPerIFiltri();
+
+    $prima = alFinto('GET', '/v1/eventi?tipo=com.zeiras.workspace.membro.creato&limite=1', null, $gettone);
+    $altro = alFinto('GET', '/v1/eventi?limite=1&cursore='.urlencode($prima->json('successivo')), null, $gettone);
+
+    expect($prima->json('successivo'))->not->toBeNull()
+        ->and($altro->status())->toBe(422)
+        ->and($altro->json('errors.0.parameter'))->toBe('cursore');
+});
+
+test('i valori che non vanno sono 422 sul loro parametro (FE.5)', function (string $query, string $parametro) {
+    [, $gettone] = conEventiPerIFiltri();
+
+    $risposta = alFinto('GET', '/v1/eventi?'.$query, null, $gettone);
+
+    expect($risposta->status())->toBe(422)
+        ->and($risposta->json('codice'))->toBe('dati_non_validi')
+        ->and($risposta->json('errors.0.parameter'))->toBe($parametro);
+})->with([
+    'tipo scritto male' => ['tipo=workspace.creato', 'tipo'],
+    'tipo con un elemento vuoto' => ['tipo='.'com.zeiras.workspace.creato,', 'tipo'],
+    'tipo ripetuto' => ['tipo=com.zeiras.workspace.creato,com.zeiras.workspace.creato', 'tipo'],
+    'più di venti tipi' => ['tipo='.'com.zeiras.a1,com.zeiras.a2,com.zeiras.a3,com.zeiras.a4,com.zeiras.a5,com.zeiras.a6,com.zeiras.a7,com.zeiras.a8,com.zeiras.a9,com.zeiras.b1,com.zeiras.b2,com.zeiras.b3,com.zeiras.b4,com.zeiras.b5,com.zeiras.b6,com.zeiras.b7,com.zeiras.b8,com.zeiras.b9,com.zeiras.c1,com.zeiras.c2,com.zeiras.c3', 'tipo'],
+    'autore che non è un ULID' => ['autore=anna', 'autore'],
+    'da con un giorno che non c\'è' => ['da=2026-02-30T10:00:00Z', 'da'],
+    'a senza la Z' => ['a=2026-10-05T10:00:00', 'a'],
+    'a prima di da' => ['da=2026-10-05T10:03:00Z&a=2026-10-05T10:02:00Z', 'a'],
+    'ordine fuori elenco' => ['ordine=casuale', 'ordine'],
+    'dopo con recenti' => ['ordine=recenti&dopo=1', 'dopo'],
+]);
+
+test('a senza i millisecondi vale fino alla fine di quel secondo, e con i millisecondi no (FE.3)', function () {
+    $this->freezeTime();
+    [$finto, $studio, , $gettone] = conUnWorkspaceDiEventi();
+    $istante = CarbonImmutable::parse('2026-10-05T10:02:00.500Z');
+    $this->travelTo($istante->addMinute());
+    $evento = $finto->registraEvento($studio, 'com.zeiras.workspace.modificato', '/v1/workspace', istante: $istante);
+
+    $finoAlSecondo = alFinto('GET', '/v1/eventi?tipo=com.zeiras.workspace.modificato&a=2026-10-05T10:02:00Z', null, $gettone);
+    $alMillisecondo = alFinto('GET', '/v1/eventi?tipo=com.zeiras.workspace.modificato&a=2026-10-05T10:02:00.499Z', null, $gettone);
+
+    expect(array_column($finoAlSecondo->json('data'), 'sequence'))->toBe([$evento['sequence']])
+        ->and($alMillisecondo->json('data'))->toBe([]);
+});

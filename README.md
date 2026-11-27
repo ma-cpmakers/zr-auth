@@ -447,6 +447,12 @@ con `limite` 25 il taglio arriva a 2.500.
   client, istante, metodo, percorso e IP, valida 30 secondi); senza uno dei due, o da un comando artisan o da un job in coda (Laravel lega lì una richiesta finta, `127.0.0.1`), non parte niente
   e la richiesta conta fra le anonime. Una firma che non torna è `401` `cliente_non_riconosciuto`, e il client lo lancia come `ErroreApi`
   (finisce nel log, senza il segreto), non come `GettoneRifiutato`: un frontend configurato male si vede, non rimanda in silenzio all'ingresso.
+  Sui `POST` di `/v1/accessi…` (le strade che aprono un accesso: password, provider, codice, link) il client manda anche `Zr-Agente` (lo user-agent del browser, se è un testo da 1 a 512
+  caratteri senza caratteri di controllo) e `Zr-Luogo` (`PAESE` o `PAESE;città`, la città con la percent-encoding, dalle intestazioni di Cloudflare `CF-IPCountry` e `CF-IPCity`), e la
+  firma diventa `zr2`: gli stessi campi di `zr1` più, uno per riga, lo user-agent e il luogo (vuoto se manca). Le intestazioni di Cloudflare si credono **solo** se la richiesta viene da un
+  proxy fidato (`trustProxies` sugli indirizzi di Cloudflare: `request()->isFromTrustedProxy()`) o se `ZR_AUTH_LUOGO_DA_CLOUDFLARE=true` (`zr-auth.luogo_da_cloudflare`, spento di default: per il frontend che prende l'IP da nginx con `real_ip_header CF-Connecting-IP` e non ha `trustProxies`; si accende solo se nginx tiene fuori chi non è Cloudflare, o chiunque scriverebbe il proprio luogo); senza, `Zr-Luogo` non parte. Senza nessuno dei due la firma è `zr1` come prima. Il backoffice
+  ne ricava, per ogni accesso, `dispositivo` (browser e sistema ridotti: `Chrome 120`, `macOS`), `luogo` (`{citta, paese}`) e `ultimo_uso_il`, e li dà in `accessi.elenca`; non tiene
+  né l'IP né lo user-agent intero. Il finto fa lo stesso (`accessi.elenca` ha le tre chiavi, `null` se non note).
   ⚠️ L'IP firmato è `request()->ip()` di Laravel: giusto solo se il frontend si fida dei soli proxy che lo precedono
   (Cloudflare, con `trustProxies` sui suoi indirizzi o `real_ip_header CF-Connecting-IP` in nginx). Con `trustProxies('*')` l'IP è
   quello che il browser scrive in `X-Forwarded-For`, e chi attacca sceglie il suo secchio; senza nessuna fiducia è l'IP del proxy,
@@ -501,7 +507,7 @@ cartelle, caratteri di controllo né a capo); senza, quello del tipo (`Scaricame
 - Il tipo è uno di `Scaricamento::TIPI` (oggi `text/csv`, `application/zip`, `application/pdf`, le immagini `image/png`, `image/jpeg`, `image/gif`, `image/webp` e
   `application/octet-stream`); un `text/html`, un SVG, un JSON o una risposta senza tipo non sono un file. Un'immagine si mostra nella pagina (`inLinea()` è vero,
   `Content-Disposition: inline`, per la copertina e il materiale di una vetrina di Bookings); un PDF, un CSV, uno ZIP e un `octet-stream` si salvano sempre (`attachment`).
-- Il nome del file è ripulito (niente cartelle, caratteri di controllo, a capo; con l'estensione del tipo: `.csv`, `.zip`, `.pdf`, `.png`, `.jpg`, `.gif`, `.webp`, `.bin`),
+- Il nome del file è ripulito (niente cartelle, caratteri di controllo, a capo; con l'estensione del tipo: `.csv`, `.zip`, `.pdf`, `.png`, `.jpg`, `.gif`, `.webp`; un `octet-stream`, come i file che una persona ha caricato, tiene il suo nome e la sua estensione, e `.bin` resta solo nel nome predefinito `file.bin`),
   e `comeRisposta()` aggiunge `X-Content-Type-Options: nosniff` e `Cache-Control: no-store`.
 
 ### Caricare un file: `Api::caricaFile`
@@ -524,7 +530,7 @@ Api::workspace()->caricaFile("/v1/bookings/vetrine/{$id}/materiale", 'file', $pd
 ## Lo staff di Zeiras: `Api::staff()` (da #2911, F1)
 
 Per il frontend dello staff (zr-superadmin), che chiama i quattordici metodi `staff.*` di `/v1/staff/*`. Il backoffice li vuole dal client `superadmin` e a **ogni**
-chiamata: la firma dei quattro header (`Zr-Cliente`, `Zr-Ip`, `Zr-Istante`, `Zr-Firma`, come sopra) parte sempre, anche col gettone.
+chiamata: la firma dei quattro header (`Zr-Cliente`, `Zr-Ip`, `Zr-Istante`, `Zr-Firma`, come sopra; `zr1`) parte sempre, anche col gettone.
 
 - Le variabili le legge zr-auth dall'ambiente del modulo: `ZR_AUTH_CLIENTE=superadmin` (`zr-auth.cliente`), `ZR_BACKOFFICE_SEGRETO` (`zr-auth.segreto`, il segreto del client
   `superadmin`: lo mette zr-devops nel `.env`) e `ZR_API_URL`, che resta `https://api.zeiras.com`.

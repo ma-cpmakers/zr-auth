@@ -137,6 +137,38 @@ test('le viste e il riepilogo contano in una lista progetto i soli to-do assegna
         ->and(alFinto('GET', "/v1/board/todo/elementi?scheda_id={$scheda['id']}&vista=oggi", null, $gettoni['anna'])->status())->toBe(422);
 });
 
+test('la vista fatti dà i fatti di tutte le liste che chi chiama vede, assegnati o no; il suo totale è il fatti del riepilogo; le altre viste restano (B2, #3300)', function () {
+    [$finto, $gettoni, $scheda, $anna, $bruno, $studio] = studioConLaScheda();
+    $piano = listaDelProgetto($gettoni['anna'], $scheda['id']);
+    $suo = nuovoTodoDelProgetto($gettoni['anna'], ['titolo' => 'Suo', 'lista_id' => $piano, 'assegnato_a' => $anna]);
+    $diBruno = nuovoTodoDelProgetto($gettoni['anna'], ['titolo' => 'Di Bruno', 'lista_id' => $piano, 'assegnato_a' => $bruno]);
+    $diNessuno = nuovoTodoDelProgetto($gettoni['anna'], ['titolo' => 'Di nessuno', 'lista_id' => $piano]);
+    $aperto = nuovoTodoDelProgetto($gettoni['anna'], ['titolo' => 'Aperto di nessuno', 'lista_id' => $piano]);
+    $personale = nuovoTodoDelProgetto($gettoni['anna'], ['titolo' => 'Personale di Anna']);
+    $altra = listaDelProgetto($gettoni['bruno'], $finto->scheda($studio, 'Altra')['id'], 'Di Bruno');
+    $altrui = nuovoTodoDelProgetto($gettoni['bruno'], ['titolo' => 'Altrui', 'lista_id' => $altra]);
+    $personaleDiBruno = nuovoTodoDelProgetto($gettoni['bruno'], ['titolo' => 'Personale di Bruno']);
+
+    foreach ([$suo, $diBruno, $diNessuno, $personale] as $id) {
+        alFinto('POST', "/v1/board/todo/elementi/{$id}/completamento", null, $gettoni['anna']);
+    }
+
+    foreach ([$altrui, $personaleDiBruno] as $id) {
+        alFinto('POST', "/v1/board/todo/elementi/{$id}/completamento", null, $gettoni['bruno']);
+    }
+
+    $ids = fn (string $percorso, string $chi) => collect(alFinto('GET', "/v1/board/todo/elementi?{$percorso}", null, $gettoni[$chi])->json('data'))->pluck('id')->all();
+    $totale = fn (string $chi) => alFinto('GET', '/v1/board/todo/elementi?vista=fatti&totale=true', null, $gettoni[$chi])->json('totale');
+    $riepilogo = fn (string $chi) => alFinto('GET', '/v1/board/todo/riepilogo', null, $gettoni[$chi])->json('data.fatti');
+
+    expect($ids('vista=fatti', 'anna'))->toEqualCanonicalizing([$suo, $diBruno, $diNessuno, $personale])
+        ->and($ids('vista=fatti', 'bruno'))->toEqualCanonicalizing([$suo, $diBruno, $diNessuno, $altrui, $personaleDiBruno])
+        ->and($totale('anna'))->toBe(4)->and($riepilogo('anna'))->toBe(4)
+        ->and($totale('bruno'))->toBe(5)->and($riepilogo('bruno'))->toBe(5)
+        ->and($ids('vista=tutti', 'anna'))->not->toContain($aperto)
+        ->and($ids('vista=oggi', 'anna'))->toBe([]);
+});
+
 test('assegnato_a=me legge i to-do di progetto assegnati a chi chiama, aperti o fatti; totale li conta; assegnati è nel riepilogo (F7, #2465 #2467)', function () {
     [, $gettoni, $scheda, $anna, $bruno] = studioConLaScheda();
     $lista = listaDelProgetto($gettoni['anna'], $scheda['id']);

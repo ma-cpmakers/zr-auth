@@ -24,6 +24,7 @@ use Zeiras\Auth\Testing\Finto\BookingsPrenotazioni;
 use Zeiras\Auth\Testing\Finto\Crm;
 use Zeiras\Auth\Testing\Finto\Flow;
 use Zeiras\Auth\Testing\Finto\Fornitori;
+use Zeiras\Auth\Testing\Finto\Provenienza;
 use Zeiras\Auth\Testing\Finto\CrmAcquisti;
 use Zeiras\Auth\Testing\Finto\CrmAvanzate;
 use Zeiras\Auth\Testing\Finto\CrmCampi;
@@ -93,6 +94,7 @@ final class BackofficeFinto
     use BoardRuoliEpiche;
     use BookingsPrenotazioni;
     use Contatti;
+    use Provenienza;
     use PrivacyCancellazioni;
     use NotifichePreferenze;
     use Crm;
@@ -1160,7 +1162,7 @@ final class BackofficeFinto
      * @param  array<string, mixed>|null  $autore  la persona che ha fatto, di persona(): `autore` dice il suo nome di oggi finché è membra del workspace, poi `null`; senza, `null` (lo ha fatto il sistema)
      * @param  string|null  $risorsaNome  il nome della cosa a cui si riferisce il soggetto; senza, `risorsa_nome` è `null`
      * @param  array{id: string, nome: string}|null  $board  la board di ciò che sta dentro una board (scheda, lista, etichetta, vista); senza, `null`
-     * @return array{id: string, workspace_id: string, tipo: string, app: ?string, soggetto: string, dati: array<string, mixed>, letta_il: ?string, creata_il: string, quando: null, ultima_azione_il: string, azioni: int, autore: ?array{nome: string}, risorsa_nome: ?string, workspace_nome: ?string, board: ?array{id: string, nome: string}, per_me: null, spazio_cliente: ?bool}
+     * @return array{id: string, workspace_id: string, tipo: string, app: ?string, soggetto: string, dati: array<string, mixed>, letta_il: ?string, creata_il: string, quando: null, ultima_azione_il: string, azioni: int, autore: ?array{nome: string}, persona: ?array{id: string, nome: ?string}, risorsa_nome: ?string, workspace_nome: ?string, board: ?array{id: string, nome: string}, per_me: null, spazio_cliente: ?bool}
      */
     public function notifica(array $workspace, array $persona, string $tipo, ?string $app = null, ?CarbonInterface $creataIl = null, ?CarbonInterface $lettaIl = null, array $dati = [], ?string $soggetto = null, ?array $autore = null, ?string $risorsaNome = null, ?array $board = null, int $azioni = 1, ?CarbonInterface $ultimaAzioneIl = null): array
     {
@@ -1537,15 +1539,17 @@ final class BackofficeFinto
      */
     private function riconosciIlCliente(Request $richiesta, string $operazione): void
     {
-        $valori = array_map(fn (string $nome) => self::header($richiesta, $nome), ['Zr-Cliente', 'Zr-Ip', 'Zr-Istante', 'Zr-Firma']);
+        $valori = array_map(fn (string $nome) => self::header($richiesta, $nome), ['Zr-Cliente', 'Zr-Ip', 'Zr-Istante', 'Zr-Firma', 'Zr-Agente', 'Zr-Luogo']);
 
         if (array_filter($valori, fn (?string $valore) => $valore !== null) === []) {
             return;
         }
 
-        [$cliente, $ip, $istante, $firma] = $valori;
+        [$cliente, $ip, $istante, $firma, $agente, $luogo] = $valori;
         $percorso = (string) parse_url($richiesta->url(), PHP_URL_PATH);
-        $attesa = hash_hmac('sha256', "zr1\n{$cliente}\n{$istante}\n".strtoupper($richiesta->method())."\n{$percorso}\n{$ip}", self::SEGRETO_DEL_CLIENTE);
+        // Con uno dei due header di #2212 la firma è `zr2` e li porta tutti e due (vuoto se manca); senza, `zr1` come prima: un header non coperto invalida la firma.
+        $dichiarati = $agente === null && $luogo === null ? '' : "\n{$agente}\n{$luogo}";
+        $attesa = hash_hmac('sha256', ($dichiarati === '' ? 'zr1' : 'zr2')."\n{$cliente}\n{$istante}\n".strtoupper($richiesta->method())."\n{$percorso}\n{$ip}{$dichiarati}", self::SEGRETO_DEL_CLIENTE);
 
         if (! in_array($cliente, [self::CLIENTE, 'home', 'board', 'crm', 'bookings', self::CLIENT_DELLO_STAFF, ...self::CLIENT_DI_SISTEMA], true)
             || $ip === null || filter_var($ip, FILTER_VALIDATE_IP) === false
@@ -1556,6 +1560,9 @@ final class BackofficeFinto
 
         $this->ipFirmato = strtolower($ip);
         $this->clienteFirmato = $cliente;
+        // Solo dopo la firma, e solo se torna: un valore di un header senza firma non entra mai.
+        $this->agenteFirmato = $agente;
+        $this->luogoFirmato = $luogo;
         $this->ipVisti[] = ['operazione' => $operazione, 'cliente' => $cliente, 'ip' => $this->ipFirmato];
     }
 
@@ -1624,6 +1631,8 @@ final class BackofficeFinto
 
         $this->ipFirmato = null;
         $this->clienteFirmato = null;
+        $this->agenteFirmato = null;
+        $this->luogoFirmato = null;
         $this->operazioneInCorso = $operazione;
 
         try {
@@ -3205,7 +3214,7 @@ final class BackofficeFinto
         $accesso = self::id();
         // Al millesimo, come il backoffice (datetime(3)): la scadenza scritta nella risposta è quella vera.
         $this->rifiutaSeSospeso($persona);
-        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'password'];
+        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'password', ...$this->provenienzaDellaRichiesta()];
 
         return [201, ['data' => [
             'id' => $accesso,
@@ -3504,7 +3513,7 @@ final class BackofficeFinto
 
         $accesso = self::id();
         $this->rifiutaSeSospeso($persona);
-        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => $provider];
+        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => $provider, ...$this->provenienzaDellaRichiesta()];
 
         return [201, ['data' => [
             'id' => $accesso,
@@ -4410,6 +4419,7 @@ final class BackofficeFinto
                     'creato_il' => self::iso($riga['creato_il']),
                     'provider' => $riga['via'] ?? null,
                     'corrente' => $id === $chi['accesso'],
+                    ...self::provenienzaInElenco($riga),
                 ];
             }
         }
@@ -4818,6 +4828,7 @@ final class BackofficeFinto
             'ultima_azione_il' => self::iso($notifica['ultima_azione_il']),
             'azioni' => $notifica['azioni'],
             'autore' => $notifica['autore'] !== null && isset($this->membri[$notifica['workspace']][$notifica['autore']]) ? ['nome' => $this->persone[$notifica['autore']]['nome']] : null,
+            'persona' => $this->personaUscita($notifica),
             'risorsa_nome' => $notifica['risorsa_nome'],
             // Il nome di oggi dell'azienda che scrive alla persona, solo per una notifica da cliente (#3399); le altre null.
             'workspace_nome' => $daCliente ? ($this->workspace[$notifica['workspace']]['nome'] ?? null) : null,
@@ -4826,6 +4837,40 @@ final class BackofficeFinto
             // Una notifica da cliente dice se la persona ha uno spazio da aprire: cliente del workspace con lo spazio acceso e non nascosto (#3323); le altre null.
             'spazio_cliente' => $daCliente ? (isset($this->fornitoriDellaPersona($notifica['persona'])[$notifica['workspace']]) && ! isset($this->fornitoriNascosti[$notifica['persona']][$notifica['workspace']])) : null,
         ];
+    }
+
+    /**
+     * `persona` di una notifica (#4332): solo `com.zeiras.workspace.membro.eliminato`, e solo per chi la legge da proprietario o
+     * amministratore del workspace (il ruolo di oggi): `{id, nome}` con l'id di `dati.id`, e il nome di oggi finché la persona è
+     * membra di un workspace della stessa azienda, `null` dopo (come il backoffice: NOME_SOLO_DI_CHI_E_NELL_AZIENDA). Ogni altra
+     * notifica, e chi non è proprietario né amministratore, `null`.
+     *
+     * @param  array<string, mixed>  $notifica
+     * @return array{id: string, nome: ?string}|null
+     */
+    private function personaUscita(array $notifica): ?array
+    {
+        $uscita = $notifica['dati']['id'] ?? null;
+
+        if ($notifica['tipo'] !== 'com.zeiras.workspace.membro.eliminato' || ! is_string($uscita)
+            || ! in_array($this->membri[$notifica['workspace']][$notifica['persona']] ?? null, ['proprietario', 'amministratore'], true)) {
+            return null;
+        }
+
+        $azienda = $this->workspace[$notifica['workspace']]['azienda_id'];
+        $nome = null;
+
+        if (isset($this->persone[$uscita])) {
+            foreach ($this->workspace as $idWorkspace => $workspace) {
+                if ($workspace['azienda_id'] === $azienda && isset($this->membri[$idWorkspace][$uscita])) {
+                    $nome = $this->persone[$uscita]['nome'];
+
+                    break;
+                }
+            }
+        }
+
+        return ['id' => $uscita, 'nome' => $nome];
     }
 
     /** L'app di un tipo di evento (Forme::appDelTipo): quella del primo prefisso che il tipo ha, o null. */
@@ -7273,6 +7318,13 @@ final class BackofficeFinto
             throw new Problema('gettone_non_valido', header: ['WWW-Authenticate' => 'Bearer realm="zeiras", error="invalid_token"']);
         }
 
+        // L'ultimo uso dell'accesso (#2212): al più una scrittura all'ora, come Gettoni::segnaLUso del backoffice.
+        $ultimoUso = $accesso['ultimo_uso_il'] ?? null;
+
+        if ($ultimoUso === null || $ultimoUso->lte(now()->subHour())) {
+            $this->accessi[$riga['accesso']]['ultimo_uso_il'] = now()->toImmutable()->startOfMillisecond();
+        }
+
         // Un account sospeso non chiama più (M10): il 403 viene a ogni richiesta, anche con un gettone emesso prima.
         $this->rifiutaSeSospeso($accesso['utente']);
 
@@ -7500,7 +7552,7 @@ final class BackofficeFinto
         $this->rifiutaSeSospeso($persona);
         unset($this->codiciDiAccesso[$email]);
         $accesso = self::id();
-        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'codice'];
+        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'codice', ...$this->provenienzaDellaRichiesta()];
 
         return [201, ['data' => [
             'id' => $accesso,
@@ -7546,7 +7598,7 @@ final class BackofficeFinto
         }
 
         $accesso = self::id();
-        $this->accessi[$accesso] = ['utente' => $link['persona'], 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'link'];
+        $this->accessi[$accesso] = ['utente' => $link['persona'], 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'link', ...$this->provenienzaDellaRichiesta()];
 
         return [201, ['data' => [
             'id' => $accesso,
