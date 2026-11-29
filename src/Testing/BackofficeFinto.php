@@ -1536,14 +1536,16 @@ final class BackofficeFinto
     private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
 
     /**
-     * Come Cliente::riconosci del backoffice: nessuno dei quattro header è una richiesta anonima; una firma che non torna (client
-     * sconosciuto, IP che non è un IP, istante lontano più di 30 secondi, HMAC diverso) è 401 cliente_non_riconosciuto, sempre lo stesso.
+     * Come Cliente::riconosci del backoffice: una firma che non torna (client sconosciuto, IP che non è un IP, istante lontano più di 30
+     * secondi, HMAC diverso) è 401 cliente_non_riconosciuto, sempre lo stesso. Il backoffice in produzione vuole la firma su ogni rotta
+     * pubblica; il finto la pretende quando la richiesta porta un gettone (è il caso di un client che firma solo senza), e senza gettone
+     * lascia passare una richiesta anonima, perché i test dei moduli non sono obbligati a configurare il client.
      */
     private function riconosciIlCliente(Request $richiesta, string $operazione): void
     {
         $valori = array_map(fn (string $nome) => self::header($richiesta, $nome), ['Zr-Cliente', 'Zr-Ip', 'Zr-Istante', 'Zr-Firma']);
 
-        if (array_filter($valori, fn (?string $valore) => $valore !== null) === []) {
+        if (array_filter($valori, fn (?string $valore) => $valore !== null) === [] && self::header($richiesta, 'Authorization') === null) {
             return;
         }
 

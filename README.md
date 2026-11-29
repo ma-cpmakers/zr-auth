@@ -447,6 +447,11 @@ con `limite` 25 il taglio arriva a 2.500.
   client, istante, metodo, percorso e IP, valida 30 secondi); senza uno dei due, o da un comando artisan o da un job in coda (Laravel lega lì una richiesta finta, `127.0.0.1`), non parte niente
   e la richiesta conta fra le anonime. Una firma che non torna è `401` `cliente_non_riconosciuto`, e il client lo lancia come `ErroreApi`
   (finisce nel log, senza il segreto), non come `GettoneRifiutato`: un frontend configurato male si vede, non rimanda in silenzio all'ingresso.
+  **Anche `Api::persona()` firma** (da v0.12.170): le rotte pubbliche vogliono la firma anche quando la richiesta porta un gettone. È il caso di
+  `bookings.pubblico.*` letto con la sessione di un ospite, che col gettone vede il materiale e gli orari riservati a chi ha comprato: si chiama
+  `Api::persona()->get('/v1/bookings/pubblico/…')`, senza altro. Le rotte che vogliono solo il gettone ignorano la firma. `Api::workspace()` non firma:
+  non va usato su una rotta pubblica. Il finto, su una rotta pubblica che ha, rifiuta una richiesta con un gettone e senza firma; `bookings.pubblico.*`
+  il finto non li ha.
   ⚠️ L'IP firmato è `request()->ip()` di Laravel: giusto solo se il frontend si fida dei soli proxy che lo precedono
   (Cloudflare, con `trustProxies` sui suoi indirizzi o `real_ip_header CF-Connecting-IP` in nginx). Con `trustProxies('*')` l'IP è
   quello che il browser scrive in `X-Forwarded-For`, e chi attacca sceglie il suo secchio; senza nessuna fiducia è l'IP del proxy,

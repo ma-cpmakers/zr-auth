@@ -45,19 +45,48 @@ it('la firma è dell\'IP, del percorso e dell\'istante: ricalcolata a mano torna
         ->and($intestazioni['Zr-Firma'][0])->toBe(hash_hmac('sha256', "zr1\nfinto\n{$istante}\nPOST\n/v1/password/recupero\n203.0.113.5", BackofficeFinto::SEGRETO_DEL_CLIENTE));
 });
 
-it('non firma le rotte senza nome o senza segreto, né quelle col gettone (T1.8)', function (array $config, bool $conGettone) {
+it('non firma senza nome o senza segreto, né col gettone del workspace (T1.8)', function (array $config, string $chi) {
     config($config);
     BackofficeFinto::attiva();
     apriSessione();
 
-    ($conGettone ? Api::persona() : Api::senzaGettone())->post('/v1/password/recupero', ['email' => 'anna@example.com']);
+    // La risposta qui non conta: si guarda cosa è partito.
+    rescue(fn () => ($chi === 'workspace' ? Api::workspace() : Api::senzaGettone())->post('/v1/password/recupero', ['email' => 'anna@example.com']), report: false);
 
     expect(intestazioniSpedite())->not->toHaveKey('Zr-Firma')->not->toHaveKey('Zr-Cliente');
 })->with([
-    'senza nome' => [['zr-auth.cliente' => null], false],
-    'senza segreto' => [['zr-auth.segreto' => ''], false],
-    'col gettone' => [[], true],
+    'senza nome' => [['zr-auth.cliente' => null], 'nessuno'],
+    'senza segreto' => [['zr-auth.segreto' => ''], 'nessuno'],
+    'col gettone del workspace' => [[], 'workspace'],
 ]);
+
+it('persona() manda insieme il gettone e la firma: le rotte pubbliche la vogliono anche con la sessione, e il finto la riconosce (bookings.pubblico.*, difetto del 29/11)', function () {
+    $finto = BackofficeFinto::attiva();
+    apriSessione();
+
+    Api::persona()->post('/v1/password/recupero', ['email' => 'anna@example.com']);
+    $intestazioni = intestazioniSpedite();
+
+    expect($intestazioni)->toHaveKeys(['Authorization', 'Zr-Cliente', 'Zr-Ip', 'Zr-Istante', 'Zr-Firma'])
+        ->and($intestazioni['Authorization'][0])->toStartWith('Bearer ')
+        ->and($finto->ipVisti())->toBe([['operazione' => 'password.recupero.crea', 'cliente' => 'finto', 'ip' => '203.0.113.5']]);
+});
+
+it('il finto, su una rotta pubblica, rifiuta un gettone senza la firma come il backoffice: 401 cliente_non_riconosciuto, e la sessione resta (deve fallire se risponde 2xx)', function () {
+    BackofficeFinto::attiva();
+    apriSessione();
+    config(['zr-auth.cliente' => null]);
+    $errore = null;
+
+    try {
+        Api::persona()->post('/v1/password/recupero', ['email' => 'anna@example.com']);
+    } catch (Throwable $e) {
+        $errore = $e;
+    }
+
+    expect($errore)->toBeInstanceOf(ErroreApi::class)->not->toBeInstanceOf(GettoneRifiutato::class)
+        ->and($errore->codice)->toBe('cliente_non_riconosciuto');
+});
 
 it('il finto rifiuta con 401 cliente_non_riconosciuto una firma che non torna, sempre con lo stesso corpo (T1.8, deve fallire se il finto accetta una firma sbagliata)', function () {
     BackofficeFinto::attiva();
