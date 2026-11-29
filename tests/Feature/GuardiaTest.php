@@ -27,6 +27,16 @@ it('a una visita di Inertia il 401 risponde 409 con X-Inertia-Location', functio
     expect(session()->has(Sessione::CHIAVE))->toBeFalse();
 });
 
+it('a una richiesta JSON il gettone rifiutato dal backoffice risponde 401 con l\'indirizzo d\'ingresso, come la guardia (zr-cashflow #4297)', function () {
+    Http::fake(['*' => problema(401, 'gettone_non_valido')]);
+    apriSessione();
+
+    $this->getJson('/io')->assertStatus(401)->assertExactJson(['message' => 'Unauthenticated.', 'ingresso' => INGRESSO]);
+
+    Http::assertSentCount(1);
+    expect(session()->has(Sessione::CHIAVE))->toBeFalse();
+});
+
 // T1.5 (Z4): la guardia in ogni rotta del gruppo `web`.
 
 it('senza sessione una pagina rimanda all\'ingresso e ricorda dove voleva andare', function () {
