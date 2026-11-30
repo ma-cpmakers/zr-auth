@@ -132,6 +132,7 @@ final class BackofficeFinto
     use TodoPromemoria;
     use \Zeiras\Auth\Testing\Finto\AziendeLogo;
     use \Zeiras\Auth\Testing\Finto\Project;
+    use \Zeiras\Auth\Testing\Finto\ProjectGate;
     use \Zeiras\Auth\Testing\Finto\ProjectModelli;
     use \Zeiras\Auth\Testing\Finto\ProjectRegistri;
     use \Zeiras\Auth\Testing\Finto\ProjectRighe;
@@ -350,6 +351,8 @@ final class BackofficeFinto
         ['DELETE', '#^/v1/project/progetti/([^/]+)/diario/([^/]+)$#', 'project.progetti.diario.elimina'],
         ['GET', '#^/v1/project/progetti/([^/]+)/calendario$#', 'project.progetti.calendario.mostra'],
         ['GET', '#^/v1/project/progetti/([^/]+)/cronologia$#', 'project.progetti.cronologia.elenca'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/gate$#', 'project.progetti.gate.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/gate/([^/]+)/approvazione$#', 'project.progetti.gate.approvazione.crea'],
         ['GET', '#^/v1/board/funzioni$#', 'board.funzioni.elenca'],
         ['PATCH', '#^/v1/board/funzioni/([^/]+)$#', 'board.funzioni.modifica'],
         ['GET', '#^/v1/board/board$#', 'board.board.elenca'],
@@ -1871,6 +1874,8 @@ final class BackofficeFinto
                 'project.progetti.diario.elimina' => $this->eliminaVoceDiRegistro($richiesta, $parametri[0], $parametri[1], 'diario'),
                 'project.progetti.calendario.mostra' => $this->mostraCalendarioDiProject($richiesta, $parametri[0]),
                 'project.progetti.cronologia.elenca' => $this->elencaCronologiaDiProject($richiesta, $parametri[0]),
+                'project.progetti.gate.elenca' => $this->elencaGateDiProject($richiesta, $parametri[0]),
+                'project.progetti.gate.approvazione.crea' => $this->chiediApprovazioneDiGate($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'board.funzioni.elenca' => $this->elencaFunzioniBoard($richiesta),
                 'board.funzioni.modifica' => $this->modificaFunzioneBoard($richiesta, $corpo, $parametri[0]),
                 'board.board.elenca' => $this->elencaBoard($richiesta),

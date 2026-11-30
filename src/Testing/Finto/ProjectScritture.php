@@ -12,6 +12,9 @@ trait ProjectScritture
 {
     private const MINUTI_PER_ANNULLARE_DI_PROJECT = 15;
 
+    /** Le scritture che non cambiano il piano: la versione resta, la risposta non ha l'ETag. */
+    private const SCRITTURE_FUORI_DAL_PIANO = ['registro', 'gate'];
+
     /** I dati di una riga che un annullamento rimette (Scritture::CAMPI). */
     private const CAMPI_ANNULLABILI_DI_PROJECT = [
         'tipo', 'nome', 'deliverable', 'dizionario', 'requisiti_qualita', 'durata', 'inizio_fissato', 'predecessori',
@@ -101,15 +104,18 @@ trait ProjectScritture
 
             if ($sua['annullata_il'] === null) {
                 // Un registro non è il piano: li scrive chi gestisce, e la versione del piano resta.
-                $diUnRegistro = $sua['cambi'][0]['cosa'] === 'registro';
-                $diUnRegistro ? $this->soloChiGestisceIlProgetto($suo, $chi) : $this->puoAncoraScrivereInProject($suo, $chi, $sua);
+                $cosa = $sua['cambi'][0]['cosa'];
+                // Nemmeno la richiesta di un gate è il piano, e la annulla chi gestisce.
+                in_array($cosa, self::SCRITTURE_FUORI_DAL_PIANO, true) ? $this->soloChiGestisceIlProgetto($suo, $chi) : $this->puoAncoraScrivereInProject($suo, $chi, $sua);
 
                 if ($sua['creata_il']->addMinutes(self::MINUTI_PER_ANNULLARE_DI_PROJECT)->lt(now())) {
                     throw new Problema('annullamento_scaduto');
                 }
 
-                if ($diUnRegistro) {
+                if ($cosa === 'registro') {
                     $this->annullaScritturaDiRegistro($suo, $sua);
+                } elseif ($cosa === 'gate') {
+                    $suo = $this->annullaScritturaDiGate($suo, $sua, $chi);
                 } else {
                     $suo = $this->applicaLAnnullamento($suo, $sua, $chi);
                 }
@@ -118,7 +124,7 @@ trait ProjectScritture
             }
 
             return [200, ['data' => ['scrittura_id' => $sua['id'], 'annullata_il' => self::iso($sua['annullata_il'])], 'versione_piano' => $suo['versione_piano']],
-                $sua['cambi'][0]['cosa'] === 'registro' ? [] : ['ETag' => self::etagDelPiano($suo)]];
+                in_array($sua['cambi'][0]['cosa'], self::SCRITTURE_FUORI_DAL_PIANO, true) ? [] : ['ETag' => self::etagDelPiano($suo)]];
         });
     }
 
