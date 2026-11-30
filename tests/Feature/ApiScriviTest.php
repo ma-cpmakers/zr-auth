@@ -67,3 +67,27 @@ it('non parte un verbo che non scrive, né un delete con un corpo', function (st
     'maiuscolo' => ['DELETE', []],
     'delete con corpo' => ['delete', ['a' => 1]],
 ]);
+
+// #4548: una ricerca è un POST col termine nel corpo, e limite e cursore stanno nella query.
+it('post manda la query accanto al corpo: così si leggono le pagine di una ricerca', function () {
+    Http::fake(['*' => Http::response(['data' => [], 'successivo' => null])]);
+    apriSessione();
+
+    Api::workspace()->post('/v1/project/progetti/ricerca', ['q' => 'sito'], query: ['limite' => 100, 'cursore' => 'a b+c']);
+
+    Http::assertSent(function (Request $r) {
+        parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $query);
+
+        return $r->method() === 'POST' && $query === ['limite' => '100', 'cursore' => 'a b+c'] && $r->data() === ['q' => 'sito']
+            && str_ends_with((string) parse_url($r->url(), PHP_URL_PATH), '/v1/project/progetti/ricerca');
+    });
+});
+
+it('post senza query non aggiunge niente all\'indirizzo', function () {
+    Http::fake(['*' => Http::response(['data' => []])]);
+    apriSessione();
+
+    Api::workspace()->post('/v1/crm/persone/ricerca', ['q' => 'x']);
+
+    Http::assertSent(fn (Request $r) => ! str_contains($r->url(), '?'));
+});

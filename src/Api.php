@@ -174,11 +174,12 @@ final class Api
     /**
      * @param  array<string, mixed>  $corpo
      * @param  array<string, string>  $header
+     * @param  array<string, mixed>  $query  `limite` e `cursore` di una ricerca a pagine (`…/ricerca`): il termine resta nel corpo, mai qui
      * @return array<mixed>
      */
-    public function post(string $percorso, array $corpo = [], array $header = []): array
+    public function post(string $percorso, array $corpo = [], array $header = [], array $query = []): array
     {
-        return $this->chiama(fn (PendingRequest $richiesta) => $richiesta->withHeaders($header)->post($percorso, $corpo), $percorso);
+        return $this->chiama(fn (PendingRequest $richiesta) => $richiesta->withHeaders($header)->withQueryParameters($query)->post($percorso, $corpo), $percorso);
     }
 
     /**
