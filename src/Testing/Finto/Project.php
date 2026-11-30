@@ -81,6 +81,9 @@ trait Project
     /** @var array<string, string> il nome di ogni progetto nato, anche eliminato: è la posizione del suo cursore */
     private array $nomiDeiProgetti = [];
 
+    /** Ciò che resta al posto di un nome anonimizzato: con un NUL, che un nome scritto non ha. */
+    private const NOME_TOLTO = "\0tolto:";
+
     /**
      * @param  list<string>  $ruoli
      * @return array{persona: string, accesso: string, workspace: string}
@@ -168,6 +171,83 @@ trait Project
             'area_id' => ['bail', 'nullable', 'string', 'max:64'],
             'stato' => ['bail', 'nullable', 'string', Rule::in(self::STATI_DI_PROGETTO)],
         ]), []);
+    }
+
+    /**
+     * project.nominativi.ricerca.crea (#4570): i nomi scritti a mano di tutti i progetti, anche eliminati, in ordine di id.
+     *
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function cercaNominativiDiProject(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conAppProject($richiesta, ['proprietario', 'amministratore']);
+        $voci = function () use ($chi, $corpo) {
+            $q = $this->testi->validaCorpo($corpo, ['q' => ['bail', 'required', 'string', 'max:160']])['q'];
+            $parole = preg_split('/\s+/u', mb_strtolower($q), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $trovati = [];
+
+            foreach ($this->idDeiNominativi as $chiave => $id) {
+                [$progetto, $campo, $nome] = explode('|', $chiave, 3);
+
+                if ($campo !== 'nome' || str_starts_with($nome, self::NOME_TOLTO) || $this->workspaceDeiNominativi[$progetto] !== $chi['workspace']
+                    || array_filter($parole, fn (string $parola) => ! str_contains(mb_strtolower($nome), $parola)) !== []) {
+                    continue;
+                }
+
+                $vivo = $this->progettiDiProject[$progetto] ?? null;
+                $trovati[$id] = ['nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null]];
+            }
+
+            ksort($trovati);
+
+            return array_values($trovati);
+        };
+
+        return $this->pagina($richiesta, 'project.nominativi.ricerca.crea:'.json_encode([$corpo['q'] ?? null]), 'nominativo_id', $voci,
+            fn (array $voce) => [$voce['nominativo_id']], fn (string $id) => [$id], regole: []);
+    }
+
+    /**
+     * project.nominativi.anonimizzazione.crea (#4570): il nome diventa un segnaposto ovunque stia, così gli id restano. Il finto non
+     * conta il freno.
+     *
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function anonimizzaNominativoDiProject(Request $richiesta, array $corpo, string $nominativo): array
+    {
+        $chi = $this->conAppProject($richiesta, ['proprietario', 'amministratore']);
+        $this->testi->validaCorpo($corpo, []);
+        $id = strtolower($nominativo);
+        $chiave = array_search($id, $this->idDeiNominativi, true);
+        [$progetto, $campo, $nome] = $chiave === false ? ['', '', ''] : explode('|', $chiave, 3);
+
+        if ($campo !== 'nome' || $this->workspaceDeiNominativi[$progetto] !== $chi['workspace']) {
+            throw new Problema('non_trovato');
+        }
+
+        if (! str_starts_with($nome, self::NOME_TOLTO)) {
+            $segnaposto = self::NOME_TOLTO.$id;
+
+            foreach ($this->progettiDiProject[$progetto]['risorse'] ?? [] as $r => $risorsa) {
+                if (($risorsa['nominato']['nome'] ?? null) === $nome) {
+                    $this->progettiDiProject[$progetto]['risorse'][$r]['nominato']['nome'] = $segnaposto;
+                }
+            }
+
+            foreach ($this->progettiDiProject[$progetto]['nomine'] ?? [] as $n => $nomina) {
+                if ($nomina['campo'] === 'nome' && $nomina['valore'] === $nome) {
+                    $this->progettiDiProject[$progetto]['nomine'][$n]['valore'] = $segnaposto;
+                }
+            }
+
+            unset($this->idDeiNominativi[$chiave]);
+            $this->idDeiNominativi["{$progetto}|nome|{$segnaposto}"] = $id;
+            $this->nominativiDiProject[$id] = ['nome', $segnaposto];
+        }
+
+        return [200, ['data' => ['nominativo_id' => $id, 'nome' => null, 'rimosso' => true]]];
     }
 
     /**
@@ -519,7 +599,7 @@ trait Project
             'utente_id' => [$intero($this->persone[$valore] ?? null), isset($this->membri[$workspace][$valore])],
             'crm_persona_id' => [$intero($riga('persone')), $this->contattoDiProject('persone', $workspace, $valore, ['archiviata_il', 'anonimizzata_il'])],
             'crm_organizzazione_id' => [$riga('organizzazioni')['nome'] ?? null, $this->contattoDiProject('organizzazioni', $workspace, $valore, ['archiviata_il'])],
-            default => [$valore, true],
+            default => str_starts_with($valore, self::NOME_TOLTO) ? [null, false] : [$valore, true],
         };
         $riferimento = fn (string $campo) => $nomina['campo'] === $campo ? $valore : null;
 
@@ -613,6 +693,11 @@ trait Project
         $this->soloCampiDelTipo($suo, $tipo, array_filter($mandati, fn (mixed $valore) => $valore !== null));
         // Del tipo di adesso restano i soli campi del nominato che anche il tipo nuovo ha.
         $diAdesso = array_intersect_key($sua['nominato'], array_flip(self::NOMINATO_DEL_TIPO[$tipo]));
+
+        // Un nome anonimizzato non c'è più: resta il suo segnaposto finché la richiesta non manda un nominato.
+        if (str_starts_with($diAdesso['nome'] ?? '', self::NOME_TOLTO) && array_intersect_key($mandati, array_flip(self::NOMINATO_DELLA_RISORSA)) !== []) {
+            unset($diAdesso['nome']);
+        }
         $nominato = $this->nominatoDellaRisorsa($tipo, [...$diAdesso, ...array_intersect_key($mandati, array_flip(self::NOMINATO_DELLA_RISORSA))], $mandati);
 
         foreach (['ruolo', 'unita', 'disponibilita'] as $campo) {

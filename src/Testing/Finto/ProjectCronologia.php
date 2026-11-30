@@ -31,6 +31,9 @@ trait ProjectCronologia
     /** @var array<string, string> l'id del nominativo di ogni campo e valore, per progetto */
     private array $idDeiNominativi = [];
 
+    /** @var array<string, string> il workspace di ogni progetto con nominativi: la ricerca trova anche quelli di un progetto eliminato */
+    private array $workspaceDeiNominativi = [];
+
     /** @return array{int, array<string, mixed>} */
     private function elencaCronologiaDiProject(Request $richiesta, string $progetto): array
     {
@@ -112,6 +115,7 @@ trait ProjectCronologia
                 'dato' => $dato, 'gruppo' => $gruppo, 'prima' => $da, 'dopo' => $a,
             ];
         };
+        $this->workspaceDeiNominativi[$dopo['id']] = $dopo['workspace'];
         $nominativo = function (string $campo, string $valore) use ($dopo): string {
             $chiave = $dopo['id'].'|'.$campo.'|'.$valore;
 
