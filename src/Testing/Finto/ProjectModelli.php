@@ -84,6 +84,7 @@ trait ProjectModelli
 
         return $this->conIdempotenza($richiesta, 'project.modelli-documento.parti.crea', $chi, $corpo, function () use ($chi, $corpo, $modello) {
             self::modelloCheCe($modello);
+            $this->frenaIModelli($chi['persona']);
             $campi = $this->testi->validaCorpo($corpo, [
                 'genere' => ['bail', 'required', 'string', Rule::in(['testo', 'proprio'])],
                 'forma' => ['bail', 'required', 'string', Rule::in(['paragrafo', 'titolo', 'elenco', 'tabella', 'nota'])],
@@ -124,8 +125,10 @@ trait ProjectModelli
      */
     private function modificaParteDiModello(Request $richiesta, array $corpo, string $modello, string $parte): array
     {
-        $workspace = $this->conAppProject($richiesta, ['proprietario', 'amministratore'])['workspace'];
+        $chi = $this->conAppProject($richiesta, ['proprietario', 'amministratore']);
+        $workspace = $chi['workspace'];
         self::modelloCheCe($modello);
+        $this->frenaIModelli($chi['persona']);
         $campi = $this->modificaCrm($corpo, [
             'titolo' => ['bail', 'filled', 'string', 'max:200', new NomeScritto],
             'testo' => ['bail', 'nullable', 'string', 'max:5000'],
@@ -196,8 +199,10 @@ trait ProjectModelli
     /** @return array{int, null} */
     private function eliminaParteDiModello(Request $richiesta, string $modello, string $parte): array
     {
-        $workspace = $this->conAppProject($richiesta, ['proprietario', 'amministratore'])['workspace'];
+        $chi = $this->conAppProject($richiesta, ['proprietario', 'amministratore']);
+        $workspace = $chi['workspace'];
         self::modelloCheCe($modello);
+        $this->frenaIModelli($chi['persona']);
 
         if (self::parteDiBaseDelModello($modello, $parte) !== null) {
             throw new Problema('parte_di_base');
@@ -222,8 +227,10 @@ trait ProjectModelli
      */
     private function ripristinaModello(Request $richiesta, array $corpo, string $modello): array
     {
-        $workspace = $this->conAppProject($richiesta, ['proprietario', 'amministratore'])['workspace'];
+        $chi = $this->conAppProject($richiesta, ['proprietario', 'amministratore']);
+        $workspace = $chi['workspace'];
         self::modelloCheCe($modello);
+        $this->frenaIModelli($chi['persona']);
         $diBase = array_column(self::modelliDiBase()[$modello]['parti'], 'codice');
         $campi = $this->testi->validaCorpo($corpo, [
             'parte' => ['bail', 'nullable', 'string', Rule::in($diBase)],
@@ -231,12 +238,20 @@ trait ProjectModelli
         ]);
         $parte = $campi['parte'] ?? null;
 
+        if (is_string($corpo['parte'] ?? null) && Str::trim($corpo['parte']) === '') {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.in', ['attribute' => 'parte']), 'regola' => 'valore_non_ammesso', 'pointer' => '#/parte']]);
+        }
+
         if ($parte === null) {
             unset($this->modelliDiProject[$workspace][$modello]);
         } else {
             $righe = $this->modelliDiProject[$workspace][$modello] ?? [];
-            $ordine = array_values(array_diff(self::ordineDelModello($modello, $righe), [$parte]));
-            array_splice($ordine, (int) array_search($parte, $diBase, true), 0, [$parte]);
+            $ordine = self::ordineDelModello($modello, $righe);
+
+            if ($righe[$parte]['spostata'] ?? false) {
+                $spostate = array_map('strval', array_keys(array_filter($righe, fn (array $riga) => $riga['spostata'])));
+                $ordine = self::alSuoPostoNelModello($ordine, $parte, $diBase, $spostate);
+            }
 
             if (isset($righe[$parte])) {
                 $righe[$parte] = [...$righe[$parte], 'titoli' => null, 'testi' => null, 'indicazioni' => null, 'tolta' => false, 'spostata' => false];
@@ -248,10 +263,38 @@ trait ProjectModelli
         return [200, ['data' => $this->modelloIntero($workspace, $modello, $campi['lingua'] ?? $this->linguaDeiModelli())]];
     }
 
+    /**
+     * @param  list<string>  $ordine
+     * @param  list<string>  $diBase
+     * @param  list<string>  $spostate
+     * @return list<string>
+     */
+    private static function alSuoPostoNelModello(array $ordine, string $parte, array $diBase, array $spostate): array
+    {
+        $indice = (int) array_search($parte, $diBase, true);
+        $ordine = array_values(array_diff($ordine, [$parte]));
+        $ferme = array_values(array_diff($diBase, $spostate, [$parte]));
+        $prima = array_values(array_intersect($ferme, array_slice($diBase, 0, $indice)));
+        $dopo = array_values(array_intersect($ferme, array_slice($diBase, $indice + 1)));
+        $posto = match (true) {
+            $prima !== [] => (int) array_search($prima[array_key_last($prima)], $ordine, true) + 1,
+            $dopo !== [] => (int) array_search($dopo[0], $ordine, true),
+            default => $indice,
+        };
+        array_splice($ordine, $posto, 0, [$parte]);
+
+        return $ordine;
+    }
+
     /** @return list<mixed> */
     private static function regolaDellaLinguaDelModello(): array
     {
         return ['bail', 'filled', 'string', Rule::in(self::LINGUE_DEI_MODELLI)];
+    }
+
+    private function frenaIModelli(string $persona): void
+    {
+        $this->frena('freni:persona:project.modelli-documento:'.$persona, self::FRENI['project_modelli'], self::ORA);
     }
 
     private static function modelloCheCe(string $modello): void
@@ -292,7 +335,6 @@ trait ProjectModelli
     {
         $diBase = array_column(self::modelliDiBase()[$modello]['parti'], 'codice');
         $intatto = $ordine === $diBase;
-        $inFila = array_values(array_intersect($ordine, $diBase)) === $diBase;
 
         foreach ($ordine as $indice => $parte) {
             if (! isset($righe[$parte])) {
@@ -304,8 +346,17 @@ trait ProjectModelli
             }
 
             $righe[$parte]['posizione'] = $intatto || (! $righe[$parte]['aggiunta'] && ($diBase[$indice] ?? null) === $parte) ? null : $indice + 1;
+        }
 
-            if ($inFila) {
+        foreach ($ordine as $parte) {
+            if (! ($righe[$parte]['spostata'] ?? false)) {
+                continue;
+            }
+
+            $altre = array_keys(array_filter($righe, fn (array $riga, int|string $codice) => $riga['spostata'] && (string) $codice !== $parte, ARRAY_FILTER_USE_BOTH));
+            $ferme = array_diff($diBase, array_map('strval', $altre));
+
+            if (array_values(array_intersect($ordine, $ferme)) === array_values(array_intersect($diBase, $ferme))) {
                 $righe[$parte]['spostata'] = false;
             }
         }
