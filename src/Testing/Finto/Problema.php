@@ -70,6 +70,8 @@ final class Problema extends RuntimeException
         'limite_raggiunto' => 409,
         'nomina_esistente' => 409,
         'responsabile_non_eliminabile' => 409,
+        'risorsa_esistente' => 409,
+        'risorsa_usata' => 409,
         'prenotazioni_al_limite' => 409,
         'trasferimento_impossibile' => 409,
         'termine_scaduto' => 409,

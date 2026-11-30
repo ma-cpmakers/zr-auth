@@ -355,4 +355,9 @@ return [
     'nominato_utente' => 'This person cannot be appointed: it must be a workspace member who is not a guest (ids come from workspace.membri.elenca).',
     'nominato_contatto' => 'The workspace CRM has no available contact with this id.',
     'nominato_azienda' => 'The workspace CRM has no available company with this id.',
+    'campo_non_del_tipo' => 'A resource of this type, in this project, does not have this field.',
+    'unita_attrezzatura' => 'The unit of a piece of equipment is ora or giorno.',
+    'un_nominato_per_esterno' => 'For an external resource send only one of crm_persona_id and nome.',
+    'tipo_membro_fisso' => 'The type cannot be changed from or to membro: delete the resource and add another one.',
+    'risorsa_utente' => 'This person cannot be a resource: it takes a workspace member who is not a guest (workspace.membri.elenca gives the ids).',
 ];

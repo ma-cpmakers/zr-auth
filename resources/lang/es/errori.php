@@ -95,7 +95,15 @@ return [
     ],
     'responsabile_non_eliminabile' => [
         'title' => 'Responsable no eliminable',
-        'detail' => 'El director de proyecto responsable no se elimina: un proyecto siempre tiene uno. Para cambiarlo, nombra a otro con `sostituisci` en true. El método no ha escrito nada.',
+        'detail' => 'El director de proyecto responsable no se elimina, ni su nombramiento ni su recurso: un proyecto siempre tiene uno. Para cambiarlo, nombra a otro con `sostituisci` en true. El método no ha escrito nada.',
+    ],
+    'risorsa_esistente' => [
+        'title' => 'Recurso ya existente',
+        'detail' => 'Esta persona ya está entre los recursos del proyecto: `risorsa_id` indica cuál es. El método no ha escrito nada.',
+    ],
+    'risorsa_usata' => [
+        'title' => 'Recurso en uso',
+        'detail' => 'El recurso ya se usa en el plan y su tipo ya no se puede cambiar. El método no ha escrito nada.',
     ],
     'cartella_non_vuota' => [
         'title' => 'Carpeta no vacía',
@@ -220,6 +228,7 @@ return [
             'cartelle_per_workspace' => 'El workspace ya tiene el máximo de :tetto carpetas. Archiva una carpeta y repite.',
             'progetti_per_workspace' => 'El workspace ya tiene el máximo de :tetto proyectos. Elimina un proyecto y repite.',
             'nomine_per_progetto' => 'El proyecto ya tiene el máximo de :tetto nombramientos. Elimina un nombramiento y repite.',
+            'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
             'liste_per_board' => 'Este tablero ya tiene el máximo de :tetto listas. Archiva una lista y repite.',
             'schede_per_lista' => 'Esta lista ya tiene el máximo de :tetto tarjetas. Archiva o mueve una tarjeta y repite.',
             'schede_per_copia_board' => 'Este tablero tiene más de :tetto tarjetas sin archivar y no se copia de una vez. Archiva algunas tarjetas y repite.',

@@ -95,7 +95,15 @@ return [
     ],
     'responsabile_non_eliminabile' => [
         'title' => 'Lead project manager cannot be removed',
-        'detail' => 'The lead project manager cannot be removed: a project always has one. To change it, appoint another with `sostituisci` set to true. The method wrote nothing.',
+        'detail' => 'The lead project manager cannot be removed, neither the appointment nor the resource: a project always has one. To change it, appoint another with `sostituisci` set to true. The method wrote nothing.',
+    ],
+    'risorsa_esistente' => [
+        'title' => 'Resource already there',
+        'detail' => 'This person is already one of the project resources: `risorsa_id` says which one. The method wrote nothing.',
+    ],
+    'risorsa_usata' => [
+        'title' => 'Resource in use',
+        'detail' => 'The resource is already used in the plan, so its type cannot be changed any more. The method wrote nothing.',
     ],
     'cartella_non_vuota' => [
         'title' => 'Folder not empty',
@@ -220,6 +228,7 @@ return [
             'cartelle_per_workspace' => 'The workspace already has the maximum of :tetto folders. Archive a folder and try again.',
             'progetti_per_workspace' => 'The workspace already has the maximum of :tetto projects. Delete a project and try again.',
             'nomine_per_progetto' => 'The project already has the maximum of :tetto appointments. Delete an appointment and try again.',
+            'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
             'liste_per_board' => 'This board already has the maximum of :tetto lists. Archive a list and try again.',
             'schede_per_lista' => 'This list already has the maximum of :tetto cards. Archive or move a card and try again.',
             'schede_per_copia_board' => 'This board has more than :tetto unarchived cards and cannot be copied in one go. Archive some cards and try again.',

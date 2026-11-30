@@ -356,4 +356,9 @@ return [
     'nominato_utente' => 'Questa persona non si può nominare: serve un membro del workspace che non sia un ospite (gli id li dà workspace.membri.elenca).',
     'nominato_contatto' => 'Nel CRM del workspace non c’è un contatto disponibile con questo id.',
     'nominato_azienda' => 'Nel CRM del workspace non c’è un’azienda disponibile con questo id.',
+    'campo_non_del_tipo' => 'Una risorsa di questo tipo, in questo progetto, non ha questo campo.',
+    'unita_attrezzatura' => 'L’unità di un’attrezzatura è ora o giorno.',
+    'un_nominato_per_esterno' => 'Di un esterno indica uno solo fra crm_persona_id e nome.',
+    'tipo_membro_fisso' => 'Da o verso membro il tipo non si cambia: elimina la risorsa e aggiungine un’altra.',
+    'risorsa_utente' => 'Questa persona non può stare fra le risorse: serve un membro del workspace che non sia un ospite (gli id li dà workspace.membri.elenca).',
 ];
