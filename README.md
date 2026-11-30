@@ -406,6 +406,9 @@ con `limite` 25 il taglio arriva a 2.500.
 
 - Ogni chiamata porta `Authorization: Bearer <gettone>`, `Accept: application/json` e `Accept-Language` = la lingua
   dell'app: senza gettone i testi degli errori arrivano in quella lingua. Timeout 5 secondi, connessione 2.
+- `scrivi($verbo, $percorso, $corpo = [], $header = [])` è la scrittura (`post`, `patch`, `delete`) di cui servono gli header:
+  torna `['stato' => int, 'etag' => ?string, 'annullamento' => ?string, 'corpo' => ?array]` (`corpo` `null` su un 204). Gli
+  `$header` partono anche su un `delete` (`If-Match`), che non ha corpo. L'`etag` è la versione per il prossimo `If-Match`.
 - `condizionale($percorso, $versione = null, $query = [])` è la GET del polling: manda `If-None-Match` con la `versione`
   (l'`etag` della risposta precedente, com'è) e torna `['stato' => 200|304, 'etag' => ?string, 'corpo' => ?array]`.
   Un 304 non è un errore: `corpo` è `null` e quello che hai è ancora valido. Gli errori sono quelli di `get()`; una

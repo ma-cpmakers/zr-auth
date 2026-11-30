@@ -240,6 +240,42 @@ final class Api
     }
 
     /**
+     * Una scrittura di cui servono lo stato e gli header (#4552): `$verbo` è `post`, `patch` o `delete`, e `$header` parte anche su un
+     * delete (`If-Match`). Torna `stato`, l'`etag` della risposta (la versione per il prossimo `If-Match`), `annullamento` (l'id della
+     * scrittura, quando il backoffice la dà annullabile) e il `corpo` (`null` su un 204). Un header assente o di forma strana è `null`.
+     * Gli errori sono quelli di ogni chiamata (412 `precondizione_fallita` è un `ErroreApi`).
+     *
+     *     $r = Api::workspace()->scrivi('delete', "/v1/project/progetti/{$p}/righe/{$id}", header: ['If-Match' => $etag]);
+     *
+     * @param  'post'|'patch'|'delete'  $verbo
+     * @param  array<string, mixed>  $corpo  vuoto su un delete: un DELETE di /v1 non ha corpo
+     * @param  array<string, string>  $header
+     * @return array{stato: int, etag: ?string, annullamento: ?string, corpo: ?array<mixed>}
+     *
+     * @throws InvalidArgumentException se `$verbo` non è uno dei tre, o un delete ha un corpo
+     */
+    public function scrivi(string $verbo, string $percorso, array $corpo = [], array $header = []): array
+    {
+        if (! in_array($verbo, ['post', 'patch', 'delete'], true) || ($verbo === 'delete' && $corpo !== [])) {
+            throw new InvalidArgumentException('Una scrittura è una post, una patch o una delete (senza corpo).');
+        }
+
+        $risposta = null;
+        $letto = $this->chiama(function (PendingRequest $richiesta) use ($verbo, $percorso, $corpo, $header, &$risposta) {
+            return $risposta = $richiesta->withHeaders($header)->{$verbo}($percorso, $corpo);
+        }, $percorso);
+
+        $annullamento = trim($risposta->header('Annullamento'));
+
+        return [
+            'stato' => $risposta->status(),
+            'etag' => self::etag($risposta),
+            'annullamento' => preg_match('/^[A-Za-z0-9_-]{1,64}\z/', $annullamento) === 1 ? $annullamento : null,
+            'corpo' => $risposta->status() === 204 ? null : $letto,
+        ];
+    }
+
+    /**
      * Tutti gli elementi di una lista a cursore: chiede le pagine una dopo l'altra, col `successivo` di ognuna, fino a
      * quella che lo ha `null`. Un errore a metà lancia: mai una lista vuota o a metà.
      *
