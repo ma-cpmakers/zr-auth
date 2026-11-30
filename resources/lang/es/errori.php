@@ -259,6 +259,7 @@ return [
             'parti_per_modello_di_documento' => 'La plantilla ya tiene el máximo de :tetto partes. Elimina una parte añadida y repite.',
             'righe_per_progetto' => 'El plan ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
             'righe_per_registro' => 'El registro ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
+            'decisioni_per_gate' => 'El gate ya tiene el máximo de :tetto decisiones que no lo aprueban: solo se puede aprobar.',
             'predecessori_per_riga' => 'Una fila tiene como máximo :tetto predecesoras. Quita alguna y repite.',
             'assegnazioni_per_riga' => 'Una actividad ya tiene el máximo de :tetto asignaciones. Quita una y repite.',
             'collegamenti_crm_per_riga' => 'Esta fila ya tiene el máximo de :tetto vínculos a registros del CRM. Quita uno y repite.',

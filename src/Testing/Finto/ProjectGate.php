@@ -58,7 +58,7 @@ trait ProjectGate
             // Il controllo del budget dice quali budget sono a zero: c'è solo per chi legge il denaro di una riga.
             'controlli' => $this->controlliDelGate($suo, $fasi, $gate['padre_id'], $this->accessoAlProgetto($suo, $chi) === 'gestisce'),
             'decisioni' => $this->decisioniDelGate($suo, $gate['id']),
-            'approva_piano' => array_search($gate['padre_id'], $fasi, true) === 1,
+            'approva_piano' => array_search($gate['padre_id'], $fasi, true) === 1 && ! isset($this->pianiInizialiDiProject[$suo['id']]),
             'versione_piano' => $suo['versione_piano'],
         ]]];
     }
@@ -241,7 +241,7 @@ trait ProjectGate
             $esito = $dati['esito'];
             $approvato = $esito === 'approvato';
             $fasi = self::fasiDiProject(new AlberoDiProject($suo['righe']));
-            $approvaIlPiano = $approvato && array_search($gate['padre_id'], $fasi, true) === 1;
+            $approvaIlPiano = $approvato && array_search($gate['padre_id'], $fasi, true) === 1 && ! isset($this->pianiInizialiDiProject[$suo['id']]);
 
             if ($approvaIlPiano && $suo['inizio'] === null) {
                 throw new Problema('piano_senza_date');
@@ -268,19 +268,25 @@ trait ProjectGate
                 $suo['versione_piano']++;
             }
 
-            $nascePiano = $approvaIlPiano && ! isset($this->pianiInizialiDiProject[$suo['id']]);
-
             // Il paese del calendario si ferma sul progetto col primo piano iniziale.
-            if ($nascePiano) {
+            if ($approvaIlPiano) {
                 $suo['paese'] = $this->paeseDiProject($suo);
             }
 
             $suo = $this->salvaProgetto($suo, $chi);
             $versione = null;
 
-            if ($nascePiano) {
+            // Come «Gate» stanno in cronologia la decisione e il piano che nasce.
+            $inCronologia = fn (string $tipo, string $id, string $nome, string $dato, mixed $prima, mixed $dopo) => $this->cronologieDiProject[$suo['id']][] = [
+                'id' => self::id(), 'creata_il' => $ora, 'autore_id' => $chi['persona'], 'oggetto_tipo' => $tipo, 'oggetto_id' => $id, 'oggetto_nome' => $nome,
+                'nominativo' => null, 'dato' => $dato, 'gruppo' => null, 'prima' => $prima, 'dopo' => $dopo, 'via' => 'gate', 'decisore_gestisce' => $gestisce,
+            ];
+            $inCronologia('riga', $gate['id'], $gate['nome'], 'gate_decisione', 'richiesto', $esito);
+
+            if ($approvaIlPiano) {
                 $this->pianiInizialiDiProject[$suo['id']] = [self::fotoDelPiano($suo, $fasi, $gate['id'], $decisore, $ora)];
                 $versione = 1;
+                $inCronologia('progetto', $suo['id'], $suo['nome'], 'piano_iniziale', null, $versione);
             }
 
             $this->rigaDiRegistroNataDaSola($suo, 'decisioni', ['nominato_id' => $decisore], [

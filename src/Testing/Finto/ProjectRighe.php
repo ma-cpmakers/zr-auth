@@ -415,12 +415,30 @@ trait ProjectRighe
             // Ciò che la riga non ha, anche se è ancora scritto, il motore non lo vede.
             $assenti = array_flip(self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $albero->haFiglie($riga['id'])));
 
-            foreach (['durata', 'inizio_fissato', 'avanzamento', 'raggiunta_il'] as $campo) {
+            $raggiunta = self::raggiuntaIlDiProject($riga, isset($assenti['raggiunta_il']));
+
+            foreach (['durata', 'inizio_fissato', 'avanzamento'] as $campo) {
                 $riga[$campo] = isset($assenti[$campo]) ? null : $riga[$campo];
             }
 
+            $riga['raggiunta_il'] = $raggiunta;
+
             return array_intersect_key($riga, array_flip(['id', 'padre_id', 'posizione', 'genere', 'tipo', 'durata', 'inizio_fissato', 'predecessori', 'avanzamento', 'raggiunta_il']));
         }, $progetto['righe']));
+    }
+
+    /**
+     * Di un gate il giorno non si scrive: è raggiunto quando è approvato (App\Project\PianoDelProgetto::raggiuntaIl).
+     *
+     * @param  array<string, mixed>  $riga
+     */
+    private static function raggiuntaIlDiProject(array $riga, bool $assente): ?string
+    {
+        if (($riga['tipo'] ?? null) !== 'gate') {
+            return $assente ? null : $riga['raggiunta_il'];
+        }
+
+        return ($riga['gate_stato'] ?? null) === 'approvato' ? $riga['raggiunta_il'] : null;
     }
 
     /** @return list<string> i campi che una riga così non ha (App\Project\CampiDellaRiga) */
@@ -479,7 +497,9 @@ trait ProjectRighe
             $assenti = array_flip(self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $riepilogo));
             $suo = fn (string $campo) => isset($assenti[$campo]) ? null : $riga[$campo];
             $foglia = ! $riepilogo && $riga['genere'] === 'voce';
-            $fineIniziale = $approvate[$id]['fine'] ?? null;
+            // Una riga con figlie non ha date sue, nemmeno se nella foto le aveva.
+            $approvata = $riepilogo ? null : ($approvate[$id] ?? null);
+            $fineIniziale = $approvata['fine'] ?? null;
 
             return [
                 'id' => $id, 'progetto_id' => $progetto['id'], 'padre_id' => $riga['padre_id'], 'posizione' => $albero->posto($id),
@@ -487,14 +507,14 @@ trait ProjectRighe
                 'dizionario' => $suo('dizionario'), 'requisiti_qualita' => $suo('requisiti_qualita'),
                 'durata' => $riga['genere'] === 'milestone' ? 0 : $suo('durata'), 'inizio_fissato' => $suo('inizio_fissato'),
                 'predecessori' => $suo('predecessori') ?? [], 'responsabile_risorsa_id' => $suo('responsabile_risorsa_id'),
-                'avanzamento' => $foglia ? (int) $riga['avanzamento'] : null, 'raggiunta_il' => $suo('raggiunta_il'),
+                'avanzamento' => $foglia ? (int) $riga['avanzamento'] : null, 'raggiunta_il' => self::raggiuntaIlDiProject($riga, $suo('raggiunta_il') === null),
                 'stato_pacchetto' => $suo('stato_pacchetto'),
                 ...array_intersect_key($calcolo[$id], array_flip(['codice'])),
                 'riepilogo' => $calcolo[$id]['riepilogo'], 'inizio' => $calcolo[$id]['inizio'], 'fine' => $calcolo[$id]['fine'],
                 'durata_calcolata' => $calcolo[$id]['durata_calcolata'], 'margine' => $calcolo[$id]['margine'],
                 'critica' => $calcolo[$id]['critica'], 'conflitto' => $calcolo[$id]['conflitto'],
                 'avanzamento_calcolato' => $calcolo[$id]['avanzamento_calcolato'],
-                'inizio_iniziale' => $approvate[$id]['inizio'] ?? null, 'fine_iniziale' => $fineIniziale,
+                'inizio_iniziale' => $approvata['inizio'] ?? null, 'fine_iniziale' => $fineIniziale,
                 'scostamento_fine' => $fineIniziale === null || $calcolo[$id]['fine'] === null ? null : $calendario->distanza($fineIniziale, $calcolo[$id]['fine']),
                 'mancanze' => self::mancanzeDellaRiga($progetto, $albero, $riga, $accesso === 'gestisce'),
                 'completata_il' => $foglia && $riga['completata_il'] !== null ? self::iso($riga['completata_il']) : null,

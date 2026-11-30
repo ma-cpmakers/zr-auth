@@ -89,7 +89,7 @@ trait ProjectCronologia
             ],
             'dato' => $voce['dato'], 'gruppo' => $voce['gruppo'],
             'prima' => $vede ? $valore($voce['prima']) : null, 'dopo' => $vede ? $valore($voce['dopo']) : null,
-            'valori_nascosti' => ! $vede, 'motivo' => null, 'via' => 'libero', 'richiesta_id' => null, 'decisore_gestisce' => null,
+            'valori_nascosti' => ! $vede, 'motivo' => null, 'via' => $voce['via'] ?? 'libero', 'richiesta_id' => null, 'decisore_gestisce' => $voce['decisore_gestisce'] ?? null,
         ];
     }
 
