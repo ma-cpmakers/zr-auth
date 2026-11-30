@@ -12,9 +12,9 @@ use Illuminate\Validation\Rule;
  * I metodi dell'app `project` del backoffice finto (#4550): come il backoffice, vogliono l'app attiva nel workspace (conProject()).
  * L'ordine dei controlli è quello del vero: gettone, workspace, ruolo, app, corpo.
  *
- * Il referente, `accesso` e `miei` di un progetto (#4548) vengono dalle sue nomine (#4549). Il finto non ha ancora i metodi delle risorse
- * e le righe del piano: fra le risorse ci sono chi crea il progetto e ogni nuovo project manager responsabile; `fine_prevista` e
- * `avanzamento` restano `null`; la valuta si blocca col solo budget massimo.
+ * Il referente di un progetto (#4548) viene dalle sue nomine (#4549); `accesso` e `miei` dalle nomine e dalle risorse (#4551), fra
+ * cui nascono chi crea il progetto e ogni nuovo project manager responsabile. Il finto non ha ancora le righe del piano:
+ * `fine_prevista` e `avanzamento` restano `null`, nessuna risorsa è `usata`, e `risorsa_usata` non esce.
  */
 trait Project
 {
@@ -55,6 +55,23 @@ trait Project
     ];
 
     private const NOMINE_PER_PROGETTO = 100;
+
+    private const RISORSE_PER_PROGETTO = 200;
+
+    private const TIPI_DI_RISORSA = ['membro', 'esterno', 'attrezzatura', 'materiale', 'costo'];
+
+    private const RUOLI_DELLA_RISORSA = ['pm', 'responsabile_pacchetto', 'membro_gruppo', 'sponsor'];
+
+    /** Le risorse che sono persone. */
+    private const RISORSE_PERSONE = ['membro', 'esterno'];
+
+    /** I campi che dicono chi o che cosa è una risorsa, e quelli che ogni tipo può avere. */
+    private const NOMINATO_DELLA_RISORSA = ['utente_id', 'crm_persona_id', 'nome'];
+
+    private const NOMINATO_DEL_TIPO = [
+        'membro' => ['utente_id'], 'esterno' => ['crm_persona_id', 'nome'],
+        'attrezzatura' => ['nome'], 'materiale' => ['nome'], 'costo' => ['nome'],
+    ];
 
     /** @var array<string, array<string, mixed>> le scelte di Project cambiate, per workspace */
     private array $impostazioniDiProject = [];
@@ -222,7 +239,7 @@ trait Project
             $this->progettiDiProject[$id] = [
                 'id' => $id, 'workspace' => $chi['workspace'],
                 'nomine' => [$nomina => ['id' => $nomina, 'funzione' => 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona']]],
-                'risorse' => [$chi['persona']],
+                'risorse' => self::risorsaDelResponsabile($chi['persona']),
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'valuta' => 'EUR',
                 'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => 'bozza', 'chiusure' => [], 'versione_piano' => 1,
@@ -284,7 +301,7 @@ trait Project
 
         $valuta = $campi['valuta'] ?? $progetto['valuta'];
 
-        if ($valuta !== $progetto['valuta'] && $progetto['budget_massimo'] !== null) {
+        if ($valuta !== $progetto['valuta'] && ($progetto['budget_massimo'] !== null || array_filter($progetto['risorse'], fn (array $r) => $r['prezzo'] !== null) !== [])) {
             throw $this->erroreCrm('valuta', 'regole.valuta_con_importi', 'valore_non_ammesso');
         }
 
@@ -403,8 +420,8 @@ trait Project
             $id = self::id();
             $suo['nomine'][$id] = ['id' => $id, 'funzione' => $funzione, 'campo' => $campo, 'valore' => $valore];
 
-            if ($funzione === 'pm_responsabile' && ! in_array($valore, $suo['risorse'], true)) {
-                $suo['risorse'][] = $valore;
+            if ($funzione === 'pm_responsabile' && ! self::eFraLeRisorse($suo, $valore)) {
+                $suo['risorse'] += self::risorsaDelResponsabile($valore);
             }
 
             $suo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
@@ -513,10 +530,343 @@ trait Project
         ];
     }
 
+    /** @return array{int, array<string, mixed>} */
+    private function elencaRisorse(Request $richiesta, string $progetto): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+
+        // L'ordine è quello di nascita, cioè degli id: il cursore vale anche se la sua risorsa non c'è più.
+        return $this->pagina($richiesta, 'project.progetti.risorse.elenca:'.$suo['id'], 'id', function () use ($suo, $chi) {
+            $risorse = $suo['risorse'];
+            ksort($risorse);
+
+            return array_values(array_map(fn (array $risorsa) => $this->voceRisorsa($risorsa, $suo, $chi), $risorse));
+        }, fn (array $voce) => [$voce['id']], fn (string $id) => [$id]);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaRisorsa(Request $richiesta, array $corpo, string $progetto): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $this->progettoDelWorkspace($chi['workspace'], $progetto);
+
+        return $this->conIdempotenza($richiesta, 'project.progetti.risorse.crea', $chi, $corpo, function () use ($chi, $corpo, $progetto) {
+            $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+            $this->soloChiGestisceIlProgetto($suo, $chi);
+            $campi = $this->testi->validaCorpo($corpo, [
+                'tipo' => ['bail', 'required', 'string', Rule::in(self::TIPI_DI_RISORSA)],
+                'utente_id' => ['bail', 'nullable', 'string', 'max:64'],
+                ...$this->regoleDellaRisorsa($corpo),
+            ]);
+            $tipo = $campi['tipo'];
+            // In una creazione `null` vale come un campo che non c'è: il valore di partenza.
+            $mandati = array_filter(array_diff_key($campi, ['tipo' => true]), fn (mixed $valore) => $valore !== null);
+            $this->soloCampiDelTipo($suo, $tipo, $mandati);
+            $nominato = $this->nominatoDellaRisorsa($tipo, array_intersect_key($mandati, array_flip(self::NOMINATO_DELLA_RISORSA)), $mandati);
+            $this->nominatoDelWorkspace($chi['workspace'], $nominato);
+            self::risorsaNonDoppia($suo, $tipo, $nominato, null);
+
+            if (count($suo['risorse']) >= self::RISORSE_PER_PROGETTO) {
+                throw new Problema('limite_raggiunto', estensioni: ['limite' => self::RISORSE_PER_PROGETTO], limite: 'risorse_per_progetto');
+            }
+
+            $id = self::id();
+            $risorsa = [
+                'id' => $id, 'tipo' => $tipo, 'nominato' => $nominato, ...self::risorsaDiPartenza($suo, $tipo),
+                'competenze' => null, 'note' => null,
+                ...array_diff_key($mandati, array_flip([...self::NOMINATO_DELLA_RISORSA, 'prezzo'])),
+                'prezzo' => $mandati['prezzo']['importo'] ?? null,
+            ];
+            $suo['risorse'][$id] = $risorsa;
+            $this->progettiDiProject[$suo['id']] = $suo;
+
+            return [201, ['data' => $this->voceRisorsa($risorsa, $suo, $chi)], ['Location' => "/v1/project/progetti/{$suo['id']}/risorse/{$id}"]];
+        });
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaRisorsa(Request $richiesta, array $corpo, string $progetto, string $risorsa): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $this->soloChiGestisceIlProgetto($suo, $chi);
+        $campi = $this->modificaCrm($corpo, [
+            'tipo' => ['bail', 'filled', 'string', Rule::in(self::TIPI_DI_RISORSA)],
+            ...$this->regoleDellaRisorsa($corpo),
+        ]);
+        $sua = $suo['risorse'][strtolower($risorsa)] ?? throw new Problema('non_trovato');
+        $tipo = $campi['tipo'] ?? $sua['tipo'];
+        $cambiaTipo = $tipo !== $sua['tipo'];
+
+        if ($cambiaTipo && ($tipo === 'membro' || $sua['tipo'] === 'membro')) {
+            throw $this->erroreCrm('tipo', 'regole.tipo_membro_fisso', 'valore_non_ammesso');
+        }
+
+        $mandati = array_diff_key($campi, ['tipo' => true]);
+        $this->soloCampiDelTipo($suo, $tipo, array_filter($mandati, fn (mixed $valore) => $valore !== null));
+        // Del tipo di adesso restano i soli campi del nominato che anche il tipo nuovo ha.
+        $diAdesso = array_intersect_key($sua['nominato'], array_flip(self::NOMINATO_DEL_TIPO[$tipo]));
+        $nominato = $this->nominatoDellaRisorsa($tipo, [...$diAdesso, ...array_intersect_key($mandati, array_flip(self::NOMINATO_DELLA_RISORSA))], $mandati);
+
+        foreach (['ruolo', 'unita', 'disponibilita'] as $campo) {
+            if (array_key_exists($campo, $mandati) && $mandati[$campo] === null && self::risorsaHaIlCampo($suo, $tipo, $campo)) {
+                throw $this->erroreCrm($campo, 'validation.required', 'obbligatorio', ['attribute' => $campo]);
+            }
+        }
+
+        $dopo = $sua;
+
+        if ($cambiaTipo) {
+            // L'unità riparte (cambia significato), il ruolo e la disponibilità restano se c'erano, il prezzo si toglie.
+            $partenza = self::risorsaDiPartenza($suo, $tipo);
+            $dopo = [...$dopo, 'tipo' => $tipo, 'prezzo' => null, 'unita' => $partenza['unita'],
+                'ruolo' => $sua['ruolo'] ?? $partenza['ruolo'], 'disponibilita' => $sua['disponibilita'] ?? $partenza['disponibilita']];
+        }
+
+        $dopo = [...$dopo, ...array_intersect_key($mandati, array_flip(['ruolo', 'unita', 'disponibilita', 'competenze', 'note']))];
+
+        if ($cambiaTipo) {
+            foreach (['ruolo', 'unita', 'disponibilita', 'competenze'] as $campo) {
+                if (! self::risorsaHaIlCampo($suo, $tipo, $campo)) {
+                    $dopo[$campo] = null;
+                }
+            }
+        }
+
+        if (array_key_exists('prezzo', $mandati)) {
+            $dopo['prezzo'] = $mandati['prezzo']['importo'] ?? null;
+        }
+
+        if ($nominato !== $sua['nominato']) {
+            // Si controlla solo ciò che cambia: un contatto già scritto resta anche se nel frattempo è archiviato.
+            if (($nominato['crm_persona_id'] ?? null) !== ($sua['nominato']['crm_persona_id'] ?? null)) {
+                $this->nominatoDelWorkspace($chi['workspace'], $nominato);
+            }
+
+            self::risorsaNonDoppia($suo, $tipo, $nominato, $sua['id']);
+            $dopo['nominato'] = $nominato;
+        }
+
+        $suo['risorse'][$sua['id']] = $dopo;
+        $this->progettiDiProject[$suo['id']] = $suo;
+
+        return [200, ['data' => $this->voceRisorsa($dopo, $suo, $chi)]];
+    }
+
+    /** @return array{int, null} */
+    private function eliminaRisorsa(Request $richiesta, string $progetto, string $risorsa): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $this->soloChiGestisceIlProgetto($suo, $chi);
+        $sua = $suo['risorse'][strtolower($risorsa)] ?? throw new Problema('non_trovato');
+        $responsabile = array_filter($suo['nomine'], fn (array $n) => $n['funzione'] === 'pm_responsabile' && $n['valore'] === ($sua['nominato']['utente_id'] ?? null));
+
+        if ($responsabile !== []) {
+            throw new Problema('responsabile_non_eliminabile');
+        }
+
+        unset($suo['risorse'][$sua['id']]);
+        $this->progettiDiProject[$suo['id']] = $suo;
+
+        return [204, null];
+    }
+
+    /**
+     * Le regole dei campi comuni a `crea` e `modifica`. Importo e valuta del prezzo sono obbligatori solo quando il prezzo c'è.
+     *
+     * @param  array<array-key, mixed>  $corpo
+     * @return array<string, mixed>
+     */
+    private function regoleDellaRisorsa(array $corpo): array
+    {
+        $conPrezzo = is_array($corpo['prezzo'] ?? null) ? 'required' : 'sometimes';
+
+        return [
+            'crm_persona_id' => ['bail', 'nullable', 'string', 'max:64'],
+            'nome' => ['bail', 'nullable', 'string', 'max:160', new NomeScritto],
+            'ruolo' => ['bail', 'nullable', 'string', Rule::in(self::RUOLI_DELLA_RISORSA)],
+            'unita' => ['bail', 'nullable', 'string', 'max:20', new NomeScritto],
+            'disponibilita' => ['bail', 'nullable', 'integer:strict', 'between:0,100'],
+            'competenze' => ['bail', 'nullable', 'string', 'max:2000'],
+            'note' => ['bail', 'nullable', 'string', 'max:2000'],
+            'prezzo' => ['bail', 'nullable', 'array'],
+            'prezzo.importo' => ['bail', $conPrezzo, 'integer:strict', 'between:0,1000000000000'],
+            'prezzo.valuta' => ['bail', $conPrezzo, 'string', 'max:3'],
+        ];
+    }
+
+    /** @param array<string, mixed> $progetto se una risorsa di quel tipo, in quel progetto, ha il campo */
+    private static function risorsaHaIlCampo(array $progetto, string $tipo, string $campo): bool
+    {
+        return match ($campo) {
+            'ruolo' => in_array($tipo, self::RISORSE_PERSONE, true),
+            'disponibilita' => in_array($tipo, [...self::RISORSE_PERSONE, 'attrezzatura'], true),
+            'unita' => in_array($tipo, ['attrezzatura', 'materiale'], true),
+            'competenze' => in_array($tipo, self::RISORSE_PERSONE, true) && $progetto['tipo'] === 'uni11648',
+            'utente_id', 'crm_persona_id', 'nome' => in_array($campo, self::NOMINATO_DEL_TIPO[$tipo], true),
+            default => true,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @return array{ruolo: string|null, unita: string|null, disponibilita: int|null}
+     */
+    private static function risorsaDiPartenza(array $progetto, string $tipo): array
+    {
+        return [
+            'ruolo' => self::risorsaHaIlCampo($progetto, $tipo, 'ruolo') ? 'membro_gruppo' : null,
+            'unita' => match ($tipo) {
+                'attrezzatura' => 'ora', 'materiale' => 'pz', default => null,
+            },
+            'disponibilita' => self::risorsaHaIlCampo($progetto, $tipo, 'disponibilita') ? 100 : null,
+        ];
+    }
+
+    /** @return array<string, array<string, mixed>> la risorsa che nasce col project manager responsabile, per id */
+    private static function risorsaDelResponsabile(string $utente): array
+    {
+        $id = self::id();
+
+        return [$id => [
+            'id' => $id, 'tipo' => 'membro', 'nominato' => ['utente_id' => $utente], 'ruolo' => 'pm', 'unita' => null,
+            'disponibilita' => 100, 'competenze' => null, 'note' => null, 'prezzo' => null,
+        ]];
+    }
+
+    /** @param array<string, mixed> $progetto */
+    private static function eFraLeRisorse(array $progetto, string $persona): bool
+    {
+        return array_filter($progetto['risorse'], fn (array $risorsa) => ($risorsa['nominato']['utente_id'] ?? null) === $persona) !== [];
+    }
+
+    /**
+     * I campi che il tipo non ha, l'unità di un'attrezzatura e la valuta del prezzo.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $campi  i soli campi con un valore
+     */
+    private function soloCampiDelTipo(array $progetto, string $tipo, array $campi): void
+    {
+        foreach (array_keys($campi) as $campo) {
+            if (! self::risorsaHaIlCampo($progetto, $tipo, $campo)) {
+                throw $this->erroreCrm($campo, 'regole.campo_non_del_tipo', 'campo_vietato');
+            }
+        }
+
+        if ($tipo === 'attrezzatura' && isset($campi['unita']) && ! in_array($campi['unita'], ['ora', 'giorno'], true)) {
+            throw $this->erroreCrm('unita', 'regole.unita_attrezzatura', 'valore_non_ammesso');
+        }
+
+        if (isset($campi['prezzo']) && $campi['prezzo']['valuta'] !== $progetto['valuta']) {
+            throw $this->erroreCrm('prezzo.valuta', 'regole.valuta_del_progetto', 'valore_non_ammesso');
+        }
+    }
+
+    /**
+     * `utente_id` per un membro, uno solo fra contatto e nome per un esterno, il nome per il resto.
+     *
+     * @param  array<string, mixed>  $risultato  il nominato com'è dopo la scrittura
+     * @param  array<string, mixed>  $mandati
+     * @return array<string, string>
+     */
+    private function nominatoDellaRisorsa(string $tipo, array $risultato, array $mandati): array
+    {
+        $nominato = [];
+
+        foreach (self::NOMINATO_DELLA_RISORSA as $campo) {
+            if (($risultato[$campo] ?? null) !== null && $risultato[$campo] !== '') {
+                $nominato[$campo] = $campo === 'nome' ? (string) $risultato[$campo] : strtolower((string) $risultato[$campo]);
+            }
+        }
+
+        if (count($nominato) > 1) {
+            throw $this->erroreCrm(($mandati['nome'] ?? null) !== null ? 'nome' : 'crm_persona_id', 'regole.un_nominato_per_esterno', 'campo_vietato');
+        }
+
+        if ($nominato === []) {
+            if ($tipo === 'esterno') {
+                throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('regole.un_nominato_per_esterno'), 'regola' => 'obbligatorio', 'pointer' => '#']]);
+            }
+
+            $campo = self::NOMINATO_DEL_TIPO[$tipo][0];
+
+            throw $this->erroreCrm($campo, 'validation.required', 'obbligatorio', ['attribute' => $campo]);
+        }
+
+        return $nominato;
+    }
+
+    /** @param array<string, string> $nominato la persona o il contatto devono essere del workspace e disponibili */
+    private function nominatoDelWorkspace(string $workspace, array $nominato): void
+    {
+        if (isset($nominato['utente_id']) && ($this->membri[$workspace][$nominato['utente_id']] ?? 'ospite') === 'ospite') {
+            throw $this->erroreCrm('utente_id', 'regole.risorsa_utente', 'non_trovato');
+        }
+
+        if (isset($nominato['crm_persona_id']) && ! $this->contattoDiProject('persone', $workspace, $nominato['crm_persona_id'], ['archiviata_il', 'anonimizzata_il'])) {
+            throw $this->erroreCrm('crm_persona_id', 'regole.nominato_contatto', 'non_trovato');
+        }
+    }
+
+    /**
+     * Una persona sta una volta sola: lo stesso membro, lo stesso contatto o lo stesso nome fra gli esterni. Due cose sì.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, string>  $nominato
+     */
+    private static function risorsaNonDoppia(array $progetto, string $tipo, array $nominato, ?string $tranne): void
+    {
+        if (! in_array($tipo, self::RISORSE_PERSONE, true)) {
+            return;
+        }
+
+        $campo = (string) array_key_first($nominato);
+
+        foreach ($progetto['risorse'] as $id => $altra) {
+            $suo = $altra['nominato'][$campo] ?? null;
+
+            if ($id !== $tranne && in_array($altra['tipo'], self::RISORSE_PERSONE, true) && $suo !== null && mb_strtolower($suo) === mb_strtolower($nominato[$campo])) {
+                throw new Problema('risorsa_esistente', estensioni: ['risorsa_id' => $id]);
+            }
+        }
+    }
+
+    /**
+     * Lo schema `Risorsa`: i campi che l'accesso non vede ci sono sempre e valgono `null`.
+     *
+     * @param  array<string, mixed>  $risorsa
+     * @param  array<string, mixed>  $progetto
+     * @param  array{persona: string, accesso: string, workspace: string}  $chi
+     * @return array<string, mixed>
+     */
+    private function voceRisorsa(array $risorsa, array $progetto, array $chi): array
+    {
+        $campo = (string) array_key_first($risorsa['nominato']);
+        $nome = $this->voceNomina(['id' => '', 'funzione' => '', 'campo' => $campo, 'valore' => $risorsa['nominato'][$campo]], $progetto['workspace']);
+        $voce = [
+            'id' => $risorsa['id'], 'tipo' => $risorsa['tipo'], 'utente_id' => $nome['utente_id'], 'crm_persona_id' => $nome['crm_persona_id'],
+            'nome_visualizzato' => $nome['nome_visualizzato'], 'ruolo' => $risorsa['ruolo'], 'unita' => $risorsa['unita'],
+            'disponibilita' => $risorsa['disponibilita'], 'competenze' => $risorsa['competenze'], 'note' => $risorsa['note'],
+            'prezzo' => $risorsa['prezzo'] === null ? null : ['importo' => $risorsa['prezzo'], 'valuta' => $progetto['valuta']],
+            'attiva' => $nome['attiva'], 'usata' => false,
+        ];
+
+        return $this->accessoAlProgetto($progetto, $chi) === 'gestisce' ? $voce : array_merge($voce, ['prezzo' => null, 'competenze' => null, 'note' => null]);
+    }
+
     /** @param array<string, mixed> $progetto se la persona ha una nomina o è fra le risorse */
     private static function eNelProgetto(array $progetto, string $persona): bool
     {
-        return self::funzioniNelProgetto($progetto, $persona) !== [] || in_array($persona, $progetto['risorse'], true);
+        return self::funzioniNelProgetto($progetto, $persona) !== [] || self::eFraLeRisorse($progetto, $persona);
     }
 
     /**
@@ -552,7 +902,7 @@ trait Project
             return 'sponsor';
         }
 
-        return in_array($chi['persona'], $progetto['risorse'], true) ? 'membro' : 'lettura';
+        return self::eFraLeRisorse($progetto, $chi['persona']) ? 'membro' : 'lettura';
     }
 
     /**
