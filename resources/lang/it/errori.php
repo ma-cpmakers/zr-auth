@@ -107,7 +107,7 @@ return [
     ],
     'cartella_non_vuota' => [
         'title' => 'Cartella non vuota',
-        'detail' => 'Questa cartella ha ancora delle board, e si elimina solo vuota: sposta o togli prima le sue board.',
+        'detail' => 'Questa cartella ha ancora delle board o dei progetti, e così non si elimina e non va nel cestino: spostali in un’altra cartella o toglili. Il metodo non ha scritto niente.',
     ],
     'settore_con_board' => [
         'title' => 'Settore con board',

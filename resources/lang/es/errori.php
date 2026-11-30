@@ -107,7 +107,7 @@ return [
     ],
     'cartella_non_vuota' => [
         'title' => 'Carpeta no vacía',
-        'detail' => 'Esta carpeta todavía tiene tableros, y solo se puede eliminar vacía: mueve o quita antes sus tableros.',
+        'detail' => 'Esta carpeta todavía tiene tableros o proyectos, y así no se puede eliminar ni enviar a la papelera: muévelos a otra carpeta o quítalos. El método no ha escrito nada.',
     ],
     'settore_con_board' => [
         'title' => 'Sector con tableros',

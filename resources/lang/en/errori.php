@@ -107,7 +107,7 @@ return [
     ],
     'cartella_non_vuota' => [
         'title' => 'Folder not empty',
-        'detail' => 'This folder still has boards, and it can be deleted only when empty: move or remove its boards first.',
+        'detail' => 'This folder still has boards or projects, so it can’t be deleted or moved to the trash: move them to another folder or remove them. The method wrote nothing.',
     ],
     'settore_con_board' => [
         'title' => 'Sector with boards',
