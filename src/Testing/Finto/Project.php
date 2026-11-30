@@ -174,7 +174,7 @@ trait Project
     }
 
     /**
-     * project.nominativi.ricerca.crea (#4570): i nomi scritti a mano di tutti i progetti, anche eliminati, in ordine di id.
+     * project.nominativi.ricerca.crea (#4570).
      *
      * @param  array<array-key, mixed>  $corpo
      * @return array{int, array<string, mixed>}
@@ -182,72 +182,184 @@ trait Project
     private function cercaNominativiDiProject(Request $richiesta, array $corpo): array
     {
         $chi = $this->conAppProject($richiesta, ['proprietario', 'amministratore']);
-        $voci = function () use ($chi, $corpo) {
-            $q = $this->testi->validaCorpo($corpo, ['q' => ['bail', 'required', 'string', 'max:160']])['q'];
-            $parole = preg_split('/\s+/u', mb_strtolower($q), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return $this->pagina($richiesta, 'project.nominativi.ricerca.crea:'.json_encode([$corpo['q'] ?? null]), 'nominativo_id', $this->nominativiScritti($chi['workspace'], $corpo),
+            fn (array $voce) => [$voce['nominativo_id']], fn (string $id) => [$id], regole: []);
+    }
+
+    /**
+     * staff.workspace.project.nominativi.ricerca.crea (#4570): in assistenza, anche a Project spento. Il finto non conta il tetto
+     * delle letture dello staff.
+     *
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function cercaNominativiDiProjectDelloStaff(Request $richiesta, array $corpo, string $workspace): array
+    {
+        [, $chi] = $this->autenticaLoStaff($richiesta, ['superadmin']);
+        $id = $this->workspaceDelloStaff($chi, $workspace);
+        $risposta = $this->pagina($richiesta, 'staff.workspace.project.nominativi.ricerca.crea:'.json_encode([$id, $corpo['q'] ?? null]), 'nominativo_id',
+            $this->nominativiScritti($id, $corpo), fn (array $voce) => [$voce['nominativo_id']], fn (string $voce) => [$voce], regole: []);
+
+        $this->scriviNelRegistroDelloStaff($chi, 'staff.workspace.project.nominativi.ricerca.crea', 'workspace', $id);
+
+        return $risposta;
+    }
+
+    /**
+     * I nomi scritti a mano di tutti i progetti del workspace, anche eliminati, in ordine di id. Il corpo si valida quando la pagina
+     * li chiede, dopo i parametri della query.
+     *
+     * @param  array<array-key, mixed>  $corpo
+     * @return Closure(): list<array<string, mixed>>
+     */
+    private function nominativiScritti(string $suo, array $corpo): Closure
+    {
+        return function () use ($suo, $corpo) {
+            $q = $this->testi->validaCorpo($corpo, ['q' => ['bail', 'required', 'string', 'min:2', 'max:160']])['q'];
+            $parole = array_values(array_filter(array_map(self::nomePiegato(...), preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: []), fn (string $parola) => $parola !== ''));
             $trovati = [];
 
-            foreach ($this->idDeiNominativi as $chiave => $id) {
-                [$progetto, $campo, $nome] = explode('|', $chiave, 3);
-
-                if ($campo !== 'nome' || str_starts_with($nome, self::NOME_TOLTO) || $this->workspaceDeiNominativi[$progetto] !== $chi['workspace']
-                    || array_filter($parole, fn (string $parola) => ! str_contains(mb_strtolower($nome), $parola)) !== []) {
+            foreach ($this->nominativiDiProject as $id => [$campo, $nome, $progetto, $workspace, $tipo, $oggetto]) {
+                if ($parole === [] || $campo !== 'nome' || str_starts_with($nome, self::NOME_TOLTO) || $workspace !== $suo
+                    || array_filter($parole, fn (string $parola) => ! str_contains(self::nomePiegato($nome), $parola)) !== []) {
                     continue;
                 }
 
                 $vivo = $this->progettiDiProject[$progetto] ?? null;
-                $trovati[$id] = ['nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null]];
+                $riga = $vivo[$tipo === 'nomina' ? 'nomine' : 'risorse'][$oggetto] ?? null;
+                $trovati[$id] = [
+                    'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],
+                    'uso' => [
+                        'tipo' => $tipo, 'funzione' => $tipo === 'nomina' ? $riga['funzione'] ?? null : null,
+                        'risorsa_tipo' => $tipo === 'risorsa' ? $riga['tipo'] ?? null : null, 'ruolo' => $tipo === 'risorsa' ? $riga['ruolo'] ?? null : null,
+                        'attuale' => ($riga['nominativo_id'] ?? null) === $id, 'eliminata' => $riga === null,
+                    ],
+                ];
             }
 
             ksort($trovati);
 
             return array_values($trovati);
         };
+    }
 
-        return $this->pagina($richiesta, 'project.nominativi.ricerca.crea:'.json_encode([$corpo['q'] ?? null]), 'nominativo_id', $voci,
-            fn (array $voce) => [$voce['nominativo_id']], fn (string $id) => [$id], regole: []);
+    /** Un nome nella forma con cui si cerca: senza maiuscole né accenti, come nel backoffice. */
+    private static function nomePiegato(string $nome): string
+    {
+        $scomposto = \Normalizer::normalize(trim($nome), \Normalizer::FORM_D);
+        $senzaSegni = preg_replace('/\p{Mn}+/u', '', is_string($scomposto) ? $scomposto : $nome);
+
+        return mb_convert_case($senzaSegni ?? $nome, MB_CASE_FOLD, 'UTF-8');
     }
 
     /**
-     * project.nominativi.anonimizzazione.crea (#4570): il nome diventa un segnaposto ovunque stia, così gli id restano. Il finto non
-     * conta il freno.
+     * project.nominativi.anonimizzazione.crea (#4570). Il finto non conta il freno.
      *
      * @param  array<array-key, mixed>  $corpo
      * @return array{int, array<string, mixed>}
      */
-    private function anonimizzaNominativoDiProject(Request $richiesta, array $corpo, string $nominativo): array
+    private function anonimizzaNominativiDiProject(Request $richiesta, array $corpo): array
     {
         $chi = $this->conAppProject($richiesta, ['proprietario', 'amministratore']);
-        $this->testi->validaCorpo($corpo, []);
-        $id = strtolower($nominativo);
-        $chiave = array_search($id, $this->idDeiNominativi, true);
-        [$progetto, $campo, $nome] = $chiave === false ? ['', '', ''] : explode('|', $chiave, 3);
+        $ids = $this->listaDiNominativi($corpo);
 
-        if ($campo !== 'nome' || $this->workspaceDeiNominativi[$progetto] !== $chi['workspace']) {
-            throw new Problema('non_trovato');
+        return [200, ['data' => $this->anonimizzaNominativi($chi['workspace'], $ids)['data']]];
+    }
+
+    /**
+     * staff.workspace.project.nominativi.anonimizzazione.crea (#4570): una riga di registro per la chiamata che toglie almeno un nome.
+     *
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function anonimizzaNominativiDiProjectDelloStaff(Request $richiesta, array $corpo, string $workspace): array
+    {
+        [, $chi] = $this->autenticaLoStaff($richiesta, ['superadmin']);
+        $id = $this->workspaceDelloStaff($chi, $workspace);
+        $ids = $this->listaDiNominativi($corpo);
+        $this->contaUnaAzioneSensibile($chi);
+        $esito = $this->anonimizzaNominativi($id, $ids);
+
+        if ($esito['scritta']) {
+            $this->scriviNelRegistroDelloStaff($chi, 'staff.workspace.project.nominativi.anonimizzazione.crea', 'workspace', $id, ['nome']);
         }
 
-        if (! str_starts_with($nome, self::NOME_TOLTO)) {
+        return [200, ['data' => $esito['data']]];
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return list<string>
+     */
+    private function listaDiNominativi(array $corpo): array
+    {
+        $campi = $this->testi->validaCorpo($corpo, [
+            'nominativi_ids' => ['bail', 'required', 'array', 'list', 'min:1', 'max:1000'],
+            'nominativi_ids.*' => ['bail', 'required', 'string', 'max:64'],
+        ]);
+
+        return array_values(array_map(strtolower(...), $campi['nominativi_ids']));
+    }
+
+    /**
+     * Tutti o nessuno. Il nome diventa un segnaposto dove stava, così gli id restano.
+     *
+     * @param  list<string>  $ids
+     * @return array{data: list<array{nominativo_id: string, nome: null, rimosso: true}>, scritta: bool}
+     */
+    private function anonimizzaNominativi(string $workspace, array $ids): array
+    {
+        $errori = [];
+        $visti = [];
+
+        foreach ($ids as $posto => $id) {
+            [$campo, , , $suo] = $this->nominativiDiProject[$id] ?? ['', '', '', ''];
+            $rifiuto = match (true) {
+                isset($visti[$id]) => ['validation.distinct', 'duplicato'],
+                $campo !== 'nome' || $suo !== $workspace => ['validation.exists', 'non_trovato'],
+                default => null,
+            };
+
+            if ($rifiuto !== null) {
+                $errori[] = ['detail' => $this->testi->testo($rifiuto[0], ['attribute' => 'nominativi_ids']), 'regola' => $rifiuto[1], 'pointer' => "#/nominativi_ids/{$posto}"];
+            }
+
+            $visti[$id] = true;
+        }
+
+        if ($errori !== []) {
+            throw new Problema('dati_non_validi', $errori);
+        }
+
+        $scritta = false;
+
+        foreach ($ids as $id) {
+            [, $nome, $progetto] = $this->nominativiDiProject[$id];
+
+            if (str_starts_with($nome, self::NOME_TOLTO)) {
+                continue;
+            }
+
+            $scritta = true;
             $segnaposto = self::NOME_TOLTO.$id;
 
             foreach ($this->progettiDiProject[$progetto]['risorse'] ?? [] as $r => $risorsa) {
-                if (($risorsa['nominato']['nome'] ?? null) === $nome) {
+                if ($risorsa['nominativo_id'] === $id) {
                     $this->progettiDiProject[$progetto]['risorse'][$r]['nominato']['nome'] = $segnaposto;
                 }
             }
 
             foreach ($this->progettiDiProject[$progetto]['nomine'] ?? [] as $n => $nomina) {
-                if ($nomina['campo'] === 'nome' && $nomina['valore'] === $nome) {
+                if ($nomina['nominativo_id'] === $id) {
                     $this->progettiDiProject[$progetto]['nomine'][$n]['valore'] = $segnaposto;
                 }
             }
 
-            unset($this->idDeiNominativi[$chiave]);
-            $this->idDeiNominativi["{$progetto}|nome|{$segnaposto}"] = $id;
-            $this->nominativiDiProject[$id] = ['nome', $segnaposto];
+            $this->nominativiDiProject[$id][1] = $segnaposto;
         }
 
-        return [200, ['data' => ['nominativo_id' => $id, 'nome' => null, 'rimosso' => true]]];
+        return ['data' => array_map(fn (string $id) => ['nominativo_id' => $id, 'nome' => null, 'rimosso' => true], $ids), 'scritta' => $scritta];
     }
 
     /**
@@ -315,10 +427,11 @@ trait Project
             $ora = now()->toImmutable()->startOfMillisecond();
             $lingua = $this->workspace[$chi['workspace']]['lingua_contenuti'] ?? $this->persone[$chi['persona']]['lingua'];
             $nomina = self::id();
+            $delResponsabile = self::id();
             $nuovo = [
                 'id' => $id, 'workspace' => $chi['workspace'],
-                'nomine' => [$nomina => ['id' => $nomina, 'funzione' => 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona']]],
-                'risorse' => self::risorsaDelResponsabile($chi['persona']),
+                'nomine' => [$nomina => ['id' => $nomina, 'funzione' => 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona'], 'nominativo_id' => $delResponsabile]],
+                'risorse' => self::risorsaDelResponsabile($chi['persona'], $delResponsabile),
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'valuta' => 'EUR',
                 'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => 'bozza', 'chiusure' => [], 'versione_piano' => 1,
@@ -498,10 +611,11 @@ trait Project
             }
 
             $id = self::id();
-            $suo['nomine'][$id] = ['id' => $id, 'funzione' => $funzione, 'campo' => $campo, 'valore' => $valore];
+            $nominativo = self::id();
+            $suo['nomine'][$id] = ['id' => $id, 'funzione' => $funzione, 'campo' => $campo, 'valore' => $valore, 'nominativo_id' => $nominativo];
 
             if ($funzione === 'pm_responsabile' && ! self::eFraLeRisorse($suo, $valore)) {
-                $suo['risorse'] += self::risorsaDelResponsabile($valore);
+                $suo['risorse'] += self::risorsaDelResponsabile($valore, $nominativo);
             }
 
             $suo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
@@ -656,7 +770,7 @@ trait Project
 
             $id = self::id();
             $risorsa = [
-                'id' => $id, 'tipo' => $tipo, 'nominato' => $nominato, ...self::risorsaDiPartenza($suo, $tipo),
+                'id' => $id, 'tipo' => $tipo, 'nominato' => $nominato, 'nominativo_id' => self::id(), ...self::risorsaDiPartenza($suo, $tipo),
                 'competenze' => null, 'note' => null,
                 ...array_diff_key($mandati, array_flip([...self::NOMINATO_DELLA_RISORSA, 'prezzo'])),
                 'prezzo' => $mandati['prezzo']['importo'] ?? null,
@@ -695,10 +809,10 @@ trait Project
         $diAdesso = array_intersect_key($sua['nominato'], array_flip(self::NOMINATO_DEL_TIPO[$tipo]));
 
         // Un nome anonimizzato non c'è più: resta il suo segnaposto finché la richiesta non manda un nominato.
-        if (str_starts_with($diAdesso['nome'] ?? '', self::NOME_TOLTO) && array_intersect_key($mandati, array_flip(self::NOMINATO_DELLA_RISORSA)) !== []) {
-            unset($diAdesso['nome']);
-        }
-        $nominato = $this->nominatoDellaRisorsa($tipo, [...$diAdesso, ...array_intersect_key($mandati, array_flip(self::NOMINATO_DELLA_RISORSA))], $mandati);
+        $resta = str_starts_with($diAdesso['nome'] ?? '', self::NOME_TOLTO)
+            && array_filter(array_intersect_key($mandati, array_flip(self::NOMINATO_DELLA_RISORSA)), fn (mixed $valore) => $valore !== null) === [];
+        $nominato = $resta ? $sua['nominato']
+            : $this->nominatoDellaRisorsa($tipo, [...$diAdesso, ...array_intersect_key($mandati, array_flip(self::NOMINATO_DELLA_RISORSA))], $mandati);
 
         foreach (['ruolo', 'unita', 'disponibilita'] as $campo) {
             if (array_key_exists($campo, $mandati) && $mandati[$campo] === null && self::risorsaHaIlCampo($suo, $tipo, $campo)) {
@@ -741,6 +855,7 @@ trait Project
 
             self::risorsaNonDoppia($suo, $tipo, $nominato, $sua['id']);
             $dopo['nominato'] = $nominato;
+            $dopo['nominativo_id'] = self::id();
         }
 
         $suo['risorse'][$sua['id']] = $dopo;
@@ -827,12 +942,12 @@ trait Project
     }
 
     /** @return array<string, array<string, mixed>> la risorsa che nasce col project manager responsabile, per id */
-    private static function risorsaDelResponsabile(string $utente): array
+    private static function risorsaDelResponsabile(string $utente, string $nominativo): array
     {
         $id = self::id();
 
         return [$id => [
-            'id' => $id, 'tipo' => 'membro', 'nominato' => ['utente_id' => $utente], 'ruolo' => 'pm', 'unita' => null,
+            'id' => $id, 'tipo' => 'membro', 'nominato' => ['utente_id' => $utente], 'nominativo_id' => $nominativo, 'ruolo' => 'pm', 'unita' => null,
             'disponibilita' => 100, 'competenze' => null, 'note' => null, 'prezzo' => null,
         ]];
     }

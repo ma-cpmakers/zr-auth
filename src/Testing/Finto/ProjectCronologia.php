@@ -25,14 +25,8 @@ trait ProjectCronologia
     /** @var array<string, list<array<string, mixed>>> le voci di ogni progetto, in ordine di nascita */
     private array $cronologieDiProject = [];
 
-    /** @var array<string, array{string, string}> chi sta dietro un nominativo: il campo e il valore, per id */
+    /** @var array<string, array{string, string, string, string, string, string}> campo, valore, progetto, workspace, tipo e id della riga in cui è nato, per nominativo: anche di un progetto eliminato */
     private array $nominativiDiProject = [];
-
-    /** @var array<string, string> l'id del nominativo di ogni campo e valore, per progetto */
-    private array $idDeiNominativi = [];
-
-    /** @var array<string, string> il workspace di ogni progetto con nominativi: la ricerca trova anche quelli di un progetto eliminato */
-    private array $workspaceDeiNominativi = [];
 
     /** @return array{int, array<string, mixed>} */
     private function elencaCronologiaDiProject(Request $richiesta, string $progetto): array
@@ -115,22 +109,15 @@ trait ProjectCronologia
                 'dato' => $dato, 'gruppo' => $gruppo, 'prima' => $da, 'dopo' => $a,
             ];
         };
-        $this->workspaceDeiNominativi[$dopo['id']] = $dopo['workspace'];
-        $nominativo = function (string $campo, string $valore) use ($dopo): string {
-            $chiave = $dopo['id'].'|'.$campo.'|'.$valore;
-
-            if (! isset($this->idDeiNominativi[$chiave])) {
-                $this->idDeiNominativi[$chiave] = self::id();
-                $this->nominativiDiProject[$this->idDeiNominativi[$chiave]] = [$campo, $valore];
+        // Un nominativo per nomina o risorsa, come nel backoffice: lo porta la voce, e solo la coppia del responsabile nata insieme lo condivide.
+        foreach (['nomina' => $dopo['nomine'], 'risorsa' => $dopo['risorse']] as $tipo => $righe) {
+            foreach ($righe as $voce) {
+                $campo = (string) ($voce['campo'] ?? array_key_first($voce['nominato']));
+                $this->nominativiDiProject[$voce['nominativo_id']] ??= [$campo, $voce['valore'] ?? $voce['nominato'][$campo], $dopo['id'], $dopo['workspace'], $tipo, $voce['id']];
             }
+        }
 
-            return $this->idDeiNominativi[$chiave];
-        };
-        $diRisorsa = function (array $risorsa) use ($nominativo): string {
-            $campo = (string) array_key_first($risorsa['nominato']);
-
-            return $nominativo($campo, $risorsa['nominato'][$campo]);
-        };
+        $diRisorsa = fn (array $risorsa): string => $risorsa['nominativo_id'];
         $budget = fn (array $p) => $p['budget_massimo'] === null ? null : ['importo' => $p['budget_massimo'], 'valuta' => $p['valuta']];
 
         if ($prima === null) {
@@ -146,7 +133,7 @@ trait ProjectCronologia
             }
         }
 
-        $nomina = fn (array $n) => ['funzione' => $n['funzione'], 'nominativo_id' => $nominativo($n['campo'], $n['valore'])];
+        $nomina = fn (array $n) => ['funzione' => $n['funzione'], 'nominativo_id' => $n['nominativo_id']];
 
         foreach (array_diff_key($prima['nomine'] ?? [], $dopo['nomine']) as $id => $tolta) {
             $annota('nomina', $id, null, 'nomina', null, $nomina($tolta), null, $nomina($tolta)['nominativo_id']);
