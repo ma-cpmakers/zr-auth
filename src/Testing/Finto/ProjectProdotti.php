@@ -115,7 +115,7 @@ trait ProjectProdotti
         $testo = fn (int $massimo) => ['bail', 'sometimes', 'nullable', 'string', 'max:'.$massimo];
 
         return [
-            'nome' => ['bail', ...($nuova ? [] : ['sometimes']), 'required', 'string', 'max:200'],
+            'nome' => ['bail', ...($nuova ? [] : ['sometimes']), 'required', 'string', 'max:200', new NomeScritto],
             'scopo' => $testo(2000),
             'derivazione' => $testo(2000),
             'criteri_qualita' => $testo(2000),
@@ -124,7 +124,7 @@ trait ProjectProdotti
             'composizione' => ['bail', 'sometimes', 'present', 'array', 'list', 'max:100'],
             'composizione.*' => ['bail', 'array'],
             'composizione.*.prodotto_id' => ['bail', 'nullable', 'string', 'max:64'],
-            'composizione.*.nome' => ['bail', 'nullable', 'string', 'max:200'],
+            'composizione.*.nome' => ['bail', 'nullable', 'string', 'max:200', new NomeScritto],
             'responsabile' => ['bail', 'sometimes', 'nullable', 'array'],
             'responsabile.utente_id' => ['bail', 'nullable', 'string', 'max:64'],
             'responsabile.risorsa_id' => ['bail', 'nullable', 'string', 'max:64'],
