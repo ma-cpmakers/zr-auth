@@ -13,7 +13,7 @@ trait ProjectScritture
     private const MINUTI_PER_ANNULLARE_DI_PROJECT = 15;
 
     /** Le scritture che non cambiano il piano: la versione resta, la risposta non ha l'ETag. */
-    private const SCRITTURE_FUORI_DAL_PIANO = ['registro', 'gate'];
+    private const SCRITTURE_FUORI_DAL_PIANO = ['registro', 'gate', 'metodo'];
 
     /** I dati di una riga che un annullamento rimette (Scritture::CAMPI). */
     private const CAMPI_ANNULLABILI_DI_PROJECT = [
@@ -114,6 +114,8 @@ trait ProjectScritture
 
                 if ($cosa === 'registro') {
                     $this->annullaScritturaDiRegistro($suo, $sua);
+                } elseif ($cosa === 'metodo') {
+                    $this->annullaScritturaDelMetodo($suo, $sua);
                 } elseif ($cosa === 'gate') {
                     $suo = $this->annullaScritturaDiGate($suo, $sua, $chi);
                 } else {

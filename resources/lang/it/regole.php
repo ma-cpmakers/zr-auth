@@ -400,6 +400,8 @@ return [
     'responsabile_della_riga' => 'Il responsabile di una voce è una persona attiva fra le risorse del progetto.',
     'intervallo_di_anni' => 'Fra dal e al passano al più :anni anni.',
     'persona_del_registro' => 'Indica una persona del workspace (utente_id) o una persona ancora attiva fra le risorse del progetto (risorsa_id): una sola delle due.',
+    'area_una_volta' => 'Ogni area sta in una voce sola.',
+    'tolleranza_della_delega' => 'Di costi e tempistica la tolleranza è la delega: si scrive il solo si_porta_a.',
     'riga_del_progetto' => 'La riga non è nel piano di questo progetto.',
     'fase_del_progetto' => 'La fase non è nel piano di questo progetto.',
     'riga_del_solo_scostamento' => 'riga_id si manda solo con origine scostamento.',

@@ -399,6 +399,8 @@ return [
     'responsabile_della_riga' => 'El responsable de una tarea es una persona activa entre los recursos del proyecto.',
     'intervallo_di_anni' => 'Entre dal y al pasan como máximo :anni años.',
     'persona_del_registro' => 'Indica una persona del espacio de trabajo (utente_id) o una persona todavía activa entre los recursos del proyecto (risorsa_id): solo una de las dos.',
+    'area_una_volta' => 'Cada área va en una sola entrada.',
+    'tolleranza_della_delega' => 'En costes y plazos la tolerancia es la delegación: solo se escribe si_porta_a.',
     'riga_del_progetto' => 'La fila no está en el plan de este proyecto.',
     'fase_del_progetto' => 'La fase no está en el plan de este proyecto.',
     'riga_del_solo_scostamento' => 'riga_id solo se envía con origine scostamento.',

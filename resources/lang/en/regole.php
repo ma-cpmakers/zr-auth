@@ -399,6 +399,8 @@ return [
     'responsabile_della_riga' => 'The person in charge of an item is an active person among the project resources.',
     'intervallo_di_anni' => 'dal and al are at most :anni years apart.',
     'persona_del_registro' => 'Give a person of the workspace (utente_id) or a still active person among the project resources (risorsa_id): only one of the two.',
+    'area_una_volta' => 'Each area takes one entry only.',
+    'tolleranza_della_delega' => 'For cost and schedule the tolerance is the delegation: only si_porta_a can be written.',
     'riga_del_progetto' => 'The row is not in the plan of this project.',
     'fase_del_progetto' => 'The phase is not in the plan of this project.',
     'riga_del_solo_scostamento' => 'riga_id is only allowed with origine scostamento.',

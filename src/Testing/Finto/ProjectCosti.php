@@ -244,6 +244,17 @@ trait ProjectCosti
         ];
     }
 
+    /** @param array<string, mixed> $progetto il budget a completamento: attività, riserva del progetto e riserve delle righe che la hanno */
+    private static function bacDiProject(array $progetto): int
+    {
+        $albero = new AlberoDiProject($progetto['righe']);
+        $attivita = array_filter($progetto['righe'], fn (array $riga) => self::eUnAttivita($albero, $riga));
+        $budget = (int) self::sommaDiProject(array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga)['budget'], $attivita));
+        $riserve = array_map(fn (array $riga) => in_array('riserva', self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $albero->haFiglie($riga['id'])), true) ? null : $riga['riserva'], array_values($progetto['righe']));
+
+        return (int) self::sommaDiProject([$budget, $progetto['riserva'], ...$riserve]);
+    }
+
     /**
      * Il progetto coi suoi costi, per `mostra` e `modifica` (FormaDelProgetto::conCosti).
      *
@@ -268,9 +279,8 @@ trait ProjectCosti
         $attivita = array_filter($progetto['righe'], fn (array $riga) => self::eUnAttivita($albero, $riga));
         $conti = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga), $attivita);
         $budget = (int) self::sommaDiProject(array_column($conti, 'budget'));
-        $riserve = array_map(fn (array $riga) => in_array('riserva', self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $albero->haFiglie($riga['id'])), true) ? null : $riga['riserva'], array_values($progetto['righe']));
         $eliminata = (int) self::sommaDiProject(array_column(self::righeEliminateDiProject($progetto), 'costo_effettivo_manuale'));
-        $bac = (int) self::sommaDiProject([$budget, $progetto['riserva'], ...$riserve]);
+        $bac = self::bacDiProject($progetto);
         $radici = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga)['effettivo'], $albero->figlie(null));
         $denaro = fn (?int $importo) => self::denaroDiProject($progetto, $importo);
         $costi = [
