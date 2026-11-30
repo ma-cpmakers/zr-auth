@@ -195,6 +195,7 @@ it('app.elenca dà il catalogo delle app in ordine di codice, pm, crm e flow (Fi
         ['codice' => 'crm', 'stato' => 'disponibile', 'nome' => $nome('CRM')],
         ['codice' => 'flow', 'stato' => 'disponibile', 'nome' => ['it' => 'Finanze', 'en' => 'Finance', 'es' => 'Finanzas']],
         ['codice' => 'pm', 'stato' => 'disponibile', 'nome' => $nome('Project Management')],
+        ['codice' => 'project', 'stato' => 'in_arrivo', 'nome' => $nome('Project')],
         ['codice' => 'reports', 'stato' => 'in_arrivo', 'nome' => $nome('Reports')],
     ];
 

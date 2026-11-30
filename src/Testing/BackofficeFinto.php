@@ -144,7 +144,7 @@ final class BackofficeFinto
      * scambiare un codice nato per lei; i client di sistema (il monitoraggio e la UAT) scambiano quello di qualunque app. `finto` è il client di prova del finto, e
      * vale per ogni app: un modulo che nei suoi test firma come `finto` non cambia. Il finto firma con lo stesso segreto per tutti i nomi: quale nome firma lo decide il test.
      */
-    private const CLIENT_DELL_APP = ['bookings' => ['bookings'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board']];
+    private const CLIENT_DELL_APP = ['bookings' => ['bookings'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board'], 'project' => ['project']];
 
     private const CLIENT_DI_SISTEMA = ['monitor', 'uat'];
 
@@ -174,7 +174,7 @@ final class BackofficeFinto
 
     /** L'app di un tipo di evento, dal primo prefisso che il tipo ha (config/catalogo.php del backoffice, `prefissi`). */
     /** I prefissi dei tipi di notifica e l'app, come `catalogo.prefissi` del backoffice (anche quelli di `crm.`, `board.` e `bookings.`, che non sono eventi: #3323). */
-    private const PREFISSI_DELLE_APP = ['com.zeiras.board.' => 'pm', 'com.zeiras.crm.' => 'crm', 'com.zeiras.bookings.' => 'bookings', 'com.zeiras.flow.' => 'flow', 'crm.' => 'crm', 'board.' => 'pm', 'bookings.' => 'bookings'];
+    private const PREFISSI_DELLE_APP = ['com.zeiras.board.' => 'pm', 'com.zeiras.crm.' => 'crm', 'com.zeiras.bookings.' => 'bookings', 'com.zeiras.flow.' => 'flow', 'com.zeiras.project.' => 'project', 'crm.' => 'crm', 'board.' => 'pm', 'bookings.' => 'bookings'];
 
     /** I quattro metodi di una board (#2928). */
     public const METODI_DELLA_BOARD = ['kanban', 'scrum', 'scrumban', 'waterfall'];
@@ -485,6 +485,8 @@ final class BackofficeFinto
         'crm' => 'disponibile',
         'flow' => 'disponibile',
         'pm' => 'disponibile',
+        // Project (#4542): «in arrivo» come in produzione finché project.zeiras.com non è online; un test lo apre con conProject().
+        'project' => 'in_arrivo',
         'reports' => 'in_arrivo',
     ];
 
@@ -499,6 +501,7 @@ final class BackofficeFinto
         'crm' => ['it' => 'CRM', 'en' => 'CRM', 'es' => 'CRM'],
         'flow' => ['it' => 'Finanze', 'en' => 'Finance', 'es' => 'Finanzas'],
         'pm' => ['it' => 'Project Management', 'en' => 'Project Management', 'es' => 'Project Management'],
+        'project' => ['it' => 'Project', 'en' => 'Project', 'es' => 'Project'],
         'reports' => ['it' => 'Reports', 'en' => 'Reports', 'es' => 'Reports'],
     ];
 
@@ -821,7 +824,7 @@ final class BackofficeFinto
     /** @var array<string, array<string, true>> le app che il workspace ha attivato (app.modifica), per workspace e per codice */
     private array $attive = [];
 
-    /** @var array<string, array<string, true>> le app non ancora disponibili nel catalogo che il workspace ha in anteprima (conBookings), per workspace e per codice */
+    /** @var array<string, array<string, true>> le app non ancora disponibili nel catalogo che il workspace ha in anteprima (conBookings, conProject), per workspace e per codice */
     private array $anteprime = [];
 
     /** @var array<string, array<string, bool>> workspace → persona → ha nascosto la guida dei primi passi (#1664); assente = false */
@@ -2214,6 +2217,44 @@ final class BackofficeFinto
     }
 
     /**
+     * Le aree (board.cartelle) servono alla Board e a Project (il middleware `app:pm|project`, #4542): basta una delle due app
+     * attiva. All'ospite vale la sola `pm`.
+     *
+     * @return array{persona: string, accesso: string, workspace: string}
+     */
+    private function conLeAree(Request $richiesta): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+        $ospite = $this->membri[$chi['workspace']][$chi['persona']] === 'ospite';
+
+        if (! $this->appAttiva($chi['workspace'], 'pm') && ($ospite || ! $this->appAttiva($chi['workspace'], 'project'))) {
+            throw new Problema('app_non_attiva');
+        }
+
+        return $chi;
+    }
+
+    /**
+     * Apre l'app Project nel workspace, come il backoffice con `ZR_PROJECT_DISPONIBILE` e Project attivo (#4542): il catalogo del finto la
+     * dà «in_arrivo», app.elenca la mostra `attivo` in questo workspace, app.modifica la rifiuta, e le aree si leggono anche con `pm` spenta.
+     *
+     * @param  array<string, mixed>  $workspace  un workspace di workspace()
+     */
+    public function conProject(array $workspace): self
+    {
+        $id = $workspace['id'] ?? null;
+
+        if (! is_string($id) || ! isset($this->workspace[$id])) {
+            throw new InvalidArgumentException('Il workspace non è del finto: nasce con workspace().');
+        }
+
+        $this->attive[$id]['project'] = true;
+        $this->anteprime[$id]['project'] = true;
+
+        return $this;
+    }
+
+    /**
      * board.cartelle.elenca (CartelleController::elenca): le cartelle del workspace del gettone, in ordine di nome (maiuscole e
      * accenti non contano) e poi di id, o con `ordina` per `aggiornata_il` (#1574), a cursore.
      *
@@ -2221,7 +2262,7 @@ final class BackofficeFinto
      */
     private function elencaCartelle(Request $richiesta): array
     {
-        $chi = $this->conPm($richiesta);
+        $chi = $this->conLeAree($richiesta);
         $query = $this->testi->validaQuery(self::query($richiesta), ['stato' => ['sometimes', 'string', 'in:attiva,cestino']]);
         $stato = (string) ($query['stato'] ?? 'attiva');
         $ordina = self::ordinaBoard($richiesta);

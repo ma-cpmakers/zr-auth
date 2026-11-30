@@ -348,3 +348,24 @@ it('board.board.elenca dà kanban a una board senza metodo, mai null (#2928)', f
     expect($voci)->toBe(['Cantiere' => 'waterfall', 'Del reparto' => 'scrum', 'Senza' => 'kanban']);
     expect(fn () => $finto->board($studio, 'Strana', $libera, metodo: 'lean'))->toThrow(InvalidArgumentException::class);
 });
+
+it('board.cartelle.elenca risponde con la sola app Project attiva; senza pm e senza Project è 403, e all’ospite vale la sola pm (#4542)', function () {
+    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $anna = $finto->persona('anna@example.com', PASSWORD, nome: 'Anna');
+    $studio = $finto->workspace('Studio di Anna', $anna);
+    $bruno = $finto->persona('bruno@example.com', PASSWORD, nome: 'Bruno');
+    $finto->membro($studio, $bruno, 'ospite');
+    $gettoneDi = fn (string $email) => alFinto('POST', '/v1/gettoni', ['workspace_id' => $studio['id']], entraNelFinto($email)['gettone']['gettone'])->json('data.gettone');
+    [$diAnna, $diBruno] = [$gettoneDi('anna@example.com'), $gettoneDi('bruno@example.com')];
+
+    $spenta = alFinto('PATCH', '/v1/app/pm', ['stato' => 'disponibile'], $diAnna);
+    $senzaNessuna = alFinto('GET', '/v1/board/cartelle', gettone: $diAnna);
+
+    $finto->conProject($studio);
+
+    expect($spenta->status())->toBe(200)
+        ->and($senzaNessuna->json('codice'))->toBe('app_non_attiva')
+        ->and(alFinto('GET', '/v1/board/cartelle', gettone: $diAnna)->status())->toBe(200)
+        ->and(alFinto('GET', '/v1/board/board', gettone: $diAnna)->json('codice'))->toBe('app_non_attiva')
+        ->and(alFinto('GET', '/v1/board/cartelle', gettone: $diBruno)->json('codice'))->toBe('app_non_attiva');
+});
