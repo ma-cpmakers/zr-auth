@@ -18,6 +18,7 @@ use Illuminate\Validation\Rule;
  */
 trait Project
 {
+    use ProjectCarico;
     use ProjectCosti;
     use ProjectCronologia;
     use ProjectRaci;
@@ -972,6 +973,8 @@ trait Project
 
         // Con lei se ne vanno le sue assegnazioni, anche su righe eliminate.
         $suo['assegnazioni'] = array_filter($suo['assegnazioni'] ?? [], fn (array $a) => $a['risorsa_id'] !== $sua['id']);
+        // E i sovraccarichi accettati per lei.
+        $suo['accettazioni'] = array_filter($suo['accettazioni'] ?? [], fn (array $a) => $a['risorsa_id'] !== $sua['id']);
         unset($suo['risorse'][$sua['id']]);
         $suo = $this->salvaProgetto($suo, $chi);
 
