@@ -207,7 +207,7 @@ return [
     ],
     'modificato_dopo' => [
         'title' => 'Changed afterwards',
-        'detail' => "Someone else changed the same thing after the assistant's action: Undo touched nothing. Read the current state before deciding.",
+        'detail' => 'What the undo would put back has changed since: nothing was touched. Read the current state before deciding.',
     ],
     'non_annullabile' => [
         'title' => 'Nothing to undo',
@@ -335,7 +335,7 @@ return [
     ],
     'annullamento_scaduto' => [
         'title' => 'Undo expired',
-        'detail' => 'This import is more than 24 hours old and can no longer be undone: nothing has changed. The companies or contacts it created can be archived one by one with their update method.',
+        'detail' => 'The time to undo this operation has passed: nothing has changed. The method description says how long it lasts.',
     ],
     'unione_non_valida' => [
         'title' => 'Invalid merge',

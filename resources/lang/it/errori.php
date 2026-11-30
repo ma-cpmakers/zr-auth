@@ -207,7 +207,7 @@ return [
     ],
     'modificato_dopo' => [
         'title' => 'Modificato dopo',
-        'detail' => "Qualcun altro ha cambiato la stessa cosa dopo l'azione dell'assistente: l'Annulla non ha toccato niente. Rileggi lo stato attuale prima di decidere.",
+        'detail' => 'Ciò che l\'Annulla rimetterebbe è cambiato dopo: non ha toccato niente. Rileggi lo stato attuale prima di decidere.',
     ],
     'non_annullabile' => [
         'title' => 'Niente da annullare',
@@ -335,7 +335,7 @@ return [
     ],
     'annullamento_scaduto' => [
         'title' => 'Annullamento scaduto',
-        'detail' => 'Questa importazione è di più di 24 ore fa e non si annulla più: niente è cambiato. Le aziende o i contatti che ha creato si archiviano uno per uno con la loro modifica.',
+        'detail' => 'È passato il tempo in cui questa operazione si poteva annullare: niente è cambiato. La descrizione del metodo dice quanto dura.',
     ],
     'unione_non_valida' => [
         'title' => 'Unione non valida',

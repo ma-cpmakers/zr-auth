@@ -207,7 +207,7 @@ return [
     ],
     'modificato_dopo' => [
         'title' => 'Modificado después',
-        'detail' => 'Otra persona cambió lo mismo después de la acción del asistente: Deshacer no ha tocado nada. Vuelve a leer el estado actual antes de decidir.',
+        'detail' => 'Lo que «Deshacer» recuperaría ha cambiado después: no se ha tocado nada. Vuelve a leer el estado actual antes de decidir.',
     ],
     'non_annullabile' => [
         'title' => 'Nada que deshacer',
@@ -335,7 +335,7 @@ return [
     ],
     'annullamento_scaduto' => [
         'title' => 'Anulación caducada',
-        'detail' => 'Esta importación es de hace más de 24 horas y ya no se puede anular: nada ha cambiado. Las empresas o los contactos que creó se archivan uno a uno con su modificación.',
+        'detail' => 'Ha pasado el plazo para deshacer esta operación: no ha cambiado nada. La descripción del método dice cuánto dura.',
     ],
     'unione_non_valida' => [
         'title' => 'Unión no válida',
