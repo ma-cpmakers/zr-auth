@@ -18,6 +18,7 @@ use Illuminate\Validation\Rule;
  */
 trait Project
 {
+    use ProjectAttivita;
     use ProjectCarico;
     use ProjectCosti;
     use ProjectCronologia;

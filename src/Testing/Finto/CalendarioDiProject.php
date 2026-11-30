@@ -56,6 +56,20 @@ final class CalendarioDiProject
         return $this->contati[$inizio]['giorni'][$indice] ?? null;
     }
 
+    /** Il `$quanti`-esimo giorno lavorativo prima di `$giorno`; con 0 è `$giorno`. */
+    public function prima(string $giorno, int $quanti): string
+    {
+        $istante = self::istante($giorno);
+
+        // Il tetto ferma anche un calendario tutto chiuso.
+        for ($passi = 0; $quanti > 0 && $passi < self::ORIZZONTE * 3; $passi++) {
+            $istante -= self::GIORNO;
+            $quanti -= $this->motivo($istante) === null ? 1 : 0;
+        }
+
+        return gmdate('Y-m-d', $istante);
+    }
+
     /**
      * I giorni non lavorativi fra `$dal` e `$al`, compresi, col motivo. Il `nome` è la chiave della festività (la traduce chi risponde),
      * il nome della chiusura, o null per il fine settimana.
