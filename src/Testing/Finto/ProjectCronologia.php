@@ -14,7 +14,7 @@ trait ProjectCronologia
 {
     private const REGISTRATI_DEL_PROGETTO = [
         'nome' => null, 'decide' => null, 'inizio' => 'tempi', 'chiusure' => 'tempi', 'obiettivo' => 'obiettivi', 'perche' => 'obiettivi',
-        'fine_desiderata' => 'obiettivi', 'budget_massimo' => 'obiettivi',
+        'fine_desiderata' => 'obiettivi', 'budget_massimo' => 'obiettivi', 'riserva' => 'costi',
     ];
 
     private const REGISTRATI_DELLA_RIGA = [
@@ -43,7 +43,7 @@ trait ProjectCronologia
 
             return array_values(array_map(fn (array $voce) => $this->voceDiCronologia($voce, $suo, $chi), $voci));
         }, fn (array $voce) => [$voce['id']], fn (string $id) => [$id], true, regole: [
-            'oggetto_tipo' => ['sometimes', 'string', Rule::in(['progetto', 'nomina', 'risorsa', 'riga'])],
+            'oggetto_tipo' => ['sometimes', 'string', Rule::in(['progetto', 'nomina', 'risorsa', 'riga', 'assegnazione'])],
             'oggetto_id' => ['sometimes', 'string', 'max:64'],
         ]);
     }
@@ -59,8 +59,11 @@ trait ProjectCronologia
         $accesso = $this->accessoAlProgetto($progetto, $chi);
         $vede = match ($voce['oggetto_tipo']) {
             'progetto' => ! in_array($voce['dato'], match ($accesso) {
-                'membro' => ['budget_massimo'], 'lettura' => ['obiettivo', 'perche', 'budget_massimo'], default => [],
+                'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', ...self::COSTI_DI_CHI_GESTISCE],
+                'lettura' => ['obiettivo', 'perche', 'budget_massimo', ...self::COSTI_DI_CHI_GESTISCE], default => [],
             }, true),
+            'riga' => $accesso === 'gestisce' || ! in_array($voce['dato'], self::COSTI_NASCOSTI_DELLA_RIGA, true),
+            'assegnazione' => $accesso === 'gestisce',
             'risorsa' => $accesso === 'gestisce' || $voce['dato'] !== 'prezzo',
             'nomina' => $accesso !== 'lettura',
             default => true,
@@ -118,14 +121,22 @@ trait ProjectCronologia
         }
 
         $diRisorsa = fn (array $risorsa): string => $risorsa['nominativo_id'];
-        $budget = fn (array $p) => $p['budget_massimo'] === null ? null : ['importo' => $p['budget_massimo'], 'valuta' => $p['valuta']];
+        // La spesa e gli importi di una riga eliminata contano ancora.
+        $tolteDalPiano = array_diff_key($prima['righe'] ?? [], $dopo['righe']);
+
+        if ($tolteDalPiano !== []) {
+            $dopo['righe_eliminate'] = array_replace($dopo['righe_eliminate'] ?? [], $tolteDalPiano);
+            $this->progettiDiProject[$dopo['id']] = $dopo;
+        }
 
         if ($prima === null) {
             $annota('progetto', $dopo['id'], $dopo['nome'], 'nome', null, null, $dopo['nome']);
         } else {
             foreach (self::REGISTRATI_DEL_PROGETTO as $dato => $gruppo) {
-                $da = $dato === 'budget_massimo' ? $budget($prima) : ($prima[$dato] === [] ? null : $prima[$dato]);
-                $a = $dato === 'budget_massimo' ? $budget($dopo) : ($dopo[$dato] === [] ? null : $dopo[$dato]);
+                $diDenaro = in_array($dato, ['budget_massimo', 'riserva'], true);
+                $valoreDi = fn (array $p) => $diDenaro ? self::denaroDiProject($p, $p[$dato]) : ($p[$dato] === [] ? null : $p[$dato]);
+                $da = $valoreDi($prima);
+                $a = $valoreDi($dopo);
 
                 if ($da != $a) {
                     $annota('progetto', $dopo['id'], $dopo['nome'], $dato, $gruppo, $da, $a);
@@ -182,6 +193,16 @@ trait ProjectCronologia
                 }
             }
 
+            if ($era['impegno'] !== $riga['impegno']) {
+                $annota('riga', $id, $riga['nome'], 'impegno', 'costi', $era['impegno'], $riga['impegno']);
+            }
+
+            foreach (self::IMPORTI_DELLA_RIGA as $dato) {
+                if ($era[$dato] !== $riga[$dato]) {
+                    $annota('riga', $id, $riga['nome'], $dato, 'costi', self::denaroDiProject($dopo, $era[$dato]), self::denaroDiProject($dopo, $riga[$dato]));
+                }
+            }
+
             if ($era['responsabile_risorsa_id'] !== $riga['responsabile_risorsa_id']) {
                 $da = $responsabile($era['responsabile_risorsa_id']);
                 $a = $responsabile($riga['responsabile_risorsa_id']);
@@ -208,6 +229,30 @@ trait ProjectCronologia
 
         foreach (array_diff_key($prima['risorse'] ?? [], $dopo['risorse']) as $id => $tolta) {
             $annota('risorsa', $id, null, 'risorsa', 'costi', ['tipo' => $tolta['tipo'], 'nominativo_id' => $diRisorsa($tolta)], null, $diRisorsa($tolta));
+        }
+
+        // Le assegnazioni: di quelle che se ne vanno con la loro risorsa non resta una voce.
+        $scritta = function (array $assegnazione, array $progetto): array {
+            $voce = self::voceAssegnazione($progetto, $assegnazione);
+
+            return ['risorsa_id' => $voce['risorsa_id'], 'quantita' => $voce['quantita']];
+        };
+        $nomeDellaRiga = fn (string $id) => $dopo['righe'][$id]['nome'] ?? null;
+        $erano = $prima['assegnazioni'] ?? [];
+        $sono = $dopo['assegnazioni'] ?? [];
+
+        foreach (array_diff_key($erano, $sono) as $id => $tolta) {
+            if (isset($dopo['risorse'][$tolta['risorsa_id']])) {
+                $annota('assegnazione', $id, $nomeDellaRiga($tolta['riga_id']), 'assegnazione', 'costi', $scritta($tolta, $prima), null);
+            }
+        }
+
+        foreach ($sono as $id => $assegnazione) {
+            $era = $erano[$id] ?? null;
+
+            if ($era !== $assegnazione) {
+                $annota('assegnazione', $id, $nomeDellaRiga($assegnazione['riga_id']), 'assegnazione', 'costi', $era === null ? null : $scritta($era, $prima), $scritta($assegnazione, $dopo));
+            }
         }
 
         return $dopo;

@@ -96,7 +96,8 @@ trait ProjectRighe
             'id' => self::id(), 'padre_id' => $padre, 'posizione' => $posizione, 'genere' => $genere, 'tipo' => $tipo, 'nome' => $nome,
             'deliverable' => null, 'dizionario' => null, 'requisiti_qualita' => null, 'durata' => null, 'inizio_fissato' => null,
             'predecessori' => [], 'responsabile_risorsa_id' => null, 'avanzamento' => $genere === 'voce' ? 0 : null, 'raggiunta_il' => null,
-            'stato_pacchetto' => null, 'completata_il' => null, 'creata_il' => $ora, 'aggiornata_il' => $ora,
+            'stato_pacchetto' => null, 'completata_il' => null, 'impegno' => null, 'altri_costi' => null, 'budget_manuale' => null,
+            'riserva' => null, 'costo_effettivo_manuale' => null, 'creata_il' => $ora, 'aggiornata_il' => $ora,
         ];
     }
 
@@ -111,7 +112,7 @@ trait ProjectRighe
         $posizione = fn (string $id) => isset($indici[$id]) ? [sprintf('%05d', $indici[$id])] : null;
 
         [$stato, $pagina] = $this->pagina($richiesta, 'project.progetti.righe.elenca', 'id',
-            fn () => $this->vociRighe($suo, $albero->ordine()), fn (array $voce) => $posizione($voce['id']), $posizione);
+            fn () => $this->vociRighe($suo, $albero->ordine(), $this->accessoAlProgetto($suo, $chi)), fn (array $voce) => $posizione($voce['id']), $posizione);
 
         return [$stato, ['data' => $pagina['data'], 'versione_piano' => $suo['versione_piano'], 'successivo' => $pagina['successivo']], ['ETag' => self::etagDelPiano($suo)]];
     }
@@ -123,7 +124,7 @@ trait ProjectRighe
         $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
         $sua = self::rigaDelProgetto($suo, $riga);
 
-        return [200, ['data' => $this->vociRighe($suo, [$sua['id']])[0]], ['ETag' => self::etagDelPiano($suo)]];
+        return [200, ['data' => $this->vociRighe($suo, [$sua['id']], $this->accessoAlProgetto($suo, $chi))[0]], ['ETag' => self::etagDelPiano($suo)]];
     }
 
     /**
@@ -143,7 +144,7 @@ trait ProjectRighe
                 'nome' => ['bail', 'required', 'string', 'max:200', new NomeScritto],
                 'padre_id' => ['bail', 'nullable', 'string', 'max:64'],
                 'prima_di_id' => ['bail', 'nullable', 'string', 'max:64'],
-                ...$this->regoleDellaRiga(),
+                ...$this->regoleDellaRiga($corpo),
             ]);
 
             if (count($suo['righe']) >= self::RIGHE_PER_PROGETTO) {
@@ -155,6 +156,7 @@ trait ProjectRighe
             // In una creazione `null` vale come un campo che non c'è.
             $mandati = array_filter(array_diff_key($campi, array_flip(['genere', 'padre_id', 'prima_di_id'])), fn (mixed $valore) => $valore !== null);
             $this->tipoDelGenere($genere, $tipo);
+            $this->costiAmmessiDellaRiga($suo, $genere, $tipo, false, $campi);
             $this->soloCampiDellaRiga($suo, $genere, $tipo, false, $mandati);
             $albero = new AlberoDiProject($suo['righe']);
             $padre = $this->postoDellaRiga($albero, $genere, $campi['padre_id'] ?? null, 1, null);
@@ -167,13 +169,13 @@ trait ProjectRighe
             $primaDi = $this->primaDiRiga($albero, $padre, $campi['prima_di_id'] ?? null);
             $predecessori = $this->predecessoriDellaRiga($albero, $riga, $mandati['predecessori'] ?? [], false);
             $this->responsabileDellaRiga($suo, $mandati['responsabile_risorsa_id'] ?? null);
-            $riga = [...$riga, ...array_diff_key($mandati, array_flip(['tipo', 'nome', 'predecessori'])), 'predecessori' => $predecessori];
+            $riga = [...$riga, ...array_diff_key(self::scrittiDellaRiga($mandati), array_flip(['tipo', 'nome', 'predecessori'])), 'predecessori' => $predecessori];
             $prima = $suo;
             $suo['righe'] = self::righeColPosto($suo['righe'], $albero, $riga, $padre, $primaDi);
             $this->senzaGiri($suo);
             $suo = $this->pianoScritto($suo, $chi);
 
-            return [201, ['data' => $this->vociRighe($suo, [$riga['id']])[0], 'versione_piano' => $suo['versione_piano']],
+            return [201, ['data' => $this->vociRighe($suo, [$riga['id']], $this->accessoAlProgetto($suo, $chi))[0], 'versione_piano' => $suo['versione_piano']],
                 ['Location' => "/v1/project/progetti/{$suo['id']}/righe/{$riga['id']}", 'ETag' => self::etagDelPiano($suo), ...$this->annullabileDiProject($prima, $suo, $chi)]];
         });
     }
@@ -198,7 +200,7 @@ trait ProjectRighe
         }
 
         $versione = $this->ifMatchDelPiano($richiesta);
-        $campi = $this->modificaCrm($corpo, ['nome' => ['bail', 'filled', 'string', 'max:200', new NomeScritto], ...$this->regoleDellaRiga()]);
+        $campi = $this->modificaCrm($corpo, ['nome' => ['bail', 'filled', 'string', 'max:200', new NomeScritto], ...$this->regoleDellaRiga($corpo)]);
         $sua = self::rigaDelProgetto($suo, $riga);
         self::pretendiIlPiano($versione, $suo);
 
@@ -207,6 +209,7 @@ trait ProjectRighe
         $this->tipoDelGenere($sua['genere'], $tipo);
         $riepilogo = $albero->haFiglie($sua['id']);
         $mandati = array_diff_key($campi, array_flip(['tipo', 'predecessori']));
+        $this->costiAmmessiDellaRiga($suo, $sua['genere'], $tipo, $riepilogo, $campi);
         $this->soloCampiDellaRiga($suo, $sua['genere'], $tipo, $riepilogo, array_filter($mandati, fn (mixed $valore) => $valore !== null));
 
         if (array_key_exists('avanzamento', $campi) && $campi['avanzamento'] === null && $sua['genere'] === 'voce' && ! $riepilogo) {
@@ -236,10 +239,15 @@ trait ProjectRighe
         // Un `null` su un campo che la riga non ha non lo svuota.
         $assenti = self::campiAssentiDellaRiga($sua['genere'], $tipo, $suo['tipo'], $riepilogo);
 
-        foreach ($mandati as $campo => $valore) {
+        foreach (self::scrittiDellaRiga($mandati) as $campo => $valore) {
             if (! in_array($campo, $assenti, true) && ! ($campo === 'durata' && $sua['genere'] === 'milestone')) {
                 $dopo[$campo] = $valore;
             }
+        }
+
+        // Scrivere gli altri costi riporta il budget al calcolo, salvo che la stessa richiesta lo scriva.
+        if ($dopo['altri_costi'] !== $sua['altri_costi'] && ! array_key_exists('budget_manuale', $campi)) {
+            $dopo['budget_manuale'] = null;
         }
 
         if (array_key_exists('avanzamento', $campi) && $campi['avanzamento'] !== null && $dopo['avanzamento'] !== $sua['avanzamento']) {
@@ -249,15 +257,22 @@ trait ProjectRighe
         $annullamento = [];
 
         if ($dopo !== $sua) {
+            // La spesa scritta a mano non è del piano: da sola non alza la versione e non si annulla.
+            $soloSpesa = array_diff_key($dopo, ['costo_effettivo_manuale' => true]) === array_diff_key($sua, ['costo_effettivo_manuale' => true]);
             $prima = $suo;
             $dopo['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
             $suo['righe'] = $inFondo ? self::righeColPosto($suo['righe'], $albero, $dopo, $dopo['padre_id'], null) : [...$suo['righe'], $dopo['id'] => $dopo];
             $this->senzaGiri($suo);
-            $suo = $this->pianoScritto($suo, $chi);
-            $annullamento = $this->annullabileDiProject($prima, $suo, $chi, $inFondo ? $dopo['id'] : null);
+            if ($soloSpesa) {
+                $suo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
+                $suo = $this->salvaProgetto($suo, $chi);
+            } else {
+                $suo = $this->pianoScritto($suo, $chi);
+                $annullamento = $this->annullabileDiProject($prima, $suo, $chi, $inFondo ? $dopo['id'] : null);
+            }
         }
 
-        return $this->rigaScritta($suo, $dopo['id'], $annullamento);
+        return $this->rigaScritta($suo, $dopo['id'], $chi, $annullamento);
     }
 
     /**
@@ -297,7 +312,7 @@ trait ProjectRighe
             $annullamento = $this->annullabileDiProject($prima, $suo, $chi, $sua['id']);
         }
 
-        return $this->rigaScritta($suo, $sua['id'], $annullamento);
+        return $this->rigaScritta($suo, $sua['id'], $chi, $annullamento);
     }
 
     /** @return array{int, null, array<string, string>} */
@@ -407,9 +422,9 @@ trait ProjectRighe
         $assenti = match ($genere) {
             'fase' => [
                 'tipo', 'durata', 'inizio_fissato', 'predecessori', 'responsabile_risorsa_id', 'avanzamento', 'deliverable',
-                'dizionario', 'requisiti_qualita', 'raggiunta_il', 'stato_pacchetto',
+                'dizionario', 'requisiti_qualita', 'raggiunta_il', 'stato_pacchetto', ...self::COSTI_DELLA_RIGA,
             ],
-            'milestone' => ['responsabile_risorsa_id', 'avanzamento', 'deliverable', 'dizionario', 'requisiti_qualita', 'stato_pacchetto'],
+            'milestone' => ['responsabile_risorsa_id', 'avanzamento', 'deliverable', 'dizionario', 'requisiti_qualita', 'stato_pacchetto', ...self::COSTI_DELLA_RIGA],
             default => ['raggiunta_il'],
         };
 
@@ -425,7 +440,14 @@ trait ProjectRighe
             $assenti[] = 'stato_pacchetto';
         }
 
-        return array_values(array_unique($riepilogo ? [...$assenti, 'durata', 'inizio_fissato', 'avanzamento', 'responsabile_risorsa_id'] : $assenti));
+        // La riserva è del solo PMP, su un'attività o su un riepilogo di tipo pacchetto.
+        if ($tipoProgetto !== 'pmp' || ($riepilogo && $tipo !== 'pacchetto')) {
+            $assenti[] = 'riserva';
+        }
+
+        return array_values(array_unique($riepilogo ? [
+            ...$assenti, 'durata', 'inizio_fissato', 'avanzamento', 'responsabile_risorsa_id', 'impegno', 'altri_costi', 'budget_manuale', 'costo_effettivo_manuale',
+        ] : $assenti));
     }
 
     /**
@@ -433,14 +455,15 @@ trait ProjectRighe
      *
      * @param  array<string, mixed>  $progetto
      * @param  list<string>  $ids
+     * @param  string  $accesso  quello di chi legge
      * @return list<array<string, mixed>>
      */
-    private function vociRighe(array $progetto, array $ids): array
+    private function vociRighe(array $progetto, array $ids, string $accesso): array
     {
         $albero = new AlberoDiProject($progetto['righe']);
         $calcolo = self::calcoloDelPiano($progetto)['righe'];
 
-        return array_map(function (string $id) use ($progetto, $albero, $calcolo) {
+        return array_map(function (string $id) use ($progetto, $albero, $calcolo, $accesso) {
             $riga = $progetto['righe'][$id];
             $riepilogo = $albero->haFiglie($id);
             $assenti = array_flip(self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $riepilogo));
@@ -463,12 +486,13 @@ trait ProjectRighe
                 'mancanze' => self::mancanzeDellaRiga($progetto, $albero, $riga),
                 'completata_il' => $foglia && $riga['completata_il'] !== null ? self::iso($riga['completata_il']) : null,
                 'creata_il' => self::iso($riga['creata_il']), 'aggiornata_il' => self::iso($riga['aggiornata_il']),
+                ...($accesso === 'gestisce' ? self::costiDellaVoce($progetto, $albero, $riga, $assenti) : array_fill_keys(self::COSTI_NASCOSTI_DELLA_RIGA, null)),
             ];
         }, $ids);
     }
 
     /**
-     * Che cosa manca a un pacchetto di un progetto UNI 11648, in quest'ordine: deliverable, tempi, ambito.
+     * Che cosa manca a un pacchetto di un progetto UNI 11648, in quest'ordine: deliverable, tempi, costo, ambito.
      *
      * @param  array<string, mixed>  $progetto
      * @param  array<string, mixed>  $riga
@@ -488,6 +512,7 @@ trait ProjectRighe
         $quante = [
             'deliverable' => count(array_filter($pacchetti, fn (array $r) => $vuoto($r['deliverable']))),
             'tempi' => count(array_filter($foglie, fn (array $r) => $r['durata'] === null)),
+            'costo' => count(array_filter($foglie, fn (array $r) => (self::contiDellaRiga($progetto, $albero, $r)['budget'] ?? 0) === 0)),
             'ambito' => count(array_filter($pacchetti, fn (array $r) => $vuoto($r['dizionario']))),
         ];
         $mancanze = [];
@@ -500,7 +525,7 @@ trait ProjectRighe
     }
 
     /** @return array<string, list<mixed>> le regole dei campi comuni a `crea` e `modifica` */
-    private function regoleDellaRiga(): array
+    private function regoleDellaRiga(array $corpo): array
     {
         $testo = ['bail', 'nullable', 'string', 'max:10000'];
         $giorno = ['bail', 'nullable', 'string', 'date_format:Y-m-d', $this->giornoDiProject()];
@@ -519,6 +544,8 @@ trait ProjectRighe
             'avanzamento' => ['bail', 'nullable', 'integer:strict', 'between:0,100'],
             'raggiunta_il' => $giorno,
             'stato_pacchetto' => ['bail', 'nullable', 'string', Rule::in(['avviato', 'in_corso', 'chiuso'])],
+            'impegno' => ['bail', 'nullable', 'integer:strict', 'between:0,999'],
+            ...self::regoleDegliImporti($corpo, self::IMPORTI_DELLA_RIGA),
         ];
     }
 
@@ -539,6 +566,35 @@ trait ProjectRighe
         if (! in_array($tipo, self::TIPI_DI_RIGA[$genere], true)) {
             throw $this->erroreCrm('tipo', 'validation.in', 'valore_non_ammesso', ['attribute' => 'tipo']);
         }
+    }
+
+    /**
+     * Un campo di costo che la riga non ha è rifiutato anche se è `null`, e un importo è nella valuta del progetto.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $campi
+     */
+    private function costiAmmessiDellaRiga(array $progetto, string $genere, ?string $tipo, bool $riepilogo, array $campi): void
+    {
+        $assenti = self::campiAssentiDellaRiga($genere, $tipo, $progetto['tipo'], $riepilogo);
+
+        foreach (self::COSTI_DELLA_RIGA as $campo) {
+            if (! array_key_exists($campo, $campi)) {
+                continue;
+            }
+
+            if (in_array($campo, $assenti, true)) {
+                throw $this->erroreCrm($campo, 'regole.campo_non_della_riga', 'campo_vietato', ['attribute' => $campo]);
+            }
+
+            $this->importoNellaValuta($progetto, $campo, $campi[$campo]);
+        }
+    }
+
+    /** @return array<string, mixed> i campi come sono scritti: di un importo restano i centesimi */
+    private static function scrittiDellaRiga(array $mandati): array
+    {
+        return array_map(fn (mixed $valore) => is_array($valore) && array_key_exists('importo', $valore) ? $valore['importo'] : $valore, $mandati);
     }
 
     /**
@@ -744,9 +800,9 @@ trait ProjectRighe
      * @param  array<string, string>  $annullamento  l'header `Annullamento`, se la scrittura ha cambiato qualcosa
      * @return array{int, array<string, mixed>, array<string, string>}
      */
-    private function rigaScritta(array $progetto, string $id, array $annullamento = []): array
+    private function rigaScritta(array $progetto, string $id, array $chi, array $annullamento = []): array
     {
-        return [200, ['data' => $this->vociRighe($progetto, [$id])[0], 'versione_piano' => $progetto['versione_piano']], ['ETag' => self::etagDelPiano($progetto), ...$annullamento]];
+        return [200, ['data' => $this->vociRighe($progetto, [$id], $this->accessoAlProgetto($progetto, $chi))[0], 'versione_piano' => $progetto['versione_piano']], ['ETag' => self::etagDelPiano($progetto), ...$annullamento]];
     }
 
     /**

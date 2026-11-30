@@ -15,7 +15,8 @@ trait ProjectScritture
     /** I dati di una riga che un annullamento rimette (Scritture::CAMPI). */
     private const CAMPI_ANNULLABILI_DI_PROJECT = [
         'tipo', 'nome', 'deliverable', 'dizionario', 'requisiti_qualita', 'durata', 'inizio_fissato', 'predecessori',
-        'responsabile_risorsa_id', 'avanzamento', 'raggiunta_il', 'stato_pacchetto', 'completata_il',
+        'responsabile_risorsa_id', 'avanzamento', 'raggiunta_il', 'stato_pacchetto', 'completata_il', 'impegno', 'altri_costi', 'budget_manuale', 'riserva',
+        'costo_effettivo_manuale',
     ];
 
     /** @var array<string, array<string, mixed>> le scritture del piano per id, in ordine di nascita */
@@ -164,7 +165,8 @@ trait ProjectScritture
         foreach ($per('nata') as $cambio) {
             $riga = $righe[$cambio['riga_id']] ?? throw $cambiato();
             $intatta = $riga['padre_id'] === $cambio['padre_id'] && ! $albero->haFiglie($riga['id'])
-                && ! $this->spostataDopoInProject($scrittura, $riga['id']);
+                && ! $this->spostataDopoInProject($scrittura, $riga['id'])
+                && array_filter($progetto['assegnazioni'] ?? [], fn (array $a) => $a['riga_id'] === $riga['id']) === [];
 
             foreach ($cambio['valori'] as $campo => $valore) {
                 $intatta = $intatta && self::ugualiInProject($riga[$campo], $valore);

@@ -18,6 +18,7 @@ use Illuminate\Validation\Rule;
  */
 trait Project
 {
+    use ProjectCosti;
     use ProjectCronologia;
 
     /** Le scelte di un workspace che non ne ha mai fatte (App\Models\Project\Impostazioni::PARTENZA). */
@@ -433,7 +434,7 @@ trait Project
                 'nomine' => [$nomina => ['id' => $nomina, 'funzione' => 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona'], 'nominativo_id' => $delResponsabile]],
                 'risorse' => self::risorsaDelResponsabile($chi['persona'], $delResponsabile),
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
-                'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'valuta' => 'EUR',
+                'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
                 'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => 'bozza', 'chiusure' => [], 'versione_piano' => 1,
                 'righe' => self::pianoDiPartenzaDiProject($lingua),
                 'creato_il' => $ora, 'aggiornato_il' => $ora,
@@ -450,7 +451,7 @@ trait Project
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
 
-        return [200, ['data' => $this->voceProgetto($this->progettoDelWorkspace($chi['workspace'], $id), $chi)]];
+        return [200, ['data' => $this->voceProgettoConCosti($this->progettoDelWorkspace($chi['workspace'], $id), $chi)]];
     }
 
     /**
@@ -482,6 +483,7 @@ trait Project
             }],
             'budget_massimo.importo' => ['bail', $conBudget, 'integer:strict', 'between:0,1000000000000'],
             'budget_massimo.valuta' => ['bail', $conBudget, 'string', 'max:3'],
+            ...self::regoleDegliImporti($corpo, ['riserva']),
             'valuta' => ['bail', 'filled', 'string', Rule::in(self::CRM_VALUTE)],
             'decide' => ['bail', 'filled', 'string', Rule::in(['sponsor', 'comitato'])],
             'avvio_chiuso_il' => ['bail', 'nullable', 'string', 'date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s.vP,Y-m-d\TH:i:s\Z,Y-m-d\TH:i:s.v\Z'],
@@ -494,12 +496,16 @@ trait Project
 
         $valuta = $campi['valuta'] ?? $progetto['valuta'];
 
-        if ($valuta !== $progetto['valuta'] && ($progetto['budget_massimo'] !== null || array_filter($progetto['risorse'], fn (array $r) => $r['prezzo'] !== null) !== [])) {
+        if ($valuta !== $progetto['valuta'] && self::haImportiDiProject($progetto)) {
             throw $this->erroreCrm('valuta', 'regole.valuta_con_importi', 'valore_non_ammesso');
         }
 
         if (isset($campi['budget_massimo']) && $campi['budget_massimo']['valuta'] !== $valuta) {
             throw $this->erroreCrm('budget_massimo.valuta', 'regole.valuta_del_progetto', 'valore_non_ammesso');
+        }
+
+        if (isset($campi['riserva']) && $campi['riserva']['valuta'] !== $valuta) {
+            throw $this->erroreCrm('riserva.valuta', 'regole.valuta_del_progetto', 'valore_non_ammesso');
         }
 
         if (($campi['decide'] ?? null) === 'comitato' && $progetto['tipo'] === 'prince2') {
@@ -522,6 +528,10 @@ trait Project
             $dopo['budget_massimo'] = $campi['budget_massimo']['importo'] ?? null;
         }
 
+        if (array_key_exists('riserva', $campi)) {
+            $dopo['riserva'] = $campi['riserva']['importo'] ?? null;
+        }
+
         if (array_key_exists('avvio_chiuso_il', $campi)) {
             $dopo['avvio_chiuso_il'] = $campi['avvio_chiuso_il'] === null ? null : CarbonImmutable::parse($campi['avvio_chiuso_il'])->utc();
         }
@@ -540,7 +550,7 @@ trait Project
             $this->nomiDeiProgetti[$dopo['id']] = $dopo['nome'];
         }
 
-        return [200, ['data' => $this->voceProgetto($dopo, $chi)]];
+        return [200, ['data' => $this->voceProgettoConCosti($dopo, $chi)]];
     }
 
     /** @return array{int, null} */
@@ -795,6 +805,7 @@ trait Project
             'tipo' => ['bail', 'filled', 'string', Rule::in(self::TIPI_DI_RISORSA)],
             ...$this->regoleDellaRisorsa($corpo),
         ]);
+        $versione = $this->ifMatchDelPiano($richiesta);
         $sua = $suo['risorse'][strtolower($risorsa)] ?? throw new Problema('non_trovato');
         $tipo = $campi['tipo'] ?? $sua['tipo'];
         $cambiaTipo = $tipo !== $sua['tipo'];
@@ -858,10 +869,17 @@ trait Project
             $dopo['nominativo_id'] = self::id();
         }
 
-        $suo['risorse'][$sua['id']] = $dopo;
-        $this->salvaProgetto($suo, $chi);
+        $cambiaPrezzo = $dopo['prezzo'] !== $sua['prezzo'];
 
-        return [200, ['data' => $this->voceRisorsa($dopo, $suo, $chi)]];
+        // Il prezzo cambia il budget: la condizione si guarda qui, e la versione del piano cresce.
+        if ($cambiaPrezzo) {
+            self::pretendiIlPiano($versione, $suo);
+        }
+
+        $suo['risorse'][$sua['id']] = $dopo;
+        $suo = $cambiaPrezzo ? $this->pianoScritto($suo, $chi) : $this->salvaProgetto($suo, $chi);
+
+        return [200, ['data' => $this->voceRisorsa($dopo, $suo, $chi), 'versione_piano' => $suo['versione_piano']], ['ETag' => self::etagDelPiano($suo)]];
     }
 
     /** @return array{int, null} */
@@ -870,7 +888,9 @@ trait Project
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
+        $versione = $this->ifMatchDelPiano($richiesta);
         $sua = $suo['risorse'][strtolower($risorsa)] ?? throw new Problema('non_trovato');
+        self::pretendiIlPiano($versione, $suo);
         $responsabile = array_filter($suo['nomine'], fn (array $n) => $n['funzione'] === 'pm_responsabile' && $n['valore'] === ($sua['nominato']['utente_id'] ?? null));
 
         if ($responsabile !== []) {
@@ -883,10 +903,12 @@ trait Project
             $suo['versione_piano']++;
         }
 
+        // Con lei se ne vanno le sue assegnazioni, anche su righe eliminate.
+        $suo['assegnazioni'] = array_filter($suo['assegnazioni'] ?? [], fn (array $a) => $a['risorsa_id'] !== $sua['id']);
         unset($suo['risorse'][$sua['id']]);
-        $this->salvaProgetto($suo, $chi);
+        $suo = $this->salvaProgetto($suo, $chi);
 
-        return [204, null];
+        return [204, null, ['ETag' => self::etagDelPiano($suo)]];
     }
 
     /**
@@ -1076,7 +1098,7 @@ trait Project
     /** @param array<string, mixed> $progetto se la risorsa è responsabile di una riga del piano */
     private static function risorsaUsata(array $progetto, string $risorsa): bool
     {
-        return in_array($risorsa, array_column($progetto['righe'], 'responsabile_risorsa_id'), true);
+        return in_array($risorsa, array_column($progetto['righe'], 'responsabile_risorsa_id'), true) || self::risorsaAssegnata($progetto, $risorsa);
     }
 
     /** @param array<string, mixed> $progetto se la persona ha una nomina o è fra le risorse */
