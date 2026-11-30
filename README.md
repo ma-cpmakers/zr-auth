@@ -456,6 +456,11 @@ con `limite` 25 il taglio arriva a 2.500.
   proxy fidato (`trustProxies` sugli indirizzi di Cloudflare: `request()->isFromTrustedProxy()`) o se `ZR_AUTH_LUOGO_DA_CLOUDFLARE=true` (`zr-auth.luogo_da_cloudflare`, spento di default: per il frontend che prende l'IP da nginx con `real_ip_header CF-Connecting-IP` e non ha `trustProxies`; si accende solo se nginx tiene fuori chi non è Cloudflare, o chiunque scriverebbe il proprio luogo); senza, `Zr-Luogo` non parte. Senza nessuno dei due la firma è `zr1` come prima. Il backoffice
   ne ricava, per ogni accesso, `dispositivo` (browser e sistema ridotti: `Chrome 120`, `macOS`), `luogo` (`{citta, paese}`) e `ultimo_uso_il`, e li dà in `accessi.elenca`; non tiene
   né l'IP né lo user-agent intero. Il finto fa lo stesso (`accessi.elenca` ha le tre chiavi, `null` se non note).
+  **Anche `Api::persona()` firma** (da v0.12.170): le rotte pubbliche vogliono la firma anche quando la richiesta porta un gettone. È il caso di
+  `bookings.pubblico.*` letto con la sessione di un ospite, che col gettone vede il materiale e gli orari riservati a chi ha comprato: si chiama
+  `Api::persona()->get('/v1/bookings/pubblico/…')`, senza altro. Le rotte che vogliono solo il gettone ignorano la firma. `Api::workspace()` non firma:
+  non va usato su una rotta pubblica. Il finto, su una rotta pubblica che ha, rifiuta una richiesta con un gettone e senza firma; `bookings.pubblico.*`
+  il finto non li ha.
   ⚠️ L'IP firmato è `request()->ip()` di Laravel: giusto solo se il frontend si fida dei soli proxy che lo precedono
   (Cloudflare, con `trustProxies` sui suoi indirizzi o `real_ip_header CF-Connecting-IP` in nginx). Con `trustProxies('*')` l'IP è
   quello che il browser scrive in `X-Forwarded-For`, e chi attacca sceglie il suo secchio; senza nessuna fiducia è l'IP del proxy,
@@ -510,7 +515,7 @@ cartelle, caratteri di controllo né a capo); senza, quello del tipo (`Scaricame
 - Il tipo è uno di `Scaricamento::TIPI` (oggi `text/csv`, `application/zip`, `application/pdf`, le immagini `image/png`, `image/jpeg`, `image/gif`, `image/webp` e
   `application/octet-stream`); un `text/html`, un SVG, un JSON o una risposta senza tipo non sono un file. Un'immagine si mostra nella pagina (`inLinea()` è vero,
   `Content-Disposition: inline`, per la copertina e il materiale di una vetrina di Bookings); un PDF, un CSV, uno ZIP e un `octet-stream` si salvano sempre (`attachment`).
-- Il nome del file è ripulito (niente cartelle, caratteri di controllo, a capo; con l'estensione del tipo: `.csv`, `.zip`, `.pdf`, `.png`, `.jpg`, `.gif`, `.webp`; un `octet-stream`, come i file che una persona ha caricato, tiene il suo nome e la sua estensione, e `.bin` resta solo nel nome predefinito `file.bin`),
+- Il nome del file è ripulito (niente cartelle, caratteri di controllo, a capo; con l'estensione del tipo: `.csv`, `.zip`, `.pdf`, `.png`, `.jpg`, `.gif`, `.webp`; un `octet-stream`, come i file che una persona ha caricato, tiene il suo nome e la sua estensione, e `.bin` resta nel nome predefinito `file.bin` e si aggiunge a un nome che finisce con un'estensione che il backoffice rifiuta al caricamento),
   e `comeRisposta()` aggiunge `X-Content-Type-Options: nosniff` e `Cache-Control: no-store`.
 
 ### Caricare un file: `Api::caricaFile`

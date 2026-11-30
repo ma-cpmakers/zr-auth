@@ -575,6 +575,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/workspace/inviti$#', 'workspace.inviti.crea'],
         ['DELETE', '#^/v1/workspace/inviti/([^/]+)$#', 'workspace.inviti.elimina'],
         ['POST', '#^/v1/workspace/inviti/([^/]+)/reinvio$#', 'workspace.inviti.reinvio.crea'],
+        ['GET', '#^/v1/workspace$#', 'workspace.mostra'],
         ['GET', '#^/v1/workspace/primi-passi$#', 'workspace.primi-passi.mostra'],
         ['GET', '#^/v1/workspace/membri$#', 'workspace.membri.elenca'],
         ['GET', '#^/v1/workspace/membri/([^/]+)/foto$#', 'workspace.membri.foto.mostra'],
@@ -835,6 +836,9 @@ final class BackofficeFinto
 
     /** @var array<string, string> il colore scelto per workspace (#2010): senza una scelta il workspace è `neutral` (Forme::workspaceConRuolo) */
     private array $colori = [];
+
+    /** @var array<string, array{tema: string, sfondo: ?string, principale: ?string}> l'aspetto delle pagine pubbliche scelto per workspace (#4211): senza una riga è `null`, quello di partenza */
+    private array $aspetti = [];
 
     /** @var array<string, CarbonImmutable> quando si archivia ogni workspace di cui il proprietario ha chiesto l'eliminazione, per id: il finto non archivia alla scadenza */
     private array $eliminazioni = [];
@@ -1656,14 +1660,16 @@ final class BackofficeFinto
     private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
 
     /**
-     * Come Cliente::riconosci del backoffice: nessuno dei quattro header è una richiesta anonima; una firma che non torna (client
-     * sconosciuto, IP che non è un IP, istante lontano più di 30 secondi, HMAC diverso) è 401 cliente_non_riconosciuto, sempre lo stesso.
+     * Come Cliente::riconosci del backoffice: una firma che non torna (client sconosciuto, IP che non è un IP, istante lontano più di 30
+     * secondi, HMAC diverso) è 401 cliente_non_riconosciuto, sempre lo stesso. Il backoffice in produzione vuole la firma su ogni rotta
+     * pubblica; il finto la pretende quando la richiesta porta un gettone (è il caso di un client che firma solo senza), e senza gettone
+     * lascia passare una richiesta anonima, perché i test dei moduli non sono obbligati a configurare il client.
      */
     private function riconosciIlCliente(Request $richiesta, string $operazione): void
     {
         $valori = array_map(fn (string $nome) => self::header($richiesta, $nome), ['Zr-Cliente', 'Zr-Ip', 'Zr-Istante', 'Zr-Firma', 'Zr-Agente', 'Zr-Luogo']);
 
-        if (array_filter($valori, fn (?string $valore) => $valore !== null) === []) {
+        if (array_filter($valori, fn (?string $valore) => $valore !== null) === [] && self::header($richiesta, 'Authorization') === null) {
             return;
         }
 
@@ -2121,6 +2127,7 @@ final class BackofficeFinto
                 'workspace.inviti.crea' => $this->creaInvito($richiesta, $corpo),
                 'workspace.inviti.elimina' => $this->eliminaInvito($richiesta, $parametri[0]),
                 'workspace.inviti.reinvio.crea' => $this->reinviaInvito($richiesta, $corpo, $parametri[0]),
+                'workspace.mostra' => $this->mostraWorkspace($richiesta),
                 'workspace.primi-passi.mostra' => $this->mostraPrimiPassi($richiesta),
                 'workspace.membri.elenca' => $this->elencaMembri($richiesta),
                 'workspace.membri.foto.mostra' => $this->leggiFotoDelMembro($richiesta, $parametri[0]),
@@ -6679,11 +6686,17 @@ final class BackofficeFinto
             'lingua_contenuti' => ['nullable', 'bail', 'string', Rule::in(Testi::LINGUE)],
             'colore' => ['nullable', 'bail', 'string', Rule::in(self::COLORI)],
         ];
-        $campi = $this->testi->validaStretta($corpo, $regole);
+        $regole += [
+            'aspetto_pubblico' => ['nullable', 'bail', 'array', 'min:1'],
+            'aspetto_pubblico.tema' => ['bail', 'string', Rule::in(['chiaro', 'scuro'])],
+            'aspetto_pubblico.sfondo' => ['nullable', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'aspetto_pubblico.principale' => ['nullable', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+        ];
+        $campi = $this->testi->validaCorpo($corpo, $regole);
 
         if ($campi === []) {
             throw new Problema('dati_non_validi', [[
-                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_keys($regole))]),
+                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_filter(array_keys($regole), fn (string $chiave) => ! str_contains($chiave, '.')))]),
                 'regola' => 'obbligatorio',
                 'pointer' => '#',
             ]]);
@@ -6699,7 +6712,33 @@ final class BackofficeFinto
             $this->colori[$workspace] = (string) $campi['colore'];
         }
 
+        // L'aspetto delle pagine pubbliche (#4211): `null` torna a quello di partenza, un oggetto è un Merge Patch (da `null` si parte con tema chiaro), i colori si salvano minuscoli.
+        if (array_key_exists('aspetto_pubblico', $campi)) {
+            if ($campi['aspetto_pubblico'] === null) {
+                unset($this->aspetti[$workspace]);
+            } else {
+                $aspetto = $this->aspetti[$workspace] ?? ['tema' => 'chiaro', 'sfondo' => null, 'principale' => null];
+
+                foreach (['tema', 'sfondo', 'principale'] as $chiave) {
+                    if (array_key_exists($chiave, $campi['aspetto_pubblico'])) {
+                        $valore = $campi['aspetto_pubblico'][$chiave];
+                        $aspetto[$chiave] = is_string($valore) && $chiave !== 'tema' ? strtolower($valore) : $valore;
+                    }
+                }
+
+                $this->aspetti[$workspace] = $aspetto;
+            }
+        }
+
         return [200, ['data' => $this->conRuolo($workspace, $this->membri[$workspace][$chi['persona']], $chi['persona'])]];
+    }
+
+    /** workspace.mostra (WorkspaceController::mostra): il workspace del gettone, a ogni ruolo, nella forma di un elemento di io.workspace.elenca. */
+    private function mostraWorkspace(Request $richiesta): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+
+        return [200, ['data' => $this->conRuolo($chi['workspace'], $this->membri[$chi['workspace']][$chi['persona']], $chi['persona'])]];
     }
 
     /**
@@ -6713,6 +6752,7 @@ final class BackofficeFinto
         return [
             ...$this->workspace[$workspace],
             'colore' => $this->colori[$workspace] ?? 'neutral',
+            'aspetto_pubblico' => $this->aspetti[$workspace] ?? null,
             'ruolo' => $ruolo,
             'eliminazione_il' => $inEliminazione ? self::iso($this->eliminazioni[$workspace]) : null,
             'eliminato_da' => $inEliminazione ? ($this->eliminatiDa[$workspace] ?? null) : null,

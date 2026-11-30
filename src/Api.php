@@ -64,15 +64,19 @@ final class Api
     /**
      * Col gettone dell'accesso: i metodi della persona, gettoni.crea, l'uscita. Un frontend che ha solo il gettone di
      * un workspace chiama i metodi della persona con quello. Senza una sessione aperta: GettoneRifiutato.
+     *
+     * Col gettone parte anche la firma del client (i quattro header di `firmata()`): le rotte pubbliche la vogliono anche quando la richiesta porta un
+     * gettone, per esempio `bookings.pubblico.*` letto da un ospite, che col gettone vede ciò che è riservato a chi ha comprato. Senza la firma lì è
+     * 401 `cliente_non_riconosciuto`; le rotte che vogliono solo il gettone la ignorano.
      */
     public static function persona(): self
     {
-        return new self(self::gettone('accesso') ?? self::gettone('workspace') ?? throw new GettoneRifiutato);
+        return new self(self::gettone('accesso') ?? self::gettone('workspace') ?? throw new GettoneRifiutato, true);
     }
 
     /**
      * I metodi dello staff di Zeiras (`/v1/staff/*`, #2911), per il frontend dello staff (zr-superadmin). Il backoffice li vuole dal client `superadmin`
-     * e a ogni chiamata: la firma dei quattro header parte SEMPRE, anche col gettone (le altre istanze la mandano solo senza). `$gettone` è quello
+     * e a ogni chiamata: la firma dei quattro header parte SEMPRE, anche col gettone (come con `persona()`; `workspace()` non la manda). `$gettone` è quello
      * dello staff, o di enrolment per `staff.totp.*`, che il modulo tiene nella sua sessione lato server (mai in HTML, nei props o in un cookie):
      * non sta nella sessione della persona di zr-auth. Senza gettone: `staff.accessi.crea`, `staff.accessi.verifica.crea` e
      * `staff.inviti.accettazione.crea`.
@@ -426,7 +430,7 @@ final class Api
         }
 
         if ($risposta->status() !== 200) {
-            throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} a uno scaricamento, non un 200.");
+            throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} a uno scaricamento, non un 200.", riprovaFra: self::riprovaFra($risposta));
         }
 
         return Scaricamento::da($risposta, $nome);
@@ -524,7 +528,7 @@ final class Api
 
         if ($risposta->failed()) {
             if ($corpo === null) {
-                throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza un problema JSON.");
+                throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza un problema JSON.", riprovaFra: self::riprovaFra($risposta));
             }
 
             $errore = ErroreApi::daRisposta($risposta, $corpo);
@@ -562,7 +566,15 @@ final class Api
             return [];
         }
 
-        return $corpo ?? throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza JSON.");
+        return $corpo ?? throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza JSON.", riprovaFra: self::riprovaFra($risposta));
+    }
+
+    /** Il `Retry-After` in secondi di un 5xx, come `ErroreApi::riprovaFra`; null per ogni altro stato, se manca o non è un intero. */
+    private static function riprovaFra(Response $risposta): ?int
+    {
+        $riprova = $risposta->header('Retry-After');
+
+        return $risposta->status() >= 500 && ctype_digit($riprova) ? (int) $riprova : null;
     }
 
     /** L'ETag della risposta, se è un entity-tag; altrimenti `null`: un valore strano non passa a chi chiama. */
