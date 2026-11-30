@@ -346,4 +346,7 @@ return [
     'fattura_senza_importo' => 'This installment or purchase has no amount to invoice.',
     'preferenze_silenzio' => 'Quiet hours have a start and an end: send both `silenzio.da` and `silenzio.fino`, or clear both with `null`.',
     'preferenze_board' => 'This board is not in the workspace: pick one that `board.board.elenca` returns.',
+    'valuta_con_importi' => 'The currency cannot be changed: the project already has an amount (the maximum budget or the price of a resource), and amounts are not converted. Remove the amounts first.',
+    'valuta_del_progetto' => 'The currency of the amount must be the project currency.',
+    'decide_in_prince2' => 'In PRINCE2 projects the sponsor decides: the only value allowed is sponsor.',
 ];

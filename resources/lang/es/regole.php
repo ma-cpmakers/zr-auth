@@ -346,4 +346,7 @@ return [
     'fattura_senza_importo' => 'Esta cuota o esta compra no tiene un importe que facturar.',
     'preferenze_silenzio' => 'El silencio tiene un inicio y un final: manda `silenzio.da` y `silenzio.fino`, o quita los dos con `null`.',
     'preferenze_board' => 'Este tablero no está en el workspace: elige uno que `board.board.elenca` muestre.',
+    'valuta_con_importi' => 'La moneda no se puede cambiar: el proyecto ya tiene un importe (el presupuesto máximo o el precio de un recurso), y los importes no se convierten. Quita antes los importes.',
+    'valuta_del_progetto' => 'La moneda del importe debe ser la del proyecto.',
+    'decide_in_prince2' => 'En los proyectos PRINCE2 decide el patrocinador: el único valor admitido es sponsor.',
 ];

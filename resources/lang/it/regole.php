@@ -347,4 +347,7 @@ return [
     'fattura_senza_importo' => 'Questa rata o questo acquisto non ha un importo da fatturare.',
     'preferenze_silenzio' => 'Il silenzio ha un inizio e una fine: manda `silenzio.da` e `silenzio.fino`, o toglili tutti e due con `null`.',
     'preferenze_board' => "Questa board non c'è nel workspace: scegline una che `board.board.elenca` mostra.",
+    'valuta_con_importi' => 'La valuta non si cambia: il progetto ha già un importo (il budget massimo o il prezzo di una risorsa), e gli importi non si convertono. Togli prima gli importi.',
+    'valuta_del_progetto' => "La valuta dell'importo dev'essere quella del progetto.",
+    'decide_in_prince2' => 'Nei progetti PRINCE2 decide lo sponsor: il valore ammesso è sponsor.',
 ];
