@@ -130,6 +130,7 @@ final class BackofficeFinto
     use Todo;
     use TodoCrm;
     use TodoPromemoria;
+    use \Zeiras\Auth\Testing\Finto\Project;
 
     /** La risposta del widget che il finto accetta con Turnstile acceso: quella che danno i tasti di prova di Cloudflare. */
     public const TURNSTILE_VALIDO = 'XXXX.DUMMY.TOKEN.XXXX';
@@ -279,6 +280,8 @@ final class BackofficeFinto
         ['GET', '#^/v1/ricerca$#', 'ricerca.elenca'],
         ['POST', '#^/v1/ricerca$#', 'ricerca.crea'],
         ['GET', '#^/v1/board/cartelle$#', 'board.cartelle.elenca'],
+        ['GET', '#^/v1/project/impostazioni$#', 'project.impostazioni.mostra'],
+        ['PATCH', '#^/v1/project/impostazioni$#', 'project.impostazioni.modifica'],
         ['GET', '#^/v1/board/funzioni$#', 'board.funzioni.elenca'],
         ['PATCH', '#^/v1/board/funzioni/([^/]+)$#', 'board.funzioni.modifica'],
         ['GET', '#^/v1/board/board$#', 'board.board.elenca'],
@@ -1732,6 +1735,8 @@ final class BackofficeFinto
                 'ricerca.elenca' => $this->elencaRicerca($richiesta),
                 'ricerca.crea' => $this->creaRicerca($richiesta, $corpo),
                 'board.cartelle.elenca' => $this->elencaCartelle($richiesta),
+                'project.impostazioni.mostra' => $this->mostraImpostazioniDiProject($richiesta),
+                'project.impostazioni.modifica' => $this->modificaImpostazioniDiProject($richiesta, $corpo, ['proprietario', 'amministratore']),
                 'board.funzioni.elenca' => $this->elencaFunzioniBoard($richiesta),
                 'board.funzioni.modifica' => $this->modificaFunzioneBoard($richiesta, $corpo, $parametri[0]),
                 'board.board.elenca' => $this->elencaBoard($richiesta),
