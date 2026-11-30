@@ -212,6 +212,10 @@ trait ProjectScritture
                 $valori[$cambio['riga_id']][$campo] = $prima;
             }
 
+            if (array_key_exists('tipo', $valori[$cambio['riga_id']] ?? []) && self::eUnGateApprovato($riga)) {
+                throw $cambiato();
+            }
+
             // Una riga che torna gate non dev'essere stata mossa dopo: il suo posto non è più quello che aveva da gate.
             if (($valori[$cambio['riga_id']]['tipo'] ?? null) === 'gate' && $this->spostataDopoInProject($scrittura, $cambio['riga_id'])) {
                 throw $cambiato();
@@ -221,7 +225,8 @@ trait ProjectScritture
         foreach ($per('spostata') as $cambio) {
             $riga = $righe[$cambio['riga_id']] ?? throw $cambiato();
 
-            if ($riga['padre_id'] !== $cambio['a'] || $this->spostataDopoInProject($scrittura, $riga['id'])) {
+            if ($riga['padre_id'] !== $cambio['a'] || $this->spostataDopoInProject($scrittura, $riga['id'])
+                || (self::eUnGateApprovato($riga) && $cambio['da']['padre_id'] !== $riga['padre_id'])) {
                 throw $cambiato();
             }
 

@@ -220,6 +220,8 @@ trait ProjectRighe
         $inFondo = false;
 
         if ($tipo !== $sua['tipo']) {
+            self::nonUnGateApprovato($sua);
+
             if ($tipo === 'gate') {
                 $this->gateAmmesso($albero, $sua['padre_id'], $sua['id'], 'tipo');
                 $inFondo = true;
@@ -301,6 +303,10 @@ trait ProjectRighe
 
         $primaDi = $this->primaDiRiga($albero, $padre, $campi['prima_di_id'] ?? null);
 
+        if ($padre !== $sua['padre_id']) {
+            self::nonUnGateApprovato($sua);
+        }
+
         $annullamento = [];
 
         if ($padre !== $sua['padre_id'] || self::indiceDellaRiga($albero, $sua, $padre, $primaDi) !== $albero->posto($sua['id']) - 1) {
@@ -327,6 +333,7 @@ trait ProjectRighe
 
         $albero = new AlberoDiProject($suo['righe']);
         $tolte = array_flip([$sua['id'], ...array_column($albero->discendenti($sua['id']), 'id')]);
+        array_map(self::nonUnGateApprovato(...), [$sua, ...array_values($albero->discendenti($sua['id']))]);
         $prima = $suo;
         $suo['righe'] = array_map(fn (array $altra) => [
             ...$altra, 'predecessori' => array_values(array_filter($altra['predecessori'], fn (array $legame) => ! isset($tolte[$legame['riga_id']]))),
@@ -638,6 +645,24 @@ trait ProjectRighe
         }
 
         return $padre['id'];
+    }
+
+    /** @param array<string, mixed> $riga */
+    private static function eUnGateApprovato(array $riga): bool
+    {
+        return $riga['tipo'] === 'gate' && ($riga['gate_stato'] ?? null) === 'approvato';
+    }
+
+    /**
+     * Un gate approvato non si riapre: né lui né la sua fase si eliminano, e non cambia tipo né fase.
+     *
+     * @param  array<string, mixed>  $riga
+     */
+    private static function nonUnGateApprovato(array $riga): void
+    {
+        if (self::eUnGateApprovato($riga)) {
+            throw new Problema('gate_deciso');
+        }
     }
 
     private function gateAmmesso(AlberoDiProject $albero, ?string $padre, ?string $tranne, string $campo): void

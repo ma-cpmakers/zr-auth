@@ -721,7 +721,7 @@ return [
     ],
     'gate_deciso' => [
         'title' => 'Gate già approvato',
-        'detail' => 'Il gate è approvato, che è lo stato finale: non si richiede di nuovo. Per un nuovo controllo si crea un altro gate.',
+        'detail' => 'Il gate è approvato, che è lo stato finale: non si richiede di nuovo e non si riapre; in Project non si eliminano né il gate né la sua fase. Per un nuovo controllo si crea un altro gate.',
     ],
     'file_troppo_grande' => [
         'title' => 'File troppo grande',

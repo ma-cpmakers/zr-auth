@@ -721,7 +721,7 @@ return [
     ],
     'gate_deciso' => [
         'title' => 'Gate already approved',
-        'detail' => 'The gate is approved, which is its final state: approval cannot be requested again. For a new check, create another gate.',
+        'detail' => 'The gate is approved, which is its final state: approval cannot be requested again and the gate cannot be reopened; in Project neither the gate nor its phase can be deleted. For a new check, create another gate.',
     ],
     'file_troppo_grande' => [
         'title' => 'File too large',
