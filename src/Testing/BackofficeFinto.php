@@ -131,6 +131,7 @@ final class BackofficeFinto
     use TodoCrm;
     use TodoPromemoria;
     use \Zeiras\Auth\Testing\Finto\Project;
+    use \Zeiras\Auth\Testing\Finto\ProjectRighe;
 
     /** La risposta del widget che il finto accetta con Turnstile acceso: quella che danno i tasti di prova di Cloudflare. */
     public const TURNSTILE_VALIDO = 'XXXX.DUMMY.TOKEN.XXXX';
@@ -295,6 +296,13 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/risorse$#', 'project.progetti.risorse.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/risorse/([^/]+)$#', 'project.progetti.risorse.modifica'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/risorse/([^/]+)$#', 'project.progetti.risorse.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe$#', 'project.progetti.righe.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe$#', 'project.progetti.righe.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/spostamento$#', 'project.progetti.righe.spostamento.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/calendario$#', 'project.progetti.calendario.mostra'],
         ['GET', '#^/v1/board/funzioni$#', 'board.funzioni.elenca'],
         ['PATCH', '#^/v1/board/funzioni/([^/]+)$#', 'board.funzioni.modifica'],
         ['GET', '#^/v1/board/board$#', 'board.board.elenca'],
@@ -1763,6 +1771,13 @@ final class BackofficeFinto
                 'project.progetti.risorse.crea' => $this->creaRisorsa($richiesta, $corpo, $parametri[0]),
                 'project.progetti.risorse.modifica' => $this->modificaRisorsa($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.risorse.elimina' => $this->eliminaRisorsa($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.elenca' => $this->elencaRighe($richiesta, $parametri[0]),
+                'project.progetti.righe.crea' => $this->creaRiga($richiesta, $corpo, $parametri[0]),
+                'project.progetti.righe.mostra' => $this->mostraRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.modifica' => $this->modificaRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.elimina' => $this->eliminaRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.spostamento.crea' => $this->spostaRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.calendario.mostra' => $this->mostraCalendarioDiProject($richiesta, $parametri[0]),
                 'board.funzioni.elenca' => $this->elencaFunzioniBoard($richiesta),
                 'board.funzioni.modifica' => $this->modificaFunzioneBoard($richiesta, $corpo, $parametri[0]),
                 'board.board.elenca' => $this->elencaBoard($richiesta),

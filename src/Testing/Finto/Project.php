@@ -13,8 +13,8 @@ use Illuminate\Validation\Rule;
  * L'ordine dei controlli è quello del vero: gettone, workspace, ruolo, app, corpo.
  *
  * Il referente di un progetto (#4548) viene dalle sue nomine (#4549); `accesso` e `miei` dalle nomine e dalle risorse (#4551), fra
- * cui nascono chi crea il progetto e ogni nuovo project manager responsabile. Il finto non ha ancora le righe del piano:
- * `fine_prevista` e `avanzamento` restano `null`, nessuna risorsa è `usata`, e `risorsa_usata` non esce.
+ * cui nascono chi crea il progetto e ogni nuovo project manager responsabile. Le righe del piano (ProjectRighe) danno
+ * `fine_prevista`, `avanzamento`, `attivita_totali`, la fase corrente e `usata` di una risorsa.
  */
 trait Project
 {
@@ -27,9 +27,6 @@ trait Project
         'promemoria_di_partenza' => 1440,
         'giorni_attivita_ferma' => 5,
     ];
-
-    /** La prima fase del piano di partenza, per lingua (lang/{lingua}/project.php del backoffice). */
-    private const PRIMA_FASE = ['it' => 'Avvio', 'en' => 'Initiation', 'es' => 'Inicio'];
 
     private const TIPI_DI_PROGETTO = ['piano', 'uni11648', 'pmp', 'prince2', 'scrum'];
 
@@ -243,7 +240,7 @@ trait Project
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'valuta' => 'EUR',
                 'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => 'bozza', 'chiusure' => [], 'versione_piano' => 1,
-                'fase_corrente' => ['id' => self::id(), 'nome' => self::PRIMA_FASE[$lingua] ?? self::PRIMA_FASE['it']],
+                'righe' => self::pianoDiPartenzaDiProject($lingua),
                 'creato_il' => $ora, 'aggiornato_il' => $ora,
             ];
             $this->nomiDeiProgetti[$id] = $campi['nome'];
@@ -621,6 +618,10 @@ trait Project
             }
         }
 
+        if ($cambiaTipo && self::risorsaUsata($suo, $sua['id'])) {
+            throw new Problema('risorsa_usata');
+        }
+
         $dopo = $sua;
 
         if ($cambiaTipo) {
@@ -671,6 +672,12 @@ trait Project
 
         if ($responsabile !== []) {
             throw new Problema('responsabile_non_eliminabile');
+        }
+
+        // Chi era responsabile di una riga non lo è più: il piano cambia.
+        if (self::risorsaUsata($suo, $sua['id'])) {
+            $suo['righe'] = array_map(fn (array $riga) => $riga['responsabile_risorsa_id'] === $sua['id'] ? [...$riga, 'responsabile_risorsa_id' => null] : $riga, $suo['righe']);
+            $suo['versione_piano']++;
         }
 
         unset($suo['risorse'][$sua['id']]);
@@ -848,7 +855,7 @@ trait Project
      * @param  array{persona: string, accesso: string, workspace: string}  $chi
      * @return array<string, mixed>
      */
-    private function voceRisorsa(array $risorsa, array $progetto, array $chi): array
+    private function voceRisorsa(array $risorsa, array $progetto, array $chi, bool $perChiLegge = true): array
     {
         $campo = (string) array_key_first($risorsa['nominato']);
         $nome = $this->voceNomina(['id' => '', 'funzione' => '', 'campo' => $campo, 'valore' => $risorsa['nominato'][$campo]], $progetto['workspace']);
@@ -857,10 +864,16 @@ trait Project
             'nome_visualizzato' => $nome['nome_visualizzato'], 'ruolo' => $risorsa['ruolo'], 'unita' => $risorsa['unita'],
             'disponibilita' => $risorsa['disponibilita'], 'competenze' => $risorsa['competenze'], 'note' => $risorsa['note'],
             'prezzo' => $risorsa['prezzo'] === null ? null : ['importo' => $risorsa['prezzo'], 'valuta' => $progetto['valuta']],
-            'attiva' => $nome['attiva'], 'usata' => false,
+            'attiva' => $nome['attiva'], 'usata' => self::risorsaUsata($progetto, $risorsa['id']),
         ];
 
-        return $this->accessoAlProgetto($progetto, $chi) === 'gestisce' ? $voce : array_merge($voce, ['prezzo' => null, 'competenze' => null, 'note' => null]);
+        return ! $perChiLegge || $this->accessoAlProgetto($progetto, $chi) === 'gestisce' ? $voce : array_merge($voce, ['prezzo' => null, 'competenze' => null, 'note' => null]);
+    }
+
+    /** @param array<string, mixed> $progetto se la risorsa è responsabile di una riga del piano */
+    private static function risorsaUsata(array $progetto, string $risorsa): bool
+    {
+        return in_array($risorsa, array_column($progetto['righe'], 'responsabile_risorsa_id'), true);
     }
 
     /** @param array<string, mixed> $progetto se la persona ha una nomina o è fra le risorse */
@@ -928,6 +941,7 @@ trait Project
         $accesso = $this->accessoAlProgetto($progetto, $chi);
         $responsabile = array_column(array_filter($progetto['nomine'], fn (array $n) => $n['funzione'] === 'pm_responsabile'), 'valore')[0];
         $persona = $this->persone[$responsabile] ?? null;
+        $riassunti = self::riassuntiDelPiano($progetto);
         $voce = [
             'id' => $progetto['id'], 'nome' => $progetto['nome'], 'tipo' => $progetto['tipo'], 'area_id' => $progetto['area_id'],
             'descrizione' => $progetto['descrizione'], 'obiettivo' => $progetto['obiettivo'], 'perche' => $progetto['perche'],
@@ -941,8 +955,9 @@ trait Project
                 'nome' => trim(($persona['nome'] ?? '').' '.($persona['cognome'] ?? '')) ?: null,
                 'attiva' => isset($this->membri[$progetto['workspace']][$responsabile]),
             ],
-            'attivita_totali' => 0, 'versione_piano' => $progetto['versione_piano'], 'fine_prevista' => null, 'avanzamento' => null,
-            'fase_corrente' => $progetto['fase_corrente'], 'chiusure' => $progetto['chiusure'],
+            'attivita_totali' => $riassunti['attivita_totali'], 'versione_piano' => $progetto['versione_piano'],
+            'fine_prevista' => $riassunti['fine_prevista'], 'avanzamento' => $riassunti['avanzamento'],
+            'fase_corrente' => $riassunti['fase_corrente'], 'chiusure' => $progetto['chiusure'],
             'creato_il' => self::iso($progetto['creato_il']), 'aggiornato_il' => self::iso($progetto['aggiornato_il']),
         ];
 
