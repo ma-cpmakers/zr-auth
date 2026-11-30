@@ -702,11 +702,11 @@ return [
     ],
     'gate_gia_richiesto' => [
         'title' => 'Gate ya en aprobación',
-        'detail' => 'El Gate ya está en aprobación: no repitas la solicitud. Espera la decisión del aprobador y regístrala con board.schede.gate.decisione.crea.',
+        'detail' => 'La aprobación de este gate ya está solicitada: no repitas la solicitud. Espera la decisión de quien aprueba; en Board, regístrala con board.schede.gate.decisione.crea.',
     ],
     'gate_deciso' => [
         'title' => 'Gate ya aprobado',
-        'detail' => 'El Gate está aprobado, que es el estado final: no se solicita de nuevo. Para un nuevo control se crea otro Gate.',
+        'detail' => 'El gate está aprobado, que es su estado final: no se vuelve a solicitar. Para un nuevo control, crea otro gate.',
     ],
     'file_troppo_grande' => [
         'title' => 'Archivo demasiado grande',
@@ -734,7 +734,7 @@ return [
     ],
     'gate_senza_approvatore' => [
         'title' => 'Gate sin aprobador',
-        'detail' => 'El Gate no tiene un aprobador disponible: ningún contacto está vinculado con el rol de aprobador, o el contacto está archivado o anonimizado. Vincula un contacto con board.schede.crm.crea (rol approvatore), quitando antes el que ya no está, y repite la solicitud.',
+        'detail' => 'El gate no tiene quien lo apruebe, así que la solicitud no sale. En Board, vincula un contacto con el rol de aprobador (board.schede.crm.crea), quitando antes el que ya no está; en Project, nombra a quien decide (project.progetti.nomine.crea). Después vuelve a solicitar.',
     ],
     'gate_non_richiesto' => [
         'title' => 'Gate no en aprobación',

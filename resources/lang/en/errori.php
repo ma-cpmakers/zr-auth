@@ -702,11 +702,11 @@ return [
     ],
     'gate_gia_richiesto' => [
         'title' => 'Gate already awaiting approval',
-        'detail' => 'The Gate is already awaiting approval: do not repeat the request. Wait for the approver\'s decision and record it with board.schede.gate.decisione.crea.',
+        'detail' => 'Approval of this gate has already been requested: do not repeat the request. Wait for the approver to decide; in Board, record the decision with board.schede.gate.decisione.crea.',
     ],
     'gate_deciso' => [
         'title' => 'Gate already approved',
-        'detail' => 'The Gate is approved, which is the final state: it cannot be requested again. Create another Gate for a new check.',
+        'detail' => 'The gate is approved, which is its final state: approval cannot be requested again. For a new check, create another gate.',
     ],
     'file_troppo_grande' => [
         'title' => 'File too large',
@@ -734,7 +734,7 @@ return [
     ],
     'gate_senza_approvatore' => [
         'title' => 'Gate without an approver',
-        'detail' => 'The Gate has no available approver: no contact is linked with the approver role, or the contact is archived or anonymised. Link a contact with board.schede.crm.crea (role approvatore), removing the one that is gone first, and request again.',
+        'detail' => 'The gate has nobody to approve it, so the request does not start. In Board, link a contact with the approver role (board.schede.crm.crea), first removing the one that is no longer there; in Project, appoint who decides (project.progetti.nomine.crea). Then send the request again.',
     ],
     'gate_non_richiesto' => [
         'title' => 'Gate not awaiting approval',
