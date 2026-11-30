@@ -229,6 +229,8 @@ return [
             'progetti_per_workspace' => 'Il workspace ha già il massimo di :tetto progetti. Elimina un progetto e ripeti.',
             'nomine_per_progetto' => 'Il progetto ha già il massimo di :tetto nomine. Elimina una nomina e ripeti.',
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
+            'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
+            'predecessori_per_riga' => 'Una riga ha al più :tetto predecessori. Togline qualcuno e ripeti.',
             'liste_per_board' => 'Questa board ha già il massimo di :tetto liste. Archivia una lista e ripeti.',
             'schede_per_lista' => 'Questa lista ha già il massimo di :tetto schede. Archivia o sposta una scheda e ripeti.',
             'schede_per_copia_board' => 'Questa board ha più di :tetto schede non archiviate e non si copia in un colpo solo. Archivia alcune schede e ripeti.',
@@ -741,7 +743,7 @@ return [
     ],
     'collegamento_circolare' => [
         'title' => 'Collegamento circolare',
-        'detail' => 'Una scheda non può aspettare sé stessa, né una scheda che a sua volta la aspetta, direttamente o attraverso altre: scegli un\'altra scheda, o togli prima l\'attesa che chiude il giro.',
+        'detail' => 'La scrittura chiuderebbe un giro: una scheda, o una riga di un piano, finirebbe per aspettare sé stessa, direttamente o attraverso altre. Scegli un altro collegamento, o togli prima quello che chiude il giro.',
     ],
     'catena_troppo_lunga' => [
         'title' => 'Catena di attese troppo lunga',
