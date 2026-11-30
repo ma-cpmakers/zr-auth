@@ -317,6 +317,7 @@ return [
     'foto_formato' => 'La foto debe ser un archivo JPEG, PNG o WebP que se pueda leer (un WebP animado o un archivo roto no vale).',
     'foto_lato' => 'La foto tiene un lado de más de :lato píxeles.',
     'immagine_peso' => 'La imagen pesa demasiado: 5 MB como máximo.',
+    'immagine_peso_azienda' => 'La imagen pesa demasiado: 2 MB como máximo.',
     'immagine_formato' => 'La imagen debe ser un archivo JPEG, PNG o WebP que se pueda leer (un WebP animado o un archivo roto no vale).',
     'immagine_lato' => 'La imagen tiene un lado de más de :lato píxeles.',
     'immagine_pixel' => 'La imagen tiene más de :megapixel millones de píxeles en total (ancho por alto).',

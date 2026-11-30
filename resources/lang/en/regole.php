@@ -317,6 +317,7 @@ return [
     'foto_formato' => 'The photo must be a readable JPEG, PNG or WebP file (an animated WebP or a broken file is not valid).',
     'foto_lato' => 'The photo has a side over :lato pixels.',
     'immagine_peso' => 'The image is too heavy: 5 MB at most.',
+    'immagine_peso_azienda' => 'The image is too large: 2 MB at most.',
     'immagine_formato' => 'The image must be a readable JPEG, PNG or WebP file (an animated WebP or a broken file is not valid).',
     'immagine_lato' => 'The image has a side over :lato pixels.',
     'immagine_pixel' => 'The image has more than :megapixel million pixels in total (width times height).',

@@ -775,7 +775,7 @@ final class BackofficeFinto
     /** @var array<string, string> il nome di ogni azienda, per id: quello del primo workspace che l'ha fatta nascere, mai aggiornato */
     private array $aziende = [];
 
-    /** @var array<string, array{partita_iva: ?string, settore: ?string, persone: ?string, sito: ?string, paese: ?string, valuta: ?string, fuso_orario: ?string, lingua: ?string}> i dati di ogni azienda, per id: `null` se non dati */
+    /** @var array<string, array{partita_iva: ?string, settore: ?string, persone: ?string, sito: ?string, paese: ?string, valuta: ?string, fuso_orario: ?string, lingua: ?string, indirizzo: ?array<string, ?string>, email: ?string, telefono: ?string, logo_aggiornato_il: ?string}> i dati di ogni azienda, per id: `null` se non dati */
     private array $datiAziende = [];
 
     /** @var array<string, array<string, string>> il ruolo, per workspace e per persona */
@@ -5782,14 +5782,24 @@ final class BackofficeFinto
             'valuta' => ['sometimes', 'nullable', 'bail', 'string', Rule::in(self::VALUTE)],
             'fuso_orario' => ['sometimes', 'nullable', 'bail', 'string', Rule::in(DateTimeZone::listIdentifiers())],
             'lingua' => ['sometimes', 'nullable', 'bail', 'string', Rule::in(Testi::LINGUE)],
+            // L'intestazione dei documenti (#4589): `indirizzo` ha le sue chiavi, ognuna si cambia da sola.
+            'indirizzo' => ['sometimes', 'nullable', 'array'],
+            'indirizzo.via' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'indirizzo.civico' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'indirizzo.cap' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'indirizzo.citta' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'indirizzo.provincia' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'indirizzo.paese' => ['sometimes', 'nullable', 'bail', 'string', 'regex:/^[A-Z]{2}$/', Rule::in(self::PAESI)],
+            'email' => ['sometimes', 'nullable', 'bail', 'string', 'email', 'max:254'],
+            'telefono' => ['sometimes', 'nullable', 'bail', 'string', 'max:30', 'regex:/^[0-9 +().-]*$/'],
         ];
-        $campi = $this->testi->validaStretta($corpo, $regole + ['accordo_trattamento_dati_accettato' => ['sometimes', 'nullable', 'boolean:strict']]);
+        $campi = $this->testi->validaStretta($corpo, $regole + ['accordo_trattamento_dati_accettato' => ['sometimes', 'nullable', 'boolean:strict']], ['indirizzo' => ['via', 'civico', 'cap', 'citta', 'provincia', 'paese']]);
         $accordo = $this->richiediAccordo($azienda, $campi['accordo_trattamento_dati_accettato'] ?? null);
         unset($campi['accordo_trattamento_dati_accettato']);
 
         if ($campi === [] && ! $accordo) {
             throw new Problema('dati_non_validi', [[
-                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_keys($regole))]),
+                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_filter(array_keys($regole), fn (string $campo) => ! str_contains($campo, '.')))]),
                 'regola' => 'obbligatorio',
                 'pointer' => '#',
             ]]);
@@ -5808,6 +5818,12 @@ final class BackofficeFinto
         if (array_key_exists('nome', $campi)) {
             $this->aziende[$azienda] = (string) $campi['nome'];
             unset($campi['nome']);
+        }
+
+        if (is_array($campi['indirizzo'] ?? null)) {
+            $vuoto = ['via' => null, 'civico' => null, 'cap' => null, 'citta' => null, 'provincia' => null, 'paese' => null];
+            $indirizzo = [...$vuoto, ...($this->voceAzienda($azienda)['indirizzo'] ?? []), ...$campi['indirizzo']];
+            $campi['indirizzo'] = array_filter($indirizzo, fn ($valore) => $valore !== null) === [] ? null : $indirizzo;
         }
 
         $this->datiAziende[$azienda] = [...$this->voceAzienda($azienda), ...$campi];
@@ -5878,7 +5894,7 @@ final class BackofficeFinto
     {
         $id = self::id();
         $this->aziende[$id] = $nome;
-        $this->datiAziende[$id] = ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null, ...$dati];
+        $this->datiAziende[$id] = ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null, 'indirizzo' => null, 'email' => null, 'telefono' => null, 'logo_aggiornato_il' => null, ...$dati];
 
         return $id;
     }
@@ -5886,11 +5902,11 @@ final class BackofficeFinto
     /**
      * Lo schema Azienda (Forme::azienda): id, nome e i quattro dati dell'azienda.
      *
-     * @return array<string, ?string>
+     * @return array<string, mixed>
      */
     private function voceAzienda(string $id): array
     {
-        return ['id' => $id, 'nome' => $this->aziende[$id], ...($this->datiAziende[$id] ?? ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null])];
+        return ['id' => $id, 'nome' => $this->aziende[$id], ...($this->datiAziende[$id] ?? ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null, 'indirizzo' => null, 'email' => null, 'telefono' => null, 'logo_aggiornato_il' => null])];
     }
 
     /**
