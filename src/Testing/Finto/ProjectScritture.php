@@ -191,6 +191,11 @@ trait ProjectScritture
 
                 $valori[$cambio['riga_id']][$campo] = $prima;
             }
+
+            // Una riga che torna gate non dev'essere stata mossa dopo: il suo posto non è più quello che aveva da gate.
+            if (($valori[$cambio['riga_id']]['tipo'] ?? null) === 'gate' && $this->spostataDopoInProject($scrittura, $cambio['riga_id'])) {
+                throw $cambiato();
+            }
         }
 
         foreach ($per('spostata') as $cambio) {
@@ -219,7 +224,7 @@ trait ProjectScritture
             $nuove[$id] = [...$nuove[$id], 'padre_id' => $posto['padre_id'], 'aggiornata_il' => $ora];
         }
 
-        self::formaDelPianoAnnullato($progetto, $nuove, [...array_keys($tolte), ...array_keys($posti), ...array_keys($valori)], $tolte, $valori);
+        $this->formaDelPianoAnnullato($progetto, $nuove, [...array_keys($tolte), ...array_keys($posti), ...array_keys($valori)], $tolte, $valori);
 
         // Il posto si ridà alle righe spostate e alle radici di ciò che torna: le figlie tornate tengono il loro.
         $daMettere = $posti;
@@ -233,6 +238,19 @@ trait ProjectScritture
         foreach ($daMettere as $id => $posto) {
             $albero = new AlberoDiProject($nuove);
             $nuove = self::righeColPosto($nuove, $albero, $nuove[$id], $posto['padre_id'], self::primaDiNellAnnullamento($albero, (string) $id, $posto));
+        }
+
+        // Il gate è l'ultima figlia della sua fase: chi torna gate rimettendo il tipo resta dov'è.
+        $albero = new AlberoDiProject($nuove);
+
+        foreach ($valori as $id => $campi) {
+            if (($campi['tipo'] ?? null) === 'gate') {
+                $sorelle = array_column($albero->figlie($nuove[$id]['padre_id']), 'id');
+
+                if ((string) end($sorelle) !== (string) $id) {
+                    throw $cambiato();
+                }
+            }
         }
 
         $dopo = [...$progetto, 'righe' => $nuove];
@@ -250,7 +268,7 @@ trait ProjectScritture
      * @param  array<string, mixed>  $tolte
      * @param  array<string, array<string, mixed>>  $cambiate
      */
-    private static function formaDelPianoAnnullato(array $progetto, array $righe, array $toccate, array $tolte, array $cambiate): void
+    private function formaDelPianoAnnullato(array $progetto, array $righe, array $toccate, array $tolte, array $cambiate): void
     {
         $cambiato = fn () => new Problema('modificato_dopo');
 
@@ -285,9 +303,25 @@ trait ProjectScritture
                 throw $cambiato();
             }
 
-            if ((isset($tolte[$id]) || array_key_exists('responsabile_risorsa_id', $cambiate[$id] ?? []))
-                && $riga['responsabile_risorsa_id'] !== null && ! isset($progetto['risorse'][$riga['responsabile_risorsa_id']])) {
-                throw $cambiato();
+            // Un predecessore rimesso segue le regole di uno nuovo, salvo che torni insieme alla riga che aspetta.
+            foreach (array_key_exists('predecessori', $cambiate[$id] ?? []) ? $riga['predecessori'] : [] as $legame) {
+                $altra = $righe[$legame['riga_id']];
+
+                if (! isset($tolte[$altra['id']]) && ! in_array($legame, $progetto['righe'][$id]['predecessori'])
+                    && ($albero->haFiglie($riga['id']) || $altra['genere'] === 'fase' || $albero->haFiglie($altra['id']))) {
+                    throw $cambiato();
+                }
+            }
+
+            // Il responsabile di una riga che torna è ancora una persona; quello rimesso su una riga viva è anche attivo.
+            $rimesso = isset($cambiate[$id]['responsabile_risorsa_id']);
+
+            if (($rimesso || isset($tolte[$id])) && $riga['responsabile_risorsa_id'] !== null) {
+                $risorsa = $progetto['risorse'][$riga['responsabile_risorsa_id']] ?? null;
+
+                if (! in_array($risorsa['tipo'] ?? null, self::RISORSE_PERSONE, true) || ($rimesso && ! $this->risorsaAttiva($risorsa, $progetto))) {
+                    throw $cambiato();
+                }
             }
         }
     }

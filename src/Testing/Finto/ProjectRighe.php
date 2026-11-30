@@ -704,9 +704,18 @@ trait ProjectRighe
         $risorsa = $progetto['risorse'][strtolower($id)]
             ?? throw $this->erroreCrm('responsabile_risorsa_id', 'regole.responsabile_della_riga', 'non_trovato', ['attribute' => 'responsabile_risorsa_id']);
 
-        if (! in_array($risorsa['tipo'], self::RISORSE_PERSONE, true) || ! $this->voceRisorsa($risorsa, $progetto, ['persona' => '', 'accesso' => '', 'workspace' => $progetto['workspace']], false)['attiva']) {
+        if (! in_array($risorsa['tipo'], self::RISORSE_PERSONE, true) || ! $this->risorsaAttiva($risorsa, $progetto)) {
             throw $this->erroreCrm('responsabile_risorsa_id', 'regole.responsabile_della_riga', 'valore_non_ammesso', ['attribute' => 'responsabile_risorsa_id']);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $risorsa
+     * @param  array<string, mixed>  $progetto
+     */
+    private function risorsaAttiva(array $risorsa, array $progetto): bool
+    {
+        return $this->voceRisorsa($risorsa, $progetto, ['persona' => '', 'accesso' => '', 'workspace' => $progetto['workspace']], false)['attiva'];
     }
 
     /** @param array<string, mixed> $progetto */

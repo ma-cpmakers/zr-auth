@@ -7251,8 +7251,11 @@ final class BackofficeFinto
                 throw new Problema('chiave_idempotenza_riusata');
             }
 
-            // Il backoffice ripete di una creazione di Finanze il corpo e la Location, non l'ETag (Idempotenza::ricordata): chi lo vuole rilegge la risorsa.
-            return [$ricordata['stato'], $ricordata['dati'], str_starts_with($operazione, 'flow.') ? array_diff_key($ricordata['header'], ['ETag' => true]) : $ricordata['header']];
+            // Il backoffice non ripete l'ETag di una creazione di Finanze né di un annullamento di Project (Idempotenza::ricordata): chi
+            // lo vuole rilegge la risorsa.
+            $senzaEtag = str_starts_with($operazione, 'flow.') || $operazione === 'project.progetti.scritture.annullamento.crea';
+
+            return [$ricordata['stato'], $ricordata['dati'], $senzaEtag ? array_diff_key($ricordata['header'], ['ETag' => true]) : $ricordata['header']];
         }
 
         $esito = $esegue();
