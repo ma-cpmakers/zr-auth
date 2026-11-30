@@ -119,6 +119,7 @@ final class Problema extends RuntimeException
         'saldo_dalla_banca' => 409,
         'persona_anonimizzata' => 409,
         'annullamento_scaduto' => 409,
+        'modificato_dopo' => 409,
         'unione_non_valida' => 409,
         'contatto_non_unibile' => 409,
         'contatto_unito' => 409,

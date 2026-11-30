@@ -168,12 +168,13 @@ trait ProjectRighe
             $predecessori = $this->predecessoriDellaRiga($albero, $riga, $mandati['predecessori'] ?? [], false);
             $this->responsabileDellaRiga($suo, $mandati['responsabile_risorsa_id'] ?? null);
             $riga = [...$riga, ...array_diff_key($mandati, array_flip(['tipo', 'nome', 'predecessori'])), 'predecessori' => $predecessori];
+            $prima = $suo;
             $suo['righe'] = self::righeColPosto($suo['righe'], $albero, $riga, $padre, $primaDi);
             $this->senzaGiri($suo);
             $suo = $this->pianoScritto($suo, $chi);
 
             return [201, ['data' => $this->vociRighe($suo, [$riga['id']])[0], 'versione_piano' => $suo['versione_piano']],
-                ['Location' => "/v1/project/progetti/{$suo['id']}/righe/{$riga['id']}", 'ETag' => self::etagDelPiano($suo)]];
+                ['Location' => "/v1/project/progetti/{$suo['id']}/righe/{$riga['id']}", 'ETag' => self::etagDelPiano($suo), ...$this->annullabileDiProject($prima, $suo, $chi)]];
         });
     }
 
@@ -245,14 +246,18 @@ trait ProjectRighe
             $dopo['completata_il'] = $campi['avanzamento'] === 100 ? now()->toImmutable()->startOfMillisecond() : null;
         }
 
+        $annullamento = [];
+
         if ($dopo !== $sua) {
+            $prima = $suo;
             $dopo['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
             $suo['righe'] = $inFondo ? self::righeColPosto($suo['righe'], $albero, $dopo, $dopo['padre_id'], null) : [...$suo['righe'], $dopo['id'] => $dopo];
             $this->senzaGiri($suo);
             $suo = $this->pianoScritto($suo, $chi);
+            $annullamento = $this->annullabileDiProject($prima, $suo, $chi, $inFondo ? $dopo['id'] : null);
         }
 
-        return $this->rigaScritta($suo, $dopo['id']);
+        return $this->rigaScritta($suo, $dopo['id'], $annullamento);
     }
 
     /**
@@ -281,14 +286,18 @@ trait ProjectRighe
 
         $primaDi = $this->primaDiRiga($albero, $padre, $campi['prima_di_id'] ?? null);
 
+        $annullamento = [];
+
         if ($padre !== $sua['padre_id'] || self::indiceDellaRiga($albero, $sua, $padre, $primaDi) !== $albero->posto($sua['id']) - 1) {
+            $prima = $suo;
             $dopo = [...$sua, 'padre_id' => $padre, 'aggiornata_il' => now()->toImmutable()->startOfMillisecond()];
             $suo['righe'] = self::righeColPosto($suo['righe'], $albero, $dopo, $padre, $primaDi);
             $this->senzaGiri($suo);
             $suo = $this->pianoScritto($suo, $chi, $sua['id']);
+            $annullamento = $this->annullabileDiProject($prima, $suo, $chi, $sua['id']);
         }
 
-        return $this->rigaScritta($suo, $sua['id']);
+        return $this->rigaScritta($suo, $sua['id'], $annullamento);
     }
 
     /** @return array{int, null, array<string, string>} */
@@ -303,13 +312,14 @@ trait ProjectRighe
 
         $albero = new AlberoDiProject($suo['righe']);
         $tolte = array_flip([$sua['id'], ...array_column($albero->discendenti($sua['id']), 'id')]);
+        $prima = $suo;
         $suo['righe'] = array_map(fn (array $altra) => [
             ...$altra, 'predecessori' => array_values(array_filter($altra['predecessori'], fn (array $legame) => ! isset($tolte[$legame['riga_id']]))),
         ], array_diff_key($suo['righe'], $tolte));
         $this->senzaGiri($suo);
         $suo = $this->pianoScritto($suo, $chi);
 
-        return [204, null, ['ETag' => self::etagDelPiano($suo)]];
+        return [204, null, ['ETag' => self::etagDelPiano($suo), ...$this->annullabileDiProject($prima, $suo, $chi)]];
     }
 
     /** @return array{int, array<string, mixed>} */
@@ -722,11 +732,12 @@ trait ProjectRighe
 
     /**
      * @param  array<string, mixed>  $progetto
+     * @param  array<string, string>  $annullamento  l'header `Annullamento`, se la scrittura ha cambiato qualcosa
      * @return array{int, array<string, mixed>, array<string, string>}
      */
-    private function rigaScritta(array $progetto, string $id): array
+    private function rigaScritta(array $progetto, string $id, array $annullamento = []): array
     {
-        return [200, ['data' => $this->vociRighe($progetto, [$id])[0], 'versione_piano' => $progetto['versione_piano']], ['ETag' => self::etagDelPiano($progetto)]];
+        return [200, ['data' => $this->vociRighe($progetto, [$id])[0], 'versione_piano' => $progetto['versione_piano']], ['ETag' => self::etagDelPiano($progetto), ...$annullamento]];
     }
 
     /**
