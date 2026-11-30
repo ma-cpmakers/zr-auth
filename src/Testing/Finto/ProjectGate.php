@@ -5,7 +5,7 @@ namespace Zeiras\Auth\Testing\Finto;
 use Illuminate\Http\Client\Request;
 
 /**
- * I gate di un progetto del backoffice finto (#4582): `project.progetti.gate.elenca`, `.approvazione.crea` e il suo «Annulla», con
+ * I gate di un progetto del backoffice finto (#4582): `project.progetti.gate.elenca`, `.mostra`, `.approvazione.crea` e il suo «Annulla», con
  * le regole di App\Project\Gates e RichiestaDiGate. La richiesta vive sulla riga del gate e non tocca il piano: la versione resta.
  */
 trait ProjectGate
@@ -33,6 +33,106 @@ trait ProjectGate
         ]];
     }
 
+    /** @return array{int, array<string, mixed>} */
+    private function mostraGateDiProject(Request $richiesta, string $progetto, string $riga): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $gate = self::gateDelProgetto($suo, $riga);
+        $fasi = self::fasiDiProject(new AlberoDiProject($suo['righe']));
+
+        return [200, ['data' => $this->vociGate($suo, [$gate['padre_id']])[0] + [
+            // Il controllo del budget dice quali budget sono a zero: c'è solo per chi legge il denaro di una riga.
+            'controlli' => $this->controlliDelGate($suo, $fasi, $gate['padre_id'], $this->accessoAlProgetto($suo, $chi) === 'gestisce'),
+            'decisioni' => [],
+            'approva_piano' => array_search($gate['padre_id'], $fasi, true) === 1,
+            'versione_piano' => $suo['versione_piano'],
+        ]]];
+    }
+
+    /** @return array<string, mixed> la riga che è un gate di questo progetto: ogni altra è 404 */
+    private static function gateDelProgetto(array $progetto, string $riga): array
+    {
+        $gate = self::rigaDelProgetto($progetto, $riga);
+
+        return $gate['tipo'] === 'gate' && $gate['padre_id'] !== null ? $gate : throw new Problema('non_trovato');
+    }
+
+    /**
+     * I controlli secondo la posizione della fase, come App\Project\ControlliDelGate.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  list<string>  $fasi
+     * @return list<array{codice: string, a_posto: bool, quanti: int}>
+     */
+    private function controlliDelGate(array $progetto, array $fasi, string $fase, bool $vedeICosti): array
+    {
+        $albero = new AlberoDiProject($progetto['righe']);
+        $mancanti = fn (string $codice, int $quanti) => ['codice' => $codice, 'a_posto' => $quanti === 0, 'quanti' => $quanti];
+        $segno = fn (string $codice, bool $aPosto) => $mancanti($codice, $aPosto ? 0 : 1);
+        $attivita = array_filter($progetto['righe'], fn (array $riga) => self::eUnAttivita($albero, $riga));
+        $posto = (int) array_search($fase, $fasi, true);
+
+        if ($posto === 0) {
+            $funzioni = array_column($progetto['nomine'], null, 'funzione');
+            $sponsor = isset($funzioni['sponsor_responsabile']);
+            $responsabile = $funzioni['pm_responsabile'] ?? null;
+            $pm = ($responsabile['campo'] ?? null) === 'utente_id' ? $responsabile['valore'] : null;
+            $scheda = array_map(fn (string $campo) => $progetto[$campo], ['nome', 'obiettivo', 'perche', 'inizio', 'fine_desiderata', 'budget_massimo']);
+            $sue = [];
+
+            foreach ($albero->discendenti($fase) as $riga) {
+                if (self::eUnAttivita($albero, $riga)) {
+                    array_push($sue, $riga['responsabile_risorsa_id'], ...array_column(self::assegnazioniDellaRiga($progetto, $albero, $riga), 'risorsa_id'));
+                }
+            }
+
+            $senza = array_filter(array_intersect_key($progetto['risorse'], array_flip(array_filter($sue))), fn (array $risorsa) => in_array($risorsa['tipo'], self::RISORSE_PERSONE, true)
+                && ($risorsa['ruolo'] === null || $risorsa['disponibilita'] === null));
+
+            return [
+                $segno('scheda_completa', $sponsor && $responsabile !== null && array_filter($scheda, fn (mixed $valore) => ! filled($valore)) === []),
+                $segno('sponsor_indicato', $sponsor),
+                // Le righe derivate da Scheda e Risorse non contano: ne serve una scritta nel registro.
+                $segno('stakeholder_presente', array_filter($this->vociDelRegistro($progetto['id'], 'stakeholder'), fn (array $voce) => ! $voce['derivata']) !== []),
+                $segno('risorse_oltre_pm', array_filter($progetto['risorse'], fn (array $risorsa) => $responsabile === null || ($risorsa['nominato']['utente_id'] ?? null) !== $pm) !== []),
+                $mancanti('ruoli_e_disponibilita', count($senza)),
+            ];
+        }
+
+        if ($posto === 1) {
+            $calcolo = self::calcoloDelPiano($progetto)['righe'];
+            $senzaVoci = array_filter($fasi, fn (string $id) => array_filter($albero->discendenti($id), fn (array $riga) => $riga['genere'] === 'voce') === []);
+            $controlli = [
+                $mancanti('fasi_con_voci', count($senzaVoci)),
+                $mancanti('pacchetti_con_deliverable', count(array_filter($progetto['righe'], fn (array $riga) => $riga['genere'] === 'voce' && $riga['tipo'] === 'pacchetto' && ! filled($riga['deliverable'])))),
+                $mancanti('attivita_con_durata_e_responsabile', count(array_filter($attivita, fn (array $riga) => $riga['durata'] === null || $riga['responsabile_risorsa_id'] === null))),
+                $mancanti('gate_con_data', count(array_filter($progetto['righe'], fn (array $riga) => $riga['tipo'] === 'gate' && $calcolo[$riga['id']]['fine'] === null))),
+            ];
+
+            if ($vedeICosti) {
+                $controlli[] = $mancanti('attivita_con_budget', count(array_filter($attivita, fn (array $riga) => (self::contiDellaRiga($progetto, $albero, $riga)['budget'] ?? 0) === 0)));
+            }
+
+            return $controlli;
+        }
+
+        if ($posto !== count($fasi) - 1) {
+            return [$segno('piano_iniziale_presente', false)];
+        }
+
+        $rischi = $this->vociDelRegistro($progetto['id'], 'rischi');
+        $questioni = $this->vociDelRegistro($progetto['id'], 'questioni');
+        $aperte = count(array_filter($rischi, fn (array $voce) => ($voce['dati']['stato'] ?? null) !== 'chiuso'))
+            + count(array_filter($questioni, fn (array $voce) => ($voce['dati']['stato'] ?? null) !== 'risolta'));
+
+        return [
+            // Senza nessun rischio né questione scritti i registri non risultano chiusi.
+            $mancanti('registri_chiusi', $rischi === [] && $questioni === [] ? 1 : $aperte),
+            $segno('lezioni_raccolte', $this->vociDelRegistro($progetto['id'], 'lezioni') !== []),
+        ];
+    }
+
     /**
      * @param  array<array-key, mixed>  $corpo
      * @return array{int, array<string, mixed>, array<string, string>}
@@ -47,11 +147,7 @@ trait ProjectGate
             $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
             $this->soloChiGestisceIlProgetto($suo, $chi);
             $this->testi->validaCorpo($corpo, []);
-            $gate = self::rigaDelProgetto($suo, $riga);
-
-            if ($gate['tipo'] !== 'gate' || $gate['padre_id'] === null) {
-                throw new Problema('non_trovato');
-            }
+            $gate = self::gateDelProgetto($suo, $riga);
 
             $prima = self::fotoDelGate($gate);
 
