@@ -21,6 +21,7 @@ trait Project
     use ProjectCosti;
     use ProjectCronologia;
     use ProjectScrum;
+    use ProjectVoci;
 
     /** Le scelte di un workspace che non ne ha mai fatte (App\Models\Project\Impostazioni::PARTENZA). */
     private const IMPOSTAZIONI_DI_PROJECT = [
@@ -472,7 +473,7 @@ trait Project
                 'id' => $id, 'workspace' => $chi['workspace'],
                 'nomine' => [$nomina => ['id' => $nomina, 'funzione' => $scrum ? 'product_owner' : 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona'], 'nominativo_id' => $delResponsabile]],
                 'risorse' => $scrum ? [] : self::risorsaDelResponsabile($chi['persona'], $delResponsabile),
-                'scrum' => null, 'goal_precedenti' => [], 'dod' => [],
+                'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => [],
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
                 'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1,

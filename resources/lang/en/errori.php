@@ -97,6 +97,14 @@ return [
         'title' => 'Automatic decision',
         'detail' => 'The server wrote this decision together with what caused it: it cannot be changed or deleted. Nothing was written.',
     ],
+    'stima_mancante' => [
+        'title' => 'Missing estimate',
+        'detail' => 'An item is ready only once it has points. Set the points, even in the same request, and try again.',
+    ],
+    'voce_non_divisibile' => [
+        'title' => 'Item cannot be split',
+        'detail' => 'Only a top-level story or bug in the Product Backlog with 3 points or more can be split in two.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Responsibility required',
         'detail' => 'Only someone with a specific responsibility in the Scrum project can do this: `responsabilita` says which ones, any one of them is enough. The method wrote nothing.',
@@ -245,6 +253,8 @@ return [
             'progetti_per_workspace' => 'The workspace already has the maximum of :tetto projects. Delete a project and try again.',
             'nomine_per_progetto' => 'The project already has the maximum of :tetto appointments. Delete an appointment and try again.',
             'criteri_della_dod' => 'The Definition of Done already has the maximum of :tetto criteria. Delete one and try again.',
+            'voci_per_progetto' => 'The project already has the maximum of :tetto items. Delete one and try again.',
+            'criteri_per_voce' => 'The item already has the maximum of :tetto criteria. Delete one and try again.',
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
             'parti_per_modello_di_documento' => 'The template already has the maximum of :tetto parts. Delete an added part and try again.',
             'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',

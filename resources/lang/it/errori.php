@@ -97,6 +97,14 @@ return [
         'title' => 'Decisione automatica',
         'detail' => 'La decisione l’ha scritta il server insieme a ciò che l’ha causata: non si cambia e non si elimina. Il metodo non ha scritto niente.',
     ],
+    'stima_mancante' => [
+        'title' => 'Manca la stima',
+        'detail' => 'Una voce è «pronta» solo quando ha i punti. Scrivi i punti, anche nella stessa richiesta, e ripeti.',
+    ],
+    'voce_non_divisibile' => [
+        'title' => 'Voce non divisibile',
+        'detail' => 'Si dividono in due solo una storia o un bug del Product Backlog, di primo livello, da 3 punti in su.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Serve una responsabilità',
         'detail' => 'Questa azione la fa solo chi ha una responsabilità precisa nel progetto Scrum: `responsabilita` dice quali, ne basta una. Il metodo non ha scritto niente.',
@@ -245,6 +253,8 @@ return [
             'progetti_per_workspace' => 'Il workspace ha già il massimo di :tetto progetti. Elimina un progetto e ripeti.',
             'nomine_per_progetto' => 'Il progetto ha già il massimo di :tetto nomine. Elimina una nomina e ripeti.',
             'criteri_della_dod' => 'La Definition of Done ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
+            'voci_per_progetto' => 'Il progetto ha già il massimo di :tetto voci. Eliminane una e ripeti.',
+            'criteri_per_voce' => 'La voce ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
             'parti_per_modello_di_documento' => 'Il modello ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
             'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',

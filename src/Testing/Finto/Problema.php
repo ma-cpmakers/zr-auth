@@ -76,6 +76,8 @@ final class Problema extends RuntimeException
         'riga_derivata' => 409,
         'decisione_automatica' => 409,
         'parte_di_base' => 409,
+        'stima_mancante' => 409,
+        'voce_non_divisibile' => 409,
         'prenotazioni_al_limite' => 409,
         'trasferimento_impossibile' => 409,
         'termine_scaduto' => 409,
