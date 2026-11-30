@@ -179,3 +179,46 @@ it('ogni riga ha app_n, le app che il workspace può avere, come le righe di sta
     expect(array_column($ricerca, 'app_n'))->toBe(array_column($righe, 'app_n'))
         ->and(Api::staff($this->gettone)->get("/v1/staff/workspace/{$uno['id']}")['data']['app_n'])->toBe(array_column($righe, 'app_n', 'id')[$uno['id']]);
 });
+
+it('con Bookings in anteprima app_n, app_attive_n e staff.workspace.app.elenca tornano come nel backoffice, e un\'app accesa si spegne e si riaccende (review del 30/11)', function () {
+    $anna = $this->finto->persona('anna@example.com', PASSWORD, nome: 'Anna');
+    $uno = $this->finto->workspace('Uno', $anna);
+    $this->finto->conBookings($uno);
+
+    $riga = Api::staff($this->gettone)->get('/v1/staff/workspace', ['limite' => 50])['data'][0];
+    $app = Api::staff($this->gettone)->get("/v1/staff/workspace/{$uno['id']}/app", ['limite' => 50])['data'];
+
+    expect(array_column($app, 'codice'))->toContain('bookings')
+        ->and($riga['app_n'])->toBe(count($app))
+        ->and($riga['app_attive_n'])->toBe(count(array_filter($app, fn (array $voce) => $voce['attiva'])))
+        ->and(esitoOrdina(fn () => Api::staff($this->gettone)->patch("/v1/staff/workspace/{$uno['id']}/app/bookings", ['attiva' => false])))->toBe([null, null, null]);
+});
+
+it('il cursore dei workspace dello staff vale per gli stessi filtri comunque scritti, come nel backoffice (review del 30/11)', function () {
+    $anna = $this->finto->persona('anna@example.com', PASSWORD, nome: 'Anna');
+    $this->finto->workspace('Uno', $anna);
+    $this->finto->workspace('Due', $anna);
+    $elenco = fn (array $query) => Api::staff($this->gettone)->get('/v1/staff/workspace', $query);
+
+    $cursore = $elenco(['stato' => 'attivo', 'proprietario' => $anna['id'], 'limite' => 1])['successivo'];
+
+    expect(esitoOrdina(fn () => $elenco(['proprietario' => strtoupper($anna['id']), 'prova' => 'includi', 'stato' => 'attivo', 'limite' => 1, 'cursore' => $cursore])))->toBe([null, null, null]);
+
+    $cerca = fn (array $corpo) => Api::staff($this->gettone)->post('/v1/staff/workspace/ricerca', $corpo);
+    $cursore = $cerca(['proprietario' => $anna['id'], 'limite' => 1])['successivo'];
+
+    expect(esitoOrdina(fn () => $cerca(['proprietario' => strtoupper($anna['id']), 'limite' => 1, 'cursore' => $cursore])))->toBe([null, null, null]);
+});
+
+it('nell\'ordine per nome e per azienda una lettera accentata sta con la sua lettera, come nella collation di produzione (review del 30/11)', function () {
+    $persone = [];
+
+    foreach (['Zeno', 'Èva', 'Dario'] as $i => $nome) {
+        $persone[] = $this->finto->persona("p{$i}@example.com", PASSWORD, nome: $nome);
+        $this->finto->workspace($nome, $persone[$i]);
+    }
+
+    $aziende = array_column(Api::staff($this->gettone)->get('/v1/staff/workspace', ['ordina' => 'azienda', 'limite' => 50])['data'], 'nome');
+
+    expect($aziende)->toBe(['Dario', 'Èva', 'Zeno']);
+});

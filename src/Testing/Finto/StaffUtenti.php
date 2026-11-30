@@ -534,7 +534,7 @@ trait StaffUtenti
 
         // Per `nome`: chi non ha il cognome in fondo, poi cognome, nome e id senza distinguere le maiuscole, dall'alto in basso; di sempre, dal più recente (#4299).
         if (($query['ordina'] ?? null) === 'nome') {
-            $posizione = fn (array $voce) => [($voce['cognome'] ?? '') === '' ? '1' : '0', Str::lower((string) $voce['cognome']), Str::lower($voce['nome']), $voce['id']];
+            $posizione = fn (array $voce) => [($voce['cognome'] ?? '') === '' ? '1' : '0', Str::lower(Str::ascii((string) $voce['cognome'])), Str::lower(Str::ascii($voce['nome'])), $voce['id']];
 
             return $this->impagina($query, $lista, 'id', $righe, $posizione, fn (string $id) => isset($this->persone[$id]) ? $posizione($this->rigaDellUtente($id)) : null);
         }

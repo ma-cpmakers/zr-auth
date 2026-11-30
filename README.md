@@ -506,7 +506,7 @@ cartelle, caratteri di controllo né a capo); senza, quello del tipo (`Scaricame
 - Il tipo è uno di `Scaricamento::TIPI` (oggi `text/csv`, `application/zip`, `application/pdf`, le immagini `image/png`, `image/jpeg`, `image/gif`, `image/webp` e
   `application/octet-stream`); un `text/html`, un SVG, un JSON o una risposta senza tipo non sono un file. Un'immagine si mostra nella pagina (`inLinea()` è vero,
   `Content-Disposition: inline`, per la copertina e il materiale di una vetrina di Bookings); un PDF, un CSV, uno ZIP e un `octet-stream` si salvano sempre (`attachment`).
-- Il nome del file è ripulito (niente cartelle, caratteri di controllo, a capo; con l'estensione del tipo: `.csv`, `.zip`, `.pdf`, `.png`, `.jpg`, `.gif`, `.webp`; un `octet-stream`, come i file che una persona ha caricato, tiene il suo nome e la sua estensione, e `.bin` resta solo nel nome predefinito `file.bin`),
+- Il nome del file è ripulito (niente cartelle, caratteri di controllo, a capo; con l'estensione del tipo: `.csv`, `.zip`, `.pdf`, `.png`, `.jpg`, `.gif`, `.webp`; un `octet-stream`, come i file che una persona ha caricato, tiene il suo nome e la sua estensione, e `.bin` resta nel nome predefinito `file.bin` e si aggiunge a un nome che finisce con un'estensione che il backoffice rifiuta al caricamento),
   e `comeRisposta()` aggiunge `X-Content-Type-Options: nosniff` e `Cache-Control: no-store`.
 
 ### Caricare un file: `Api::caricaFile`
