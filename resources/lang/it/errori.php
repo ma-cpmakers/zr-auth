@@ -97,6 +97,10 @@ return [
         'title' => 'Decisione automatica',
         'detail' => 'La decisione l’ha scritta il server insieme a ciò che l’ha causata: non si cambia e non si elimina. Il metodo non ha scritto niente.',
     ],
+    'responsabilita_richiesta' => [
+        'title' => 'Serve una responsabilità',
+        'detail' => 'Questa azione la fa solo chi ha una responsabilità precisa nel progetto Scrum: `responsabilita` dice quali, ne basta una. Il metodo non ha scritto niente.',
+    ],
     'nomina_esistente' => [
         'title' => 'Nomina esistente',
         'detail' => 'La funzione è già occupata, o chi nomini l’ha già: `nomina_id` dice quale nomina. Per sostituire il titolare di una funzione unica ripeti con `sostituisci` a true. Il metodo non ha scritto niente.',
@@ -240,6 +244,7 @@ return [
             'cartelle_per_workspace' => 'Il workspace ha già il massimo di :tetto cartelle. Archivia una cartella e ripeti.',
             'progetti_per_workspace' => 'Il workspace ha già il massimo di :tetto progetti. Elimina un progetto e ripeti.',
             'nomine_per_progetto' => 'Il progetto ha già il massimo di :tetto nomine. Elimina una nomina e ripeti.',
+            'criteri_della_dod' => 'La Definition of Done ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
             'parti_per_modello_di_documento' => 'Il modello ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
             'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',

@@ -105,7 +105,7 @@ trait ProjectRighe
     private function elencaRighe(Request $richiesta, string $progetto): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $albero = new AlberoDiProject($suo['righe']);
         // La posizione è l'indice nell'albero: il cursore di una riga che non c'è più non vale.
         $indici = array_flip($albero->ordine());
@@ -121,7 +121,7 @@ trait ProjectRighe
     private function mostraRiga(Request $richiesta, string $progetto, string $riga): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $sua = self::rigaDelProgetto($suo, $riga);
 
         return [200, ['data' => $this->vociRighe($suo, [$sua['id']], $this->accessoAlProgetto($suo, $chi))[0]], ['ETag' => self::etagDelPiano($suo)]];
@@ -134,10 +134,10 @@ trait ProjectRighe
     private function creaRiga(Request $richiesta, array $corpo, string $progetto): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $this->progettoColPiano($chi['workspace'], $progetto);
 
         return $this->conIdempotenza($richiesta, 'project.progetti.righe.crea', $chi, $corpo, function () use ($chi, $corpo, $progetto) {
-            $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+            $suo = $this->progettoColPiano($chi['workspace'], $progetto);
             $this->soloChiGestisceIlProgetto($suo, $chi);
             $campi = $this->testi->validaCorpo($corpo, [
                 'genere' => ['bail', 'required', 'string', Rule::in(array_keys(self::TIPI_DI_RIGA))],
@@ -187,7 +187,7 @@ trait ProjectRighe
     private function modificaRiga(Request $richiesta, array $corpo, string $progetto, string $riga): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
 
         // Chi non gestisce passa solo col solo `avanzamento` sulla voce di cui è il responsabile, e prima dei valori.
         if ($this->accessoAlProgetto($suo, $chi) !== 'gestisce') {
@@ -282,7 +282,7 @@ trait ProjectRighe
     private function spostaRiga(Request $richiesta, array $corpo, string $progetto, string $riga): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $versione = $this->ifMatchDelPiano($richiesta);
         $campi = $this->testi->validaCorpo($corpo, [
@@ -319,7 +319,7 @@ trait ProjectRighe
     private function eliminaRiga(Request $richiesta, string $progetto, string $riga): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $versione = $this->ifMatchDelPiano($richiesta);
         $sua = self::rigaDelProgetto($suo, $riga);
@@ -341,7 +341,7 @@ trait ProjectRighe
     private function mostraCalendarioDiProject(Request $richiesta, string $progetto): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $query = self::query($richiesta);
         $giorno = ['bail', 'required', 'string', 'date_format:Y-m-d', $this->giornoDiProject()];
         $campi = $this->testi->validaQuery($query, [

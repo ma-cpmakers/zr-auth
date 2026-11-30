@@ -20,6 +20,7 @@ trait Project
 {
     use ProjectCosti;
     use ProjectCronologia;
+    use ProjectScrum;
 
     /** Le scelte di un workspace che non ne ha mai fatte (App\Models\Project\Impostazioni::PARTENZA). */
     private const IMPOSTAZIONI_DI_PROJECT = [
@@ -33,16 +34,16 @@ trait Project
 
     private const TIPI_DI_PROGETTO = ['piano', 'uni11648', 'pmp', 'prince2', 'scrum'];
 
-    private const STATI_DI_PROGETTO = ['bozza', 'in_pianificazione', 'in_corso', 'in_chiusura', 'chiuso'];
+    private const STATI_DI_PROGETTO = ['bozza', 'in_pianificazione', 'in_corso', 'in_chiusura', 'chiuso', 'nessuno_sprint', 'sprint_in_preparazione', 'sprint_in_corso'];
 
     private const PROGETTI_PER_WORKSPACE = 500;
 
     private const RUOLI_DI_PROJECT = ['proprietario', 'amministratore', 'membro'];
 
-    private const FUNZIONI_DI_PROJECT = ['sponsor_responsabile', 'altro_sponsor', 'comitato', 'pm_responsabile', 'altro_pm', 'utente_senior', 'fornitore_senior'];
+    private const FUNZIONI_DI_PROJECT = ['sponsor_responsabile', 'altro_sponsor', 'comitato', 'pm_responsabile', 'altro_pm', 'utente_senior', 'fornitore_senior', 'product_owner', 'scrum_master', 'developer'];
 
     /** Le funzioni che ha una persona sola. */
-    private const FUNZIONI_UNICHE = ['sponsor_responsabile', 'pm_responsabile', 'utente_senior', 'fornitore_senior'];
+    private const FUNZIONI_UNICHE = ['sponsor_responsabile', 'pm_responsabile', 'utente_senior', 'fornitore_senior', 'product_owner', 'scrum_master'];
 
     /** I campi che dicono chi si nomina: se ne manda uno solo. */
     private const NOMINATI = ['utente_id', 'crm_persona_id', 'crm_organizzazione_id', 'nome'];
@@ -52,6 +53,9 @@ trait Project
         'sponsor_responsabile' => ['utente_id', 'crm_persona_id', 'nome'],
         'pm_responsabile' => ['utente_id'],
         'altro_pm' => ['utente_id'],
+        'product_owner' => ['utente_id'],
+        'scrum_master' => ['utente_id'],
+        'developer' => ['utente_id'],
     ];
 
     private const NOMINE_PER_PROGETTO = 100;
@@ -448,7 +452,7 @@ trait Project
         return $this->conIdempotenza($richiesta, 'project.progetti.crea', $chi, $corpo, function () use ($chi, $corpo) {
             $campi = $this->testi->validaCorpo($corpo, [
                 'nome' => ['required', 'string', 'max:160', new NomeScritto],
-                'tipo' => ['bail', 'required', 'string', 'in:piano,uni11648,pmp,prince2'],
+                'tipo' => ['bail', 'required', 'string', Rule::in(self::TIPI_DI_PROGETTO)],
                 'area_id' => ['bail', 'required', 'string', $this->areaDiProject($chi['workspace'])],
                 'descrizione' => ['nullable', 'string', 'max:500'],
             ]);
@@ -462,14 +466,17 @@ trait Project
             $lingua = $this->workspace[$chi['workspace']]['lingua_contenuti'] ?? $this->persone[$chi['persona']]['lingua'];
             $nomina = self::id();
             $delResponsabile = self::id();
+            // Un progetto Scrum (#4580) nasce col solo Product Owner: non ha risorse né piano.
+            $scrum = $campi['tipo'] === 'scrum';
             $nuovo = [
                 'id' => $id, 'workspace' => $chi['workspace'],
-                'nomine' => [$nomina => ['id' => $nomina, 'funzione' => 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona'], 'nominativo_id' => $delResponsabile]],
-                'risorse' => self::risorsaDelResponsabile($chi['persona'], $delResponsabile),
+                'nomine' => [$nomina => ['id' => $nomina, 'funzione' => $scrum ? 'product_owner' : 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona'], 'nominativo_id' => $delResponsabile]],
+                'risorse' => $scrum ? [] : self::risorsaDelResponsabile($chi['persona'], $delResponsabile),
+                'scrum' => null, 'goal_precedenti' => [], 'dod' => [],
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
-                'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => 'bozza', 'chiusure' => [], 'versione_piano' => 1,
-                'righe' => self::pianoDiPartenzaDiProject($lingua),
+                'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1,
+                'righe' => $scrum ? [] : self::pianoDiPartenzaDiProject($lingua),
                 'creato_il' => $ora, 'aggiornato_il' => $ora,
             ];
             $this->salvaProgetto($nuovo, $chi);
@@ -501,7 +508,7 @@ trait Project
         $conBudget = is_array($corpo['budget_massimo'] ?? null) ? 'required' : 'sometimes';
         $giorno = ['bail', 'string', 'date_format:Y-m-d', $this->giornoDiProject()];
         $versione = $this->ifMatchDelPiano($richiesta);
-        $campi = $this->modificaCrm($corpo, [
+        $regole = [
             'nome' => ['bail', 'filled', 'string', 'max:160', new NomeScritto],
             'area_id' => ['bail', 'filled', 'string', $this->areaDiProject($chi['workspace'])],
             'descrizione' => ['bail', 'nullable', 'string', 'max:500'],
@@ -526,7 +533,9 @@ trait Project
             'chiusure.*.da' => ['required', ...$giorno],
             'chiusure.*.a' => ['required', ...$giorno, 'after_or_equal:chiusure.*.da'],
             'chiusure.*.nome' => ['bail', 'required', 'string', 'max:100', new NomeScritto],
-        ]);
+        ];
+        // Di un progetto Scrum si scrivono i soli campi che non sono del piano.
+        $campi = $this->modificaCrm($corpo, $progetto['tipo'] === 'scrum' ? array_intersect_key($regole, array_flip(['nome', 'area_id', 'descrizione'])) : $regole);
         self::pretendiIlPiano($versione, $progetto);
 
         $valuta = $campi['valuta'] ?? $progetto['valuta'];
@@ -605,7 +614,8 @@ trait Project
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
 
-        if ($this->accessoAlProgetto($suo, $chi) === 'lettura') {
+        // In Scrum le nomine le legge ogni accesso.
+        if ($suo['tipo'] !== 'scrum' && $this->accessoAlProgetto($suo, $chi) === 'lettura') {
             throw new Problema('permesso_negato');
         }
 
@@ -698,7 +708,8 @@ trait Project
      */
     private function nominatoDiProject(array $progetto, array $campi): array
     {
-        if ($campi['funzione'] === 'altro_sponsor' && $progetto['tipo'] === 'prince2') {
+        if (($campi['funzione'] === 'altro_sponsor' && $progetto['tipo'] === 'prince2')
+            || ($progetto['tipo'] === 'scrum') !== in_array($campi['funzione'], self::RESPONSABILITA_DI_SCRUM, true)) {
             throw $this->erroreCrm('funzione', 'regole.funzione_non_nel_tipo', 'valore_non_ammesso', ['attribute' => 'funzione']);
         }
 
@@ -773,7 +784,7 @@ trait Project
     private function elencaRisorse(Request $richiesta, string $progetto): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
 
         // L'ordine è quello di nascita, cioè degli id: il cursore vale anche se la sua risorsa non c'è più.
         return $this->pagina($richiesta, 'project.progetti.risorse.elenca:'.$suo['id'], 'id', function () use ($suo, $chi) {
@@ -791,10 +802,10 @@ trait Project
     private function creaRisorsa(Request $richiesta, array $corpo, string $progetto): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $this->progettoColPiano($chi['workspace'], $progetto);
 
         return $this->conIdempotenza($richiesta, 'project.progetti.risorse.crea', $chi, $corpo, function () use ($chi, $corpo, $progetto) {
-            $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+            $suo = $this->progettoColPiano($chi['workspace'], $progetto);
             $this->soloChiGestisceIlProgetto($suo, $chi);
             $campi = $this->testi->validaCorpo($corpo, [
                 'tipo' => ['bail', 'required', 'string', Rule::in(self::TIPI_DI_RISORSA)],
@@ -834,7 +845,7 @@ trait Project
     private function modificaRisorsa(Request $richiesta, array $corpo, string $progetto, string $risorsa): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $campi = $this->modificaCrm($corpo, [
             'tipo' => ['bail', 'filled', 'string', Rule::in(self::TIPI_DI_RISORSA)],
@@ -925,7 +936,7 @@ trait Project
     private function eliminaRisorsa(Request $richiesta, string $progetto, string $risorsa): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $versione = $this->ifMatchDelPiano($richiesta);
         $sua = $suo['risorse'][strtolower($risorsa)] ?? throw new Problema('non_trovato');
@@ -1171,7 +1182,8 @@ trait Project
     {
         $sue = self::funzioniNelProgetto($progetto, $chi['persona']);
 
-        if (in_array($this->membri[$chi['workspace']][$chi['persona']], ['proprietario', 'amministratore'], true) || array_intersect($sue, ['pm_responsabile', 'altro_pm']) !== []) {
+        if (in_array($this->membri[$chi['workspace']][$chi['persona']], ['proprietario', 'amministratore'], true)
+            || array_intersect($sue, ['pm_responsabile', 'altro_pm', ...self::RESPONSABILITA_DI_SCRUM]) !== []) {
             return 'gestisce';
         }
 
@@ -1203,8 +1215,10 @@ trait Project
     private function voceProgetto(array $progetto, array $chi): array
     {
         $accesso = $this->accessoAlProgetto($progetto, $chi);
-        $responsabile = array_column(array_filter($progetto['nomine'], fn (array $n) => $n['funzione'] === 'pm_responsabile'), 'valore')[0];
+        // In Scrum il referente è il Product Owner, che si può togliere: allora è null.
+        $responsabile = array_column(array_filter($progetto['nomine'], fn (array $n) => in_array($n['funzione'], ['pm_responsabile', 'product_owner'], true)), 'valore')[0] ?? null;
         $persona = $this->persone[$responsabile] ?? null;
+        $scrum = $progetto['tipo'] === 'scrum';
         $riassunti = self::riassuntiDelPiano($progetto);
         $voce = [
             'id' => $progetto['id'], 'nome' => $progetto['nome'], 'tipo' => $progetto['tipo'], 'area_id' => $progetto['area_id'],
@@ -1214,7 +1228,8 @@ trait Project
             'valuta' => $progetto['valuta'], 'decide' => $progetto['decide'],
             'avvio_chiuso_il' => $progetto['avvio_chiuso_il'] === null ? null : self::iso($progetto['avvio_chiuso_il']),
             'stato' => $progetto['stato'], 'accesso' => $accesso,
-            'referente' => [
+            'responsabilita' => array_values(array_intersect(self::RESPONSABILITA_DI_SCRUM, self::funzioniNelProgetto($progetto, $chi['persona']))),
+            'referente' => $responsabile === null ? null : [
                 'utente_id' => $responsabile,
                 'nome' => trim(($persona['nome'] ?? '').' '.($persona['cognome'] ?? '')) ?: null,
                 'attiva' => isset($this->membri[$progetto['workspace']][$responsabile]),
@@ -1225,11 +1240,18 @@ trait Project
             'creato_il' => self::iso($progetto['creato_il']), 'aggiornato_il' => self::iso($progetto['aggiornato_il']),
         ];
 
-        return array_merge($voce, array_fill_keys(match ($accesso) {
+        $nascosti = match ($accesso) {
             'membro' => ['budget_massimo'],
             'lettura' => ['descrizione', 'obiettivo', 'perche', 'budget_massimo'],
             default => [],
-        }, null));
+        };
+
+        // La descrizione di un progetto Scrum la legge ogni accesso.
+        if ($scrum) {
+            $nascosti = array_diff([...$nascosti, ...self::CAMPI_DEL_PIANO], ['descrizione']);
+        }
+
+        return array_merge($voce, array_fill_keys($nascosti, null));
     }
 
     /** L'`area_id` è una cartella attiva del workspace. */

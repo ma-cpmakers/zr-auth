@@ -97,6 +97,10 @@ return [
         'title' => 'Decisión automática',
         'detail' => 'La decisión la escribió el servidor junto con lo que la causó: no se cambia ni se elimina. No se ha escrito nada.',
     ],
+    'responsabilita_richiesta' => [
+        'title' => 'Se requiere una responsabilidad',
+        'detail' => 'Esta acción solo la hace quien tiene una responsabilidad concreta en el proyecto Scrum: `responsabilita` dice cuáles, basta una. El método no ha escrito nada.',
+    ],
     'nomina_esistente' => [
         'title' => 'Nombramiento ya existente',
         'detail' => 'La función ya está ocupada, o la persona que nombras ya la tiene: `nomina_id` dice qué nombramiento es. Para sustituir al titular de una función única, repite con `sostituisci` en true. El método no ha escrito nada.',
@@ -240,6 +244,7 @@ return [
             'cartelle_per_workspace' => 'El workspace ya tiene el máximo de :tetto carpetas. Archiva una carpeta y repite.',
             'progetti_per_workspace' => 'El workspace ya tiene el máximo de :tetto proyectos. Elimina un proyecto y repite.',
             'nomine_per_progetto' => 'El proyecto ya tiene el máximo de :tetto nombramientos. Elimina un nombramiento y repite.',
+            'criteri_della_dod' => 'La Definition of Done ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
             'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
             'parti_per_modello_di_documento' => 'La plantilla ya tiene el máximo de :tetto partes. Elimina una parte añadida y repite.',
             'righe_per_progetto' => 'El plan ya tiene el máximo de :tetto filas. Elimina una fila y repite.',

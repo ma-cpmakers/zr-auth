@@ -97,6 +97,10 @@ return [
         'title' => 'Automatic decision',
         'detail' => 'The server wrote this decision together with what caused it: it cannot be changed or deleted. Nothing was written.',
     ],
+    'responsabilita_richiesta' => [
+        'title' => 'Responsibility required',
+        'detail' => 'Only someone with a specific responsibility in the Scrum project can do this: `responsabilita` says which ones, any one of them is enough. The method wrote nothing.',
+    ],
     'nomina_esistente' => [
         'title' => 'Appointment already exists',
         'detail' => 'The role is already taken, or the person you appoint already has it: `nomina_id` says which appointment. To replace the holder of a single role, repeat with `sostituisci` set to true. The method wrote nothing.',
@@ -240,6 +244,7 @@ return [
             'cartelle_per_workspace' => 'The workspace already has the maximum of :tetto folders. Archive a folder and try again.',
             'progetti_per_workspace' => 'The workspace already has the maximum of :tetto projects. Delete a project and try again.',
             'nomine_per_progetto' => 'The project already has the maximum of :tetto appointments. Delete an appointment and try again.',
+            'criteri_della_dod' => 'The Definition of Done already has the maximum of :tetto criteria. Delete one and try again.',
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
             'parti_per_modello_di_documento' => 'The template already has the maximum of :tetto parts. Delete an added part and try again.',
             'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',

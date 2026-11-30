@@ -65,7 +65,7 @@ trait ProjectCronologia
             'riga' => $accesso === 'gestisce' || ! in_array($voce['dato'], self::COSTI_NASCOSTI_DELLA_RIGA, true),
             'assegnazione' => $accesso === 'gestisce',
             'risorsa' => $accesso === 'gestisce' || $voce['dato'] !== 'prezzo',
-            'nomina' => $accesso !== 'lettura',
+            'nomina' => $progetto['tipo'] === 'scrum' || $accesso !== 'lettura',
             default => true,
         };
         $nome = function (string $id) use ($progetto): array {
