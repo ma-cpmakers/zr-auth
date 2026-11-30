@@ -173,6 +173,24 @@ trait ProjectCarico
             $accettazione = ['id' => self::id(), 'risorsa_id' => $id, 'coperte' => $coperte, 'creata_il' => now()->toImmutable()->startOfMillisecond()];
             $this->progettiDiProject[$suo['id']]['accettazioni'][$accettazione['id']] = $accettazione;
 
+            // La riga nelle Decisioni: il nome della risorsa si legge dal nominativo, qui tenuto accanto al riferimento e mai mostrato.
+            $diChi = null;
+
+            foreach ($this->nominativiDiProject as $nominativo => [$campo, $valore, $delProgetto]) {
+                if ($campo === 'utente_id' && $valore === $chi['persona'] && $delProgetto === $suo['id']) {
+                    $diChi ??= $nominativo;
+                }
+            }
+
+            if ($diChi === null) {
+                $diChi = self::id();
+                $this->nominativiDiProject[$diChi] = ['utente_id', $chi['persona'], $suo['id'], $suo['workspace'], 'persona', null];
+            }
+
+            $this->rigaDiRegistroNataDaSola($suo, 'decisioni', ['nominato_id' => $diChi, 'origine' => 'sovraccarico'], [
+                'testo' => null, 'data' => $this->oggiDi($chi['persona']), 'riferimento' => ['risorsa_id' => $id], 'nominativo_della_risorsa' => $risorsa['nominativo_id'],
+            ]);
+
             return [201, ['data' => [
                 'id' => $accettazione['id'], 'risorsa_id' => $id,
                 'settimane' => array_map(fn (array $voce) => ['settimana' => $voce['settimana'], 'ore' => self::interoDelCarico((float) $voce['ore'])], $settimane),

@@ -221,15 +221,14 @@ trait ProjectRegistri
      * La riga che il server scrive nello stesso atto di ciò che la causa (App\Project\RigheNateDaSole): salva dati, mai frasi.
      *
      * @param  array<string, mixed>  $progetto
-     * @param  array<string, string|null>  $colonne  `nominato_id`, `responsabile_id`, `riga_id`
+     * @param  array<string, string|null>  $colonne  `nominato_id`, `responsabile_id`, `riga_id`, e `origine` se non è un gate
      * @param  array<string, mixed>  $dati
      * @param  string|null  $oggi  col giorno di chi scrive, i campi che non si danno partono come in una riga scritta a mano
      */
     private function rigaDiRegistroNataDaSola(array $progetto, string $registro, array $colonne, array $dati, ?string $oggi = null): void
     {
         $partenze = $oggi === null ? [] : array_map(fn (array $campo) => $campo[0], self::campiDelRegistro($registro, $progetto, $oggi));
-        $voce = [...self::voceVuota($progetto['id'], $registro, self::id()), ...$colonne];
-        $voce['origine'] = 'gate';
+        $voce = [...self::voceVuota($progetto['id'], $registro, self::id()), 'origine' => 'gate', ...$colonne];
         $voce['dati'] = array_replace($partenze, $dati);
         $voce['creata_il'] = $voce['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
 
@@ -881,7 +880,8 @@ trait ProjectRegistri
             ],
             'decisioni' => [
                 'testo' => $dato('testo'), 'chi' => $nome($voce['nominato_id']), 'data' => $dato('data'), 'origine' => $voce['origine'],
-                'riferimento' => $dato('riferimento'), 'dati' => $dato('esito'),
+                'riferimento' => $dato('riferimento'),
+                'dati' => $voce['origine'] === 'sovraccarico' ? ['risorsa_nome' => $nome($dato('nominativo_della_risorsa'))['nome'] ?? null] : $dato('esito'),
             ],
             'lezioni' => ['testo' => $dato('testo'), 'tipo' => $dato('tipo'), 'fase_id' => $voce['riga_id'], 'chi' => $di($voce['responsabile_id'])],
             'qualita' => [
