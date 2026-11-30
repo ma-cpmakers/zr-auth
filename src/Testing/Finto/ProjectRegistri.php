@@ -318,7 +318,8 @@ trait ProjectRegistri
 
         return match ($registro) {
             'stakeholder' => [
-                'ruolo' => $testo(160), 'interesse' => $scelta('medio', $livelli), 'influenza' => $scelta('medio', $livelli),
+                // Il ruolo è un nome che si mostra: niente caratteri di controllo né di direzione del testo, come il nome (Registri del backoffice).
+                'ruolo' => [null, ['bail', 'nullable', 'string', 'max:160', new NomeScritto]], 'interesse' => $scelta('medio', $livelli), 'influenza' => $scelta('medio', $livelli),
                 'coinvolgimento' => $testo(1000), 'committente' => [false, ['bail', 'required', 'boolean:strict']],
             ] + ($progetto['tipo'] === 'pmp' ? ['categoria' => $testo(160), 'aspettative' => $testo(1000)] : []),
             'rischi' => [

@@ -291,6 +291,11 @@ trait NotifichePreferenze
     /** @return list<string> */
     private static function canaliDiNotifica(string $tipo): array
     {
+        // Il segnale dei codici d'invito sbagliati sta solo nella campanella: niente riepilogo per email (#4435 L6).
+        if ($tipo === 'io.invito.codici_sbagliati') {
+            return ['app', 'spenta'];
+        }
+
         return in_array($tipo, self::NOTIFICHE_CON_EMAIL, true) ? self::NOTIFICHE_CANALI : ['app', 'riepilogo', 'spenta'];
     }
 
