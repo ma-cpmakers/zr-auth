@@ -104,7 +104,8 @@ trait ProjectCarico
         $carico = $this->caricoDiProject($suo);
         $settimane = $carico['settimane'];
 
-        if ($settimane !== [] && ! in_array($settimana, $settimane, true) && $settimana >= $settimane[0] && $settimana <= end($settimane)) {
+        if ($settimane !== [] && ! in_array($settimana, $settimane, true) && $settimana >= $settimane[0]
+            && $settimana <= CarbonImmutable::parse(end($settimane), 'UTC')->addDays(6)->toDateString()) {
             throw $this->erroreDelParametroDelCarico('settimana', 'regole.inizio_di_settimana', 'valore_non_ammesso');
         }
 
@@ -159,7 +160,17 @@ trait ProjectCarico
                 throw $this->erroreCrm('risorsa_id', 'regole.niente_da_accettare', 'valore_non_ammesso', ['attribute' => 'risorsa_id']);
             }
 
-            $accettazione = ['id' => self::id(), 'risorsa_id' => $id, 'settimane' => $settimane, 'creata_il' => now()->toImmutable()->startOfMillisecond()];
+            // Di vive ce n'è una per risorsa: la nuova si porta dietro ciò che quella di prima copriva nel periodo.
+            $coperte = $accettate[$id] ?? [];
+
+            foreach ($settimane as $voce) {
+                $lunedi = self::lunediDelCarico($voce['settimana']);
+                $coperte[$lunedi] = max($coperte[$lunedi] ?? 0, $voce['ore']);
+            }
+
+            $coperte = array_intersect_key($coperte, array_flip(array_map(self::lunediDelCarico(...), $carico['settimane'])));
+            $this->progettiDiProject[$suo['id']]['accettazioni'] = array_filter($suo['accettazioni'] ?? [], fn (array $prima) => $prima['risorsa_id'] !== $id);
+            $accettazione = ['id' => self::id(), 'risorsa_id' => $id, 'coperte' => $coperte, 'creata_il' => now()->toImmutable()->startOfMillisecond()];
             $this->progettiDiProject[$suo['id']]['accettazioni'][$accettazione['id']] = $accettazione;
 
             return [201, ['data' => [
@@ -258,7 +269,8 @@ trait ProjectCarico
 
             foreach ($perSettimana as $settimana => $quanti) {
                 if ($responsabile !== null && isset($progetto['risorse'][$responsabile])) {
-                    $sue = self::ORE_AL_GIORNO_DI_PROJECT * ($riga['impegno'] ?? self::IMPEGNO_DI_PARTENZA) / 100 * $quanti;
+                    // A durata 0 il giorno c'è, ma di ore principali non ce ne sono.
+                    $sue = (int) $riga['durata'] > 0 ? self::ORE_AL_GIORNO_DI_PROJECT * ($riga['impegno'] ?? self::IMPEGNO_DI_PARTENZA) / 100 * $quanti : 0;
                     $ore[$responsabile][$settimana][$riga['id']] = ($ore[$responsabile][$settimana][$riga['id']] ?? 0) + $sue;
                 }
 
@@ -295,15 +307,21 @@ trait ProjectCarico
         return self::oreDellaCella($carico, $risorsa['id'], $settimana) - self::capacitaDellaSettimana($carico, $risorsa, $settimana) > self::TOLLERANZA_DEL_CARICO;
     }
 
-    /** @return array<string, array<string, float>> le ore accettate di ogni settimana, per risorsa: la più alta */
+    /** Il lunedì dei giorni lavorativi di una settimana, che cominci di lunedì o di domenica. */
+    private static function lunediDelCarico(string $settimana): string
+    {
+        $data = CarbonImmutable::parse($settimana, 'UTC');
+
+        return ($data->isSunday() ? $data->addDay() : $data)->toDateString();
+    }
+
+    /** @return array<string, array<string, float>> le ore accettate di ogni settimana, per risorsa e lunedì */
     private static function oreAccettate(array $progetto): array
     {
         $ore = [];
 
         foreach ($progetto['accettazioni'] ?? [] as $accettazione) {
-            foreach ($accettazione['settimane'] as $voce) {
-                $ore[$accettazione['risorsa_id']][$voce['settimana']] = max($ore[$accettazione['risorsa_id']][$voce['settimana']] ?? 0, $voce['ore']);
-            }
+            $ore[$accettazione['risorsa_id']] = $accettazione['coperte'];
         }
 
         return $ore;
@@ -312,7 +330,9 @@ trait ProjectCarico
     /** @param array<string, array<string, float>> $accettate */
     private static function cellaCoperta(array $carico, array $accettate, string $risorsa, string $settimana): bool
     {
-        return isset($accettate[$risorsa][$settimana]) && self::oreDellaCella($carico, $risorsa, $settimana) - $accettate[$risorsa][$settimana] <= self::TOLLERANZA_DEL_CARICO;
+        $lunedi = self::lunediDelCarico($settimana);
+
+        return isset($accettate[$risorsa][$lunedi]) && self::oreDellaCella($carico, $risorsa, $settimana) - $accettate[$risorsa][$lunedi] <= self::TOLLERANZA_DEL_CARICO;
     }
 
     private static function interoDelCarico(float $valore): int
