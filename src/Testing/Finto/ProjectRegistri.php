@@ -694,6 +694,13 @@ trait ProjectRegistri
             }
         }
 
+        // I due campi del prodotto dicono la stessa cosa: se ne cambia uno, l'Annulla li guarda tutti e due.
+        if (array_intersect_key($campi, ['dati.prodotto_id' => 0, 'dati.prodotto' => 0]) !== []) {
+            foreach (['dati.prodotto_id', 'dati.prodotto'] as $campo) {
+                $campi[$campo] ??= [$prima[$campo] ?? null, $adesso[$campo] ?? null];
+            }
+        }
+
         return $campi === [] ? null : ['cosa' => 'registro', 'riga_id' => $voce['id'], 'azione' => 'cambiata', 'campi' => $campi];
     }
 
@@ -775,6 +782,10 @@ trait ProjectRegistri
             }
 
             $this->riferimentiAncoraAmmessi($progetto, $voce, array_values(array_intersect(self::COLONNE_DELLA_VOCE, array_keys($cambio['campi'])))) || throw $cambiato();
+            // Un legame che torna è come uno scritto adesso: il prodotto è vivo.
+            [$prima, $poi] = $cambio['campi']['dati.prodotto_id'] ?? [null, null];
+            $prima === null || $prima === $poi || isset($this->righeDellaTabella($progetto['id'], 'prodotti')[$prima]) || throw $cambiato();
+
             $voce['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
             $dopo[$voce['id']] = $voce;
             $scritte[$voce['id']] = true;

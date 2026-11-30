@@ -260,6 +260,7 @@ return [
             'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',
             'righe_per_registro' => 'The log already has the maximum of :tetto rows. Delete a row and try again.',
             'decisioni_per_gate' => 'The gate already has the maximum of :tetto decisions that do not approve it: it can only be approved.',
+            'parti_dei_prodotti_per_progetto' => 'The project\'s products already have the maximum of :tetto parts. Remove a part and try again.',
             'righe_per_tabella_del_metodo' => 'The table already has the maximum of :tetto rows. Delete a row and try again.',
             'predecessori_per_riga' => 'A row has at most :tetto predecessors. Remove some and try again.',
             'assegnazioni_per_riga' => 'An activity already has the maximum of :tetto assignments. Remove one and try again.',

@@ -13,6 +13,8 @@ trait ProjectProdotti
 {
     private const STATI_DEL_PRODOTTO = ['descrizione_da_approvare', 'descrizione_approvata', 'in_lavorazione', 'consegnato', 'accettato'];
 
+    private const PARTI_DEI_PRODOTTI_PER_PROGETTO = 5000;
+
     private const PARTENZE_DEL_PRODOTTO = [
         'scopo' => null, 'derivazione' => null, 'criteri_qualita' => null, 'stato' => 'descrizione_da_approvare', 'versione' => null,
     ];
@@ -131,6 +133,14 @@ trait ProjectProdotti
         ];
     }
 
+    /** @param array<string, array<string, mixed>> $vivi  come saranno */
+    private static function entroLeParti(array $vivi): void
+    {
+        if (array_sum(array_map(fn (array $riga) => count($riga['dati']['composizione']), $vivi)) > self::PARTI_DEI_PRODOTTI_PER_PROGETTO) {
+            throw new Problema('limite_raggiunto', estensioni: ['limite' => self::PARTI_DEI_PRODOTTI_PER_PROGETTO], limite: 'parti_dei_prodotti_per_progetto');
+        }
+    }
+
     private static function chiaveDelProdotto(string $nome): string
     {
         return mb_strtolower(trim($nome));
@@ -157,6 +167,7 @@ trait ProjectProdotti
         if (array_key_exists('composizione', $campi)) {
             $riga['dati']['composizione'] = $this->partiDelProdotto($vivi, $campi['composizione']);
             $vivi[$riga['id']] = $riga;
+            self::entroLeParti($vivi);
         }
 
         if (self::cicloDiProdotti($vivi)) {
@@ -172,7 +183,7 @@ trait ProjectProdotti
             return [$riga, []];
         }
 
-        [$vivi, $legati] = $this->legaIProdotti($progetto['id'], $vivi, $riga['id']);
+        [$vivi, $legati] = $this->legaIProdotti($progetto['id'], $vivi, [self::chiaveDelProdotto($riga['dati']['nome']) => $riga['id']]);
 
         if (self::cicloDiProdotti($vivi)) {
             throw $this->erroreCrm('nome', 'regole.composizione_in_giro', 'valore_non_ammesso', ['attribute' => 'nome']);
@@ -246,26 +257,22 @@ trait ProjectProdotti
     }
 
     /**
-     * Lega a quel prodotto le parti degli altri scritte col suo nome.
+     * Lega le parti scritte per nome ai prodotti di `perNome`, le proprie comprese: lì il legame è un giro.
      *
-     * @param  array<string, array<string, mixed>>  $vivi  con il prodotto dentro
+     * @param  array<string, array<string, mixed>>  $vivi
+     * @param  array<array-key, string>  $perNome  l'id del prodotto per la chiave del suo nome
      * @return array{array<string, array<string, mixed>>, list<array<string, mixed>>} i vivi come diventano e i cambiati
      */
-    private function legaIProdotti(string $progetto, array $vivi, string $id): array
+    private function legaIProdotti(string $progetto, array $vivi, array $perNome): array
     {
-        $chiave = self::chiaveDelProdotto($vivi[$id]['dati']['nome']);
         $cambiati = [];
 
         foreach ($vivi as $altroId => $altro) {
-            if ((string) $altroId === $id) {
-                continue;
-            }
-
-            $parti = array_map(function (array $parte) use ($progetto, $chiave, $id) {
+            $parti = array_map(function (array $parte) use ($progetto, $perNome) {
                 $letta = $this->parteDelProdotto($progetto, $parte);
+                $id = $letta['prodotto_id'] === null ? ($perNome[self::chiaveDelProdotto($letta['nome'])] ?? null) : null;
 
-                return $letta['prodotto_id'] === null && self::chiaveDelProdotto($letta['nome']) === $chiave
-                    ? ['prodotto_id' => $id, 'nome' => null] : $parte;
+                return $id === null ? $parte : ['prodotto_id' => $id, 'nome' => null];
             }, $altro['dati']['composizione']);
 
             if ($parti !== $altro['dati']['composizione']) {
@@ -333,25 +340,18 @@ trait ProjectProdotti
      * Dopo l'annullamento i prodotti passano le regole di una scrittura nuova.
      *
      * @param  list<string>  $nati
-     * @param  list<string>  $tornati
      */
-    private function prodottiInRegola(string $progetto, array $nati, array $tornati): void
+    private function prodottiInRegola(string $progetto, array $nati): void
     {
         $vivi = $this->righeDellaTabella($progetto, 'prodotti');
-
-        foreach ($tornati as $id) {
-            [$vivi, $legati] = $this->legaIProdotti($progetto, $vivi, $id);
-
-            foreach ($legati as $altro) {
-                $this->righeDelMetodo[$altro['id']] = ['aggiornata_il' => now()->toImmutable()->startOfMillisecond()] + $altro;
-            }
-        }
 
         foreach ($this->vociDelRegistro($progetto, 'qualita') as $voce) {
             if (in_array($voce['dati']['prodotto_id'] ?? null, $nati, true)) {
                 throw new Problema('modificato_dopo');
             }
         }
+
+        $perNome = [];
 
         foreach ($vivi as $id => $riga) {
             if (self::nomeDiProdottoPreso($vivi, $riga['dati']['nome'], (string) $id)) {
@@ -363,10 +363,19 @@ trait ProjectProdotti
                     throw new Problema('modificato_dopo');
                 }
             }
+
+            $perNome[self::chiaveDelProdotto($riga['dati']['nome'])] = (string) $id;
         }
+
+        self::entroLeParti($vivi);
+        [$vivi, $legati] = $this->legaIProdotti($progetto, $vivi, $perNome);
 
         if (self::cicloDiProdotti($vivi)) {
             throw new Problema('modificato_dopo');
+        }
+
+        foreach ($legati as $altro) {
+            $this->righeDelMetodo[$altro['id']] = ['aggiornata_il' => now()->toImmutable()->startOfMillisecond()] + $altro;
         }
     }
 

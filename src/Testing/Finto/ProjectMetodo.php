@@ -203,83 +203,79 @@ trait ProjectMetodo
 
         $prodotti = false;
         $nati = [];
-        $tornati = [];
-        // Il backoffice annulla in una transazione: se i prodotti non restano in regola, qui si rimette tutto com'era.
+        // Il backoffice annulla in una transazione: a qualunque rifiuto qui si rimette tutto com'era.
         $comera = $this->righeDelMetodo;
 
-        // Una scrittura del metodo tocca una riga sola; quella di un prodotto anche le parti che ha legato.
-        foreach ($scrittura['cambi'] as $cambio) {
-            $riga = $this->righeDelMetodo[$cambio['riga_id']] ?? throw $cambiato();
+        try {
+            // Una scrittura del metodo tocca una riga sola; quella di un prodotto anche le parti che ha legato.
+            foreach ($scrittura['cambi'] as $cambio) {
+                $riga = $this->righeDelMetodo[$cambio['riga_id']] ?? throw $cambiato();
 
-            if ($riga['archiviata'] !== ($cambio['azione'] === 'tolta')) {
-                throw $cambiato();
-            }
-
-            if ($cambio['azione'] === 'tolta') {
-                $this->riferimentiAncoraAmmessi($progetto, ['registro' => 'metodo', 'responsabile_id' => $riga['responsabile_id']], ['responsabile_id']) || throw $cambiato();
-
-                if (count($this->righeDellaTabella($progetto['id'], $riga['tabella'])) >= self::RIGHE_PER_TABELLA_DEL_METODO) {
-                    throw new Problema('limite_raggiunto', estensioni: ['limite' => self::RIGHE_PER_TABELLA_DEL_METODO], limite: 'righe_per_tabella_del_metodo');
+                if ($riga['archiviata'] !== ($cambio['azione'] === 'tolta')) {
+                    throw $cambiato();
                 }
 
-                $this->righeDelMetodo[$riga['id']]['archiviata'] = false;
+                if ($cambio['azione'] === 'tolta') {
+                    $this->riferimentiAncoraAmmessi($progetto, ['registro' => 'metodo', 'responsabile_id' => $riga['responsabile_id']], ['responsabile_id']) || throw $cambiato();
 
-                if ($riga['tabella'] === 'prodotti') {
-                    $prodotti = true;
-                    $tornati[] = $riga['id'];
+                    if (count($this->righeDellaTabella($progetto['id'], $riga['tabella'])) >= self::RIGHE_PER_TABELLA_DEL_METODO) {
+                        throw new Problema('limite_raggiunto', estensioni: ['limite' => self::RIGHE_PER_TABELLA_DEL_METODO], limite: 'righe_per_tabella_del_metodo');
+                    }
+
+                    $this->righeDelMetodo[$riga['id']]['archiviata'] = false;
+
+                    $prodotti = $prodotti || $riga['tabella'] === 'prodotti';
+
+                    continue;
                 }
 
-                continue;
-            }
+                $adesso = self::fotoDelMetodo($riga);
+                $attesi = $cambio['azione'] === 'nata' ? $cambio['valori'] : array_map(fn (array $c) => $c[1], $cambio['campi']);
 
-            $adesso = self::fotoDelMetodo($riga);
-            $attesi = $cambio['azione'] === 'nata' ? $cambio['valori'] : array_map(fn (array $c) => $c[1], $cambio['campi']);
-
-            foreach ($attesi as $campo => $valore) {
-                self::ugualiInProject($adesso[$campo] ?? null, $valore) || throw $cambiato();
-            }
-
-            $prodotti = $prodotti || $riga['tabella'] === 'prodotti';
-
-            if ($cambio['azione'] === 'nata') {
-                if ($riga['tabella'] === 'prodotti') {
-                    $nati[] = $riga['id'];
+                foreach ($attesi as $campo => $valore) {
+                    self::ugualiInProject($adesso[$campo] ?? null, $valore) || throw $cambiato();
                 }
 
-                $this->righeDelMetodo[$riga['id']]['archiviata'] = true;
+                $prodotti = $prodotti || $riga['tabella'] === 'prodotti';
 
-                continue;
-            }
+                if ($cambio['azione'] === 'nata') {
+                    if ($riga['tabella'] === 'prodotti') {
+                        $nati[] = $riga['id'];
+                    }
 
-            foreach ($cambio['campi'] as $campo => [$prima]) {
-                if (str_starts_with($campo, 'dati.')) {
-                    $riga['dati'][substr($campo, 5)] = $prima;
-                } else {
-                    $riga[$campo] = $prima;
+                    $this->righeDelMetodo[$riga['id']]['archiviata'] = true;
+
+                    continue;
                 }
+
+                foreach ($cambio['campi'] as $campo => [$prima]) {
+                    if (str_starts_with($campo, 'dati.')) {
+                        $riga['dati'][substr($campo, 5)] = $prima;
+                    } else {
+                        $riga[$campo] = $prima;
+                    }
+                }
+
+                // Un importo torna solo nella valuta di oggi del progetto.
+                if (isset($cambio['campi']['dati.valore'], $riga['dati']['valore']) && $riga['dati']['valore']['valuta'] !== $progetto['valuta']) {
+                    throw $cambiato();
+                }
+
+                if (isset($cambio['campi']['responsabile_id'])) {
+                    $this->riferimentiAncoraAmmessi($progetto, ['registro' => 'metodo', 'responsabile_id' => $riga['responsabile_id']], ['responsabile_id']) || throw $cambiato();
+                }
+
+                $riga['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
+                $this->righeDelMetodo[$riga['id']] = $riga;
             }
 
-            // Un importo torna solo nella valuta di oggi del progetto.
-            if (isset($cambio['campi']['dati.valore'], $riga['dati']['valore']) && $riga['dati']['valore']['valuta'] !== $progetto['valuta']) {
-                throw $cambiato();
+            if ($prodotti) {
+                $this->prodottiInRegola($progetto['id'], $nati);
             }
+        } catch (Problema $problema) {
+            $this->righeDelMetodo = $comera;
 
-            if (isset($cambio['campi']['responsabile_id'])) {
-                $this->riferimentiAncoraAmmessi($progetto, ['registro' => 'metodo', 'responsabile_id' => $riga['responsabile_id']], ['responsabile_id']) || throw $cambiato();
-            }
-
-            $riga['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
-            $this->righeDelMetodo[$riga['id']] = $riga;
-        }
-
-        if ($prodotti) {
-            try {
-                $this->prodottiInRegola($progetto['id'], $nati, $tornati);
-            } catch (Problema $problema) {
-                $this->righeDelMetodo = $comera;
-
-                throw $problema;
-            }
+            throw $problema;
         }
     }
 

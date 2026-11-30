@@ -260,6 +260,7 @@ return [
             'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'righe_per_registro' => 'Il registro ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'decisioni_per_gate' => 'Il gate ha già il massimo di :tetto decisioni che non lo approvano: si può solo approvarlo.',
+            'parti_dei_prodotti_per_progetto' => 'I prodotti del progetto hanno già il massimo di :tetto parti. Togli una parte e ripeti.',
             'righe_per_tabella_del_metodo' => 'La tabella ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'predecessori_per_riga' => 'Una riga ha al più :tetto predecessori. Togline qualcuno e ripeti.',
             'assegnazioni_per_riga' => "Un'attività ha già il massimo di :tetto assegnazioni. Togline una e ripeti.",
