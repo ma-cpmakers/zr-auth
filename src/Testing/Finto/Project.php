@@ -228,6 +228,21 @@ trait Project
                 }
 
                 $vivo = $this->progettiDiProject[$progetto] ?? null;
+
+                // Un nome scritto in un registro (#4584) dice per quale riga è nato.
+                if (in_array($tipo, ['stakeholder', 'decisione'], true)) {
+                    $voce = $this->vociDiRegistro[$oggetto];
+                    $trovati[$id] = [
+                        'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],
+                        'uso' => [
+                            'tipo' => $tipo, 'funzione' => null, 'risorsa_tipo' => null, 'ruolo' => null,
+                            'attuale' => $voce['nominato_id'] === $id, 'eliminata' => $vivo === null || $voce['archiviata'],
+                        ],
+                    ];
+
+                    continue;
+                }
+
                 $riga = $vivo[$tipo === 'nomina' ? 'nomine' : 'risorse'][$oggetto] ?? null;
                 $trovati[$id] = [
                     'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],

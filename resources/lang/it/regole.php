@@ -376,4 +376,11 @@ return [
     'predecessore_non_ammesso' => 'Un legame nuovo non va verso la riga stessa, una fase o un riepilogo.',
     'responsabile_della_riga' => 'Il responsabile di una voce è una persona attiva fra le risorse del progetto.',
     'intervallo_di_anni' => 'Fra dal e al passano al più :anni anni.',
+    'persona_del_registro' => 'Indica una persona del workspace (utente_id) o una persona ancora attiva fra le risorse del progetto (risorsa_id): una sola delle due.',
+    'riga_del_progetto' => 'La riga non è nel piano di questo progetto.',
+    'fase_del_progetto' => 'La fase non è nel piano di questo progetto.',
+    'riga_del_solo_scostamento' => 'riga_id si manda solo con origine scostamento.',
+    'dello_scostamento' => 'Con origine scostamento questo campo lo mette il server.',
+    'attivita_in_ritardo' => 'La riga dev’essere un’attività di questo piano in ritardo: finita prima di oggi e non completata.',
+    'risolta_il_da_risolta' => 'risolta_il si scrive solo su una questione risolta.',
 ];

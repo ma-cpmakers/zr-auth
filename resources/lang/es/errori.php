@@ -89,6 +89,14 @@ return [
         'title' => 'Aplicación próximamente',
         'detail' => 'Esta aplicación todavía no se puede activar ni desactivar: solo algunas de las aplicaciones están disponibles.',
     ],
+    'riga_derivata' => [
+        'title' => 'Fila derivada',
+        'detail' => 'La fila viene de los nombramientos o de los recursos del proyecto: el nombre y la función se cambian allí, y la fila no se elimina. Solo se escriben sus campos propios. No se ha escrito nada.',
+    ],
+    'decisione_automatica' => [
+        'title' => 'Decisión automática',
+        'detail' => 'La decisión la escribió el servidor junto con lo que la causó: no se cambia ni se elimina. No se ha escrito nada.',
+    ],
     'nomina_esistente' => [
         'title' => 'Nombramiento ya existente',
         'detail' => 'La función ya está ocupada, o la persona que nombras ya la tiene: `nomina_id` dice qué nombramiento es. Para sustituir al titular de una función única, repite con `sostituisci` en true. El método no ha escrito nada.',
@@ -235,6 +243,7 @@ return [
             'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
             'parti_per_modello_di_documento' => 'La plantilla ya tiene el máximo de :tetto partes. Elimina una parte añadida y repite.',
             'righe_per_progetto' => 'El plan ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
+            'righe_per_registro' => 'El registro ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
             'predecessori_per_riga' => 'Una fila tiene como máximo :tetto predecesoras. Quita alguna y repite.',
             'assegnazioni_per_riga' => 'Una actividad ya tiene el máximo de :tetto asignaciones. Quita una y repite.',
             'liste_per_board' => 'Este tablero ya tiene el máximo de :tetto listas. Archiva una lista y repite.',

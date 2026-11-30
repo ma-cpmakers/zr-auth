@@ -375,4 +375,11 @@ return [
     'predecessore_non_ammesso' => 'A new link cannot point to the row itself, a phase or a summary row.',
     'responsabile_della_riga' => 'The person in charge of an item is an active person among the project resources.',
     'intervallo_di_anni' => 'dal and al are at most :anni years apart.',
+    'persona_del_registro' => 'Give a person of the workspace (utente_id) or a still active person among the project resources (risorsa_id): only one of the two.',
+    'riga_del_progetto' => 'The row is not in the plan of this project.',
+    'fase_del_progetto' => 'The phase is not in the plan of this project.',
+    'riga_del_solo_scostamento' => 'riga_id is only allowed with origine scostamento.',
+    'dello_scostamento' => 'With origine scostamento the server sets this field.',
+    'attivita_in_ritardo' => 'The row must be a late activity of this plan: ended before today and not completed.',
+    'risolta_il_da_risolta' => 'risolta_il can only be written on a resolved issue.',
 ];

@@ -100,18 +100,25 @@ trait ProjectScritture
             }
 
             if ($sua['annullata_il'] === null) {
-                $this->puoAncoraScrivereInProject($suo, $chi, $sua);
+                // Un registro non è il piano: li scrive chi gestisce, e la versione del piano resta.
+                $diUnRegistro = $sua['cambi'][0]['cosa'] === 'registro';
+                $diUnRegistro ? $this->soloChiGestisceIlProgetto($suo, $chi) : $this->puoAncoraScrivereInProject($suo, $chi, $sua);
 
                 if ($sua['creata_il']->addMinutes(self::MINUTI_PER_ANNULLARE_DI_PROJECT)->lt(now())) {
                     throw new Problema('annullamento_scaduto');
                 }
 
-                $suo = $this->applicaLAnnullamento($suo, $sua, $chi);
+                if ($diUnRegistro) {
+                    $this->annullaScritturaDiRegistro($suo, $sua);
+                } else {
+                    $suo = $this->applicaLAnnullamento($suo, $sua, $chi);
+                }
+
                 $sua['annullata_il'] = $this->scrittureDiProject[$sua['id']]['annullata_il'] = now()->toImmutable()->startOfMillisecond();
             }
 
             return [200, ['data' => ['scrittura_id' => $sua['id'], 'annullata_il' => self::iso($sua['annullata_il'])], 'versione_piano' => $suo['versione_piano']],
-                ['ETag' => self::etagDelPiano($suo)]];
+                $sua['cambi'][0]['cosa'] === 'registro' ? [] : ['ETag' => self::etagDelPiano($suo)]];
         });
     }
 

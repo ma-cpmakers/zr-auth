@@ -89,6 +89,14 @@ return [
         'title' => 'App in arrivo',
         'detail' => 'Questa app non si può ancora attivare né disattivare: solo alcune delle app sono disponibili.',
     ],
+    'riga_derivata' => [
+        'title' => 'Riga derivata',
+        'detail' => 'La riga viene dalle nomine o dalle risorse del progetto: nome e ruolo si cambiano là, e la riga non si elimina. Si scrivono i soli campi propri. Il metodo non ha scritto niente.',
+    ],
+    'decisione_automatica' => [
+        'title' => 'Decisione automatica',
+        'detail' => 'La decisione l’ha scritta il server insieme a ciò che l’ha causata: non si cambia e non si elimina. Il metodo non ha scritto niente.',
+    ],
     'nomina_esistente' => [
         'title' => 'Nomina esistente',
         'detail' => 'La funzione è già occupata, o chi nomini l’ha già: `nomina_id` dice quale nomina. Per sostituire il titolare di una funzione unica ripeti con `sostituisci` a true. Il metodo non ha scritto niente.',
@@ -235,6 +243,7 @@ return [
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
             'parti_per_modello_di_documento' => 'Il modello ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
             'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
+            'righe_per_registro' => 'Il registro ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'predecessori_per_riga' => 'Una riga ha al più :tetto predecessori. Togline qualcuno e ripeti.',
             'assegnazioni_per_riga' => "Un'attività ha già il massimo di :tetto assegnazioni. Togline una e ripeti.",
             'liste_per_board' => 'Questa board ha già il massimo di :tetto liste. Archivia una lista e ripeti.',

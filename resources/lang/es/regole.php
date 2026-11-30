@@ -375,4 +375,11 @@ return [
     'predecessore_non_ammesso' => 'Un vínculo nuevo no va a la propia fila, a una fase ni a una fila resumen.',
     'responsabile_della_riga' => 'El responsable de una tarea es una persona activa entre los recursos del proyecto.',
     'intervallo_di_anni' => 'Entre dal y al pasan como máximo :anni años.',
+    'persona_del_registro' => 'Indica una persona del espacio de trabajo (utente_id) o una persona todavía activa entre los recursos del proyecto (risorsa_id): solo una de las dos.',
+    'riga_del_progetto' => 'La fila no está en el plan de este proyecto.',
+    'fase_del_progetto' => 'La fase no está en el plan de este proyecto.',
+    'riga_del_solo_scostamento' => 'riga_id solo se envía con origine scostamento.',
+    'dello_scostamento' => 'Con origine scostamento este campo lo pone el servidor.',
+    'attivita_in_ritardo' => 'La fila debe ser una actividad de este plan con retraso: terminada antes de hoy y sin completar.',
+    'risolta_il_da_risolta' => 'risolta_il solo se escribe en una cuestión resuelta.',
 ];

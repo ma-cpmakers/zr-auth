@@ -89,6 +89,14 @@ return [
         'title' => 'App coming soon',
         'detail' => 'This app cannot be activated or deactivated yet: only some of the apps are available.',
     ],
+    'riga_derivata' => [
+        'title' => 'Derived row',
+        'detail' => 'This row comes from the project’s appointments or resources: change the name and role there, and the row cannot be deleted. Only its own fields can be written. Nothing was written.',
+    ],
+    'decisione_automatica' => [
+        'title' => 'Automatic decision',
+        'detail' => 'The server wrote this decision together with what caused it: it cannot be changed or deleted. Nothing was written.',
+    ],
     'nomina_esistente' => [
         'title' => 'Appointment already exists',
         'detail' => 'The role is already taken, or the person you appoint already has it: `nomina_id` says which appointment. To replace the holder of a single role, repeat with `sostituisci` set to true. The method wrote nothing.',
@@ -235,6 +243,7 @@ return [
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
             'parti_per_modello_di_documento' => 'The template already has the maximum of :tetto parts. Delete an added part and try again.',
             'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',
+            'righe_per_registro' => 'The log already has the maximum of :tetto rows. Delete a row and try again.',
             'predecessori_per_riga' => 'A row has at most :tetto predecessors. Remove some and try again.',
             'assegnazioni_per_riga' => 'An activity already has the maximum of :tetto assignments. Remove one and try again.',
             'liste_per_board' => 'This board already has the maximum of :tetto lists. Archive a list and try again.',
