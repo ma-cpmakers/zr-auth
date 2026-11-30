@@ -483,7 +483,7 @@ trait ProjectRighe
                 'durata_calcolata' => $calcolo[$id]['durata_calcolata'], 'margine' => $calcolo[$id]['margine'],
                 'critica' => $calcolo[$id]['critica'], 'conflitto' => $calcolo[$id]['conflitto'],
                 'avanzamento_calcolato' => $calcolo[$id]['avanzamento_calcolato'],
-                'mancanze' => self::mancanzeDellaRiga($progetto, $albero, $riga),
+                'mancanze' => self::mancanzeDellaRiga($progetto, $albero, $riga, $accesso === 'gestisce'),
                 'completata_il' => $foglia && $riga['completata_il'] !== null ? self::iso($riga['completata_il']) : null,
                 'creata_il' => self::iso($riga['creata_il']), 'aggiornata_il' => self::iso($riga['aggiornata_il']),
                 ...($accesso === 'gestisce' ? self::costiDellaVoce($progetto, $albero, $riga, $assenti) : array_fill_keys(self::COSTI_NASCOSTI_DELLA_RIGA, null)),
@@ -496,9 +496,10 @@ trait ProjectRighe
      *
      * @param  array<string, mixed>  $progetto
      * @param  array<string, mixed>  $riga
+     * @param  bool  $vedeICosti  il costo mancante dice se un budget è zero: lo legge solo chi vede il denaro
      * @return list<array{cosa: string, voci?: int}>|null
      */
-    private static function mancanzeDellaRiga(array $progetto, AlberoDiProject $albero, array $riga): ?array
+    private static function mancanzeDellaRiga(array $progetto, AlberoDiProject $albero, array $riga, bool $vedeICosti): ?array
     {
         if ($progetto['tipo'] !== 'uni11648' || $riga['genere'] !== 'voce' || $riga['tipo'] !== 'pacchetto') {
             return null;
@@ -512,7 +513,7 @@ trait ProjectRighe
         $quante = [
             'deliverable' => count(array_filter($pacchetti, fn (array $r) => $vuoto($r['deliverable']))),
             'tempi' => count(array_filter($foglie, fn (array $r) => $r['durata'] === null)),
-            'costo' => count(array_filter($foglie, fn (array $r) => (self::contiDellaRiga($progetto, $albero, $r)['budget'] ?? 0) === 0)),
+            'costo' => $vedeICosti ? count(array_filter($foglie, fn (array $r) => (self::contiDellaRiga($progetto, $albero, $r)['budget'] ?? 0) === 0)) : 0,
             'ambito' => count(array_filter($pacchetti, fn (array $r) => $vuoto($r['dizionario']))),
         ];
         $mancanze = [];

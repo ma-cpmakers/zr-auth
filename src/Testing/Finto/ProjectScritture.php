@@ -58,7 +58,7 @@ trait ProjectScritture
             }
 
             if ($campi !== []) {
-                $cambi[] = ['riga_id' => (string) $id, 'cosa' => 'cambiata', 'campi' => $campi];
+                $cambi[] = ['riga_id' => (string) $id, 'cosa' => 'cambiata', 'campi' => $campi, 'valuta' => $dopo['valuta']];
             }
 
             if ((string) $id === $spostata) {
@@ -191,6 +191,11 @@ trait ProjectScritture
                     throw $cambiato();
                 }
 
+                // Un importo scritto in un'altra valuta non torna: cambierebbe valore.
+                if ($prima !== null && in_array($campo, self::IMPORTI_DELLA_RIGA, true) && $cambio['valuta'] !== $progetto['valuta']) {
+                    throw $cambiato();
+                }
+
                 $valori[$cambio['riga_id']][$campo] = $prima;
             }
 
@@ -288,6 +293,14 @@ trait ProjectScritture
         }
 
         $albero = new AlberoDiProject($righe);
+
+        // Le assegnazioni di ciò che torna hanno ancora la forma della loro risorsa: di una costo l'importo, delle altre la quantità.
+        foreach ($progetto['assegnazioni'] ?? [] as $assegnazione) {
+            if (isset($tolte[$assegnazione['riga_id']])
+                && (($progetto['risorse'][$assegnazione['risorsa_id']]['tipo'] ?? null) === 'costo') !== ($assegnazione['quantita'] === null)) {
+                throw $cambiato();
+            }
+        }
 
         foreach (array_unique($toccate) as $id) {
             $riga = $righe[$id];

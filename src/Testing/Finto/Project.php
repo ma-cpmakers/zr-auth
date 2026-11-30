@@ -873,13 +873,17 @@ trait Project
 
         $cambiaPrezzo = $dopo['prezzo'] !== $sua['prezzo'];
 
-        // Il prezzo cambia il budget: la condizione si guarda qui, e la versione del piano cresce.
-        if ($cambiaPrezzo) {
+        // Il prezzo cambia il budget, e anche passare a «giorno» o toglierlo su un'attrezzatura assegnata: la condizione si guarda
+        // qui, e la versione del piano cresce.
+        $cambiaIlBudget = $cambiaPrezzo || (! $cambiaTipo && $tipo === 'attrezzatura' && ($sua['unita'] === 'giorno') !== ($dopo['unita'] === 'giorno')
+            && self::risorsaAssegnata($suo, $sua['id']));
+
+        if ($cambiaIlBudget) {
             self::pretendiIlPiano($versione, $suo);
         }
 
         $suo['risorse'][$sua['id']] = $dopo;
-        $suo = $cambiaPrezzo ? $this->pianoScritto($suo, $chi) : $this->salvaProgetto($suo, $chi);
+        $suo = $cambiaIlBudget ? $this->pianoScritto($suo, $chi) : $this->salvaProgetto($suo, $chi);
 
         return [200, ['data' => $this->voceRisorsa($dopo, $suo, $chi), 'versione_piano' => $suo['versione_piano']], ['ETag' => self::etagDelPiano($suo)]];
     }
