@@ -338,7 +338,7 @@ trait ProjectRegistri
             'decisioni' => ['testo' => $obbligatorio(2000), 'data' => $data($oggi)],
             'lezioni' => ['testo' => $obbligatorio(2000), 'tipo' => $scelta('da_rifare', ['da_rifare', 'da_evitare'])],
             'qualita' => [
-                'testo' => $obbligatorio(2000), 'prodotto' => $testo(200), 'pianificata_il' => $data(null), 'fatta_il' => $data(null),
+                'testo' => $obbligatorio(2000), 'prodotto_id' => $testo(64), 'prodotto' => $testo(200), 'pianificata_il' => $data(null), 'fatta_il' => $data(null),
                 'esito' => $scelta('da_fare', ['da_fare', 'superata', 'da_rifare']),
             ],
             default => ['testo' => $obbligatorio(2000), 'data' => $data($oggi)],
@@ -403,6 +403,10 @@ trait ProjectRegistri
             $voce['nominato_id'] = $campi['chi'] === null ? null : $this->nominatoDelRegistro($progetto, $voce, $campi['chi'], 'chi');
         }
 
+        if ($voce['registro'] === 'qualita') {
+            $voce = $this->prodottoDellaVerifica($progetto, $voce, $campi);
+        }
+
         $campo = self::RIGA_DEL_REGISTRO[$voce['registro']] ?? null;
 
         if ($campo !== null && array_key_exists($campo, $campi)) {
@@ -414,6 +418,39 @@ trait ProjectRegistri
 
             $voce['riga_id'] = $id;
         }
+
+        return $voce;
+    }
+
+    /**
+     * Una verifica dice il prodotto per id o a testo, mai tutti e due: quello che arriva toglie l'altro (#4609, R-29.6).
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $voce
+     * @param  array<string, mixed>  $campi
+     * @return array<string, mixed>
+     */
+    private function prodottoDellaVerifica(array $progetto, array $voce, array $campi): array
+    {
+        if (($campi['prodotto_id'] ?? null) === null) {
+            if (array_key_exists('prodotto', $campi)) {
+                $voce['dati']['prodotto_id'] = null;
+            }
+
+            return $voce;
+        }
+
+        if (($campi['prodotto'] ?? null) !== null) {
+            throw $this->erroreCrm('prodotto_id', 'regole.prodotto_per_id_o_a_testo', 'campo_vietato', ['attribute' => 'prodotto_id']);
+        }
+
+        $id = strtolower($campi['prodotto_id']);
+
+        if (! isset($this->righeDellaTabella($progetto['id'], 'prodotti')[$id])) {
+            throw $this->erroreCrm('prodotto_id', 'regole.prodotto_del_progetto', 'non_trovato', ['attribute' => 'prodotto_id']);
+        }
+
+        $voce['dati'] = ['prodotto_id' => $id, 'prodotto' => null] + $voce['dati'];
 
         return $voce;
     }
@@ -896,11 +933,28 @@ trait ProjectRegistri
             ],
             'lezioni' => ['testo' => $dato('testo'), 'tipo' => $dato('tipo'), 'fase_id' => $voce['riga_id'], 'chi' => $di($voce['responsabile_id'])],
             'qualita' => [
-                'testo' => $dato('testo'), 'prodotto' => $dato('prodotto'), 'pianificata_il' => $dato('pianificata_il'),
+                'testo' => $dato('testo'), ...$this->prodottoComeEsce($progetto['id'], $dato('prodotto_id'), $dato('prodotto')),
+                'pianificata_il' => $dato('pianificata_il'),
                 'fatta_il' => $dato('fatta_il'), 'esito' => $dato('esito'),
             ],
             default => ['testo' => $dato('testo'), 'data' => $dato('data'), 'chi' => $di($voce['responsabile_id'])],
         } + ['creato_il' => self::iso($voce['creata_il']), 'aggiornato_il' => self::iso($voce['aggiornata_il'])];
+    }
+
+    /**
+     * Legata, il prodotto è il suo nome di oggi; eliminato lui, resta il nome senza id.
+     *
+     * @return array{prodotto_id: string|null, prodotto: string|null}
+     */
+    private function prodottoComeEsce(string $progetto, ?string $id, ?string $testo): array
+    {
+        if ($id === null) {
+            return ['prodotto_id' => null, 'prodotto' => $testo];
+        }
+
+        $letto = $this->parteDelProdotto($progetto, ['prodotto_id' => $id, 'nome' => null]);
+
+        return ['prodotto_id' => $letto['prodotto_id'], 'prodotto' => $letto['nome']];
     }
 
     /**

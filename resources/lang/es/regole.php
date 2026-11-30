@@ -405,6 +405,7 @@ return [
     'composizione_in_giro' => 'Un producto no puede contenerse a sí mismo, ni directamente ni a través de otros.',
     'parte_della_composizione' => 'Cada parte es un producto (prodotto_id) o un nombre (nome): solo una de las dos cosas.',
     'prodotto_del_progetto' => 'Este producto no está en el proyecto.',
+    'prodotto_per_id_o_a_testo' => 'Envía «prodotto_id» o el texto «prodotto», no los dos.',
     'riga_del_progetto' => 'La fila no está en el plan de este proyecto.',
     'fase_del_progetto' => 'La fase no está en el plan de este proyecto.',
     'riga_del_solo_scostamento' => 'riga_id solo se envía con origine scostamento.',

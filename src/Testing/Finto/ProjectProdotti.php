@@ -347,6 +347,12 @@ trait ProjectProdotti
             }
         }
 
+        foreach ($this->vociDelRegistro($progetto, 'qualita') as $voce) {
+            if (in_array($voce['dati']['prodotto_id'] ?? null, $nati, true)) {
+                throw new Problema('modificato_dopo');
+            }
+        }
+
         foreach ($vivi as $id => $riga) {
             if (self::nomeDiProdottoPreso($vivi, $riga['dati']['nome'], (string) $id)) {
                 throw new Problema('modificato_dopo');

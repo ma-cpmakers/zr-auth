@@ -406,6 +406,7 @@ return [
     'composizione_in_giro' => 'Un prodotto non può contenere sé stesso, né da solo né attraverso altri.',
     'parte_della_composizione' => 'Ogni parte è un prodotto (prodotto_id) o un nome (nome): una cosa sola.',
     'prodotto_del_progetto' => 'Questo prodotto non è nel progetto.',
+    'prodotto_per_id_o_a_testo' => 'Manda «prodotto_id» o il testo «prodotto», non tutti e due.',
     'riga_del_progetto' => 'La riga non è nel piano di questo progetto.',
     'fase_del_progetto' => 'La fase non è nel piano di questo progetto.',
     'riga_del_solo_scostamento' => 'riga_id si manda solo con origine scostamento.',
