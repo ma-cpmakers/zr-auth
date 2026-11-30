@@ -360,6 +360,7 @@ return [
     'unita_attrezzatura' => 'La unidad de un equipo es ora o giorno.',
     'un_nominato_per_esterno' => 'De un externo indica solo uno entre crm_persona_id y nome.',
     'tipo_membro_fisso' => 'El tipo no se cambia desde ni hacia membro: elimina el recurso y añade otro.',
+    'parte_blocco' => 'Una parte que es un bloque del proyecto no tiene :attribute: sus datos vienen del proyecto.',
     'risorsa_utente' => 'Esta persona no puede ser un recurso: hace falta un miembro del workspace que no sea un invitado (los id los da workspace.membri.elenca).',
     'campo_non_della_riga' => 'El campo :attribute no es de esta fila.',
     'assegnazione_non_su_attivita' => 'Las asignaciones van solo en las actividades: elementos de trabajo sin hijos, no fases ni hitos.',

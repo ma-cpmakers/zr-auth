@@ -105,6 +105,10 @@ return [
         'title' => 'Risorsa usata',
         'detail' => 'La risorsa è già usata nel piano, e il suo tipo non si cambia più. Il metodo non ha scritto niente.',
     ],
+    'parte_di_base' => [
+        'title' => 'Parte di base',
+        'detail' => 'La parte è del modello di base e non si elimina: si toglie con tolta a true. Il metodo non ha scritto niente.',
+    ],
     'cartella_non_vuota' => [
         'title' => 'Cartella non vuota',
         'detail' => 'Questa cartella ha ancora delle board o dei progetti, e così non si elimina e non va nel cestino: spostali in un’altra cartella o toglili. Il metodo non ha scritto niente.',
@@ -229,6 +233,7 @@ return [
             'progetti_per_workspace' => 'Il workspace ha già il massimo di :tetto progetti. Elimina un progetto e ripeti.',
             'nomine_per_progetto' => 'Il progetto ha già il massimo di :tetto nomine. Elimina una nomina e ripeti.',
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
+            'parti_per_modello_di_documento' => 'Il modello ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
             'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'predecessori_per_riga' => 'Una riga ha al più :tetto predecessori. Togline qualcuno e ripeti.',
             'assegnazioni_per_riga' => "Un'attività ha già il massimo di :tetto assegnazioni. Togline una e ripeti.",

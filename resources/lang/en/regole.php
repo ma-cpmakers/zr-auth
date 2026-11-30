@@ -360,6 +360,7 @@ return [
     'unita_attrezzatura' => 'The unit of a piece of equipment is ora or giorno.',
     'un_nominato_per_esterno' => 'For an external resource send only one of crm_persona_id and nome.',
     'tipo_membro_fisso' => 'The type cannot be changed from or to membro: delete the resource and add another one.',
+    'parte_blocco' => 'A part that is a project block has no :attribute: its data comes from the project.',
     'risorsa_utente' => 'This person cannot be a resource: it takes a workspace member who is not a guest (workspace.membri.elenca gives the ids).',
     'campo_non_della_riga' => 'The field :attribute does not belong to this row.',
     'assegnazione_non_su_attivita' => 'Assignments belong only to activities: work items without children, not phases or milestones.',

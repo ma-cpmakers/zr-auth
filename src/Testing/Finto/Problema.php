@@ -72,6 +72,7 @@ final class Problema extends RuntimeException
         'responsabile_non_eliminabile' => 409,
         'risorsa_esistente' => 409,
         'risorsa_usata' => 409,
+        'parte_di_base' => 409,
         'prenotazioni_al_limite' => 409,
         'trasferimento_impossibile' => 409,
         'termine_scaduto' => 409,

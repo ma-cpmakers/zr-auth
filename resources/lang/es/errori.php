@@ -105,6 +105,10 @@ return [
         'title' => 'Recurso en uso',
         'detail' => 'El recurso ya se usa en el plan y su tipo ya no se puede cambiar. El método no ha escrito nada.',
     ],
+    'parte_di_base' => [
+        'title' => 'Parte de base',
+        'detail' => 'La parte es de la plantilla de base y no se elimina: se quita con tolta a true. El método no ha escrito nada.',
+    ],
     'cartella_non_vuota' => [
         'title' => 'Carpeta no vacía',
         'detail' => 'Esta carpeta todavía tiene tableros o proyectos, y así no se puede eliminar ni enviar a la papelera: muévelos a otra carpeta o quítalos. El método no ha escrito nada.',
@@ -229,6 +233,7 @@ return [
             'progetti_per_workspace' => 'El workspace ya tiene el máximo de :tetto proyectos. Elimina un proyecto y repite.',
             'nomine_per_progetto' => 'El proyecto ya tiene el máximo de :tetto nombramientos. Elimina un nombramiento y repite.',
             'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
+            'parti_per_modello_di_documento' => 'La plantilla ya tiene el máximo de :tetto partes. Elimina una parte añadida y repite.',
             'righe_per_progetto' => 'El plan ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
             'predecessori_per_riga' => 'Una fila tiene como máximo :tetto predecesoras. Quita alguna y repite.',
             'assegnazioni_per_riga' => 'Una actividad ya tiene el máximo de :tetto asignaciones. Quita una y repite.',

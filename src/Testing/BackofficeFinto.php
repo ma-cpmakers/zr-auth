@@ -130,7 +130,9 @@ final class BackofficeFinto
     use Todo;
     use TodoCrm;
     use TodoPromemoria;
+    use \Zeiras\Auth\Testing\Finto\AziendeLogo;
     use \Zeiras\Auth\Testing\Finto\Project;
+    use \Zeiras\Auth\Testing\Finto\ProjectModelli;
     use \Zeiras\Auth\Testing\Finto\ProjectRighe;
     use \Zeiras\Auth\Testing\Finto\ProjectScritture;
 
@@ -284,6 +286,12 @@ final class BackofficeFinto
         ['GET', '#^/v1/ricerca$#', 'ricerca.elenca'],
         ['POST', '#^/v1/ricerca$#', 'ricerca.crea'],
         ['GET', '#^/v1/board/cartelle$#', 'board.cartelle.elenca'],
+        ['GET', '#^/v1/project/modelli-documento$#', 'project.modelli-documento.elenca'],
+        ['GET', '#^/v1/project/modelli-documento/([^/]+)$#', 'project.modelli-documento.mostra'],
+        ['POST', '#^/v1/project/modelli-documento/([^/]+)/parti$#', 'project.modelli-documento.parti.crea'],
+        ['PATCH', '#^/v1/project/modelli-documento/([^/]+)/parti/([^/]+)$#', 'project.modelli-documento.parti.modifica'],
+        ['DELETE', '#^/v1/project/modelli-documento/([^/]+)/parti/([^/]+)$#', 'project.modelli-documento.parti.elimina'],
+        ['POST', '#^/v1/project/modelli-documento/([^/]+)/ripristino$#', 'project.modelli-documento.ripristino.crea'],
         ['GET', '#^/v1/project/impostazioni$#', 'project.impostazioni.mostra'],
         ['PATCH', '#^/v1/project/impostazioni$#', 'project.impostazioni.modifica'],
         ['GET', '#^/v1/project/progetti$#', 'project.progetti.elenca'],
@@ -412,6 +420,9 @@ final class BackofficeFinto
         ['GET', '#^/v1/aziende/([^/]+)$#', 'aziende.mostra'],
         ['PATCH', '#^/v1/aziende/([^/]+)$#', 'aziende.modifica'],
         ['GET', '#^/v1/aziende/([^/]+)/workspace$#', 'aziende.workspace.elenca'],
+        ['GET', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.mostra'],
+        ['PATCH', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.modifica'],
+        ['DELETE', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.elimina'],
         ['GET', '#^/v1/io/aziende$#', 'io.aziende.elenca'],
         ['POST', '#^/v1/io/aziende/([^/]+)/uscita$#', 'io.aziende.uscita.crea'],
         ['GET', '#^/v1/eventi$#', 'eventi.elenca'],
@@ -605,7 +616,7 @@ final class BackofficeFinto
      * I freni del backoffice (config zeiras.freni): per email, richieste in un minuto ai metodi senza gettone; `gettone`,
      * chiamate in un minuto per gettone (FrenoPerGettone); `gettoni`, gettoni di gettoni.crea in un'ora per persona.
      */
-    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60, 'presenza_gettone' => 10];
+    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'azienda_logo' => 20, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60, 'presenza_gettone' => 10];
 
     /** La palette del colore del workspace (Workspace::COLORI, #2010). */
     private const COLORI = ['pine', 'citrus', 'coral', 'sky', 'plum', 'neutral'];
@@ -1766,6 +1777,12 @@ final class BackofficeFinto
                 'ricerca.elenca' => $this->elencaRicerca($richiesta),
                 'ricerca.crea' => $this->creaRicerca($richiesta, $corpo),
                 'board.cartelle.elenca' => $this->elencaCartelle($richiesta),
+                'project.modelli-documento.elenca' => $this->elencaModelli($richiesta),
+                'project.modelli-documento.mostra' => $this->mostraModello($richiesta, $parametri[0]),
+                'project.modelli-documento.parti.crea' => $this->creaParteDiModello($richiesta, $corpo, $parametri[0]),
+                'project.modelli-documento.parti.modifica' => $this->modificaParteDiModello($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.modelli-documento.parti.elimina' => $this->eliminaParteDiModello($richiesta, $parametri[0], $parametri[1]),
+                'project.modelli-documento.ripristino.crea' => $this->ripristinaModello($richiesta, $corpo, $parametri[0]),
                 'project.impostazioni.mostra' => $this->mostraImpostazioniDiProject($richiesta),
                 'project.impostazioni.modifica' => $this->modificaImpostazioniDiProject($richiesta, $corpo, ['proprietario', 'amministratore']),
                 'project.progetti.elenca' => $this->elencaProgetti($richiesta),
@@ -1951,6 +1968,9 @@ final class BackofficeFinto
                 'aziende.mostra' => $this->mostraAzienda($richiesta, $parametri[0]),
                 'aziende.modifica' => $this->modificaAzienda($richiesta, $corpo, $parametri[0]),
                 'aziende.workspace.elenca' => $this->elencaWorkspaceDellAzienda($richiesta, $parametri[0]),
+                'aziende.logo.mostra' => $this->mostraLogoDellAzienda($richiesta, $parametri[0]),
+                'aziende.logo.modifica' => $this->modificaLogoDellAzienda($richiesta, $parametri[0]),
+                'aziende.logo.elimina' => $this->eliminaLogoDellAzienda($richiesta, $parametri[0]),
                 'io.aziende.elenca' => $this->elencaAziende($richiesta),
                 'io.aziende.uscita.crea' => $this->lasciaLAzienda($richiesta, $corpo, $parametri[0]),
                 'eventi.elenca' => $this->elencaEventi($richiesta),
@@ -4097,6 +4117,27 @@ final class BackofficeFinto
         $chi = $this->autentica($richiesta);
         $this->frena('io-foto-modifica:'.$chi['persona'], self::FRENI['io_foto_modifica_per_persona'], self::ORA);
 
+        $file = $this->fileDelForm($richiesta, 'regole.foto_peso');
+        $errore = $this->erroreDellaFoto($file);
+
+        if ($errore !== null) {
+            throw new Problema('dati_non_validi', [$errore]);
+        }
+
+        $prima = $this->persone[$chi['persona']]['foto_aggiornata_il'];
+        $ora = now()->toImmutable()->startOfMillisecond();
+        $this->persone[$chi['persona']]['foto_aggiornata_il'] = $prima !== null && $ora->lte($prima) ? $prima->addMillisecond() : $ora;
+        $this->foto[$chi['persona']] = ['etag' => hash('sha256', $file)];
+
+        return [200, ['data' => ['aggiornata_il' => self::iso($this->persone[$chi['persona']]['foto_aggiornata_il'])]]];
+    }
+
+    /**
+     * Il file di un corpo `multipart/form-data` col solo campo `file` (FileDelForm del backoffice): ogni altro campo è `campo_estraneo`; senza il file
+     * è `obbligatorio`, o, per un corpo più pesante del tetto di 2 MB, `troppo_lungo` col testo di `$chiaveDelPeso`.
+     */
+    private function fileDelForm(Request $richiesta, string $chiaveDelPeso): string
+    {
         $file = null;
         $errori = [];
 
@@ -4120,28 +4161,15 @@ final class BackofficeFinto
 
         if ($file === null) {
             $errori[] = strlen($richiesta->body()) > 2 * 1024 * 1024 + 65536
-                ? ['detail' => $this->testi->testo('regole.foto_peso'), 'regola' => 'troppo_lungo', 'pointer' => '#/file']
+                ? ['detail' => $this->testi->testo($chiaveDelPeso), 'regola' => 'troppo_lungo', 'pointer' => '#/file']
                 : ['detail' => $this->testi->testo('validation.required', ['attribute' => $this->testi->nome('file')]), 'regola' => 'obbligatorio', 'pointer' => '#/file'];
-        }
-
-        if ($errori === [] && $file !== null) {
-            $errore = $this->erroreDellaFoto($file);
-
-            if ($errore !== null) {
-                $errori[] = $errore;
-            }
         }
 
         if ($errori !== [] || $file === null) {
             throw new Problema('dati_non_validi', $errori);
         }
 
-        $prima = $this->persone[$chi['persona']]['foto_aggiornata_il'];
-        $ora = now()->toImmutable()->startOfMillisecond();
-        $this->persone[$chi['persona']]['foto_aggiornata_il'] = $prima !== null && $ora->lte($prima) ? $prima->addMillisecond() : $ora;
-        $this->foto[$chi['persona']] = ['etag' => hash('sha256', $file)];
-
-        return [200, ['data' => ['aggiornata_il' => self::iso($this->persone[$chi['persona']]['foto_aggiornata_il'])]]];
+        return $file;
     }
 
     /**

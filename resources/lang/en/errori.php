@@ -105,6 +105,10 @@ return [
         'title' => 'Resource in use',
         'detail' => 'The resource is already used in the plan, so its type cannot be changed any more. The method wrote nothing.',
     ],
+    'parte_di_base' => [
+        'title' => 'Base part',
+        'detail' => 'The part belongs to the base template and cannot be deleted: remove it by setting tolta to true. The method wrote nothing.',
+    ],
     'cartella_non_vuota' => [
         'title' => 'Folder not empty',
         'detail' => 'This folder still has boards or projects, so it can’t be deleted or moved to the trash: move them to another folder or remove them. The method wrote nothing.',
@@ -229,6 +233,7 @@ return [
             'progetti_per_workspace' => 'The workspace already has the maximum of :tetto projects. Delete a project and try again.',
             'nomine_per_progetto' => 'The project already has the maximum of :tetto appointments. Delete an appointment and try again.',
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
+            'parti_per_modello_di_documento' => 'The template already has the maximum of :tetto parts. Delete an added part and try again.',
             'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',
             'predecessori_per_riga' => 'A row has at most :tetto predecessors. Remove some and try again.',
             'assegnazioni_per_riga' => 'An activity already has the maximum of :tetto assignments. Remove one and try again.',
