@@ -210,6 +210,7 @@ return [
             'board_totali' => 'El workspace ya tiene el máximo de :tetto tableros entre activos y cerrados. Envía un tablero a la papelera y repite.',
             'board_con_cestino' => 'El workspace ya tiene el máximo de :tetto tableros en total, contando los de la papelera. Espera a que un tablero de la papelera pase al archivo y repite.',
             'cartelle_per_workspace' => 'El workspace ya tiene el máximo de :tetto carpetas. Archiva una carpeta y repite.',
+            'progetti_per_workspace' => 'El workspace ya tiene el máximo de :tetto proyectos. Elimina un proyecto y repite.',
             'liste_per_board' => 'Este tablero ya tiene el máximo de :tetto listas. Archiva una lista y repite.',
             'schede_per_lista' => 'Esta lista ya tiene el máximo de :tetto tarjetas. Archiva o mueve una tarjeta y repite.',
             'schede_per_copia_board' => 'Este tablero tiene más de :tetto tarjetas sin archivar y no se copia de una vez. Archiva algunas tarjetas y repite.',

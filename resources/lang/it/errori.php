@@ -210,6 +210,7 @@ return [
             'board_totali' => 'Il workspace ha già il massimo di :tetto board tra attive e chiuse. Manda una board nel cestino e ripeti.',
             'board_con_cestino' => 'Il workspace ha già il massimo di :tetto board in tutto, contando quelle nel cestino. Aspetta che una board del cestino passi all\'archivio e ripeti.',
             'cartelle_per_workspace' => 'Il workspace ha già il massimo di :tetto cartelle. Archivia una cartella e ripeti.',
+            'progetti_per_workspace' => 'Il workspace ha già il massimo di :tetto progetti. Elimina un progetto e ripeti.',
             'liste_per_board' => 'Questa board ha già il massimo di :tetto liste. Archivia una lista e ripeti.',
             'schede_per_lista' => 'Questa lista ha già il massimo di :tetto schede. Archivia o sposta una scheda e ripeti.',
             'schede_per_copia_board' => 'Questa board ha più di :tetto schede non archiviate e non si copia in un colpo solo. Archivia alcune schede e ripeti.',
