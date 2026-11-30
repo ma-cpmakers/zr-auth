@@ -87,7 +87,8 @@ trait ProjectRegistri
     private function creaVoceDiRegistro(Request $richiesta, array $corpo, string $progetto, string $registro): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        // Anche la ripetizione di una crea vuole chi gestisce.
+        $this->progettoDelRegistro($chi, $progetto, $registro);
         $impronta = ['corpo' => $corpo, 'percorso' => ['progetto' => $progetto]];
 
         return $this->conIdempotenza($richiesta, "project.progetti.{$registro}.crea", $chi, $impronta, function () use ($chi, $corpo, $progetto, $registro) {
@@ -417,7 +418,7 @@ trait ProjectRegistri
         if (key($mandati) === 'risorsa_id') {
             $risorsa = $progetto['risorse'][$id] ?? null;
 
-            if ($risorsa === null || ! in_array($risorsa['tipo'], self::RISORSE_PERSONE, true) || ! $this->risorsaAttiva($risorsa, $progetto)) {
+            if ($risorsa === null || ! in_array($risorsa['tipo'], self::RISORSE_PERSONE, true) || ! $this->risorsaAmmessaNeiRegistri($risorsa, $progetto)) {
                 throw $this->erroreCrm("{$campo}.risorsa_id", 'regole.persona_del_registro', 'non_trovato', ['attribute' => "{$campo}.risorsa_id"]);
             }
 
@@ -438,6 +439,21 @@ trait ProjectRegistri
         $this->nominativiDiProject[$nuovo] = ['utente_id', $id, $progetto['id'], $progetto['workspace'], 'persona', $voce['id']];
 
         return $nuovo;
+    }
+
+    /**
+     * Un membro del workspace che non è un ospite, oppure un esterno ancora attivo.
+     *
+     * @param  array<string, mixed>  $risorsa
+     * @param  array<string, mixed>  $progetto
+     */
+    private function risorsaAmmessaNeiRegistri(array $risorsa, array $progetto): bool
+    {
+        [$campo, $valore] = $this->nominativiDiProject[$risorsa['nominativo_id']];
+
+        return $campo === 'utente_id'
+            ? ($this->membri[$progetto['workspace']][$valore] ?? 'ospite') !== 'ospite'
+            : $this->risorsaAttiva($risorsa, $progetto);
     }
 
     /**
@@ -523,7 +539,9 @@ trait ProjectRegistri
         $dal = CarbonImmutable::parse($calcolata['fine'])->addDay();
         $fermi = count((new CalendarioDiProject('IT', $progetto['chiusure']))->nonLavorativi($dal->toDateString(), $oggi));
         $voce['riga_id'] = $riga['id'];
-        $voce['responsabile_id'] = $progetto['risorse'][$riga['responsabile_risorsa_id'] ?? '']['nominativo_id'] ?? null;
+        $risorsa = $progetto['risorse'][$riga['responsabile_risorsa_id'] ?? ''] ?? null;
+        $voce['responsabile_id'] = $risorsa !== null && in_array($risorsa['tipo'], self::RISORSE_PERSONE, true) && $this->risorsaAmmessaNeiRegistri($risorsa, $progetto)
+            ? $risorsa['nominativo_id'] : null;
         $voce['dati'] = [...$voce['dati'], 'priorita' => 'alta', 'giorni' => (int) $dal->diffInDays(CarbonImmutable::parse($oggi)) + 1 - $fermi];
 
         return $voce;
@@ -649,10 +667,13 @@ trait ProjectRegistri
         $nate = [];
         $tornano = [];
 
+        $derivate = $this->stakeholderDerivati($progetto);
+
         foreach ($scrittura['cambi'] as $cambio) {
             $voce = $dopo[$cambio['riga_id']] ?? throw $cambiato();
 
-            if ($voce['archiviata'] !== ($cambio['azione'] === 'tolta')) {
+            // Una derivata senza più origini non si scrive: nemmeno per rimetterla com'era.
+            if ($voce['archiviata'] !== ($cambio['azione'] === 'tolta') || ($voce['derivata'] && ! isset($derivate[$voce['id']]))) {
                 throw $cambiato();
             }
 
@@ -843,10 +864,14 @@ trait ProjectRegistri
 
         foreach ($origini as [$ordine, $id, $nominativo, $origine]) {
             [$campo, $valore] = $this->nominativiDiProject[$nominativo];
+            // Un nome scritto sta nel gruppo del primo nominativo di quel nome; tolto il nome, il gruppo è quello ricordato.
+            $gruppo = $campo !== 'nome' || str_starts_with($valore, self::NOME_TOLTO)
+                ? $this->gruppiDegliStakeholder[$nominativo] ?? null
+                : $this->omonimiDi($progetto['id'], $valore)[0] ?? $nominativo;
             $persona = match (true) {
                 $campo !== 'nome' => "{$campo}:{$valore}",
-                str_starts_with($valore, self::NOME_TOLTO) => "tolto:{$nominativo}",
-                default => 'nome:'.mb_strtolower(trim($valore)),
+                $gruppo !== null => "gruppo:{$gruppo}",
+                default => "tolto:{$nominativo}",
             };
             $sua = strtolower(Ulid::fromBinary(substr(hash('sha256', "stakeholder|{$progetto['id']}|{$persona}", true), 0, 16))->toBase32());
             $righe[$sua] ??= ['ordine' => "0:{$ordine}:{$id}", 'nominativo_id' => $nominativo, 'origini' => []];
@@ -854,6 +879,15 @@ trait ProjectRegistri
         }
 
         return $righe;
+    }
+
+    /** @return list<string> i nominativi scritti a mano di quel progetto con quel nome, non nati in un registro, dal più vecchio */
+    private function omonimiDi(string $progetto, string $nome): array
+    {
+        $chiave = mb_strtolower(trim($nome));
+
+        return array_keys(array_filter($this->nominativiDiProject, fn (array $n) => $n[0] === 'nome' && $n[2] === $progetto
+            && ! in_array($n[4], ['stakeholder', 'decisione'], true) && ! str_starts_with($n[1], self::NOME_TOLTO) && mb_strtolower(trim($n[1])) === $chiave));
     }
 
     /**

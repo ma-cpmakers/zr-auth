@@ -85,6 +85,9 @@ trait Project
     /** Ciò che resta al posto di un nome anonimizzato: con un NUL, che un nome scritto non ha. */
     private const NOME_TOLTO = "\0tolto:";
 
+    /** @var array<string, string> il gruppo ricordato da un nominativo anonimizzato (#4584) */
+    private array $gruppiDegliStakeholder = [];
+
     /**
      * @param  list<string>  $ruoli
      * @return array{persona: string, accesso: string, workspace: string}
@@ -236,7 +239,7 @@ trait Project
                         'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],
                         'uso' => [
                             'tipo' => $tipo, 'funzione' => null, 'risorsa_tipo' => null, 'ruolo' => null,
-                            'attuale' => $voce['nominato_id'] === $id, 'eliminata' => $vivo === null || $voce['archiviata'],
+                            'attuale' => $vivo !== null && ! $voce['archiviata'] && $voce['nominato_id'] === $id, 'eliminata' => $vivo === null || $voce['archiviata'],
                         ],
                     ];
 
@@ -349,6 +352,21 @@ trait Project
         }
 
         $scritta = false;
+
+        // Prima di togliere i nomi: il gruppo lo ricorda chi se ne va insieme a tutti gli omonimi.
+        foreach ($ids as $id) {
+            [, $nome, $progetto, , $tipo] = $this->nominativiDiProject[$id];
+
+            if (! str_starts_with($nome, self::NOME_TOLTO) && ! in_array($tipo, ['stakeholder', 'decisione'], true)) {
+                $omonimi = $this->omonimiDi($progetto, $nome);
+
+                if (array_diff($omonimi, $ids) === []) {
+                    $daRicordare[$id] = $omonimi[0];
+                }
+            }
+        }
+
+        $this->gruppiDegliStakeholder += $daRicordare ?? [];
 
         foreach ($ids as $id) {
             [, $nome, $progetto] = $this->nominativiDiProject[$id];
