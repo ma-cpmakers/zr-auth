@@ -20,6 +20,7 @@ trait Project
 {
     use ProjectCosti;
     use ProjectCronologia;
+    use ProjectRaci;
     use ProjectScrum;
     use ProjectVoci;
 
@@ -41,10 +42,16 @@ trait Project
 
     private const RUOLI_DI_PROJECT = ['proprietario', 'amministratore', 'membro'];
 
-    private const FUNZIONI_DI_PROJECT = ['sponsor_responsabile', 'altro_sponsor', 'comitato', 'pm_responsabile', 'altro_pm', 'utente_senior', 'fornitore_senior', 'product_owner', 'scrum_master', 'developer'];
+    private const FUNZIONI_DI_PROJECT = ['sponsor_responsabile', 'altro_sponsor', 'comitato', 'pm_responsabile', 'altro_pm', 'utente_senior', 'fornitore_senior', 'organizzazione_sponsor', 'assicurazione', 'project_office', 'garanzia', 'supporto', 'product_owner', 'scrum_master', 'developer'];
 
     /** Le funzioni che ha una persona sola. */
-    private const FUNZIONI_UNICHE = ['sponsor_responsabile', 'pm_responsabile', 'utente_senior', 'fornitore_senior', 'product_owner', 'scrum_master'];
+    private const FUNZIONI_UNICHE = ['sponsor_responsabile', 'pm_responsabile', 'utente_senior', 'fornitore_senior', 'organizzazione_sponsor', 'assicurazione', 'product_owner', 'scrum_master'];
+
+    /** Le funzioni dei ruoli del metodo (#4603): ognuna c'è in un tipo solo. */
+    private const FUNZIONI_DEL_SOLO_TIPO = [
+        'organizzazione_sponsor' => 'uni11648', 'assicurazione' => 'uni11648', 'project_office' => 'uni11648',
+        'garanzia' => 'prince2', 'supporto' => 'prince2',
+    ];
 
     /** I campi che dicono chi si nomina: se ne manda uno solo. */
     private const NOMINATI = ['utente_id', 'crm_persona_id', 'crm_organizzazione_id', 'nome'];
@@ -57,6 +64,9 @@ trait Project
         'product_owner' => ['utente_id'],
         'scrum_master' => ['utente_id'],
         'developer' => ['utente_id'],
+        'project_office' => ['utente_id', 'crm_persona_id', 'nome'],
+        'garanzia' => ['utente_id', 'crm_persona_id', 'nome'],
+        'supporto' => ['utente_id', 'crm_persona_id', 'nome'],
     ];
 
     private const NOMINE_PER_PROGETTO = 100;
@@ -473,7 +483,7 @@ trait Project
                 'id' => $id, 'workspace' => $chi['workspace'],
                 'nomine' => [$nomina => ['id' => $nomina, 'funzione' => $scrum ? 'product_owner' : 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona'], 'nominativo_id' => $delResponsabile]],
                 'risorse' => $scrum ? [] : self::risorsaDelResponsabile($chi['persona'], $delResponsabile),
-                'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => [],
+                'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => [], 'raci' => [],
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
                 'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1,
@@ -709,7 +719,9 @@ trait Project
      */
     private function nominatoDiProject(array $progetto, array $campi): array
     {
-        if (($campi['funzione'] === 'altro_sponsor' && $progetto['tipo'] === 'prince2')
+        $suoTipo = self::FUNZIONI_DEL_SOLO_TIPO[$campi['funzione']] ?? $progetto['tipo'];
+
+        if ($suoTipo !== $progetto['tipo'] || ($campi['funzione'] === 'altro_sponsor' && $progetto['tipo'] === 'prince2')
             || ($progetto['tipo'] === 'scrum') !== in_array($campi['funzione'], self::RESPONSABILITA_DI_SCRUM, true)) {
             throw $this->erroreCrm('funzione', 'regole.funzione_non_nel_tipo', 'valore_non_ammesso', ['attribute' => 'funzione']);
         }

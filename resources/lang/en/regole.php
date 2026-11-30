@@ -3,11 +3,16 @@
 // The messages of the validation rules written here (app/Rules), in English: the same keys as lang/it/regole.php.
 
 return [
+    'cella_di_chi' => 'Each cell names either a resource or an appointment, one of the two.',
+    'cella_doppia' => 'The same person goes in one cell only.',
+    'celle_o_scritta' => 'Send the cells or scritta: false, not both.',
     'codice_di_accesso' => 'The code is not valid: check it, or ask for a new one.',
+    'colonna_della_raci' => 'This must be a person in the matrix: a person resource or the appointment of a person in the project.',
     'cursore' => 'The :attribute field is not a cursor of this list: use the successivo value of the previous page.',
     'chiave_idempotenza' => 'The Idempotency-Key header needs 1 to 255 visible ASCII characters, without spaces.',
     'intervento_solo_agente' => 'Only the agent writes an intervention: with `autore` `persona` the type is `testo`.',
     'if_match' => 'The If-Match header needs `*` or one or more quoted entity-tags separated by commas (like a response `ETag`).',
+    'riga_di_gate' => 'Gate rows are calculated and cannot be written.',
     'workspace_non_dellazienda' => 'The key does not belong to a company with a workspace with this id.',
     'workspace_non_tuo' => 'You are not a member of a workspace with this id: the id is given by io.workspace.crea, when the workspace is born.',
     'sequenza' => 'The :attribute field needs the sequence of an event: 1 to 12 digits.',

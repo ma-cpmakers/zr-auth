@@ -4,11 +4,16 @@
 // elemento di `errors` in un errore `dati_non_validi`.
 
 return [
+    'cella_di_chi' => 'Ogni cella nomina una risorsa o una nomina, una sola delle due.',
+    'cella_doppia' => 'La stessa persona sta in una cella sola.',
+    'celle_o_scritta' => 'Manda le celle oppure scritta: false, non tutti e due.',
     'codice_di_accesso' => 'Il codice non vale: controllalo, o chiedine uno nuovo.',
+    'colonna_della_raci' => 'Qui va una persona della matrice: una risorsa persona o la nomina di una persona del progetto.',
     'cursore' => 'Il campo :attribute non è un cursore di questa lista: usa il valore di successivo della pagina prima.',
     'chiave_idempotenza' => "L'header Idempotency-Key vuole da 1 a 255 caratteri ASCII visibili, senza spazi.",
     'intervento_solo_agente' => "Un intervento lo scrive solo l'agente: con `autore` `persona` il tipo è `testo`.",
     'if_match' => "L'header If-Match vuole `*` oppure uno o più entity-tag fra virgolette separati da virgole (come l'`ETag` di una risposta).",
+    'riga_di_gate' => 'Le righe dei gate sono calcolate e non si scrivono.',
     'workspace_non_dellazienda' => "La chiave non è di un'azienda con un workspace con questo id.",
     'workspace_non_tuo' => "Non sei membro di un workspace con questo id: l'id lo dà io.workspace.crea, alla nascita del workspace.",
     'sequenza' => 'Il campo :attribute vuole il sequence di un evento: da 1 a 12 cifre.',

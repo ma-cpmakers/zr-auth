@@ -3,11 +3,16 @@
 // Los mensajes de las reglas de validación escritas aquí (app/Rules), en español: las mismas claves que lang/it/regole.php.
 
 return [
+    'cella_di_chi' => 'Cada celda indica un recurso o un nombramiento, solo uno de los dos.',
+    'cella_doppia' => 'La misma persona va en una sola celda.',
+    'celle_o_scritta' => 'Envía las celdas o scritta: false, no las dos cosas.',
     'codice_di_accesso' => 'El código no es válido: compruébalo o pide uno nuevo.',
+    'colonna_della_raci' => 'Aquí va una persona de la matriz: un recurso persona o el nombramiento de una persona del proyecto.',
     'cursore' => 'El campo :attribute no es un cursor de esta lista: usa el valor de successivo de la página anterior.',
     'chiave_idempotenza' => 'El encabezado Idempotency-Key admite de 1 a 255 caracteres ASCII visibles, sin espacios.',
     'intervento_solo_agente' => 'Una intervención solo la escribe el agente: con `autore` `persona` el tipo es `testo`.',
     'if_match' => 'El encabezado If-Match admite `*` o uno o más entity-tags entre comillas separados por comas (como el `ETag` de una respuesta).',
+    'riga_di_gate' => 'Las filas de los gates se calculan y no se escriben.',
     'workspace_non_dellazienda' => 'La clave no es de una empresa con un workspace con este id.',
     'workspace_non_tuo' => 'No eres miembro de un workspace con este id: el id lo da io.workspace.crea, cuando nace el workspace.',
     'sequenza' => 'El campo :attribute necesita la secuencia de un evento: de 1 a 12 cifras.',
