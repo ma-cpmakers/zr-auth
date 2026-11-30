@@ -349,4 +349,10 @@ return [
     'valuta_con_importi' => 'The currency cannot be changed: the project already has an amount (the maximum budget or the price of a resource), and amounts are not converted. Remove the amounts first.',
     'valuta_del_progetto' => 'The currency of the amount must be the project currency.',
     'decide_in_prince2' => 'In PRINCE2 projects the sponsor decides: the only value allowed is sponsor.',
+    'funzione_non_nel_tipo' => 'PRINCE2 projects do not have the altro_sponsor role.',
+    'un_solo_nominato' => 'Send exactly one of utente_id, crm_persona_id, crm_organizzazione_id and nome.',
+    'nominato_non_ammesso' => 'This role cannot be given to this kind of appointee.',
+    'nominato_utente' => 'This person cannot be appointed: it must be a workspace member who is not a guest (ids come from workspace.membri.elenca).',
+    'nominato_contatto' => 'The workspace CRM has no available contact with this id.',
+    'nominato_azienda' => 'The workspace CRM has no available company with this id.',
 ];

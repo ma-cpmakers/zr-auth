@@ -89,6 +89,14 @@ return [
         'title' => 'App coming soon',
         'detail' => 'This app cannot be activated or deactivated yet: only some of the apps are available.',
     ],
+    'nomina_esistente' => [
+        'title' => 'Appointment already exists',
+        'detail' => 'The role is already taken, or the person you appoint already has it: `nomina_id` says which appointment. To replace the holder of a single role, repeat with `sostituisci` set to true. The method wrote nothing.',
+    ],
+    'responsabile_non_eliminabile' => [
+        'title' => 'Lead project manager cannot be removed',
+        'detail' => 'The lead project manager cannot be removed: a project always has one. To change it, appoint another with `sostituisci` set to true. The method wrote nothing.',
+    ],
     'cartella_non_vuota' => [
         'title' => 'Folder not empty',
         'detail' => 'This folder still has boards, and it can be deleted only when empty: move or remove its boards first.',
@@ -211,6 +219,7 @@ return [
             'board_con_cestino' => 'The workspace already has the maximum of :tetto boards in all, counting those in the bin. Wait for a board in the bin to be archived and try again.',
             'cartelle_per_workspace' => 'The workspace already has the maximum of :tetto folders. Archive a folder and try again.',
             'progetti_per_workspace' => 'The workspace already has the maximum of :tetto projects. Delete a project and try again.',
+            'nomine_per_progetto' => 'The project already has the maximum of :tetto appointments. Delete an appointment and try again.',
             'liste_per_board' => 'This board already has the maximum of :tetto lists. Archive a list and try again.',
             'schede_per_lista' => 'This list already has the maximum of :tetto cards. Archive or move a card and try again.',
             'schede_per_copia_board' => 'This board has more than :tetto unarchived cards and cannot be copied in one go. Archive some cards and try again.',

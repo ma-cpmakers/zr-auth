@@ -89,6 +89,14 @@ return [
         'title' => 'Aplicación próximamente',
         'detail' => 'Esta aplicación todavía no se puede activar ni desactivar: solo algunas de las aplicaciones están disponibles.',
     ],
+    'nomina_esistente' => [
+        'title' => 'Nombramiento ya existente',
+        'detail' => 'La función ya está ocupada, o la persona que nombras ya la tiene: `nomina_id` dice qué nombramiento es. Para sustituir al titular de una función única, repite con `sostituisci` en true. El método no ha escrito nada.',
+    ],
+    'responsabile_non_eliminabile' => [
+        'title' => 'Responsable no eliminable',
+        'detail' => 'El director de proyecto responsable no se elimina: un proyecto siempre tiene uno. Para cambiarlo, nombra a otro con `sostituisci` en true. El método no ha escrito nada.',
+    ],
     'cartella_non_vuota' => [
         'title' => 'Carpeta no vacía',
         'detail' => 'Esta carpeta todavía tiene tableros, y solo se puede eliminar vacía: mueve o quita antes sus tableros.',
@@ -211,6 +219,7 @@ return [
             'board_con_cestino' => 'El workspace ya tiene el máximo de :tetto tableros en total, contando los de la papelera. Espera a que un tablero de la papelera pase al archivo y repite.',
             'cartelle_per_workspace' => 'El workspace ya tiene el máximo de :tetto carpetas. Archiva una carpeta y repite.',
             'progetti_per_workspace' => 'El workspace ya tiene el máximo de :tetto proyectos. Elimina un proyecto y repite.',
+            'nomine_per_progetto' => 'El proyecto ya tiene el máximo de :tetto nombramientos. Elimina un nombramiento y repite.',
             'liste_per_board' => 'Este tablero ya tiene el máximo de :tetto listas. Archiva una lista y repite.',
             'schede_per_lista' => 'Esta lista ya tiene el máximo de :tetto tarjetas. Archiva o mueve una tarjeta y repite.',
             'schede_per_copia_board' => 'Este tablero tiene más de :tetto tarjetas sin archivar y no se copia de una vez. Archiva algunas tarjetas y repite.',

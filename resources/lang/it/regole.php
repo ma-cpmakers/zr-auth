@@ -350,4 +350,10 @@ return [
     'valuta_con_importi' => 'La valuta non si cambia: il progetto ha già un importo (il budget massimo o il prezzo di una risorsa), e gli importi non si convertono. Togli prima gli importi.',
     'valuta_del_progetto' => "La valuta dell'importo dev'essere quella del progetto.",
     'decide_in_prince2' => 'Nei progetti PRINCE2 decide lo sponsor: il valore ammesso è sponsor.',
+    'funzione_non_nel_tipo' => 'Nei progetti PRINCE2 la funzione altro_sponsor non c’è.',
+    'un_solo_nominato' => 'Indica uno solo fra utente_id, crm_persona_id, crm_organizzazione_id e nome.',
+    'nominato_non_ammesso' => 'Questa funzione non si dà a un nominato di questo tipo.',
+    'nominato_utente' => 'Questa persona non si può nominare: serve un membro del workspace che non sia un ospite (gli id li dà workspace.membri.elenca).',
+    'nominato_contatto' => 'Nel CRM del workspace non c’è un contatto disponibile con questo id.',
+    'nominato_azienda' => 'Nel CRM del workspace non c’è un’azienda disponibile con questo id.',
 ];

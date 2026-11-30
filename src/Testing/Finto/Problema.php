@@ -68,6 +68,8 @@ final class Problema extends RuntimeException
         'voto_gia_dato' => 409,
         'scheda_non_di_retrospettiva' => 409,
         'limite_raggiunto' => 409,
+        'nomina_esistente' => 409,
+        'responsabile_non_eliminabile' => 409,
         'prenotazioni_al_limite' => 409,
         'trasferimento_impossibile' => 409,
         'termine_scaduto' => 409,

@@ -349,4 +349,10 @@ return [
     'valuta_con_importi' => 'La moneda no se puede cambiar: el proyecto ya tiene un importe (el presupuesto máximo o el precio de un recurso), y los importes no se convierten. Quita antes los importes.',
     'valuta_del_progetto' => 'La moneda del importe debe ser la del proyecto.',
     'decide_in_prince2' => 'En los proyectos PRINCE2 decide el patrocinador: el único valor admitido es sponsor.',
+    'funzione_non_nel_tipo' => 'En los proyectos PRINCE2 no existe la función altro_sponsor.',
+    'un_solo_nominato' => 'Indica solo uno entre utente_id, crm_persona_id, crm_organizzazione_id y nome.',
+    'nominato_non_ammesso' => 'Esta función no se puede dar a un nombrado de este tipo.',
+    'nominato_utente' => 'Esta persona no se puede nombrar: debe ser un miembro del espacio de trabajo que no sea invitado (los id los da workspace.membri.elenca).',
+    'nominato_contatto' => 'En el CRM del espacio de trabajo no hay un contacto disponible con este id.',
+    'nominato_azienda' => 'En el CRM del espacio de trabajo no hay una empresa disponible con este id.',
 ];
