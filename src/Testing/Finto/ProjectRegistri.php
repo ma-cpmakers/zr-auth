@@ -808,6 +808,39 @@ trait ProjectRegistri
     }
 
     /**
+     * Chi risponde di una riga (`responsabile`, o `chi` di lezioni e diario): il nome, con la persona del workspace e la risorsa del
+     * progetto che è. Di un nome non più leggibile non esce nessuna delle due.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @return array{nominativo_id: string, nome: string|null, rimosso: bool, utente_id: string|null, risorsa_id: string|null}|null
+     */
+    private function responsabileDelRegistro(?string $id, array $progetto): ?array
+    {
+        $chi = $this->nomeDelNominativo($id, $progetto['workspace']);
+
+        if ($chi === null) {
+            return null;
+        }
+
+        [$campo, $valore] = $this->nominativiDiProject[$id];
+        $utente = ! $chi['rimosso'] && $campo === 'utente_id' ? $valore : null;
+        $risorse = $progetto['risorse'];
+        ksort($risorse);
+        $sua = null;
+
+        foreach ($chi['rimosso'] ? [] : $risorse as $risorsa) {
+            [$suoCampo, $suoValore] = $this->nominativiDiProject[$risorsa['nominativo_id']];
+            $uguale = $utente === null ? $risorsa['nominativo_id'] === $id : $suoCampo === 'utente_id' && $suoValore === $utente;
+
+            if ($uguale && in_array($risorsa['tipo'], self::RISORSE_PERSONE, true)) {
+                $sua = $risorsa['id'];
+            }
+        }
+
+        return $chi + ['utente_id' => $utente, 'risorsa_id' => $sua];
+    }
+
+    /**
      * @param  array<string, mixed>  $progetto
      * @return array<string, mixed> la riga come la dà il backoffice dopo una scrittura
      */
@@ -831,17 +864,18 @@ trait ProjectRegistri
     {
         $dato = fn (string $campo) => $voce['dati'][$campo] ?? null;
         $nome = fn (?string $id) => $this->nomeDelNominativo($id, $progetto['workspace']);
+        $di = fn (?string $id) => $this->responsabileDelRegistro($id, $progetto);
         $punteggio = (int) $dato('probabilita') * (int) $dato('impatto');
 
         return ['id' => $voce['id']] + match ($voce['registro']) {
             'rischi' => [
                 'numero' => $voce['numero'], 'testo' => $dato('testo'), 'probabilita' => $dato('probabilita'), 'impatto' => $dato('impatto'),
                 'punteggio' => $punteggio, 'livello' => $punteggio >= 12 ? 'alto' : ($punteggio >= 6 ? 'medio' : 'basso'), 'risposta' => $dato('risposta'),
-                'responsabile' => $nome($voce['responsabile_id']), 'stato' => $dato('stato'), 'riga_id' => $voce['riga_id'],
+                'responsabile' => $di($voce['responsabile_id']), 'stato' => $dato('stato'), 'riga_id' => $voce['riga_id'],
             ],
             'questioni' => [
                 'numero' => $voce['numero'], 'testo' => $dato('testo'), 'tipo' => $progetto['tipo'] === 'prince2' ? $dato('tipo') : null,
-                'priorita' => $dato('priorita'), 'responsabile' => $nome($voce['responsabile_id']), 'stato' => $dato('stato'),
+                'priorita' => $dato('priorita'), 'responsabile' => $di($voce['responsabile_id']), 'stato' => $dato('stato'),
                 'aperta_il' => $dato('aperta_il'), 'risolta_il' => $dato('risolta_il'), 'origine' => $voce['origine'],
                 'riga_id' => $voce['riga_id'], 'gate_id' => $dato('gate_id'), 'giorni' => $dato('giorni'),
             ],
@@ -849,12 +883,12 @@ trait ProjectRegistri
                 'testo' => $dato('testo'), 'chi' => $nome($voce['nominato_id']), 'data' => $dato('data'), 'origine' => $voce['origine'],
                 'riferimento' => $dato('riferimento'), 'dati' => $dato('esito'),
             ],
-            'lezioni' => ['testo' => $dato('testo'), 'tipo' => $dato('tipo'), 'fase_id' => $voce['riga_id'], 'chi' => $nome($voce['responsabile_id'])],
+            'lezioni' => ['testo' => $dato('testo'), 'tipo' => $dato('tipo'), 'fase_id' => $voce['riga_id'], 'chi' => $di($voce['responsabile_id'])],
             'qualita' => [
                 'testo' => $dato('testo'), 'prodotto' => $dato('prodotto'), 'pianificata_il' => $dato('pianificata_il'),
                 'fatta_il' => $dato('fatta_il'), 'esito' => $dato('esito'),
             ],
-            default => ['testo' => $dato('testo'), 'data' => $dato('data'), 'chi' => $nome($voce['responsabile_id'])],
+            default => ['testo' => $dato('testo'), 'data' => $dato('data'), 'chi' => $di($voce['responsabile_id'])],
         } + ['creato_il' => self::iso($voce['creata_il']), 'aggiornato_il' => self::iso($voce['aggiornata_il'])];
     }
 
@@ -959,7 +993,7 @@ trait ProjectRegistri
             'interesse' => $dati['interesse'],
             'influenza' => $dati['influenza'],
             'coinvolgimento' => $dati['coinvolgimento'] ?? null,
-            'responsabile' => $nome($voce['responsabile_id'] ?? null),
+            'responsabile' => $this->responsabileDelRegistro($voce['responsabile_id'] ?? null, $progetto),
             'committente' => $dati['committente'],
             'categoria' => $pmp ? ($dati['categoria'] ?? null) : null,
             'aspettative' => $pmp ? ($dati['aspettative'] ?? null) : null,
