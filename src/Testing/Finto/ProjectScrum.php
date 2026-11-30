@@ -34,9 +34,6 @@ trait ProjectScrum
 
     private const PRECEDENTI_DEL_GOAL = 50;
 
-    /** @var array<string, int> la posizione di ogni criterio, anche eliminato: è quella del suo cursore */
-    private array $posizioniDellaDod = [];
-
     /** @return array{int, array<string, mixed>, array<string, string>} */
     private function mostraScrum(Request $richiesta, string $progetto): array
     {
@@ -114,7 +111,8 @@ trait ProjectScrum
         return $this->pagina($richiesta, 'project.progetti.dod.elenca:'.$suo['id'], 'id',
             fn () => self::criteriInOrdine($suo['dod']),
             fn (array $voce) => $posizione($voce['posizione'], $voce['id']),
-            fn (string $id) => isset($this->posizioniDellaDod[$id]) ? $posizione($this->posizioniDellaDod[$id], $id) : null);
+            // Il cursore di un criterio che non c'è più non vale.
+            fn (string $id) => isset($suo['dod'][$id]) ? $posizione($suo['dod'][$id]['posizione'], $id) : null);
     }
 
     /**
@@ -126,7 +124,7 @@ trait ProjectScrum
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $this->progettoScrum($chi['workspace'], $progetto);
 
-        return $this->conIdempotenza($richiesta, 'project.progetti.dod.crea', $chi, $corpo, function () use ($chi, $corpo, $progetto) {
+        [$stato, $dati, $intestazioni] = $this->conIdempotenza($richiesta, 'project.progetti.dod.crea', $chi, $corpo, function () use ($chi, $corpo, $progetto) {
             $suo = $this->progettoScrum($chi['workspace'], $progetto);
             $this->soloChiGestisceIlProgetto($suo, $chi);
             $campi = $this->testi->validaCorpo($corpo, [
@@ -146,6 +144,11 @@ trait ProjectScrum
 
             return [201, ['data' => $suo['dod'][$id]], ['Location' => "/v1/project/progetti/{$suo['id']}/dod/{$id}"]];
         });
+
+        // Chi ripete la creazione rilegge il criterio com'è adesso, e 404 se non c'è più.
+        $criterio = $this->progettoScrum($chi['workspace'], $progetto)['dod'][$dati['data']['id']] ?? throw new Problema('non_trovato');
+
+        return [$stato, ['data' => $criterio], $intestazioni];
     }
 
     /**
@@ -347,10 +350,6 @@ trait ProjectScrum
     {
         $progetto['dod'] = self::numerati($criteri);
         $progetto['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
-
-        foreach ($progetto['dod'] as $id => $criterio) {
-            $this->posizioniDellaDod[$id] = $criterio['posizione'];
-        }
 
         return $this->salvaProgetto($progetto, $chi);
     }
