@@ -490,7 +490,7 @@ trait ProjectVoci
                 $posti = self::postiDelBacklog($progetto);
 
                 return array_values(array_map(
-                    fn (array $voce) => self::formaDellaVoce($progetto, $voce, $posti) + ['segnaposto' => $voce['id'].($backlog ? '/'.$voce['ordine'] : '')],
+                    fn (array $voce) => self::formaDellaVoceScrum($progetto, $voce, $posti) + ['segnaposto' => $voce['id'].($backlog ? '/'.$voce['ordine'] : '')],
                     array_filter($backlog ? self::backlogDelProgetto($progetto) : self::vociVive($progetto),
                         fn (array $voce) => self::passaIFiltri($progetto, $voce, $letti)),
                 ));
@@ -973,7 +973,7 @@ trait ProjectVoci
      * @param  array<string, int>  $posti
      * @return array<string, mixed> lo schema `VoceScrum`
      */
-    private static function formaDellaVoce(array $progetto, array $voce, array $posti): array
+    private static function formaDellaVoceScrum(array $progetto, array $voce, array $posti): array
     {
         $vive = self::vociVive($progetto);
         $sotto = array_filter($vive, fn (array $v) => $v['padre_id'] === $voce['id']);
@@ -1018,7 +1018,7 @@ trait ProjectVoci
      */
     private static function rispostaDellaVoce(array $progetto, string $id): array
     {
-        $forma = self::formaDellaVoce($progetto, $progetto['voci'][$id], self::postiDelBacklog($progetto));
+        $forma = self::formaDellaVoceScrum($progetto, $progetto['voci'][$id], self::postiDelBacklog($progetto));
 
         return [200, ['data' => $forma], ['ETag' => '"'.hash('xxh128', (string) json_encode(array_diff_key($forma, ['posizione' => true]))).'"']];
     }
