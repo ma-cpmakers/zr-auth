@@ -140,6 +140,7 @@ final class BackofficeFinto
     use \Zeiras\Auth\Testing\Finto\Project;
     use \Zeiras\Auth\Testing\Finto\ProjectGate;
     use \Zeiras\Auth\Testing\Finto\ProjectMetodo;
+    use \Zeiras\Auth\Testing\Finto\ProjectProdotti;
     use \Zeiras\Auth\Testing\Finto\ProjectModelli;
     use \Zeiras\Auth\Testing\Finto\ProjectRegistri;
     use \Zeiras\Auth\Testing\Finto\ProjectRighe;
@@ -421,6 +422,10 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/piani$#', 'project.progetti.piani.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/piani/([^/]+)$#', 'project.progetti.piani.modifica'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/piani/([^/]+)$#', 'project.progetti.piani.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/prodotti$#', 'project.progetti.prodotti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/prodotti$#', 'project.progetti.prodotti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/prodotti/([^/]+)$#', 'project.progetti.prodotti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/prodotti/([^/]+)$#', 'project.progetti.prodotti.elimina'],
         ['GET', '#^/v1/project/progetti/([^/]+)/scrum$#', 'project.progetti.scrum.mostra'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/scrum$#', 'project.progetti.scrum.modifica'],
         ['GET', '#^/v1/project/progetti/([^/]+)/dod$#', 'project.progetti.dod.elenca'],
@@ -2005,6 +2010,10 @@ final class BackofficeFinto
                 'project.progetti.piani.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'piani'),
                 'project.progetti.piani.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'piani'),
                 'project.progetti.piani.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'piani'),
+                'project.progetti.prodotti.elenca' => $this->elencaProdotti($richiesta, $parametri[0]),
+                'project.progetti.prodotti.crea' => $this->creaProdotto($richiesta, $corpo, $parametri[0]),
+                'project.progetti.prodotti.modifica' => $this->modificaProdotto($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.prodotti.elimina' => $this->eliminaProdotto($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.stakeholder.elenca' => $this->elencaRegistro($richiesta, $parametri[0], 'stakeholder'),
                 'project.progetti.stakeholder.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'stakeholder'),
                 'project.progetti.stakeholder.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'stakeholder'),

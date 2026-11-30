@@ -201,7 +201,13 @@ trait ProjectMetodo
     {
         $cambiato = fn () => new Problema('modificato_dopo');
 
-        // Una scrittura del metodo tocca una riga sola.
+        $prodotti = false;
+        $nati = [];
+        $tornati = [];
+        // Il backoffice annulla in una transazione: se i prodotti non restano in regola, qui si rimette tutto com'era.
+        $comera = $this->righeDelMetodo;
+
+        // Una scrittura del metodo tocca una riga sola; quella di un prodotto anche le parti che ha legato.
         foreach ($scrittura['cambi'] as $cambio) {
             $riga = $this->righeDelMetodo[$cambio['riga_id']] ?? throw $cambiato();
 
@@ -218,6 +224,11 @@ trait ProjectMetodo
 
                 $this->righeDelMetodo[$riga['id']]['archiviata'] = false;
 
+                if ($riga['tabella'] === 'prodotti') {
+                    $prodotti = true;
+                    $tornati[] = $riga['id'];
+                }
+
                 continue;
             }
 
@@ -228,7 +239,13 @@ trait ProjectMetodo
                 self::ugualiInProject($adesso[$campo] ?? null, $valore) || throw $cambiato();
             }
 
+            $prodotti = $prodotti || $riga['tabella'] === 'prodotti';
+
             if ($cambio['azione'] === 'nata') {
+                if ($riga['tabella'] === 'prodotti') {
+                    $nati[] = $riga['id'];
+                }
+
                 $this->righeDelMetodo[$riga['id']]['archiviata'] = true;
 
                 continue;
@@ -253,6 +270,16 @@ trait ProjectMetodo
 
             $riga['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
             $this->righeDelMetodo[$riga['id']] = $riga;
+        }
+
+        if ($prodotti) {
+            try {
+                $this->prodottiInRegola($progetto['id'], $nati, $tornati);
+            } catch (Problema $problema) {
+                $this->righeDelMetodo = $comera;
+
+                throw $problema;
+            }
         }
     }
 
@@ -324,6 +351,20 @@ trait ProjectMetodo
      */
     private function salvaLaRigaCambiata(array $progetto, array $chi, array $riga, array $prima): array
     {
+        $cambio = $this->cambiDellaRiga($riga, $prima);
+
+        return $cambio === [] ? [] : $this->ricordaScritturaDiRegistro($progetto, $chi, [$cambio]);
+    }
+
+    /**
+     * Salva la riga se è cambiata.
+     *
+     * @param  array<string, mixed>  $riga
+     * @param  array<string, mixed>  $prima
+     * @return array<string, mixed> il cambio per l'Annulla, `[]` se non è cambiato niente
+     */
+    private function cambiDellaRiga(array $riga, array $prima): array
+    {
         $adesso = self::fotoDelMetodo($riga);
         $campi = [];
 
@@ -342,7 +383,7 @@ trait ProjectMetodo
         $riga['aggiornata_il'] = $ora;
         $this->righeDelMetodo[$riga['id']] = $riga;
 
-        return $this->ricordaScritturaDiRegistro($progetto, $chi, [['cosa' => 'metodo', 'riga_id' => $riga['id'], 'azione' => 'cambiata', 'campi' => $campi]]);
+        return ['cosa' => 'metodo', 'riga_id' => $riga['id'], 'azione' => 'cambiata', 'campi' => $campi];
     }
 
     /**
