@@ -253,6 +253,12 @@ trait ProjectCosti
     {
         $accesso = $this->accessoAlProgetto($progetto, $chi);
         $nomi = ['riserva', 'budget_attivita', 'bac', 'ac', 'spesa_su_voci_eliminate', 'ore_previste', 'margine_sul_budget_massimo'];
+
+        // Su un progetto Scrum non c’è un piano da contare.
+        if ($progetto['tipo'] === 'scrum') {
+            return [...$this->voceProgetto($progetto, $chi), ...array_fill_keys($nomi, null)];
+        }
+
         $nascosti = match ($accesso) {
             'gestisce' => [],
             'sponsor' => self::COSTI_DI_CHI_GESTISCE,
@@ -313,7 +319,7 @@ trait ProjectCosti
     private function creaAssegnazione(Request $richiesta, array $corpo, string $progetto, string $riga): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $this->soloChiGestisceIlProgetto($this->progettoDelWorkspace($chi['workspace'], $progetto), $chi);
+        $this->soloChiGestisceIlProgetto($this->progettoColPiano($chi['workspace'], $progetto), $chi);
         $impronta = ['corpo' => $corpo, 'percorso' => ['progetto' => $progetto, 'riga' => $riga]];
 
         return $this->conIdempotenza($richiesta, 'project.progetti.righe.assegnazioni.crea', $chi, $impronta, function () use ($richiesta, $chi, $corpo, $progetto, $riga) {
@@ -347,7 +353,7 @@ trait ProjectCosti
     private function modificaAssegnazione(Request $richiesta, array $corpo, string $progetto, string $riga, string $assegnazione): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $versione = $this->ifMatchDelPiano($richiesta);
         $campi = $this->modificaCrm($corpo, ['quantita' => []]);
@@ -371,7 +377,7 @@ trait ProjectCosti
     private function eliminaAssegnazione(Request $richiesta, string $progetto, string $riga, string $assegnazione): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $versione = $this->ifMatchDelPiano($richiesta);
         [, $sua] = $this->attivitaDelProgetto($suo, $riga);
