@@ -310,7 +310,7 @@ trait ProjectCosti
     }
 
     /** Un importo qualsiasi del progetto, anche su una riga eliminata. */
-    private static function haImportiDiProject(array $progetto): bool
+    private function haImportiDiProject(array $progetto): bool
     {
         $suRighe = false;
 
@@ -320,7 +320,8 @@ trait ProjectCosti
 
         return $suRighe || $progetto['budget_massimo'] !== null || $progetto['riserva'] !== null
             || array_filter($progetto['risorse'], fn (array $r) => $r['prezzo'] !== null) !== []
-            || array_filter($progetto['assegnazioni'] ?? [], fn (array $a) => $a['importo'] !== null) !== [];
+            || array_filter($progetto['assegnazioni'] ?? [], fn (array $a) => $a['importo'] !== null) !== []
+            || array_filter($this->righeDelMetodo, fn (array $r) => $r['progetto'] === $progetto['id'] && isset($r['dati']['valore'])) !== [];
     }
 
     /** Le assegnazioni vive di una risorsa su righe che sono nel piano. */

@@ -416,9 +416,23 @@ trait ProjectScritture
         return false;
     }
 
-    /** Liste e istanti si confrontano per valore; il resto così com'è: 0 non è vuoto. */
+    /** Istanti per valore; il resto stretto, anche in una lista ("1.5" non è "1.50"), senza contare l'ordine delle chiavi. */
     private static function ugualiInProject(mixed $uno, mixed $altro): bool
     {
-        return is_array($uno) || (is_object($uno) && is_object($altro)) ? $uno == $altro : $uno === $altro;
+        if (! is_array($uno) || ! is_array($altro)) {
+            return is_object($uno) && is_object($altro) ? $uno == $altro : $uno === $altro;
+        }
+
+        if (count($uno) !== count($altro)) {
+            return false;
+        }
+
+        foreach ($uno as $chiave => $valore) {
+            if (! array_key_exists($chiave, $altro) || ! self::ugualiInProject($valore, $altro[$chiave])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

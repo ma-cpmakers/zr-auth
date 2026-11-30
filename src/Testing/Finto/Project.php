@@ -558,7 +558,7 @@ trait Project
 
         $valuta = $campi['valuta'] ?? $progetto['valuta'];
 
-        if ($valuta !== $progetto['valuta'] && self::haImportiDiProject($progetto)) {
+        if ($valuta !== $progetto['valuta'] && $this->haImportiDiProject($progetto)) {
             throw $this->erroreCrm('valuta', 'regole.valuta_con_importi', 'valore_non_ammesso');
         }
 

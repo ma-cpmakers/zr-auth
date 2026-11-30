@@ -242,6 +242,11 @@ trait ProjectMetodo
                 }
             }
 
+            // Un importo torna solo nella valuta di oggi del progetto.
+            if (isset($cambio['campi']['dati.valore'], $riga['dati']['valore']) && $riga['dati']['valore']['valuta'] !== $progetto['valuta']) {
+                throw $cambiato();
+            }
+
             if (isset($cambio['campi']['responsabile_id'])) {
                 $this->riferimentiAncoraAmmessi($progetto, ['registro' => 'metodo', 'responsabile_id' => $riga['responsabile_id']], ['responsabile_id']) || throw $cambiato();
             }
