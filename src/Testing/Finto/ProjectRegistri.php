@@ -217,6 +217,29 @@ trait ProjectRegistri
      * @param  \Closure(): T  $scrive
      * @return T
      */
+    /**
+     * La riga che il server scrive nello stesso atto di ciò che la causa (App\Project\RigheNateDaSole): salva dati, mai frasi.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, string|null>  $colonne  `nominato_id`, `responsabile_id`, `riga_id`
+     * @param  array<string, mixed>  $dati
+     * @param  string|null  $oggi  col giorno di chi scrive, i campi che non si danno partono come in una riga scritta a mano
+     */
+    private function rigaDiRegistroNataDaSola(array $progetto, string $registro, array $colonne, array $dati, ?string $oggi = null): void
+    {
+        $partenze = $oggi === null ? [] : array_map(fn (array $campo) => $campo[0], self::campiDelRegistro($registro, $progetto, $oggi));
+        $voce = [...self::voceVuota($progetto['id'], $registro, self::id()), ...$colonne];
+        $voce['origine'] = 'gate';
+        $voce['dati'] = array_replace($partenze, $dati);
+        $voce['creata_il'] = $voce['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
+
+        if (in_array($registro, self::REGISTRI_NUMERATI, true)) {
+            $voce['numero'] = 1 + max([0, ...array_column($this->vociDelRegistro($progetto['id'], $registro, true), 'numero')]);
+        }
+
+        $this->vociDiRegistro[$voce['id']] = $voce;
+    }
+
     private function interaONiente(\Closure $scrive): mixed
     {
         $prima = [$this->vociDiRegistro, $this->nominativiDiProject];

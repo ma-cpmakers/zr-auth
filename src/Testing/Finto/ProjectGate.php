@@ -3,15 +3,27 @@
 namespace Zeiras\Auth\Testing\Finto;
 
 use Illuminate\Http\Client\Request;
+use Illuminate\Validation\Rule;
 
 /**
- * I gate di un progetto del backoffice finto (#4582): `project.progetti.gate.elenca`, `.mostra`, `.approvazione.crea` e il suo «Annulla», con
- * le regole di App\Project\Gates e RichiestaDiGate. La richiesta vive sulla riga del gate e non tocca il piano: la versione resta.
+ * I gate di un progetto del backoffice finto (#4582): `project.progetti.gate.elenca`, `.mostra`, `.approvazione.crea` e il suo «Annulla», e
+ * `.decisioni.crea`, con le regole di App\Project\Gates, RichiestaDiGate e DecisioneSulGate. La richiesta e l'esito vivono sulla riga del
+ * gate; solo un'approvazione cambia il piano. Del piano iniziale il finto tiene la sola versione.
  */
 trait ProjectGate
 {
     /** Ciò che una scrittura ricorda di un gate, e che il suo annullamento rimette. */
     private const CAMPI_DEL_GATE = ['gate_stato' => null, 'gate_richiesto_il' => null, 'gate_richiesto_da' => null];
+
+    private const ESITI_DI_UN_GATE = ['approvato', 'con_prescrizioni', 'respinto'];
+
+    private const PRESCRIZIONI_DI_UN_GATE = 20;
+
+    /** @var list<array<string, mixed>> le decisioni di tutti i gate, nell'ordine di nascita */
+    private array $decisioniDiGate = [];
+
+    /** @var array<string, int> la versione dell'ultimo piano iniziale di un progetto, per id */
+    private array $pianiInizialiDiProject = [];
 
     /** @return array{int, array<string, mixed>} */
     private function elencaGateDiProject(Request $richiesta, string $progetto): array
@@ -44,7 +56,7 @@ trait ProjectGate
         return [200, ['data' => $this->vociGate($suo, [$gate['padre_id']])[0] + [
             // Il controllo del budget dice quali budget sono a zero: c'è solo per chi legge il denaro di una riga.
             'controlli' => $this->controlliDelGate($suo, $fasi, $gate['padre_id'], $this->accessoAlProgetto($suo, $chi) === 'gestisce'),
-            'decisioni' => [],
+            'decisioni' => $this->decisioniDelGate($suo, $gate['id']),
             'approva_piano' => array_search($gate['padre_id'], $fasi, true) === 1,
             'versione_piano' => $suo['versione_piano'],
         ]]];
@@ -118,7 +130,7 @@ trait ProjectGate
         }
 
         if ($posto !== count($fasi) - 1) {
-            return [$segno('piano_iniziale_presente', false)];
+            return [$segno('piano_iniziale_presente', isset($this->pianiInizialiDiProject[$progetto['id']]))];
         }
 
         $rischi = $this->vociDelRegistro($progetto['id'], 'rischi');
@@ -173,6 +185,143 @@ trait ProjectGate
 
             return [201, ['data' => $this->vociGate($suo, [$gate['padre_id']])[0]], ['Annullamento' => $id]];
         });
+    }
+
+    /**
+     * La decisione di un gate: la registra chi decide, o chi gestisce a nome suo. Con lei nascono la riga nelle Decisioni, una questione per
+     * prescrizione e, approvato il gate della seconda fase, il piano iniziale v1. Non ha «Annulla».
+     *
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function decidiGateDiProject(Request $richiesta, array $corpo, string $progetto, string $riga): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $impronta = ['corpo' => $corpo, 'percorso' => ['progetto' => $progetto, 'riga' => $riga]];
+
+        return $this->conIdempotenza($richiesta, 'project.progetti.gate.decisioni.crea', $chi, $impronta, function () use ($chi, $corpo, $progetto, $riga) {
+            $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+            $gate = self::gateDelProgetto($suo, $riga);
+            $nomine = self::chiDecideAiGate($suo);
+            $sua = array_values(array_filter($nomine, fn (array $n) => $n['campo'] === 'utente_id' && $n['valore'] === $chi['persona']))[0] ?? null;
+
+            if ($sua === null && $this->accessoAlProgetto($suo, $chi) !== 'gestisce') {
+                throw new Problema('permesso_negato');
+            }
+
+            $dati = $this->testi->validaCorpo($corpo, [
+                'esito' => ['bail', 'required', 'string', Rule::in(self::ESITI_DI_UN_GATE)],
+                'motivo' => ['bail', 'nullable', 'string', 'max:2000'],
+                'prescrizioni' => ['bail', 'sometimes', 'array', 'list', 'max:'.self::PRESCRIZIONI_DI_UN_GATE],
+                'prescrizioni.*' => ['bail', 'required', 'string', 'max:2000'],
+                'versione_piano' => ['bail', 'required', 'integer:strict', 'min:1'],
+            ]);
+
+            if ($dati['esito'] !== 'con_prescrizioni' && ($dati['prescrizioni'] ?? []) !== []) {
+                throw $this->erroreCrm('prescrizioni', 'regole.prescrizioni_del_solo_esito', 'campo_vietato', ['attribute' => 'prescrizioni']);
+            }
+
+            match ($gate['gate_stato'] ?? null) {
+                'approvato' => throw new Problema('gate_deciso'),
+                'richiesto' => null,
+                default => throw new Problema('gate_non_richiesto'),
+            };
+
+            // Si approva solo ciò che si è visto.
+            if ($dati['versione_piano'] !== $suo['versione_piano']) {
+                throw new Problema('versione_superata');
+            }
+
+            if ($nomine === []) {
+                throw new Problema('gate_senza_approvatore');
+            }
+
+            $esito = $dati['esito'];
+            $approvato = $esito === 'approvato';
+            $fasi = self::fasiDiProject(new AlberoDiProject($suo['righe']));
+            $approvaIlPiano = $approvato && array_search($gate['padre_id'], $fasi, true) === 1;
+
+            if ($approvaIlPiano && $suo['inizio'] === null) {
+                throw new Problema('piano_senza_date');
+            }
+
+            $comitato = $suo['decide'] === 'comitato';
+            // Il decisore è chi chiama quando decide lui; altrimenti chi la Governance indica, a nome del quale si registra.
+            $nomina = $comitato ? $sua : ($sua ?? $nomine[0]);
+            $utente = ($nomina['campo'] ?? null) === 'utente_id' ? $nomina['valore'] : null;
+            $gestisce = $utente !== null && in_array($this->membri[$chi['workspace']][$utente] ?? null, self::RUOLI_DI_PROJECT, true)
+                && $this->accessoAlProgetto($suo, [...$chi, 'persona' => $utente]) === 'gestisce';
+            $prescrizioni = $esito === 'con_prescrizioni' ? array_values($dati['prescrizioni'] ?? []) : [];
+            $ora = now()->toImmutable()->startOfMillisecond();
+            $oggi = $this->oggiDi($chi['persona']);
+            $decisore = $comitato ? null : $nomina['nominativo_id'];
+            $this->decisioniDiGate[] = [
+                'progetto' => $suo['id'], 'riga_id' => $gate['id'], 'esito' => $esito, 'motivo' => $dati['motivo'] ?? null,
+                'prescrizioni' => $prescrizioni, 'decisore_id' => $decisore, 'comitato' => $comitato, 'decisore_gestisce' => $gestisce,
+                'registrata_da' => $comitato || $sua === null ? $chi['persona'] : null, 'creata_il' => $ora,
+            ];
+            $suo['righe'][$gate['id']] = [...$gate, 'gate_stato' => $esito, 'aggiornata_il' => $ora, ...($approvato ? ['raggiunta_il' => $oggi] : [])];
+
+            if ($approvato) {
+                $suo['versione_piano']++;
+            }
+
+            $suo = $this->salvaProgetto($suo, $chi);
+            $versione = null;
+
+            if ($approvaIlPiano && ! isset($this->pianiInizialiDiProject[$suo['id']])) {
+                $versione = $this->pianiInizialiDiProject[$suo['id']] = 1;
+            }
+
+            $this->rigaDiRegistroNataDaSola($suo, 'decisioni', ['nominato_id' => $decisore], [
+                'testo' => null, 'data' => $oggi, 'riferimento' => ['gate_id' => $gate['id']],
+                'esito' => ['gate_nome' => $gate['nome'], 'esito' => $esito, 'comitato' => $comitato, 'piano_iniziale_versione' => $versione],
+            ]);
+
+            foreach ($prescrizioni as $testo) {
+                $this->rigaDiRegistroNataDaSola($suo, 'questioni', [], ['testo' => $testo, 'priorita' => 'alta', 'gate_id' => $gate['id']], $oggi);
+            }
+
+            // Una decisione non ha una pagina sua (si legge col gate): niente Location.
+            return [201, ['data' => ['gate_stato' => $esito, 'piano_iniziale_versione' => $versione]], []];
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @return list<array<string, mixed>> le decisioni di un gate, dalla più recente, coi nomi di adesso
+     */
+    private function decisioniDelGate(array $progetto, string $gate): array
+    {
+        $sue = array_filter($this->decisioniDiGate, fn (array $d) => $d['progetto'] === $progetto['id'] && $d['riga_id'] === $gate);
+
+        return array_map(fn (array $d) => [
+            'esito' => $d['esito'],
+            'motivo' => $d['motivo'],
+            'prescrizioni' => $d['prescrizioni'],
+            'decisore' => $this->nomeDelNominativo($d['decisore_id'], $progetto['workspace']),
+            'comitato' => $d['comitato'],
+            'decisore_gestisce' => $d['decisore_gestisce'],
+            'registrata_da' => $this->personaDiUnProgetto($progetto['workspace'], $d['registrata_da']),
+            'il' => self::iso($d['creata_il']),
+        ], array_values(array_reverse($sue)));
+    }
+
+    /** @return array{utente_id: string, nome: string|null, attiva: bool}|null */
+    private function personaDiUnProgetto(string $workspace, ?string $id): ?array
+    {
+        if ($id === null) {
+            return null;
+        }
+
+        $persona = $this->persone[$id] ?? null;
+
+        return [
+            'utente_id' => $id,
+            'nome' => trim(($persona['nome'] ?? '').' '.($persona['cognome'] ?? '')) ?: null,
+            'attiva' => isset($this->membri[$workspace][$id]),
+        ];
     }
 
     /**
@@ -303,8 +452,8 @@ trait ProjectGate
             // La prima fase non ha un gate d'ingresso: segue il progetto, che è avviato quando esce da bozza.
             $avviata = $posto === 0 ? $progetto['stato'] !== 'bozza' : ($prima['gate_stato'] ?? null) === 'approvato';
             $avanzamento = $calcolo[$id]['avanzamento_calcolato'];
-            $chi = $gate['gate_richiesto_da'] ?? null;
-            $persona = $chi === null ? null : ($this->persone[$chi] ?? null);
+            // L'ultima decisione vale finché il gate non è richiesto di nuovo.
+            $decisioni = $gate === null || in_array($stato, ['in_preparazione', 'richiesto'], true) ? [] : $this->decisioniDelGate($progetto, $gate['id']);
 
             return [
                 'fase' => [
@@ -326,12 +475,8 @@ trait ProjectGate
                     'data' => $calcolo[$gate['id']]['fine'],
                     'gate_stato' => $stato,
                     'richiesto_il' => isset($gate['gate_richiesto_il']) ? self::iso($gate['gate_richiesto_il']) : null,
-                    'richiesto_da' => $chi === null ? null : [
-                        'utente_id' => $chi,
-                        'nome' => trim(($persona['nome'] ?? '').' '.($persona['cognome'] ?? '')) ?: null,
-                        'attiva' => isset($this->membri[$progetto['workspace']][$chi]),
-                    ],
-                    'deciso_il' => null,
+                    'richiesto_da' => $this->personaDiUnProgetto($progetto['workspace'], $gate['gate_richiesto_da'] ?? null),
+                    'deciso_il' => $decisioni[0]['il'] ?? null,
                     'approvatore' => $approvatore,
                 ],
             ];
