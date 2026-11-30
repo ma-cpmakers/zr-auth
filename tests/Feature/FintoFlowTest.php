@@ -455,7 +455,7 @@ it('le spese fisse: la vista è obbligatoria, la personale altrui non si vede n�
 it('il conto del mese: le medie dei tre mesi interi, le fisse mensili, quanto mettere da parte, e la correzione delle entrate è una per vista (FL.19)', function () {
     [, $gettoni] = studioConFinanze();
     $oggi = Carbon\CarbonImmutable::now('Europe/Rome')->startOfDay();
-    $conto = alFinto('POST', '/v1/flow/conti', ['banca' => 'Banca Uno', 'nome' => 'Casa', 'tipo' => 'corrente', 'visibilita' => 'comune', 'saldo' => 100000, 'saldo_il' => '2026-11-01'], $gettoni['anna'])->json('data');
+    $conto = alFinto('POST', '/v1/flow/conti', ['banca' => 'Banca Uno', 'nome' => 'Casa', 'tipo' => 'corrente', 'visibilita' => 'comune', 'saldo' => 100000, 'saldo_il' => $oggi->format('Y-m-d')], $gettoni['anna'])->json('data');
     $luce = Zeiras\Auth\Testing\Finto\FlowCategorie::id()[array_search('casa.luce', array_column(Zeiras\Auth\Testing\Finto\FlowCategorie::TUTTE, 'codice'), true)];
 
     foreach ([3, 2, 1] as $indietro) {
