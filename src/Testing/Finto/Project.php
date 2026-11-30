@@ -434,6 +434,9 @@ trait Project
                     return false;
                 }
 
+                // Lo stato di un progetto col piano lo dicono i gate.
+                $progetto['stato'] = $this->statoDiProject($progetto);
+
                 foreach (['tipo', 'area_id', 'stato'] as $campo) {
                     if (isset($f[$campo]) && $progetto[$campo] !== ($campo === 'area_id' ? strtolower($f[$campo]) : $f[$campo])) {
                         return false;
@@ -1241,6 +1244,10 @@ trait Project
         $persona = $this->persone[$responsabile] ?? null;
         $scrum = $progetto['tipo'] === 'scrum';
         $riassunti = self::riassuntiDelPiano($progetto);
+        $stato = $this->statoDiProject($progetto);
+        $iniziale = $this->pianoInizialeInVigore($progetto['id']);
+        $paese = $this->paeseDiProject($progetto);
+        $prevista = $riassunti['fine_prevista'];
         $voce = [
             'id' => $progetto['id'], 'nome' => $progetto['nome'], 'tipo' => $progetto['tipo'], 'area_id' => $progetto['area_id'],
             'descrizione' => $progetto['descrizione'], 'obiettivo' => $progetto['obiettivo'], 'perche' => $progetto['perche'],
@@ -1248,7 +1255,7 @@ trait Project
             'budget_massimo' => $progetto['budget_massimo'] === null ? null : ['importo' => $progetto['budget_massimo'], 'valuta' => $progetto['valuta']],
             'valuta' => $progetto['valuta'], 'decide' => $progetto['decide'],
             'avvio_chiuso_il' => $progetto['avvio_chiuso_il'] === null ? null : self::iso($progetto['avvio_chiuso_il']),
-            'stato' => $progetto['stato'], 'accesso' => $accesso,
+            'stato' => $stato, 'accesso' => $accesso,
             'responsabilita' => array_values(array_intersect(self::RESPONSABILITA_DI_SCRUM, self::funzioniNelProgetto($progetto, $chi['persona']))),
             'referente' => $responsabile === null ? null : [
                 'utente_id' => $responsabile,
@@ -1258,6 +1265,12 @@ trait Project
             'attivita_totali' => $riassunti['attivita_totali'], 'versione_piano' => $progetto['versione_piano'],
             'fine_prevista' => $riassunti['fine_prevista'], 'avanzamento' => $riassunti['avanzamento'],
             'fase_corrente' => $riassunti['fase_corrente'], 'chiusure' => $progetto['chiusure'],
+            'stato_piano' => $stato === 'chiuso' ? 'chiuso' : ($iniziale === null ? 'in_costruzione' : 'approvato'),
+            'piano_iniziale_in_vigore' => $iniziale['versione'] ?? null,
+            'slittamento' => $iniziale === null || $iniziale['fine'] === null || $prevista === null ? null : (new CalendarioDiProject($paese, $progetto['chiusure']))->distanza($iniziale['fine'], $prevista),
+            // Decidere non dipende dall'accesso: è di chi la Governance indica.
+            'posso_decidere' => self::puoDecidereAiGate($progetto, $chi['persona']),
+            'paese' => $paese,
             'creato_il' => self::iso($progetto['creato_il']), 'aggiornato_il' => self::iso($progetto['aggiornato_il']),
         ];
 

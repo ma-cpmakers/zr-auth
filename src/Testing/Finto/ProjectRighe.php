@@ -395,11 +395,11 @@ trait ProjectRighe
         $calcolo = self::calcoloDelPiano($progetto);
         $voci = array_filter($progetto['righe'], fn (array $riga) => $riga['genere'] === 'voce' && ! $albero->haFiglie($riga['id']));
         $conDurata = array_filter($voci, fn (array $riga) => $riga['durata'] !== null) !== [];
-        $prima = $albero->figlie(null)[0] ?? null;
+        $fase = self::faseCorrenteDiProject($progetto);
 
         return [
             'attivita_totali' => count($voci), 'fine_prevista' => $conDurata ? $calcolo['fine_prevista'] : null,
-            'avanzamento' => $calcolo['avanzamento'], 'fase_corrente' => $prima === null ? null : ['id' => $prima['id'], 'nome' => $prima['nome']],
+            'avanzamento' => $calcolo['avanzamento'], 'fase_corrente' => $fase === null ? null : ['id' => $fase, 'nome' => $progetto['righe'][$fase]['nome']],
         ];
     }
 
@@ -469,13 +469,17 @@ trait ProjectRighe
     {
         $albero = new AlberoDiProject($progetto['righe']);
         $calcolo = self::calcoloDelPiano($progetto)['righe'];
+        // Le righe del piano iniziale in vigore, per id: le loro date le legge ogni accesso.
+        $approvate = array_column($this->pianoInizialeInVigore($progetto['id'])['righe'] ?? [], null, 'riga_id');
+        $calendario = new CalendarioDiProject($this->paeseDiProject($progetto), $progetto['chiusure']);
 
-        return array_map(function (string $id) use ($progetto, $albero, $calcolo, $accesso) {
+        return array_map(function (string $id) use ($progetto, $albero, $calcolo, $accesso, $approvate, $calendario) {
             $riga = $progetto['righe'][$id];
             $riepilogo = $albero->haFiglie($id);
             $assenti = array_flip(self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $riepilogo));
             $suo = fn (string $campo) => isset($assenti[$campo]) ? null : $riga[$campo];
             $foglia = ! $riepilogo && $riga['genere'] === 'voce';
+            $fineIniziale = $approvate[$id]['fine'] ?? null;
 
             return [
                 'id' => $id, 'progetto_id' => $progetto['id'], 'padre_id' => $riga['padre_id'], 'posizione' => $albero->posto($id),
@@ -490,6 +494,8 @@ trait ProjectRighe
                 'durata_calcolata' => $calcolo[$id]['durata_calcolata'], 'margine' => $calcolo[$id]['margine'],
                 'critica' => $calcolo[$id]['critica'], 'conflitto' => $calcolo[$id]['conflitto'],
                 'avanzamento_calcolato' => $calcolo[$id]['avanzamento_calcolato'],
+                'inizio_iniziale' => $approvate[$id]['inizio'] ?? null, 'fine_iniziale' => $fineIniziale,
+                'scostamento_fine' => $fineIniziale === null || $calcolo[$id]['fine'] === null ? null : $calendario->distanza($fineIniziale, $calcolo[$id]['fine']),
                 'mancanze' => self::mancanzeDellaRiga($progetto, $albero, $riga, $accesso === 'gestisce'),
                 'completata_il' => $foglia && $riga['completata_il'] !== null ? self::iso($riga['completata_il']) : null,
                 'n_collegamenti_crm' => count(self::collegamentiDellaRiga($progetto, $id)),

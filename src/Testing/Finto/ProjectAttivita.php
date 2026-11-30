@@ -52,7 +52,7 @@ trait ProjectAttivita
         $uscite = [];
 
         foreach ($this->progettiDiProject as $id => $progetto) {
-            if ($progetto['workspace'] !== $chi['workspace'] || $progetto['stato'] === 'chiuso' || ($suo !== null && $suo !== (string) $id)) {
+            if ($progetto['workspace'] !== $chi['workspace'] || $this->statoDiProject($progetto) === 'chiuso' || ($suo !== null && $suo !== (string) $id)) {
                 continue;
             }
 

@@ -20,7 +20,8 @@ trait ProjectScrum
     /** I campi del piano: di un progetto Scrum non si scrivono e valgono `null`. */
     private const CAMPI_DEL_PIANO = [
         'obiettivo', 'perche', 'inizio', 'fine_desiderata', 'budget_massimo', 'valuta', 'decide', 'avvio_chiuso_il', 'attivita_totali',
-        'versione_piano', 'fine_prevista', 'avanzamento', 'fase_corrente', 'chiusure',
+        'versione_piano', 'fine_prevista', 'avanzamento', 'fase_corrente', 'chiusure', 'stato_piano', 'piano_iniziale_in_vigore',
+        'slittamento', 'posso_decidere', 'paese',
     ];
 
     private const SCRUM_DI_PARTENZA = [

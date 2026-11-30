@@ -44,6 +44,14 @@ final class CalendarioDiProject
         return $da;
     }
 
+    /** I giorni lavorativi da un giorno a un altro; negativi se il secondo viene prima. */
+    public function distanza(string $da, string $a): int
+    {
+        $base = min($da, $a);
+
+        return $this->indice($base, $a) - $this->indice($base, $da);
+    }
+
     /** Il giorno lavorativo di indice `$indice`, o null oltre l'orizzonte. */
     public function giorno(string $inizio, int $indice): ?string
     {

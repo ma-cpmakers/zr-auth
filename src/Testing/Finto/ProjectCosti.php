@@ -256,7 +256,7 @@ trait ProjectCosti
 
         // Su un progetto Scrum non c’è un piano da contare.
         if ($progetto['tipo'] === 'scrum') {
-            return [...$this->voceProgetto($progetto, $chi), ...array_fill_keys($nomi, null)];
+            return [...$this->voceProgetto($progetto, $chi), ...array_fill_keys([...$nomi, 'scostamento_budget'], null)];
         }
 
         $nascosti = match ($accesso) {
@@ -283,7 +283,14 @@ trait ProjectCosti
             'margine_sul_budget_massimo' => $denaro($progetto['budget_massimo'] === null ? null : $progetto['budget_massimo'] - $bac),
         ];
 
-        return [...$this->voceProgetto($progetto, $chi), ...array_replace(array_fill_keys($nomi, null), $costi, array_fill_keys($nascosti, null))];
+        // Lo scostamento del budget di oggi su quello del piano iniziale in vigore: lo leggono chi gestisce e lo sponsor.
+        $iniziale = in_array($accesso, ['gestisce', 'sponsor'], true) ? $this->pianoInizialeInVigore($progetto['id']) : null;
+
+        return [
+            ...$this->voceProgetto($progetto, $chi),
+            ...array_replace(array_fill_keys($nomi, null), $costi, array_fill_keys($nascosti, null)),
+            'scostamento_budget' => $iniziale === null || $iniziale['bac'] === 0 ? null : self::quantitaDiProject((int) round(($bac - $iniziale['bac']) * 10000 / $iniziale['bac'])),
+        ];
     }
 
     /** @return array<string, array<string, mixed>> le righe eliminate e non tornate */

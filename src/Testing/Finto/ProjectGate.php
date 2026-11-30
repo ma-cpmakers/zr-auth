@@ -268,10 +268,17 @@ trait ProjectGate
                 $suo['versione_piano']++;
             }
 
+            $nascePiano = $approvaIlPiano && ! isset($this->pianiInizialiDiProject[$suo['id']]);
+
+            // Il paese del calendario si ferma sul progetto col primo piano iniziale.
+            if ($nascePiano) {
+                $suo['paese'] = $this->paeseDiProject($suo);
+            }
+
             $suo = $this->salvaProgetto($suo, $chi);
             $versione = null;
 
-            if ($approvaIlPiano && ! isset($this->pianiInizialiDiProject[$suo['id']])) {
+            if ($nascePiano) {
                 $this->pianiInizialiDiProject[$suo['id']] = [self::fotoDelPiano($suo, $fasi, $gate['id'], $decisore, $ora)];
                 $versione = 1;
             }
@@ -430,16 +437,8 @@ trait ProjectGate
             return null;
         }
 
-        $giorni = null;
-
-        if ($prima['fine'] !== null && $piano['fine'] !== null) {
-            $calendario = new CalendarioDiProject('IT', $progetto['chiusure']);
-            $base = min($prima['fine'], $piano['fine']);
-            $giorni = $calendario->indice($base, $piano['fine']) - $calendario->indice($base, $prima['fine']);
-        }
-
         return [
-            'giorni' => $giorni,
+            'giorni' => $prima['fine'] === null || $piano['fine'] === null ? null : (new CalendarioDiProject('IT', $progetto['chiusure']))->distanza($prima['fine'], $piano['fine']),
             'budget_percentuale' => ($accesso === 'gestisce' || $accesso === 'sponsor') && $prima['bac'] !== 0
                 ? self::quantitaDiProject((int) round(($piano['bac'] - $prima['bac']) * 10000 / $prima['bac']))
                 : null,
@@ -520,18 +519,105 @@ trait ProjectGate
     }
 
     /**
-     * Le nomine di chi decide ai gate adesso, nell'ordine di nascita: lo sponsor responsabile, o il comitato quando decide lui.
+     * Le nomine di chi decide ai gate adesso, nell'ordine di nascita (Gates::chiDecide): lo sponsor responsabile; quando decide il
+     * comitato, i suoi componenti con lo sponsor responsabile. Un comitato senza componenti non decide.
      *
      * @param  array<string, mixed>  $progetto
      * @return list<array<string, mixed>>
      */
     private static function chiDecideAiGate(array $progetto): array
     {
-        $funzione = $progetto['decide'] === 'comitato' ? 'comitato' : 'sponsor_responsabile';
+        $funzioni = $progetto['decide'] === 'comitato' ? ['comitato', 'sponsor_responsabile'] : ['sponsor_responsabile'];
         $nomine = $progetto['nomine'];
         ksort($nomine);
+        $sue = array_values(array_filter($nomine, fn (array $nomina) => in_array($nomina['funzione'], $funzioni, true)));
 
-        return array_values(array_filter($nomine, fn (array $nomina) => $nomina['funzione'] === $funzione));
+        if ($progetto['decide'] === 'comitato' && array_filter($sue, fn (array $nomina) => $nomina['funzione'] === 'comitato') === []) {
+            return [];
+        }
+
+        return $sue;
+    }
+
+    /**
+     * Se la persona è fra chi decide ai gate (`posso_decidere`): non dipende dall'accesso.
+     *
+     * @param  array<string, mixed>  $progetto
+     */
+    private static function puoDecidereAiGate(array $progetto, string $persona): bool
+    {
+        return array_filter(self::chiDecideAiGate($progetto), fn (array $nomina) => $nomina['campo'] === 'utente_id' && $nomina['valore'] === $persona) !== [];
+    }
+
+    /**
+     * Il piano iniziale in vigore: l'ultimo, o `null` finché non ce n'è uno.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function pianoInizialeInVigore(string $progetto): ?array
+    {
+        $versioni = $this->pianiInizialiDiProject[$progetto] ?? [];
+
+        return $versioni === [] ? null : $versioni[array_key_last($versioni)];
+    }
+
+    /**
+     * Lo stato di un progetto (Gates::statoDelProgetto): di Scrum quello scritto; col piano, dai gate approvati e dal piano iniziale,
+     * e vale la prima condizione vera.
+     *
+     * @param  array<string, mixed>  $progetto
+     */
+    private function statoDiProject(array $progetto): string
+    {
+        if ($progetto['tipo'] === 'scrum') {
+            return $progetto['stato'];
+        }
+
+        $fasi = self::fasiDiProject(new AlberoDiProject($progetto['righe']));
+        $perFase = self::gatePerFase($progetto);
+        $approvato = fn (string $fase) => isset($perFase[$fase]) && ($progetto['righe'][$perFase[$fase]]['gate_stato'] ?? null) === 'approvato';
+        $gate = array_values(array_filter($fasi, fn (string $fase) => isset($perFase[$fase])));
+        $aperti = array_values(array_filter($gate, fn (string $fase) => ! $approvato($fase)));
+        $ultima = $fasi === [] ? null : $fasi[count($fasi) - 1];
+        $conLaChiusura = $ultima !== null && isset($perFase[$ultima]);
+        $conIlPiano = $this->pianoInizialeInVigore($progetto['id']) !== null;
+
+        return match (true) {
+            $conIlPiano && $conLaChiusura && count($gate) >= 3 && $aperti === [] => 'chiuso',
+            $conIlPiano && $conLaChiusura && count($gate) >= 4 && $aperti === [$ultima] => 'in_chiusura',
+            $conIlPiano => 'in_corso',
+            $fasi !== [] && $approvato($fasi[0]) => 'in_pianificazione',
+            default => 'bozza',
+        };
+    }
+
+    /**
+     * La fase corrente (Gates::faseCorrente): la prima col gate non approvato; l'ultima se lo sono tutte; `null` senza fasi.
+     *
+     * @param  array<string, mixed>  $progetto
+     */
+    private static function faseCorrenteDiProject(array $progetto): ?string
+    {
+        $fasi = self::fasiDiProject(new AlberoDiProject($progetto['righe']));
+        $perFase = self::gatePerFase($progetto);
+
+        foreach ($fasi as $fase) {
+            if (! isset($perFase[$fase]) || ($progetto['righe'][$perFase[$fase]]['gate_stato'] ?? null) !== 'approvato') {
+                return $fase;
+            }
+        }
+
+        return $fasi === [] ? null : $fasi[count($fasi) - 1];
+    }
+
+    /**
+     * Il paese del calendario del progetto: quello fermato col primo piano iniziale, o quello delle Impostazioni di Project.
+     *
+     * @param  array<string, mixed>  $progetto
+     */
+    private function paeseDiProject(array $progetto): string
+    {
+        return $progetto['paese'] ?? ($this->impostazioniDiProject[$progetto['workspace']]['paese'] ?? self::IMPOSTAZIONI_DI_PROJECT['paese']);
     }
 
     /** @return array<string, string> il gate di ogni fase che ne ha uno: id della fase => id del gate */
@@ -608,7 +694,7 @@ trait ProjectGate
             $prima = $posto > 0 ? $diGate($tutte[$posto - 1]) : null;
             $stato = $gate === null ? null : ($gate['gate_stato'] ?? 'in_preparazione');
             // La prima fase non ha un gate d'ingresso: segue il progetto, che è avviato quando esce da bozza.
-            $avviata = $posto === 0 ? $progetto['stato'] !== 'bozza' : ($prima['gate_stato'] ?? null) === 'approvato';
+            $avviata = $posto === 0 ? $this->statoDiProject($progetto) !== 'bozza' : ($prima['gate_stato'] ?? null) === 'approvato';
             $avanzamento = $calcolo[$id]['avanzamento_calcolato'];
             // L'ultima decisione vale finché il gate non è richiesto di nuovo.
             $decisioni = $gate === null || in_array($stato, ['in_preparazione', 'richiesto'], true) ? [] : $this->decisioniDelGate($progetto, $gate['id']);

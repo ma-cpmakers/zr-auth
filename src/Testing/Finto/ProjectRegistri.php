@@ -828,9 +828,14 @@ trait ProjectRegistri
         ksort($risorse);
         $sua = null;
 
+        // La risorsa di una persona del workspace o di un contatto del CRM la riconosce il suo id, anche se la risorsa è stata rifatta.
         foreach ($chi['rimosso'] ? [] : $risorse as $risorsa) {
             [$suoCampo, $suoValore] = $this->nominativiDiProject[$risorsa['nominativo_id']];
-            $uguale = $utente === null ? $risorsa['nominativo_id'] === $id : $suoCampo === 'utente_id' && $suoValore === $utente;
+            $uguale = match (true) {
+                $utente !== null => $suoCampo === 'utente_id' && $suoValore === $utente,
+                $campo === 'crm_persona_id' => $suoCampo === 'crm_persona_id' && $suoValore === $valore,
+                default => $risorsa['nominativo_id'] === $id,
+            };
 
             if ($uguale && in_array($risorsa['tipo'], self::RISORSE_PERSONE, true)) {
                 $sua = $risorsa['id'];
