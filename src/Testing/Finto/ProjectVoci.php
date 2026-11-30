@@ -45,7 +45,7 @@ trait ProjectVoci
 
         $siNo = ['sometimes', 'string', 'in:true,false'];
 
-        return $this->paginaDiVoci($richiesta, 'project.progetti.voci.elenca'.($backlog ? ':backlog' : ''), $suo, fn () => $filtri, [
+        return $this->paginaDiVoci($richiesta, 'project.progetti.voci.elenca', $suo, $query, $backlog, fn () => $filtri, [
             'q' => ['prohibited'],
             'tipo' => ['sometimes', 'string', 'in:'.implode(',', self::TIPI_DI_VOCE)],
             'epica_id' => ['sometimes', 'string', 'max:64'],
@@ -66,7 +66,7 @@ trait ProjectVoci
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
 
-        return $this->paginaDiVoci($richiesta, 'project.progetti.voci.ricerca.crea', $suo, fn () => $this->testi->validaCorpo($corpo, [
+        return $this->paginaDiVoci($richiesta, 'project.progetti.voci.ricerca.crea', $suo, Testi::pulisci($corpo), ($corpo['backlog'] ?? null) === true, fn () => $this->testi->validaCorpo($corpo, [
             'q' => ['bail', 'required', 'string', 'max:300'],
             'tipo' => ['bail', 'filled', 'string', Rule::in(self::TIPI_DI_VOCE)],
             'epica_id' => ['bail', 'filled', 'string', 'max:64'],
@@ -461,38 +461,56 @@ trait ProjectVoci
     }
 
     /**
-     * In ordine di numero; col Product Backlog, in ordine di posto. I filtri si leggono dopo i parametri della pagina.
+     * In ordine di numero; col Product Backlog, in ordine di posto. I filtri si leggono dopo i parametri della pagina. Il cursore
+     * vale per il progetto, l'ordine e i filtri con cui è nato; col Product Backlog, se la sua voce si è spostata o è uscita, è
+     * scaduto. Il segnaposto, che il finto mette nel cursore, non va nella risposta.
      *
      * @param  array<string, mixed>  $progetto
+     * @param  array<mixed>  $parametri  la query di `elenca` o il corpo della ricerca, che dicono di quale lista è il cursore
      * @param  Closure(): array<string, mixed>  $filtri
      * @param  array<string, mixed>  $regole
      * @return array{int, array<string, mixed>}
      */
-    private function paginaDiVoci(Request $richiesta, string $lista, array $progetto, Closure $filtri, array $regole): array
+    private function paginaDiVoci(Request $richiesta, string $metodo, array $progetto, array $parametri, bool $backlog, Closure $filtri, array $regole): array
     {
-        $chiave = 'numero';
-        $posizione = fn (int $valore, string $id) => [sprintf('%020d', 1_000_000_000_000 + $valore), $id];
+        $scelti = [];
 
-        return $this->pagina($richiesta, $lista, 'id',
-            function () use ($filtri, $progetto, &$chiave) {
-                $scelti = $filtri();
-                $chiave = ($scelti['backlog'] ?? false) ? 'ordine' : 'numero';
+        foreach (['q', 'tipo', 'epica_id', 'padre_id', 'assegnatario_id', 'backlog', 'pronta', 'senza_stima'] as $campo) {
+            if (isset($parametri[$campo])) {
+                $scelti[$campo] = $parametri[$campo];
+            }
+        }
+
+        $posizione = fn (int $valore, string $id) => [sprintf('%020d', 1_000_000_000_000 + $valore), $id];
+        $chiave = $backlog ? 'ordine' : 'numero';
+
+        [$stato, $dati] = $this->pagina($richiesta, $metodo.':'.$progetto['id'].':'.json_encode($scelti, JSON_INVALID_UTF8_SUBSTITUTE), 'segnaposto',
+            function () use ($filtri, $progetto, $backlog) {
+                $letti = $filtri();
                 $posti = self::postiDelBacklog($progetto);
 
                 return array_values(array_map(
-                    fn (array $voce) => self::formaDellaVoce($progetto, $voce, $posti),
-                    array_filter(($scelti['backlog'] ?? false) ? self::backlogDelProgetto($progetto) : self::vociVive($progetto),
-                        fn (array $voce) => self::passaIFiltri($progetto, $voce, $scelti)),
+                    fn (array $voce) => self::formaDellaVoce($progetto, $voce, $posti) + ['segnaposto' => $voce['id'].($backlog ? '/'.$voce['ordine'] : '')],
+                    array_filter($backlog ? self::backlogDelProgetto($progetto) : self::vociVive($progetto),
+                        fn (array $voce) => self::passaIFiltri($progetto, $voce, $letti)),
                 ));
             },
-            function (array $forma) use ($progetto, $posizione, &$chiave) {
-                return $posizione($progetto['voci'][$forma['id']][$chiave], $forma['id']);
-            },
-            // La chiave del cursore si rilegge, anche fra le eliminate; di una voce che il progetto non ha è 0.
-            function (string $id) use ($progetto, $posizione, &$chiave) {
+            fn (array $forma) => $posizione($progetto['voci'][$forma['id']][$chiave], $forma['id']),
+            function (string $segnaposto) use ($progetto, $posizione, $chiave, $backlog) {
+                [$id, $ordine] = explode('/', $segnaposto) + [1 => null];
+
+                if ($backlog && ((string) (array_column(self::backlogDelProgetto($progetto), 'ordine', 'id')[$id] ?? '') !== $ordine)) {
+                    throw new Problema('cursore_scaduto');
+                }
+
+                // Il numero non cambia mai: si rilegge anche fra le eliminate.
                 return $posizione($progetto['voci'][$id][$chiave] ?? 0, $id);
             },
             regole: $regole);
+
+        $dati['data'] = array_map(fn (array $forma) => array_diff_key($forma, ['segnaposto' => true]), $dati['data']);
+
+        return [$stato, $dati];
     }
 
     /**
@@ -863,6 +881,11 @@ trait ProjectVoci
         }
 
         if (! self::haIPunti($voce)) {
+            // Cambiando tipo la stima se ne va: è toglierla, e la regola «solo i Developer» vale.
+            if ($voce['punti'] !== null) {
+                self::puoStimare($progetto, $chi);
+            }
+
             $voce['punti'] = null;
         }
 
