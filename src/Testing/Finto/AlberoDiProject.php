@@ -100,6 +100,12 @@ final class AlberoDiProject
         return false;
     }
 
+    /** Il codice WBS di una riga. */
+    public function codice(string $id): string
+    {
+        return $this->codici[$id];
+    }
+
     private function numera(string $padre, string $codice): void
     {
         foreach ($this->figlie[$padre] ?? [] as $n => $riga) {

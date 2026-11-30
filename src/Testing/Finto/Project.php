@@ -18,6 +18,8 @@ use Illuminate\Validation\Rule;
  */
 trait Project
 {
+    use ProjectCronologia;
+
     /** Le scelte di un workspace che non ne ha mai fatte (App\Models\Project\Impostazioni::PARTENZA). */
     private const IMPOSTAZIONI_DI_PROJECT = [
         'primo_giorno' => 'lunedi',
@@ -233,7 +235,7 @@ trait Project
             $ora = now()->toImmutable()->startOfMillisecond();
             $lingua = $this->workspace[$chi['workspace']]['lingua_contenuti'] ?? $this->persone[$chi['persona']]['lingua'];
             $nomina = self::id();
-            $this->progettiDiProject[$id] = [
+            $nuovo = [
                 'id' => $id, 'workspace' => $chi['workspace'],
                 'nomine' => [$nomina => ['id' => $nomina, 'funzione' => 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona']]],
                 'risorse' => self::risorsaDelResponsabile($chi['persona']),
@@ -243,6 +245,7 @@ trait Project
                 'righe' => self::pianoDiPartenzaDiProject($lingua),
                 'creato_il' => $ora, 'aggiornato_il' => $ora,
             ];
+            $this->salvaProgetto($nuovo, $chi);
             $this->nomiDeiProgetti[$id] = $campi['nome'];
 
             return [201, ['data' => $this->voceProgetto($this->progettiDiProject[$id], $chi)], ['Location' => "/v1/project/progetti/{$id}"]];
@@ -340,7 +343,7 @@ trait Project
             }
 
             $dopo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
-            $this->progettiDiProject[$dopo['id']] = $dopo;
+            $this->salvaProgetto($dopo, $chi);
             $this->nomiDeiProgetti[$dopo['id']] = $dopo['nome'];
         }
 
@@ -422,7 +425,7 @@ trait Project
             }
 
             $suo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
-            $this->progettiDiProject[$suo['id']] = $suo;
+            $this->salvaProgetto($suo, $chi);
 
             return [201, ['data' => $this->voceNomina($suo['nomine'][$id], $chi['workspace'])], ['Location' => "/v1/project/progetti/{$suo['id']}/nomine/{$id}"]];
         });
@@ -442,7 +445,7 @@ trait Project
 
         unset($suo['nomine'][$sua['id']]);
         $suo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
-        $this->progettiDiProject[$suo['id']] = $suo;
+        $this->salvaProgetto($suo, $chi);
 
         return [204, null];
     }
@@ -579,7 +582,7 @@ trait Project
                 'prezzo' => $mandati['prezzo']['importo'] ?? null,
             ];
             $suo['risorse'][$id] = $risorsa;
-            $this->progettiDiProject[$suo['id']] = $suo;
+            $this->salvaProgetto($suo, $chi);
 
             return [201, ['data' => $this->voceRisorsa($risorsa, $suo, $chi)], ['Location' => "/v1/project/progetti/{$suo['id']}/risorse/{$id}"]];
         });
@@ -656,7 +659,7 @@ trait Project
         }
 
         $suo['risorse'][$sua['id']] = $dopo;
-        $this->progettiDiProject[$suo['id']] = $suo;
+        $this->salvaProgetto($suo, $chi);
 
         return [200, ['data' => $this->voceRisorsa($dopo, $suo, $chi)]];
     }
@@ -681,7 +684,7 @@ trait Project
         }
 
         unset($suo['risorse'][$sua['id']]);
-        $this->progettiDiProject[$suo['id']] = $suo;
+        $this->salvaProgetto($suo, $chi);
 
         return [204, null];
     }

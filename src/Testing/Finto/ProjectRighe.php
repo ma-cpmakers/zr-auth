@@ -170,7 +170,7 @@ trait ProjectRighe
             $riga = [...$riga, ...array_diff_key($mandati, array_flip(['tipo', 'nome', 'predecessori'])), 'predecessori' => $predecessori];
             $suo['righe'] = self::righeColPosto($suo['righe'], $albero, $riga, $padre, $primaDi);
             $this->senzaGiri($suo);
-            $suo = $this->pianoScritto($suo);
+            $suo = $this->pianoScritto($suo, $chi);
 
             return [201, ['data' => $this->vociRighe($suo, [$riga['id']])[0], 'versione_piano' => $suo['versione_piano']],
                 ['Location' => "/v1/project/progetti/{$suo['id']}/righe/{$riga['id']}", 'ETag' => self::etagDelPiano($suo)]];
@@ -249,7 +249,7 @@ trait ProjectRighe
             $dopo['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
             $suo['righe'] = $inFondo ? self::righeColPosto($suo['righe'], $albero, $dopo, $dopo['padre_id'], null) : [...$suo['righe'], $dopo['id'] => $dopo];
             $this->senzaGiri($suo);
-            $suo = $this->pianoScritto($suo);
+            $suo = $this->pianoScritto($suo, $chi);
         }
 
         return $this->rigaScritta($suo, $dopo['id']);
@@ -285,7 +285,7 @@ trait ProjectRighe
             $dopo = [...$sua, 'padre_id' => $padre, 'aggiornata_il' => now()->toImmutable()->startOfMillisecond()];
             $suo['righe'] = self::righeColPosto($suo['righe'], $albero, $dopo, $padre, $primaDi);
             $this->senzaGiri($suo);
-            $suo = $this->pianoScritto($suo);
+            $suo = $this->pianoScritto($suo, $chi, $sua['id']);
         }
 
         return $this->rigaScritta($suo, $sua['id']);
@@ -307,7 +307,7 @@ trait ProjectRighe
             ...$altra, 'predecessori' => array_values(array_filter($altra['predecessori'], fn (array $legame) => ! isset($tolte[$legame['riga_id']]))),
         ], array_diff_key($suo['righe'], $tolte));
         $this->senzaGiri($suo);
-        $suo = $this->pianoScritto($suo);
+        $suo = $this->pianoScritto($suo, $chi);
 
         return [204, null, ['ETag' => self::etagDelPiano($suo)]];
     }
@@ -713,12 +713,11 @@ trait ProjectRighe
      * @param  array<string, mixed>  $progetto
      * @return array<string, mixed>
      */
-    private function pianoScritto(array $progetto): array
+    private function pianoScritto(array $progetto, array $chi, ?string $spostata = null): array
     {
         $progetto['versione_piano']++;
-        $this->progettiDiProject[$progetto['id']] = $progetto;
 
-        return $progetto;
+        return $this->salvaProgetto($progetto, $chi, $spostata);
     }
 
     /**
