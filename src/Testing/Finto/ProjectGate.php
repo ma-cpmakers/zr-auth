@@ -8,7 +8,8 @@ use Illuminate\Validation\Rule;
 /**
  * I gate di un progetto del backoffice finto (#4582): `project.progetti.gate.elenca`, `.mostra`, `.approvazione.crea` e il suo «Annulla», e
  * `.decisioni.crea`, con le regole di App\Project\Gates, RichiestaDiGate e DecisioneSulGate. La richiesta e l'esito vivono sulla riga del
- * gate; solo un'approvazione cambia il piano. Del piano iniziale il finto tiene la sola versione.
+ * gate; solo un'approvazione cambia il piano. Del piano iniziale, che `project.progetti.piani-iniziali.elenca` e `.mostra` leggono, tiene
+ * la foto, come App\Project\FormaDelPianoIniziale.
  */
 trait ProjectGate
 {
@@ -22,7 +23,7 @@ trait ProjectGate
     /** @var list<array<string, mixed>> le decisioni di tutti i gate, nell'ordine di nascita */
     private array $decisioniDiGate = [];
 
-    /** @var array<string, int> la versione dell'ultimo piano iniziale di un progetto, per id */
+    /** @var array<string, list<array<string, mixed>>> le versioni del piano iniziale di un progetto, per id, nell'ordine di nascita */
     private array $pianiInizialiDiProject = [];
 
     /** @return array{int, array<string, mixed>} */
@@ -271,7 +272,8 @@ trait ProjectGate
             $versione = null;
 
             if ($approvaIlPiano && ! isset($this->pianiInizialiDiProject[$suo['id']])) {
-                $versione = $this->pianiInizialiDiProject[$suo['id']] = 1;
+                $this->pianiInizialiDiProject[$suo['id']] = [self::fotoDelPiano($suo, $fasi, $gate['id'], $decisore, $ora)];
+                $versione = 1;
             }
 
             $this->rigaDiRegistroNataDaSola($suo, 'decisioni', ['nominato_id' => $decisore], [
@@ -286,6 +288,162 @@ trait ProjectGate
             // Una decisione non ha una pagina sua (si legge col gate): niente Location.
             return [201, ['data' => ['gate_stato' => $esito, 'piano_iniziale_versione' => $versione]], []];
         });
+    }
+
+    /**
+     * La foto delle voci senza figlie, comprese quelle senza date, coi codici e i nomi di adesso; le ore in centesimi.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  list<string>  $fasi
+     * @return array<string, mixed>
+     */
+    private static function fotoDelPiano(array $progetto, array $fasi, string $gate, ?string $decisore, mixed $ora): array
+    {
+        $albero = new AlberoDiProject($progetto['righe']);
+        $calcolo = self::calcoloDelPiano($progetto);
+        $righe = [];
+
+        foreach ($albero->ordine() as $id) {
+            if ($albero->haFiglie($id)) {
+                continue;
+            }
+
+            $riga = $progetto['righe'][$id];
+            $fase = $riga;
+
+            while ($fase !== null && ! in_array($fase['id'], $fasi, true)) {
+                $fase = $albero->riga($fase['padre_id']);
+            }
+
+            $conti = self::contiDellaRiga($progetto, $albero, $riga);
+            $date = $calcolo['righe'][$id];
+            $righe[] = [
+                'riga_id' => $id, 'codice' => $albero->codice($id), 'nome' => $riga['nome'], 'genere' => $riga['genere'],
+                'inizio' => $date['inizio'], 'fine' => $date['fine'], 'durata' => $riga['genere'] === 'voce' ? $riga['durata'] : null,
+                'ore' => $conti['ore'], 'budget' => $conti['budget'],
+                'responsabile_id' => $progetto['risorse'][$riga['responsabile_risorsa_id'] ?? '']['nominativo_id'] ?? null,
+                'fase_id' => $fase['id'] ?? null,
+            ];
+        }
+
+        $conti = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga), array_filter($progetto['righe'], fn (array $riga) => self::eUnAttivita($albero, $riga)));
+        $budget = (int) self::sommaDiProject(array_column($conti, 'budget'));
+        $riserve = array_map(fn (array $riga) => in_array('riserva', self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $albero->haFiglie($riga['id'])), true) ? null : $riga['riserva'], array_values($progetto['righe']));
+
+        return [
+            'versione' => 1, 'creata_il' => $ora, 'decisore_id' => $decisore, 'fine' => $calcolo['fine_prevista'],
+            'bac' => (int) self::sommaDiProject([$budget, $progetto['riserva'], ...$riserve]), 'budget_attivita' => $budget,
+            'valuta' => $progetto['valuta'], 'origine' => 'gate', 'gate_id' => $gate, 'righe' => $righe,
+            'fasi' => array_map(fn (string $id) => ['fase_id' => $id, 'codice' => $albero->codice($id), 'nome' => $progetto['righe'][$id]['nome']], $fasi),
+        ];
+    }
+
+    /** @return array{int, array<string, mixed>} */
+    private function elencaPianiInizialiDiProject(Request $richiesta, string $progetto): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $versioni = $this->pianiInizialiDiProject[$suo['id']] ?? [];
+        $posizione = fn (string $versione) => preg_match('/^[1-9][0-9]{0,8}$/D', $versione) === 1 ? [sprintf('%09d', (int) $versione)] : null;
+
+        [$stato, $pagina] = $this->pagina($richiesta, 'project.progetti.piani-iniziali.elenca', 'versione',
+            fn () => array_map(fn (array $v) => ['versione' => (string) $v['versione']], $versioni), fn (array $voce) => $posizione($voce['versione']), $posizione, true);
+        $accesso = $this->accessoAlProgetto($suo, $chi);
+        $perVersione = array_column($versioni, null, 'versione');
+
+        return [$stato, [
+            'data' => array_map(function (array $voce) use ($suo, $perVersione, $accesso) {
+                $piano = $perVersione[(int) $voce['versione']];
+
+                return $this->testaDelPiano($suo, $piano, $accesso) + [
+                    'scostamento' => self::scostamentoDelPiano($suo, $perVersione[$piano['versione'] - 1] ?? null, $piano, $accesso),
+                ];
+            }, $pagina['data']),
+            'successivo' => $pagina['successivo'],
+        ]];
+    }
+
+    /** @return array{int, array<string, mixed>} */
+    private function mostraPianoInizialeDiProject(Request $richiesta, string $progetto, string $versione): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $perVersione = array_column($this->pianiInizialiDiProject[$suo['id']] ?? [], null, 'versione');
+        $piano = (preg_match('/^[1-9][0-9]{0,8}$/D', $versione) === 1 ? ($perVersione[(int) $versione] ?? null) : null) ?? throw new Problema('non_trovato');
+        $accesso = $this->accessoAlProgetto($suo, $chi);
+        $totali = $accesso === 'gestisce' || $accesso === 'sponsor';
+        $perAttivita = $accesso === 'gestisce';
+        $ore = fn (?int $centesimi) => $centesimi === null ? null : self::quantitaDiProject($centesimi);
+        $denaro = fn (?int $importo) => $importo === null ? null : ['importo' => $importo, 'valuta' => $piano['valuta']];
+
+        return [200, ['data' => $this->testaDelPiano($suo, $piano, $accesso) + [
+            'righe' => array_map(fn (array $riga) => [
+                'riga_id' => $riga['riga_id'], 'codice' => $riga['codice'], 'nome' => $riga['nome'], 'genere' => $riga['genere'],
+                'inizio' => $riga['inizio'], 'fine' => $riga['fine'], 'durata' => $riga['durata'],
+                'ore' => $perAttivita ? $ore($riga['ore']) : null,
+                'budget' => $perAttivita ? $denaro($riga['budget']) : null,
+                'responsabile' => $this->nomeDelNominativo($riga['responsabile_id'], $suo['workspace']), 'fase_id' => $riga['fase_id'],
+            ], $piano['righe']),
+            'fasi' => array_map(function (array $fase) use ($piano, $totali, $ore, $denaro) {
+                $sue = array_filter($piano['righe'], fn (array $riga) => $riga['fase_id'] === $fase['fase_id']);
+
+                return [
+                    ...$fase,
+                    'ore' => $totali ? $ore((int) self::sommaDiProject(array_column($sue, 'ore'))) : null,
+                    'budget' => $totali ? $denaro((int) self::sommaDiProject(array_column($sue, 'budget'))) : null,
+                ];
+            }, $piano['fasi']),
+        ]]];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $piano
+     * @return array<string, mixed>
+     */
+    private function testaDelPiano(array $progetto, array $piano, string $accesso): array
+    {
+        $denaro = fn (int $importo) => $accesso === 'gestisce' || $accesso === 'sponsor' ? ['importo' => $importo, 'valuta' => $piano['valuta']] : null;
+
+        return [
+            'versione' => $piano['versione'],
+            'creato_il' => self::iso($piano['creata_il']),
+            'approvato_da' => $this->nomeDelNominativo($piano['decisore_id'], $progetto['workspace']),
+            'fine' => $piano['fine'],
+            'bac' => $denaro($piano['bac']),
+            'budget_attivita' => $denaro($piano['budget_attivita']),
+            'origine' => $piano['origine'],
+            'gate' => $piano['gate_id'] === null ? null : ['riga_id' => $piano['gate_id']],
+            'richiesta' => null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>|null  $prima
+     * @param  array<string, mixed>  $piano
+     * @return array{giorni: int|null, budget_percentuale: int|float|null}|null
+     */
+    private static function scostamentoDelPiano(array $progetto, ?array $prima, array $piano, string $accesso): ?array
+    {
+        if ($prima === null) {
+            return null;
+        }
+
+        $giorni = null;
+
+        if ($prima['fine'] !== null && $piano['fine'] !== null) {
+            $calendario = new CalendarioDiProject('IT', $progetto['chiusure']);
+            $base = min($prima['fine'], $piano['fine']);
+            $giorni = $calendario->indice($base, $piano['fine']) - $calendario->indice($base, $prima['fine']);
+        }
+
+        return [
+            'giorni' => $giorni,
+            'budget_percentuale' => ($accesso === 'gestisce' || $accesso === 'sponsor') && $prima['bac'] !== 0
+                ? self::quantitaDiProject((int) round(($piano['bac'] - $prima['bac']) * 10000 / $prima['bac']))
+                : null,
+        ];
     }
 
     /**
