@@ -261,6 +261,7 @@ return [
             'righe_per_registro' => 'Il registro ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'predecessori_per_riga' => 'Una riga ha al più :tetto predecessori. Togline qualcuno e ripeti.',
             'assegnazioni_per_riga' => "Un'attività ha già il massimo di :tetto assegnazioni. Togline una e ripeti.",
+            'collegamenti_crm_per_riga' => 'Questa riga ha già il massimo di :tetto collegamenti a record del CRM. Togline uno e ripeti.',
             'liste_per_board' => 'Questa board ha già il massimo di :tetto liste. Archivia una lista e ripeti.',
             'schede_per_lista' => 'Questa lista ha già il massimo di :tetto schede. Archivia o sposta una scheda e ripeti.',
             'schede_per_copia_board' => 'Questa board ha più di :tetto schede non archiviate e non si copia in un colpo solo. Archivia alcune schede e ripeti.',

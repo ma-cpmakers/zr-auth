@@ -58,6 +58,7 @@ use Zeiras\Auth\Testing\Finto\Staff;
 use Zeiras\Auth\Testing\Finto\StaffAssistenza;
 use Zeiras\Auth\Testing\Finto\StaffUtenti;
 use Zeiras\Auth\Testing\Finto\StaffWorkspace;
+use Zeiras\Auth\Testing\Finto\ProjectRigheCrm;
 use Zeiras\Auth\Testing\Finto\SchedeCrm;
 use Zeiras\Auth\Testing\Finto\Scrumban;
 use Zeiras\Auth\Testing\Finto\Sprint;
@@ -113,6 +114,7 @@ final class BackofficeFinto
     use CrmDocumenti;
     use CrmPreventiviPubblici;
     use Gate;
+    use ProjectRigheCrm;
     use SchedeCrm;
     use Retrospettiva;
     use Staff;
@@ -318,6 +320,9 @@ final class BackofficeFinto
         ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.modifica'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.elimina'],
         ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/spostamento$#', 'project.progetti.righe.spostamento.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/crm$#', 'project.progetti.righe.crm.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/crm$#', 'project.progetti.righe.crm.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/crm/([^/]+)$#', 'project.progetti.righe.crm.elimina'],
         ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/assegnazioni$#', 'project.progetti.righe.assegnazioni.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/assegnazioni/([^/]+)$#', 'project.progetti.righe.assegnazioni.modifica'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/assegnazioni/([^/]+)$#', 'project.progetti.righe.assegnazioni.elimina'],
@@ -1869,6 +1874,9 @@ final class BackofficeFinto
                 'project.progetti.righe.modifica' => $this->modificaRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.righe.elimina' => $this->eliminaRiga($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.righe.spostamento.crea' => $this->spostaRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.crm.elenca' => $this->elencaRigheCrm($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.crm.crea' => $this->creaRigaCrm($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.crm.elimina' => $this->eliminaRigaCrm($richiesta, $parametri[0], $parametri[1], $parametri[2]),
                 'project.progetti.righe.assegnazioni.crea' => $this->creaAssegnazione($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.righe.assegnazioni.modifica' => $this->modificaAssegnazione($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
                 'project.progetti.righe.assegnazioni.elimina' => $this->eliminaAssegnazione($richiesta, $parametri[0], $parametri[1], $parametri[2]),

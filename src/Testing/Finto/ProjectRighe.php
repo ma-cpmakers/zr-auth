@@ -492,6 +492,7 @@ trait ProjectRighe
                 'avanzamento_calcolato' => $calcolo[$id]['avanzamento_calcolato'],
                 'mancanze' => self::mancanzeDellaRiga($progetto, $albero, $riga, $accesso === 'gestisce'),
                 'completata_il' => $foglia && $riga['completata_il'] !== null ? self::iso($riga['completata_il']) : null,
+                'n_collegamenti_crm' => count(self::collegamentiDellaRiga($progetto, $id)),
                 'creata_il' => self::iso($riga['creata_il']), 'aggiornata_il' => self::iso($riga['aggiornata_il']),
                 ...($accesso === 'gestisce' ? self::costiDellaVoce($progetto, $albero, $riga, $assenti) : array_fill_keys(self::COSTI_NASCOSTI_DELLA_RIGA, null)),
             ];
