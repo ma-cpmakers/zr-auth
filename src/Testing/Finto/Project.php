@@ -456,7 +456,7 @@ trait Project
 
     /**
      * @param  array<array-key, mixed>  $corpo
-     * @return array{int, array<string, mixed>}
+     * @return array{int, array<string, mixed>, array<string, string>}
      */
     private function modificaProgetto(Request $richiesta, array $corpo, string $id): array
     {
@@ -467,6 +467,7 @@ trait Project
         // Importo e valuta del budget stanno insieme: obbligatori solo quando il budget c'è.
         $conBudget = is_array($corpo['budget_massimo'] ?? null) ? 'required' : 'sometimes';
         $giorno = ['bail', 'string', 'date_format:Y-m-d', $this->giornoDiProject()];
+        $versione = $this->ifMatchDelPiano($richiesta);
         $campi = $this->modificaCrm($corpo, [
             'nome' => ['bail', 'filled', 'string', 'max:160', new NomeScritto],
             'area_id' => ['bail', 'filled', 'string', $this->areaDiProject($chi['workspace'])],
@@ -493,6 +494,7 @@ trait Project
             'chiusure.*.a' => ['required', ...$giorno, 'after_or_equal:chiusure.*.da'],
             'chiusure.*.nome' => ['bail', 'required', 'string', 'max:100', new NomeScritto],
         ]);
+        self::pretendiIlPiano($versione, $progetto);
 
         $valuta = $campi['valuta'] ?? $progetto['valuta'];
 
@@ -550,7 +552,7 @@ trait Project
             $this->nomiDeiProgetti[$dopo['id']] = $dopo['nome'];
         }
 
-        return [200, ['data' => $this->voceProgettoConCosti($dopo, $chi)]];
+        return [200, ['data' => $this->voceProgettoConCosti($dopo, $chi)], ['ETag' => self::etagDelPiano($dopo)]];
     }
 
     /** @return array{int, null} */
