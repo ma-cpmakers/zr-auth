@@ -399,9 +399,11 @@ trait Project
                 }
             }
 
-            foreach ($this->progettiDiProject[$progetto]['nomine'] ?? [] as $n => $nomina) {
-                if ($nomina['nominativo_id'] === $id) {
-                    $this->progettiDiProject[$progetto]['nomine'][$n]['valore'] = $segnaposto;
+            foreach (['nomine', 'nomine_tolte'] as $elenco) {
+                foreach ($this->progettiDiProject[$progetto][$elenco] ?? [] as $n => $nomina) {
+                    if ($nomina['nominativo_id'] === $id) {
+                        $this->progettiDiProject[$progetto][$elenco][$n]['valore'] = $segnaposto;
+                    }
                 }
             }
 
@@ -483,7 +485,7 @@ trait Project
                 'id' => $id, 'workspace' => $chi['workspace'],
                 'nomine' => [$nomina => ['id' => $nomina, 'funzione' => $scrum ? 'product_owner' : 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona'], 'nominativo_id' => $delResponsabile]],
                 'risorse' => $scrum ? [] : self::risorsaDelResponsabile($chi['persona'], $delResponsabile),
-                'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => [], 'raci' => [],
+                'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => [], 'raci' => [], 'nomine_tolte' => [],
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
                 'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1,
@@ -673,6 +675,7 @@ trait Project
             }
 
             if ($titolare !== null) {
+                $suo['nomine_tolte'][$titolare] = $suo['nomine'][$titolare];
                 unset($suo['nomine'][$titolare]);
             }
 
@@ -703,6 +706,7 @@ trait Project
             throw new Problema('responsabile_non_eliminabile');
         }
 
+        $suo['nomine_tolte'][$sua['id']] = $sua;
         unset($suo['nomine'][$sua['id']]);
         $suo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
         $this->salvaProgetto($suo, $chi);

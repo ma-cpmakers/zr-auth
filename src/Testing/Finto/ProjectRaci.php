@@ -7,7 +7,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * La matrice RACI e i ruoli del metodo del backoffice finto (#4603, zr-project R-30): le stesse regole di App\Project\Raci e
- * App\Project\RuoliDelMetodo. `$progetto['raci']` tiene le sole righe scritte: id di riga => celle.
+ * App\Project\RuoliDelMetodo. `$progetto['raci']` tiene le sole righe scritte, nell'ordine della prima scrittura: id di riga =>
+ * celle; `$progetto['nomine_tolte']` le nomine eliminate, per ritrovare chi era scritto su di loro.
  */
 trait ProjectRaci
 {
@@ -155,7 +156,7 @@ trait ProjectRaci
      * Le colonne possibili: le risorse persone e le nomine di chi non è fra loro.
      *
      * @param  array<string, mixed>  $progetto
-     * @return array{candidate: array<string, array{risorsa_id: string|null, nomina_id: string|null, campo: string, valore: string}>, di_nomina: array<string, string>}
+     * @return array{candidate: array<string, array{risorsa_id: string|null, nomina_id: string|null, campo: string, valore: string}>, di_nomina: array<string, string>, di_tolta: array<string, string>}
      */
     private function matrice(array $progetto): array
     {
@@ -185,7 +186,15 @@ trait ProjectRaci
             $diNomina[$nomina['id']] = $persone[$chi];
         }
 
-        return ['candidate' => $candidate, 'di_nomina' => $diNomina];
+        $diTolta = [];
+
+        foreach ($progetto['nomine_tolte'] ?? [] as $tolta) {
+            if (isset($persone[$chi = self::chiNellaRaci($tolta['campo'], $tolta['valore'], $tolta['nominativo_id'])])) {
+                $diTolta[$tolta['id']] = $persone[$chi];
+            }
+        }
+
+        return ['candidate' => $candidate, 'di_nomina' => $diNomina, 'di_tolta' => $diTolta];
     }
 
     private static function chiNellaRaci(string $campo, string $valore, string $nominativo): string
@@ -287,7 +296,7 @@ trait ProjectRaci
         foreach ($progetto['raci'][$riga] as $cella) {
             $chiave = $cella['risorsa_id'] !== null
                 ? (isset($matrice['candidate']['r:'.$cella['risorsa_id']]) ? 'r:'.$cella['risorsa_id'] : null)
-                : ($matrice['di_nomina'][$cella['nomina_id']] ?? null);
+                : ($matrice['di_nomina'][$cella['nomina_id']] ?? $matrice['di_tolta'][$cella['nomina_id']] ?? null);
 
             if ($chiave !== null) {
                 $lette[$chiave] ??= $cella['valore'];
@@ -364,10 +373,7 @@ trait ProjectRaci
             ...array_keys(self::lettereDeiGate($progetto, $matrice)),
             ...self::colonneDellaFunzione($progetto, $matrice, 'pm_responsabile'),
         ];
-        $scritte = array_keys($progetto['raci'] ?? []);
-        sort($scritte);
-
-        foreach ($scritte as $riga) {
+        foreach (array_keys($progetto['raci'] ?? []) as $riga) {
             if (self::genereNellaMatrice($progetto, $riga) === 'attivita') {
                 array_push($altre, ...array_keys(self::celleLette($progetto, $matrice, $riga)));
             }
