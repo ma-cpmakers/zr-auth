@@ -755,6 +755,14 @@ return [
         'title' => 'Gate not awaiting approval',
         'detail' => 'The Gate is not awaiting approval, so there is no request to decide or to cancel. Request approval with board.schede.gate.richiesta.crea.',
     ],
+    'versione_superata' => [
+        'title' => 'Plan version outdated',
+        'detail' => 'The plan has changed since it was read: you only approve what you have seen. Read the gate again with project.progetti.gate.mostra and send its versione_piano.',
+    ],
+    'piano_senza_date' => [
+        'title' => 'Plan without a start date',
+        'detail' => 'This gate approves the plan, and the project has no start date: a baseline without dates measures nothing. Set inizio with project.progetti.modifica.',
+    ],
     'approvatore_non_disponibile' => [
         'title' => 'Approver not available',
         'detail' => 'The contact that must approve is gone (archived or anonymised) or no longer linked: nobody decides on behalf of someone who is not there. Link another contact with the approver role (board.schede.crm.crea), removing the old one first, and request again.',

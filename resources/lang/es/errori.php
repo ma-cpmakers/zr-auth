@@ -755,6 +755,14 @@ return [
         'title' => 'Gate no en aprobación',
         'detail' => 'El Gate no está en aprobación, así que no hay una solicitud que decidir ni que anular. Solicita la aprobación con board.schede.gate.richiesta.crea.',
     ],
+    'versione_superata' => [
+        'title' => 'Versión del plan superada',
+        'detail' => 'El plan ha cambiado desde que se leyó: solo se aprueba lo que se ha visto. Vuelve a leer la puerta con project.progetti.gate.mostra y envía su versione_piano.',
+    ],
+    'piano_senza_date' => [
+        'title' => 'Plan sin fecha de inicio',
+        'detail' => 'Esta puerta aprueba el plan y el proyecto no tiene fecha de inicio: una línea base sin fechas no mide nada. Escribe inizio con project.progetti.modifica.',
+    ],
     'approvatore_non_disponibile' => [
         'title' => 'Aprobador no disponible',
         'detail' => 'El contacto que debe aprobar ya no está (archivado o anonimizado) o ya no está vinculado: no se decide en nombre de quien no está. Vincula otro contacto con el rol de aprobador (board.schede.crm.crea), quitando antes el anterior, y repite la solicitud.',

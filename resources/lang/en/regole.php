@@ -404,5 +404,6 @@ return [
     'riga_del_solo_scostamento' => 'riga_id is only allowed with origine scostamento.',
     'dello_scostamento' => 'With origine scostamento the server sets this field.',
     'attivita_in_ritardo' => 'The row must be a late activity of this plan: ended before today and not completed.',
+    'prescrizioni_del_solo_esito' => 'prescrizioni can only be sent with the con_prescrizioni outcome.',
     'risolta_il_da_risolta' => 'risolta_il can only be written on a resolved issue.',
 ];

@@ -404,5 +404,6 @@ return [
     'riga_del_solo_scostamento' => 'riga_id solo se envía con origine scostamento.',
     'dello_scostamento' => 'Con origine scostamento este campo lo pone el servidor.',
     'attivita_in_ritardo' => 'La fila debe ser una actividad de este plan con retraso: terminada antes de hoy y sin completar.',
+    'prescrizioni_del_solo_esito' => 'prescrizioni solo se envían con el resultado con_prescrizioni.',
     'risolta_il_da_risolta' => 'risolta_il solo se escribe en una cuestión resuelta.',
 ];

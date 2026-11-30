@@ -755,6 +755,14 @@ return [
         'title' => 'Gate non in approvazione',
         'detail' => 'Il Gate non è in approvazione, quindi non c\'è una richiesta da decidere né da annullare. Chiedi l\'approvazione con board.schede.gate.richiesta.crea.',
     ],
+    'versione_superata' => [
+        'title' => 'Versione del piano superata',
+        'detail' => 'Il piano è cambiato da quando è stato letto: si approva solo ciò che si è visto. Rileggi il gate con project.progetti.gate.mostra e manda la sua versione_piano.',
+    ],
+    'piano_senza_date' => [
+        'title' => 'Piano senza data di inizio',
+        'detail' => 'Questo gate approva il piano, e il progetto non ha la data di inizio: un piano iniziale senza date non misura niente. Scrivi inizio con project.progetti.modifica.',
+    ],
     'approvatore_non_disponibile' => [
         'title' => 'Approvatore non disponibile',
         'detail' => 'Il contatto che deve approvare non c\'è più (archiviato o anonimizzato) o non è più collegato: non si decide per conto di chi non c\'è. Collega un altro contatto con ruolo approvatore (board.schede.crm.crea), togliendo prima il vecchio, e rifai la richiesta.',
