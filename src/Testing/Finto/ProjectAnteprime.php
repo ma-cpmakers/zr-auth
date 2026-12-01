@@ -23,6 +23,7 @@ trait ProjectAnteprime
         // I cambi com'erano nel corpo: `campi` è il corpo di un altro metodo, e lo valida lui.
         $cambi = array_values(Testi::pulisci($corpo)['cambi']);
         $this->formaDeiCambi($suo, $cambi);
+        $this->cambiEntroIlTetto($suo, count($cambi));
 
         $id = $suo['id'];
         $comEra = $this->statoDiProjectPerUnaProva();
@@ -166,7 +167,7 @@ trait ProjectAnteprime
                 'giorni_prima' => $calcoli[0][$id]['durata_calcolata'] ?? null,
                 'giorni_dopo' => $calcoli[1][$id]['durata_calcolata'] ?? null,
                 'budget_prima' => $era === null ? null : ['importo' => $era, 'valuta' => $prima['valuta']],
-                'budget_dopo' => $sara === null ? null : ['importo' => $sara, 'valuta' => $prima['valuta']],
+                'budget_dopo' => $sara === null ? null : ['importo' => $sara, 'valuta' => $dopo['valuta']],
             ];
         };
         $elenco = [];

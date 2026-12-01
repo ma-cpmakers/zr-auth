@@ -137,6 +137,18 @@ trait ProjectRichieste
         return min(self::CAMBI_DI_UNA_RICHIESTA, max(1, intdiv(self::LAVORO_DI_UNA_PROVA, max(1, count($progetto['righe'])))));
     }
 
+    /** @param array<string, mixed> $progetto */
+    private function cambiEntroIlTetto(array $progetto, int $quanti): void
+    {
+        $massimo = $this->cambiProvabili($progetto);
+
+        if ($quanti > $massimo) {
+            throw new Problema('dati_non_validi', [[
+                'detail' => $this->testi->testo('regole.cambi_per_il_piano', ['massimo' => $massimo]), 'regola' => 'troppo_lungo', 'pointer' => '#/cambi',
+            ]], estensioni: ['limite' => $massimo]);
+        }
+    }
+
     /** @return array{int, array<string, mixed>} */
     private function creaRichiestaDiProject(Request $richiesta, array $corpo, string $progetto): array
     {
@@ -169,13 +181,7 @@ trait ProjectRichieste
                 throw new Problema('versione_superata');
             }
 
-            $massimo = $this->cambiProvabili($suo);
-
-            if (count($cambi) > $massimo) {
-                throw new Problema('dati_non_validi', [[
-                    'detail' => $this->testi->testo('regole.cambi_per_il_piano', ['massimo' => $massimo]), 'regola' => 'troppo_lungo', 'pointer' => '#/cambi',
-                ]], estensioni: ['limite' => $massimo]);
-            }
+            $this->cambiEntroIlTetto($suo, count($cambi));
 
             $prova = $this->provaDeiCambi($richiesta, $suo, $cambi);
 
@@ -705,7 +711,11 @@ trait ProjectRichieste
 
                     $nato = $this->chiamaPerUnCambio($richiesta, $progetto, $operazione, $oggetto, $id, $corpo);
                 } catch (Problema $problema) {
-                    return ['rifiuto' => [$n, $sommato === null ? $problema : self::sulCostoInPiu($problema, $sommato), $riferimento === null ? 'id' : 'riferimento_temporaneo']];
+                    return ['rifiuto' => [$n, $sommato === null ? $problema : self::sulCostoInPiu($problema, $sommato), match (true) {
+                        $operazione === 'crea' && $oggetto === 'assegnazione' => 'campi/riga_id',
+                        $riferimento === null => 'id',
+                        default => 'riferimento_temporaneo',
+                    }]];
                 }
 
                 if ($operazione === 'crea') {
