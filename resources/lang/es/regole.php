@@ -406,6 +406,8 @@ return [
     'attivita_in_ritardo' => 'La fila debe ser una actividad de este plan con retraso: terminada antes de hoy y sin completar.',
     'prescrizioni_del_solo_esito' => 'prescrizioni solo se envían con el resultado con_prescrizioni.',
     'risolta_il_da_risolta' => 'risolta_il solo se escribe en una cuestión resuelta.',
+    'registrazione_non_su_attivita' => 'Las horas se registran solo en una tarea.',
+    'ore_registrate' => 'Las horas son un número mayor que 0, como máximo :max, con dos decimales como máximo.',
     'voce_una_volta' => 'Cada partida se declara una sola vez en una petición.',
     'voce_tua' => 'Esta partida no está entre las tuyas de esta fila.',
     'assegnazione_del_consuntivo' => 'assegnazione_id se envía con la partida «assegnazione», y solo con ella.',

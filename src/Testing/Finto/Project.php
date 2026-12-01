@@ -24,6 +24,7 @@ trait Project
     use ProjectCosti;
     use ProjectCronologia;
     use ProjectRaci;
+    use ProjectRegistrazioni;
     use ProjectScrum;
     use ProjectVoci;
 

@@ -335,6 +335,7 @@ return [
             'collegamenti_bancari_per_persona' => 'Hai già il massimo di :tetto collegamenti bancari attivi (in tutti i workspace). Scollega una banca e ripeti.',
             'allegati_per_scheda' => 'Questa scheda ha già il massimo di :tetto file. Elimina un file e ripeti.',
             'allegati_per_riga' => 'Questa riga ha già il massimo di :tetto file. Elimina un file e ripeti.',
+            'registrazioni_per_riga' => 'Questa riga ha già il massimo di :tetto registrazioni di ore. Eliminane una e ripeti.',
             'allegati_quota_per_workspace' => 'I file di schede e righe del piano del workspace occupano già il massimo di :tetto MB. Anche i file eliminati occupano ancora spazio: per liberarne o per alzare il limite scrivi all\'assistenza di Zeiras.',
         ],
     ],

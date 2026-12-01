@@ -335,6 +335,7 @@ return [
             'collegamenti_bancari_per_persona' => 'You already have the maximum of :tetto active bank connections (across all workspaces). Disconnect a bank and try again.',
             'allegati_per_scheda' => 'This card already has the maximum of :tetto files. Delete a file and try again.',
             'allegati_per_riga' => 'This plan row already has the maximum of :tetto files. Delete a file and try again.',
+            'registrazioni_per_riga' => 'This plan row already has the maximum of :tetto time entries. Delete one and try again.',
             'allegati_quota_per_workspace' => 'The files on the workspace\'s cards and plan rows already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
         ],
     ],

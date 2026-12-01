@@ -153,6 +153,7 @@ trait ProjectCosti
                 ...array_fill_keys(['ore', 'principali', 'lavoro', 'materiali', 'voci', 'budget', 'totali', 'fatte'], null),
                 'effettivo' => self::spesoDellaRiga($progetto, $riga),
                 'scostamento' => $riga['costo_effettivo_manuale'] ?? self::scostamentoDeiConsuntivi($progetto, $riga['id']),
+                'registrate' => self::oreRegistrateSullaRiga($progetto, $riga['id']),
             ];
         }
 
@@ -168,6 +169,7 @@ trait ProjectCosti
                 'materiali' => (int) $somma('materiali'), 'voci' => (int) $somma('voci'), 'budget' => (int) $somma('budget'),
                 'effettivo' => self::sommaDiProject([$somma('effettivo'), $sua]), 'scostamento' => self::sommaDiProject([$somma('scostamento'), $suoScostamento]),
                 'totali' => (int) $somma('totali'), 'fatte' => (int) $somma('fatte'),
+                'registrate' => (int) $somma('registrate') + self::oreRegistrateSullaRiga($progetto, $riga['id']),
             ];
         }
 
@@ -217,6 +219,7 @@ trait ProjectCosti
             'ore' => $ore, 'principali' => $principali, 'lavoro' => $lavoro, 'materiali' => $materiali, 'voci' => $voci, 'budget' => $budget,
             'effettivo' => self::spesoDellaRiga($progetto, $riga),
             'scostamento' => $aMano === null ? self::scostamentoDeiConsuntivi($progetto, $riga['id']) : $aMano - $budget,
+            'registrate' => self::oreRegistrateSullaRiga($progetto, $riga['id']),
             'totali' => $quante, 'fatte' => count(array_intersect($chiavi, array_keys(self::consuntiviDellaRigaDelPiano($progetto, $riga['id'])))),
         ];
     }
@@ -243,7 +246,7 @@ trait ProjectCosti
             'costo_effettivo_manuale' => $denaro($suo('costo_effettivo_manuale')),
             'ore_previste' => $quantita($conti['ore']),
             'ore_principali' => $quantita($conti['principali']),
-            'ore_registrate' => $conti['ore'] === null ? null : 0,
+            'ore_registrate' => $conti['ore'] === null ? null : self::quantitaDiProject($conti['registrate']),
             'costo_lavoro' => $denaro($conti['lavoro']),
             'costo_materiali' => $denaro($conti['materiali']),
             'costo_voci' => $denaro($conti['voci']),

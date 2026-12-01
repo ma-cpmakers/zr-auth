@@ -406,6 +406,8 @@ return [
     'attivita_in_ritardo' => 'The row must be a late activity of this plan: ended before today and not completed.',
     'prescrizioni_del_solo_esito' => 'prescrizioni can only be sent with the con_prescrizioni outcome.',
     'risolta_il_da_risolta' => 'risolta_il can only be written on a resolved issue.',
+    'registrazione_non_su_attivita' => 'Time can be logged only on a task.',
+    'ore_registrate' => 'Hours are a number greater than 0, at most :max, with at most two decimals.',
     'voce_una_volta' => 'Each item can be reported only once in one request.',
     'voce_tua' => 'This item is not one of your items on this row.',
     'assegnazione_del_consuntivo' => 'Send assegnazione_id with the item «assegnazione», and only with it.',

@@ -407,6 +407,8 @@ return [
     'attivita_in_ritardo' => 'La riga dev’essere un’attività di questo piano in ritardo: finita prima di oggi e non completata.',
     'prescrizioni_del_solo_esito' => 'prescrizioni si scrivono solo con l\'esito con_prescrizioni.',
     'risolta_il_da_risolta' => 'risolta_il si scrive solo su una questione risolta.',
+    'registrazione_non_su_attivita' => 'Le ore si registrano solo su un\'attività.',
+    'ore_registrate' => 'Le ore sono un numero più grande di 0, al più :max, con al più due decimali.',
     'voce_una_volta' => 'Ogni voce si consuntiva una volta sola in un atto.',
     'voce_tua' => 'Questa voce non c\'è fra le tue voci della riga.',
     'assegnazione_del_consuntivo' => 'assegnazione_id si manda con la voce «assegnazione», e solo con quella.',
