@@ -50,7 +50,7 @@ trait ProjectVoci
 
         $siNo = ['sometimes', 'string', 'in:true,false'];
 
-        return $this->paginaDiVoci($richiesta, 'project.progetti.voci.elenca', $suo, $query, $backlog, fn () => $filtri, [
+        return $this->paginaDiVoci($richiesta, $chi, 'project.progetti.voci.elenca', $suo, $query, $backlog, fn () => $filtri, [
             'q' => ['prohibited'],
             'tipo' => ['sometimes', 'string', 'in:'.implode(',', self::TIPI_DI_VOCE)],
             'epica_id' => ['sometimes', 'string', 'max:64'],
@@ -72,7 +72,7 @@ trait ProjectVoci
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
 
-        return $this->paginaDiVoci($richiesta, 'project.progetti.voci.ricerca.crea', $suo, Testi::pulisci($corpo), ($corpo['backlog'] ?? null) === true, fn () => $this->testi->validaCorpo($corpo, [
+        return $this->paginaDiVoci($richiesta, $chi, 'project.progetti.voci.ricerca.crea', $suo, Testi::pulisci($corpo), ($corpo['backlog'] ?? null) === true, fn () => $this->testi->validaCorpo($corpo, [
             'q' => ['bail', 'required', 'string', 'max:300'],
             'tipo' => ['bail', 'filled', 'string', Rule::in(self::TIPI_DI_VOCE)],
             'epica_id' => ['bail', 'filled', 'string', 'max:64'],
@@ -90,7 +90,7 @@ trait ProjectVoci
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
 
-        return self::rispostaDellaVoce($suo, self::voceDelProgetto($suo, $voce)['id']);
+        return $this->rispostaDellaVoce($suo, self::voceDelProgetto($suo, $voce)['id'], $chi);
     }
 
     /**
@@ -142,7 +142,7 @@ trait ProjectVoci
         // Chi ripete la creazione rilegge la voce com'è adesso, e 404 se non c'è più.
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
         $id = self::voceDelProgetto($suo, $dati['data']['id'])['id'];
-        [, $corpoDellaVoce, $intestazioni] = self::rispostaDellaVoce($suo, $id);
+        [, $corpoDellaVoce, $intestazioni] = $this->rispostaDellaVoce($suo, $id, $chi);
 
         return [$stato, $corpoDellaVoce, ['Location' => "/v1/project/progetti/{$suo['id']}/voci/{$id}"] + $intestazioni];
     }
@@ -169,7 +169,7 @@ trait ProjectVoci
         ]);
         $sua = self::voceDelProgetto($suo, $voce);
 
-        if ($se !== null && ! self::trovaEtagCrm($se, self::rispostaDellaVoce($suo, $sua['id'])[2]['ETag'], false)) {
+        if ($se !== null && ! self::trovaEtagCrm($se, $this->rispostaDellaVoce($suo, $sua['id'], $chi)[2]['ETag'], false)) {
             throw new Problema('precondizione_fallita');
         }
 
@@ -196,7 +196,7 @@ trait ProjectVoci
             $this->salvaProgetto($suo, $chi);
         }
 
-        return self::rispostaDellaVoce($suo, $sua['id']);
+        return $this->rispostaDellaVoce($suo, $sua['id'], $chi);
     }
 
     /** @return array{int, null} */
@@ -272,6 +272,15 @@ trait ProjectVoci
             foreach ($tutte as $altra) {
                 if ($altra['aspetta_voce_id'] === $sua['id']) {
                     $suo = self::conLaVoce($suo, array_replace($suo['voci'][$altra['id']], ['aspetta_voce_id' => $nate[0]['id']]));
+                }
+            }
+
+            // Le parti passano alla prima delle due voci.
+            foreach (['commenti_delle_voci', 'allegati_delle_voci', 'collegamenti_crm_delle_voci'] as $parti) {
+                foreach ($suo[$parti] ?? [] as $id => $parte) {
+                    if ($parte['voce_id'] === $sua['id']) {
+                        $suo[$parti][$id]['voce_id'] = $nate[0]['id'];
+                    }
                 }
             }
 
@@ -579,7 +588,7 @@ trait ProjectVoci
      * @param  array<string, mixed>  $regole
      * @return array{int, array<string, mixed>}
      */
-    private function paginaDiVoci(Request $richiesta, string $metodo, array $progetto, array $parametri, bool $backlog, Closure $filtri, array $regole): array
+    private function paginaDiVoci(Request $richiesta, array $chi, string $metodo, array $progetto, array $parametri, bool $backlog, Closure $filtri, array $regole): array
     {
         $scelti = [];
 
@@ -601,12 +610,12 @@ trait ProjectVoci
         };
 
         [$stato, $dati] = $this->pagina($richiesta, $metodo.':'.$progetto['id'].':'.json_encode($scelti, JSON_INVALID_UTF8_SUBSTITUTE), 'segnaposto',
-            function () use ($filtri, $progetto, $inOrdine, $lista) {
+            function () use ($chi, $filtri, $progetto, $inOrdine, $lista) {
                 $letti = $filtri();
                 $posti = self::postiDelBacklog($progetto);
 
                 return array_values(array_map(
-                    fn (array $voce) => self::formaDellaVoceScrum($progetto, $voce, $posti) + ['segnaposto' => $voce['id'].($inOrdine ? '/'.$voce['ordine'] : '')],
+                    fn (array $voce) => $this->formaDellaVoceScrum($progetto, $voce, $posti, $chi) + ['segnaposto' => $voce['id'].($inOrdine ? '/'.$voce['ordine'] : '')],
                     array_filter($lista(),
                         fn (array $voce) => self::passaIFiltri($progetto, $voce, $letti)),
                 ));
@@ -1088,9 +1097,10 @@ trait ProjectVoci
      * @param  array<string, mixed>  $progetto
      * @param  array<string, mixed>  $voce
      * @param  array<string, int>  $posti
+     * @param  array{persona: string, accesso: string, workspace: string}  $chi
      * @return array<string, mixed> lo schema `VoceScrum`
      */
-    private static function formaDellaVoceScrum(array $progetto, array $voce, array $posti): array
+    private function formaDellaVoceScrum(array $progetto, array $voce, array $posti, array $chi): array
     {
         $vive = self::vociVive($progetto);
         $sotto = array_filter($vive, fn (array $v) => $v['padre_id'] === $voce['id']);
@@ -1133,22 +1143,27 @@ trait ProjectVoci
             'punti_figlie_finiti' => $finite === null ? null : (int) array_sum(array_column($finite, 'punti')),
             'figlie_backlog_n' => $nelBacklog === null ? null : count($nelBacklog),
             'punti_figlie_backlog' => $nelBacklog === null ? null : (int) array_sum(array_column($nelBacklog, 'punti')),
+            'numero_commenti' => count(self::commentiDellaRigaDelPiano($progetto, $voce['id'], 'voci')),
+            'n_allegati' => count(array_filter(self::allegatiDellaRigaDelPiano($progetto, $voce['id'], 'voci'), fn (array $allegato) => $this->vedeAllegato($allegato, $chi))),
+            'n_collegamenti_crm' => count(self::collegamentiDellaRiga($progetto, $voce['id'], 'voci')),
             'creata_il' => self::iso($voce['creata_il']),
             'aggiornata_il' => self::iso($voce['aggiornata_il']),
         ];
     }
 
     /**
-     * La voce com'è adesso, col suo ETag: il posto non c'entra, lo sposta anche chi muove le altre.
+     * La voce com'è adesso, col suo ETag: il posto non c'entra, lo sposta anche chi muove le altre, e le parti non sono la voce.
      *
      * @param  array<string, mixed>  $progetto
+     * @param  array{persona: string, accesso: string, workspace: string}  $chi
      * @return array{int, array<string, mixed>, array<string, string>}
      */
-    private static function rispostaDellaVoce(array $progetto, string $id): array
+    private function rispostaDellaVoce(array $progetto, string $id, array $chi): array
     {
-        $forma = self::formaDellaVoceScrum($progetto, $progetto['voci'][$id], self::postiDelBacklog($progetto));
+        $forma = $this->formaDellaVoceScrum($progetto, $progetto['voci'][$id], self::postiDelBacklog($progetto), $chi);
+        $fuori = ['posizione' => true, 'ferma_da_giorni' => true, 'numero_commenti' => true, 'n_allegati' => true, 'n_collegamenti_crm' => true];
 
-        return [200, ['data' => $forma], ['ETag' => '"'.hash('xxh128', (string) json_encode(array_diff_key($forma, ['posizione' => true, 'ferma_da_giorni' => true]))).'"']];
+        return [200, ['data' => $forma], ['ETag' => '"'.hash('xxh128', (string) json_encode(array_diff_key($forma, $fuori))).'"']];
     }
 
     /**

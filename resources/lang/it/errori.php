@@ -129,6 +129,26 @@ return [
         'title' => 'Voce finita',
         'detail' => 'Una voce «fatto» non si ristima e non passa a un tipo senza punti: prima rimettila in un altro stato. Il metodo non ha scritto niente.',
     ],
+    'carte_scoperte' => [
+        'title' => 'Carte già scoperte',
+        'detail' => 'Le carte di questo giro sono scoperte: il voto non si cambia più. Il metodo non ha scritto niente.',
+    ],
+    'carte_coperte' => [
+        'title' => 'Carte coperte',
+        'detail' => 'Il passo vuole le carte scoperte: scoprile prima. Il metodo non ha scritto niente.',
+    ],
+    'nessun_voto' => [
+        'title' => 'Nessun voto',
+        'detail' => 'In questo giro non ha votato nessuno: non c’è niente da scoprire.',
+    ],
+    'voto_gia_aperto' => [
+        'title' => 'Voto già aperto',
+        'detail' => 'Su questa voce c’è già un voto aperto: usa quello, o chiudilo prima.',
+    ],
+    'voce_non_stimabile' => [
+        'title' => 'Voce non stimabile',
+        'detail' => 'Si vota la stima solo di una Storia o di un Bug che non è una sottoattività.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Serve una responsabilità',
         'detail' => 'Questa azione la fa solo chi ha una responsabilità precisa nel progetto Scrum: `responsabilita` dice quali, ne basta una. Il metodo non ha scritto niente.',
@@ -280,6 +300,7 @@ return [
             'schede_per_retrospettiva' => 'La retrospettiva ha già il massimo di :tetto contributi. Eliminane uno e ripeti.',
             'sprint_pianificati_per_progetto' => 'Lo Sprint pianificato c’è già: ce n’è al più :tetto. Avvialo prima di prepararne un altro.',
             'sprint_per_progetto' => 'Il progetto ha già il massimo di :tetto Sprint, annullati compresi.',
+            'giri_per_voto' => 'Il voto ha già il massimo di :tetto giri. Fissa la stima, o chiudi il voto e riaprilo.',
             'voci_per_sprint_di_scrum' => 'Uno Sprint ha al più :tetto voci di primo livello. Togline una e ripeti.',
             'voci_per_progetto' => 'Il progetto ha già il massimo di :tetto voci. Eliminane una e ripeti.',
             'criteri_per_voce' => 'La voce ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
@@ -295,6 +316,7 @@ return [
             'assegnazioni_per_riga' => "Un'attività ha già il massimo di :tetto assegnazioni. Togline una e ripeti.",
             'promemoria_per_riga' => 'Su questa riga hai già :tetto promemoria, il massimo. Togline uno e ripeti.',
             'collegamenti_crm_per_riga' => 'Questa riga ha già il massimo di :tetto collegamenti a record del CRM. Togline uno e ripeti.',
+            'collegamenti_crm_per_voce' => 'Questa voce ha già il massimo di :tetto collegamenti a record del CRM. Togline uno e ripeti.',
             'liste_per_board' => 'Questa board ha già il massimo di :tetto liste. Archivia una lista e ripeti.',
             'schede_per_lista' => 'Questa lista ha già il massimo di :tetto schede. Archivia o sposta una scheda e ripeti.',
             'schede_per_copia_board' => 'Questa board ha più di :tetto schede non archiviate e non si copia in un colpo solo. Archivia alcune schede e ripeti.',
@@ -367,8 +389,9 @@ return [
             'collegamenti_bancari_per_persona' => 'Hai già il massimo di :tetto collegamenti bancari attivi (in tutti i workspace). Scollega una banca e ripeti.',
             'allegati_per_scheda' => 'Questa scheda ha già il massimo di :tetto file. Elimina un file e ripeti.',
             'allegati_per_riga' => 'Questa riga ha già il massimo di :tetto file. Elimina un file e ripeti.',
+            'allegati_per_voce' => 'Questa voce ha già il massimo di :tetto file. Elimina un file e ripeti.',
             'registrazioni_per_riga' => 'Questa riga ha già il massimo di :tetto registrazioni di ore. Eliminane una e ripeti.',
-            'allegati_quota_per_workspace' => 'I file di schede e righe del piano del workspace occupano già il massimo di :tetto MB. Anche i file eliminati occupano ancora spazio: per liberarne o per alzare il limite scrivi all\'assistenza di Zeiras.',
+            'allegati_quota_per_workspace' => 'I file di schede, righe del piano e voci di Scrum del workspace occupano già il massimo di :tetto MB. Anche i file eliminati occupano ancora spazio: per liberarne o per alzare il limite scrivi all\'assistenza di Zeiras.',
         ],
     ],
     'esportazione_in_corso' => [

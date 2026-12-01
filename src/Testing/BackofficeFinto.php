@@ -59,6 +59,7 @@ use Zeiras\Auth\Testing\Finto\StaffAssistenza;
 use Zeiras\Auth\Testing\Finto\StaffUtenti;
 use Zeiras\Auth\Testing\Finto\StaffWorkspace;
 use Zeiras\Auth\Testing\Finto\ProjectChiusura;
+use Zeiras\Auth\Testing\Finto\ProjectParti;
 use Zeiras\Auth\Testing\Finto\ProjectRigheAllegati;
 use Zeiras\Auth\Testing\Finto\ProjectRigheCommenti;
 use Zeiras\Auth\Testing\Finto\ProjectRigheCrm;
@@ -118,6 +119,7 @@ final class BackofficeFinto
     use CrmDocumenti;
     use CrmPreventiviPubblici;
     use Gate;
+    use ProjectParti;
     use ProjectRigheAllegati;
     use ProjectRigheCommenti;
     use ProjectRigheCrm;
@@ -490,6 +492,17 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/criteri$#', 'project.progetti.voci.criteri.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/criteri/([^/]+)$#', 'project.progetti.voci.criteri.modifica'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/criteri/([^/]+)$#', 'project.progetti.voci.criteri.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/allegati$#', 'project.progetti.voci.allegati.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/allegati$#', 'project.progetti.voci.allegati.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/allegati/([^/]+)/contenuto$#', 'project.progetti.voci.allegati.contenuto.mostra'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/allegati/([^/]+)$#', 'project.progetti.voci.allegati.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/commenti$#', 'project.progetti.voci.commenti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/commenti$#', 'project.progetti.voci.commenti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/commenti/([^/]+)$#', 'project.progetti.voci.commenti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/commenti/([^/]+)$#', 'project.progetti.voci.commenti.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/crm$#', 'project.progetti.voci.crm.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/crm$#', 'project.progetti.voci.crm.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/crm/([^/]+)$#', 'project.progetti.voci.crm.elimina'],
         ['GET', '#^/v1/project/progetti/([^/]+)/cronologia$#', 'project.progetti.cronologia.elenca'],
         ['GET', '#^/v1/project/progetti/([^/]+)/gate$#', 'project.progetti.gate.elenca'],
         ['GET', '#^/v1/project/progetti/([^/]+)/piani-iniziali$#', 'project.progetti.piani-iniziali.elenca'],
@@ -2186,6 +2199,17 @@ final class BackofficeFinto
                 'project.progetti.voci.criteri.crea' => $this->creaCriterioDellaVoce($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.voci.criteri.modifica' => $this->modificaCriterioDellaVoce($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
                 'project.progetti.voci.criteri.elimina' => $this->eliminaCriterioDellaVoce($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.voci.allegati.elenca' => $this->elencaAllegatiDiRiga($richiesta, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.allegati.crea' => $this->creaAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.allegati.contenuto.mostra' => $this->contenutoAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2], 'voci'),
+                'project.progetti.voci.allegati.elimina' => $this->eliminaAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2], 'voci'),
+                'project.progetti.voci.commenti.elenca' => $this->elencaCommentiDiRiga($richiesta, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.commenti.crea' => $this->creaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.commenti.modifica' => $this->modificaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2], 'voci'),
+                'project.progetti.voci.commenti.elimina' => $this->eliminaCommentoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2], 'voci'),
+                'project.progetti.voci.crm.elenca' => $this->elencaRigheCrm($richiesta, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.crm.crea' => $this->creaRigaCrm($richiesta, $corpo, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.crm.elimina' => $this->eliminaRigaCrm($richiesta, $parametri[0], $parametri[1], $parametri[2], 'voci'),
                 'project.progetti.cronologia.elenca' => $this->elencaCronologiaDiProject($richiesta, $parametri[0]),
                 'project.progetti.gate.elenca' => $this->elencaGateDiProject($richiesta, $parametri[0]),
                 'project.progetti.piani-iniziali.elenca' => $this->elencaPianiInizialiDiProject($richiesta, $parametri[0]),

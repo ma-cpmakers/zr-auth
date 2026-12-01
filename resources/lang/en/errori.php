@@ -129,6 +129,26 @@ return [
         'title' => 'Finished item',
         'detail' => 'A “done” item cannot be re-estimated or turned into a type without points: move it to another state first. Nothing was written.',
     ],
+    'carte_scoperte' => [
+        'title' => 'Cards already revealed',
+        'detail' => 'The cards of this round are revealed: votes can no longer change. Nothing was written.',
+    ],
+    'carte_coperte' => [
+        'title' => 'Cards still hidden',
+        'detail' => 'This step needs the cards revealed: reveal them first. Nothing was written.',
+    ],
+    'nessun_voto' => [
+        'title' => 'No votes',
+        'detail' => 'Nobody has voted in this round: there is nothing to reveal.',
+    ],
+    'voto_gia_aperto' => [
+        'title' => 'Vote already open',
+        'detail' => 'This item already has an open vote: use it, or close it first.',
+    ],
+    'voce_non_stimabile' => [
+        'title' => 'Item cannot be estimated',
+        'detail' => 'Only a Story or a Bug that is not a subtask can be put to an estimate vote.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Responsibility required',
         'detail' => 'Only someone with a specific responsibility in the Scrum project can do this: `responsabilita` says which ones, any one of them is enough. The method wrote nothing.',
@@ -280,6 +300,7 @@ return [
             'schede_per_retrospettiva' => 'The retrospective already has the maximum of :tetto entries. Delete one and try again.',
             'sprint_pianificati_per_progetto' => 'A planned Sprint already exists: there is at most :tetto. Start it before preparing another one.',
             'sprint_per_progetto' => 'The project already has the maximum of :tetto Sprints, cancelled ones included.',
+            'giri_per_voto' => 'This vote already has the maximum of :tetto rounds. Set the estimate, or close the vote and open it again.',
             'voci_per_sprint_di_scrum' => 'A Sprint holds at most :tetto first-level items. Remove one and try again.',
             'voci_per_progetto' => 'The project already has the maximum of :tetto items. Delete one and try again.',
             'criteri_per_voce' => 'The item already has the maximum of :tetto criteria. Delete one and try again.',
@@ -295,6 +316,7 @@ return [
             'assegnazioni_per_riga' => 'An activity already has the maximum of :tetto assignments. Remove one and try again.',
             'promemoria_per_riga' => 'You already have :tetto reminders on this row, the maximum. Remove one and try again.',
             'collegamenti_crm_per_riga' => 'This row already has the maximum of :tetto links to CRM records. Remove one and try again.',
+            'collegamenti_crm_per_voce' => 'This backlog item already has the maximum of :tetto links to CRM records. Remove one and try again.',
             'liste_per_board' => 'This board already has the maximum of :tetto lists. Archive a list and try again.',
             'schede_per_lista' => 'This list already has the maximum of :tetto cards. Archive or move a card and try again.',
             'schede_per_copia_board' => 'This board has more than :tetto unarchived cards and cannot be copied in one go. Archive some cards and try again.',
@@ -367,8 +389,9 @@ return [
             'collegamenti_bancari_per_persona' => 'You already have the maximum of :tetto active bank connections (across all workspaces). Disconnect a bank and try again.',
             'allegati_per_scheda' => 'This card already has the maximum of :tetto files. Delete a file and try again.',
             'allegati_per_riga' => 'This plan row already has the maximum of :tetto files. Delete a file and try again.',
+            'allegati_per_voce' => 'This backlog item already has the maximum of :tetto files. Delete a file and try again.',
             'registrazioni_per_riga' => 'This plan row already has the maximum of :tetto time entries. Delete one and try again.',
-            'allegati_quota_per_workspace' => 'The files on the workspace\'s cards and plan rows already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
+            'allegati_quota_per_workspace' => 'The files on the workspace\'s cards, plan rows and backlog items already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
         ],
     ],
     'esportazione_in_corso' => [

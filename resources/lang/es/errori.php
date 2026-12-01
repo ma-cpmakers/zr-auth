@@ -129,6 +129,26 @@ return [
         'title' => 'Elemento terminado',
         'detail' => 'Un elemento «terminado» no se vuelve a estimar ni pasa a un tipo sin puntos: ponlo antes en otro estado. No se ha escrito nada.',
     ],
+    'carte_scoperte' => [
+        'title' => 'Cartas ya descubiertas',
+        'detail' => 'Las cartas de esta ronda están descubiertas: el voto ya no se cambia. No se ha escrito nada.',
+    ],
+    'carte_coperte' => [
+        'title' => 'Cartas cubiertas',
+        'detail' => 'Este paso necesita las cartas descubiertas: descúbrelas antes. No se ha escrito nada.',
+    ],
+    'nessun_voto' => [
+        'title' => 'Sin votos',
+        'detail' => 'En esta ronda no ha votado nadie: no hay nada que descubrir.',
+    ],
+    'voto_gia_aperto' => [
+        'title' => 'Votación ya abierta',
+        'detail' => 'Este elemento ya tiene una votación abierta: usa esa, o ciérrala antes.',
+    ],
+    'voce_non_stimabile' => [
+        'title' => 'Elemento no estimable',
+        'detail' => 'Solo se vota la estimación de una Historia o un Bug que no sea una subtarea.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Se requiere una responsabilidad',
         'detail' => 'Esta acción solo la hace quien tiene una responsabilidad concreta en el proyecto Scrum: `responsabilita` dice cuáles, basta una. El método no ha escrito nada.',
@@ -280,6 +300,7 @@ return [
             'schede_per_retrospettiva' => 'La retrospectiva ya tiene el máximo de :tetto aportaciones. Elimina una y repite.',
             'sprint_pianificati_per_progetto' => 'Ya hay un Sprint planificado: como máximo :tetto. Inícialo antes de preparar otro.',
             'sprint_per_progetto' => 'El proyecto ya tiene el máximo de :tetto Sprints, incluidos los cancelados.',
+            'giri_per_voto' => 'Esta votación ya tiene el máximo de :tetto rondas. Fija la estimación, o cierra la votación y vuelve a abrirla.',
             'voci_per_sprint_di_scrum' => 'Un Sprint tiene como máximo :tetto elementos de primer nivel. Quita uno y repite.',
             'voci_per_progetto' => 'El proyecto ya tiene el máximo de :tetto elementos. Elimina uno y repite.',
             'criteri_per_voce' => 'El elemento ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
@@ -295,6 +316,7 @@ return [
             'assegnazioni_per_riga' => 'Una actividad ya tiene el máximo de :tetto asignaciones. Quita una y repite.',
             'promemoria_per_riga' => 'Ya tienes :tetto recordatorios en esta fila, el máximo. Quita uno y repite.',
             'collegamenti_crm_per_riga' => 'Esta fila ya tiene el máximo de :tetto vínculos a registros del CRM. Quita uno y repite.',
+            'collegamenti_crm_per_voce' => 'Este elemento ya tiene el máximo de :tetto vínculos a registros del CRM. Quita uno y repite.',
             'liste_per_board' => 'Este tablero ya tiene el máximo de :tetto listas. Archiva una lista y repite.',
             'schede_per_lista' => 'Esta lista ya tiene el máximo de :tetto tarjetas. Archiva o mueve una tarjeta y repite.',
             'schede_per_copia_board' => 'Este tablero tiene más de :tetto tarjetas sin archivar y no se copia de una vez. Archiva algunas tarjetas y repite.',
@@ -367,8 +389,9 @@ return [
             'collegamenti_bancari_per_persona' => 'Ya tienes el máximo de :tetto conexiones bancarias activas (en todos los workspaces). Desconecta un banco y repite.',
             'allegati_per_scheda' => 'Esta tarjeta ya tiene el máximo de :tetto archivos. Elimina un archivo y repite.',
             'allegati_per_riga' => 'Esta fila del plan ya tiene el máximo de :tetto archivos. Elimina un archivo y repite.',
+            'allegati_per_voce' => 'Este elemento ya tiene el máximo de :tetto archivos. Elimina un archivo y repite.',
             'registrazioni_per_riga' => 'Esta fila del plan ya tiene el máximo de :tetto registros de horas. Elimina uno y repite.',
-            'allegati_quota_per_workspace' => 'Los archivos de las tarjetas y de las filas del plan del workspace ya ocupan el máximo de :tetto MB. Los archivos eliminados siguen ocupando espacio: para liberar espacio o subir el límite, contacta con el soporte de Zeiras.',
+            'allegati_quota_per_workspace' => 'Los archivos de las tarjetas, de las filas del plan y de los elementos de Scrum del workspace ya ocupan el máximo de :tetto MB. Los archivos eliminados siguen ocupando espacio: para liberar espacio o subir el límite, contacta con el soporte de Zeiras.',
         ],
     ],
     'esportazione_in_corso' => [

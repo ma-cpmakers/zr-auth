@@ -5,9 +5,10 @@ namespace Zeiras\Auth\Testing\Finto;
 use Illuminate\Http\Client\Request;
 
 /**
- * I commenti di una riga del piano nel backoffice finto (#4572, zr-project R-09): `project.progetti.righe.commenti.elenca`, `.crea`,
- * `.modifica` ed `.elimina`, con le regole di RigheCommentiController. Stanno nel progetto, in `commenti_delle_righe`: seguono la riga
- * e non cambiano la versione del piano. Il finto non emette gli eventi e non fa nascere la notifica della menzione.
+ * I commenti di una riga del piano (#4572, zr-project R-09) e di una voce di Scrum (#4617, R-34) nel backoffice finto:
+ * `project.progetti.righe.commenti.*` e `project.progetti.voci.commenti.*`, con le regole di RigheCommentiController. Stanno nel
+ * progetto, in `commenti_delle_righe` e `commenti_delle_voci`: seguono il padre e non cambiano la sua versione. Il finto non emette
+ * gli eventi e non fa nascere la notifica della menzione.
  */
 trait ProjectRigheCommenti
 {
@@ -16,40 +17,37 @@ trait ProjectRigheCommenti
     private const COMMENTO_MENZIONI = 20;
 
     /** @return array{int, array<string, mixed>} */
-    private function elencaCommentiDiRiga(Request $richiesta, string $progetto, string $riga): array
+    private function elencaCommentiDiRiga(Request $richiesta, string $progetto, string $riga, string $di = 'righe'): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
-        $sua = self::rigaDelProgetto($suo, $riga);
-        $voci = array_values(array_map(fn (array $commento) => $this->voceCommentoDiRiga($commento), self::commentiDellaRigaDelPiano($suo, $sua['id'])));
+        [$suo, $sua] = $this->padreDellaParte($chi, $progetto, $riga, $di);
+        $voci = array_values(array_map(fn (array $commento) => $this->voceCommentoDiRiga($commento), self::commentiDellaRigaDelPiano($suo, $sua['id'], $di)));
 
-        return $this->pagina($richiesta, 'project.progetti.righe.commenti.elenca', 'id', $voci, fn (array $voce) => [$voce['id']], fn (string $id) => [$id]);
+        return $this->pagina($richiesta, "project.progetti.{$di}.commenti.elenca", 'id', $voci, fn (array $voce) => [$voce['id']], fn (string $id) => [$id]);
     }
 
     /**
      * @param  array<mixed>  $corpo
      * @return array{int, array<string, mixed>, array<string, string>}
      */
-    private function creaCommentoDiRiga(Request $richiesta, array $corpo, string $progetto, string $riga): array
+    private function creaCommentoDiRiga(Request $richiesta, array $corpo, string $progetto, string $riga, string $di = 'righe'): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
-        self::rigaDelProgetto($suo, $riga);
-        $this->soloChiCollaboraAlProgetto($suo, $chi);
-        $impronta = ['corpo' => $corpo, 'percorso' => ['progetto' => $progetto, 'riga' => $riga]];
+        [$suo] = $this->padreDellaParte($chi, $progetto, $riga, $di);
+        $this->soloChiAggiungeLaParte($suo, $chi, $di);
+        $impronta = ['corpo' => $corpo, 'percorso' => ['progetto' => $progetto, self::unPadre($di) => $riga]];
 
-        return $this->conIdempotenza($richiesta, 'project.progetti.righe.commenti.crea', $chi, $impronta, function () use ($chi, $corpo, $progetto, $riga) {
-            $suo = $this->progettoColPiano($chi['workspace'], $progetto);
-            $sua = self::rigaDelProgetto($suo, $riga);
+        return $this->conIdempotenza($richiesta, "project.progetti.{$di}.commenti.crea", $chi, $impronta, function () use ($chi, $corpo, $progetto, $riga, $di) {
+            [$suo, $sua] = $this->padreDellaParte($chi, $progetto, $riga, $di);
             $campi = $this->testi->validaStretta($corpo, ['testo' => ['required', 'string', 'max:'.self::COMMENTO_TESTO], ...self::regoleDelleMenzioniDiRiga()]);
             $id = self::id();
             $nato = [
-                'id' => $id, 'riga_id' => $sua['id'], 'autore' => $chi['persona'], 'testo' => (string) $campi['testo'],
+                'id' => $id, self::colonnaDelPadre($di) => $sua['id'], 'autore' => $chi['persona'], 'testo' => (string) $campi['testo'],
                 'menzioni' => $this->menzionatiNellaRiga($campi, $chi['workspace'], []), 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'modificato_il' => null,
             ];
-            $this->progettiDiProject[$suo['id']]['commenti_delle_righe'][$id] = $nato;
+            $this->progettiDiProject[$suo['id']]["commenti_delle_{$di}"][$id] = $nato;
 
-            return [201, ['data' => $this->voceCommentoDiRiga($nato)], ['Location' => "/v1/project/progetti/{$suo['id']}/righe/{$sua['id']}/commenti/{$id}"]];
+            return [201, ['data' => $this->voceCommentoDiRiga($nato)], ['Location' => "/v1/project/progetti/{$suo['id']}/{$di}/{$sua['id']}/commenti/{$id}"]];
         });
     }
 
@@ -57,9 +55,9 @@ trait ProjectRigheCommenti
      * @param  array<mixed>  $corpo
      * @return array{int, array<string, mixed>}
      */
-    private function modificaCommentoDiRiga(Request $richiesta, array $corpo, string $progetto, string $riga, string $commento): array
+    private function modificaCommentoDiRiga(Request $richiesta, array $corpo, string $progetto, string $riga, string $commento, string $di = 'righe'): array
     {
-        [$suo, $chi, $mio] = $this->mioCommentoDiRiga($richiesta, $progetto, $riga, $commento);
+        [$suo, $chi, $mio] = $this->mioCommentoDiRiga($richiesta, $progetto, $riga, $commento, $di);
         $soloMenzioni = ! array_key_exists('testo', $corpo) && array_key_exists('menzioni', $corpo);
         $campi = $this->testi->validaStretta($corpo, [
             ...($soloMenzioni ? [] : ['testo' => ['required', 'string', 'max:'.self::COMMENTO_TESTO]]),
@@ -77,27 +75,26 @@ trait ProjectRigheCommenti
             $mio['modificato_il'] = now()->toImmutable()->startOfMillisecond();
         }
 
-        $this->progettiDiProject[$suo['id']]['commenti_delle_righe'][$commento] = $mio;
+        $this->progettiDiProject[$suo['id']]["commenti_delle_{$di}"][$commento] = $mio;
 
         return [200, ['data' => $this->voceCommentoDiRiga($mio)]];
     }
 
     /** @return array{int, null} */
-    private function eliminaCommentoDiRiga(Request $richiesta, string $progetto, string $riga, string $commento): array
+    private function eliminaCommentoDiRiga(Request $richiesta, string $progetto, string $riga, string $commento, string $di = 'righe'): array
     {
-        [$suo] = $this->mioCommentoDiRiga($richiesta, $progetto, $riga, $commento);
-        unset($this->progettiDiProject[$suo['id']]['commenti_delle_righe'][$commento]);
+        [$suo] = $this->mioCommentoDiRiga($richiesta, $progetto, $riga, $commento, $di);
+        unset($this->progettiDiProject[$suo['id']]["commenti_delle_{$di}"][$commento]);
 
         return [204, null];
     }
 
     /** @return array{array<string, mixed>, array{persona: string, accesso: string, workspace: string}, array<string, mixed>} */
-    private function mioCommentoDiRiga(Request $richiesta, string $progetto, string $riga, string $commento): array
+    private function mioCommentoDiRiga(Request $richiesta, string $progetto, string $riga, string $commento, string $di): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
-        $sua = self::rigaDelProgetto($suo, $riga);
-        $mio = self::commentiDellaRigaDelPiano($suo, $sua['id'])[$commento] ?? throw new Problema('non_trovato');
+        [$suo, $sua] = $this->padreDellaParte($chi, $progetto, $riga, $di);
+        $mio = self::commentiDellaRigaDelPiano($suo, $sua['id'], $di)[$commento] ?? throw new Problema('non_trovato');
 
         if ($mio['autore'] !== $chi['persona']) {
             throw new Problema('permesso_negato');
@@ -108,11 +105,11 @@ trait ProjectRigheCommenti
 
     /**
      * @param  array<string, mixed>  $progetto
-     * @return array<string, array<string, mixed>> i commenti vivi della riga, per id, in ordine di nascita
+     * @return array<string, array<string, mixed>> i commenti vivi del padre, per id, in ordine di nascita
      */
-    private static function commentiDellaRigaDelPiano(array $progetto, string $riga): array
+    private static function commentiDellaRigaDelPiano(array $progetto, string $riga, string $di = 'righe'): array
     {
-        return array_filter($progetto['commenti_delle_righe'] ?? [], fn (array $commento) => $commento['riga_id'] === $riga);
+        return array_filter($progetto["commenti_delle_{$di}"] ?? [], fn (array $commento) => $commento[self::colonnaDelPadre($di)] === $riga);
     }
 
     /** @return array<string, list<string>> */
