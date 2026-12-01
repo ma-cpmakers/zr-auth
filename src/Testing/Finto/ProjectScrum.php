@@ -315,7 +315,7 @@ trait ProjectScrum
             'chiusura' => [
                 'ultimo_sprint' => $ultimo === null ? null
                     : ['id' => $ultimo['id'], 'numero' => $ultimo['numero'], 'nome' => $ultimo['nome'], 'chiuso_il' => self::iso($ultimo['chiuso_il'])],
-                'revisione_fatta' => $ultimo !== null && ($progetto['revisioni'][$ultimo['id']]['verbale'] ?? null) !== null, 'retrospettiva_fatta' => false, 'rilascio_finale' => false,
+                'revisione_fatta' => $ultimo !== null && ($progetto['revisioni'][$ultimo['id']]['verbale'] ?? null) !== null, 'retrospettiva_fatta' => $ultimo !== null && ($progetto['retrospettive'][$ultimo['id']]['schede'] ?? []) !== [], 'rilascio_finale' => false,
             ],
         ];
     }

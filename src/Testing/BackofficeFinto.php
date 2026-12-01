@@ -7213,6 +7213,15 @@ final class BackofficeFinto
             }
         }
 
+        // E i suoi voti nelle Sprint Retrospective di Project.
+        foreach ($this->progettiDiProject as $id => $uno) {
+            foreach ($uno['workspace'] === $workspace ? ($uno['retrospettive'] ?? []) : [] as $sprint => $retrospettiva) {
+                foreach ($retrospettiva['schede'] as $scheda => $riga) {
+                    $this->progettiDiProject[$id]['retrospettive'][$sprint]['schede'][$scheda]['votanti'] = array_values(array_diff($riga['votanti'], [$persona]));
+                }
+            }
+        }
+
         // I gettoni di quel workspace non tornano se la persona rientra: nel backoffice sono archiviati.
         foreach ($this->gettoni as $gettone => $riga) {
             if ($riga['workspace'] === $workspace && $this->accessi[$riga['accesso']]['utente'] === $persona) {

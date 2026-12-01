@@ -87,9 +87,10 @@ trait ProjectSprintLetture
     /**
      * @param  array<string, mixed>  $sprint
      * @param  list<array<string, mixed>>  $movimenti
+     * @param  bool  $totali  una riga sola coi conti fino all'ultimo giorno, senza il tetto della serie, e in più `aumenti_di_stima`
      * @return list<array<string, int|string>>
      */
-    private static function serieDelloSprintDiScrum(array $sprint, array $movimenti, bool $punti): array
+    private static function serieDelloSprintDiScrum(array $sprint, array $movimenti, bool $punti, bool $totali = false): array
     {
         $giornoDi = fn (CarbonImmutable $il) => $il->setTimezone(self::CRM_ACQUISTI_FUSO)->toDateString();
         $ultimo = $giornoDi($sprint['chiuso_il'] ?? now()->toImmutable());
@@ -100,11 +101,12 @@ trait ProjectSprintLetture
         }
 
         $serie = [];
-        $giorno = CarbonImmutable::parse($giornoDi($sprint['avviato_il']), self::CRM_ACQUISTI_FUSO);
+        $giorno = CarbonImmutable::parse($totali ? $ultimo : $giornoDi($sprint['avviato_il']), self::CRM_ACQUISTI_FUSO);
 
         for ($n = 0; $giorno->toDateString() <= $ultimo && $n < 100; $giorno = $giorno->addDay(), $n++) {
             $fine = $giorno->addDay();
             $riga = array_fill_keys(['pianificato', 'aggiunto', 'rimosso', 'ristimato', 'aggiunte_n', 'completato', 'rimasto', 'cali_di_stima', 'da_fare', 'in_corso', 'in_revisione', 'fatto'], 0);
+            $aumenti = 0;
 
             foreach ($perVoce as $suoi) {
                 $ora = ['dentro' => false, 'valore' => 0, 'stato' => null];
@@ -127,6 +129,7 @@ trait ProjectSprintLetture
                         $riga[$differenza > 0 ? 'aggiunto' : 'rimosso'] += abs($differenza);
                         $riga['ristimato'] += $m['genere'] === 'stima' && $diSempre && $differenza > 0 ? $differenza : 0;
                         $riga['cali_di_stima'] += $m['genere'] === 'stima' && $differenza < 0 ? -$differenza : 0;
+                        $aumenti += $m['genere'] === 'stima' && $differenza > 0 ? $differenza : 0;
                         $diSempre = $diSempre && $dentro;
                     }
 
@@ -143,7 +146,7 @@ trait ProjectSprintLetture
             }
 
             $riga['rimasto'] = $riga['pianificato'] + $riga['aggiunto'] - $riga['rimosso'] - $riga['completato'];
-            $serie[] = ['data' => $giorno->toDateString(), ...$riga];
+            $serie[] = ['data' => $giorno->toDateString(), ...$riga, ...($totali ? ['aumenti_di_stima' => $aumenti] : [])];
         }
 
         return $serie;

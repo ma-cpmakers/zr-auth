@@ -256,8 +256,8 @@ trait ProjectRevisione
         $movimenti = array_values(array_filter($progetto['movimenti'] ?? [], fn (array $m) => $m['sprint_id'] === $sprint['id'] && $m['genere'] !== 'chiusura'));
         $chiuso = $sprint['stato'] === 'chiuso';
         $punti = $chiuso ? $sprint['velocita_unita'] === 'punti' : array_filter($movimenti, fn (array $m) => $m['punti'] !== null) !== [];
-        $giorni = $sprint['avviato_il'] === null ? [] : self::serieDelloSprintDiScrum($sprint, $movimenti, $punti);
-        $oggi = $giorni === [] ? array_fill_keys(['pianificato', 'aggiunto', 'rimosso', 'ristimato', 'completato', 'cali_di_stima'], 0) : $giorni[count($giorni) - 1];
+        $giorni = $sprint['avviato_il'] === null ? [] : self::serieDelloSprintDiScrum($sprint, $movimenti, $punti, true);
+        $oggi = $giorni === [] ? array_fill_keys(['pianificato', 'aggiunto', 'rimosso', 'completato', 'cali_di_stima', 'aumenti_di_stima'], 0) : $giorni[count($giorni) - 1];
         $ristimate = array_filter($movimenti, fn (array $m) => $m['genere'] === 'stima' && $sprint['avviato_il'] !== null && $m['il']->greaterThan($sprint['avviato_il']));
 
         return [
@@ -265,9 +265,9 @@ trait ProjectRevisione
             'completate' => $chiuso ? (int) $sprint['completate'] : $oggi['completato'],
             'ambito' => $chiuso ? (int) $sprint['pianificate'] : $oggi['pianificato'] + $oggi['aggiunto'] - $oggi['rimosso'],
             'impegno_avvio' => $punti ? $sprint['impegno_avvio'] : $sprint['voci_avvio'],
-            'aggiunte' => $oggi['aggiunto'] - $oggi['ristimato'],
+            'aggiunte' => $oggi['aggiunto'] - $oggi['aumenti_di_stima'],
             'rimosse' => $oggi['rimosso'] - $oggi['cali_di_stima'],
-            'ristime' => $oggi['ristimato'] - $oggi['cali_di_stima'],
+            'ristime' => $oggi['aumenti_di_stima'] - $oggi['cali_di_stima'],
             'voci_ristimate' => count(array_unique(array_column($ristimate, 'voce_id'))),
             'non_completate' => $chiuso ? $sprint['non_completate'] : null,
             'obiettivo' => $sprint['obiettivo'],

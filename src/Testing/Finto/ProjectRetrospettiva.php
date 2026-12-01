@@ -79,8 +79,10 @@ trait ProjectRetrospettiva
             return [201, ['data' => self::formaDellaScheda($scheda, $chi['persona'])], ['Location' => "/v1/project/progetti/{$suo['id']}/sprint/{$uno['id']}/retrospettiva/schede/{$id}"]];
         });
 
-        // Chi ripete la creazione rilegge la scheda com'è adesso, e 404 se non c'è più.
-        $schede = $this->progettoScrum($chi['workspace'], $progetto)['retrospettive'][strtolower($sprint)]['schede'] ?? [];
+        // Chi ripete la creazione rilegge la scheda com'è adesso, se gestisce ancora il progetto, e 404 se non c'è più.
+        $suo = $this->progettoScrum($chi['workspace'], $progetto);
+        $this->soloChiGestisceIlProgetto($suo, $chi);
+        $schede = $suo['retrospettive'][strtolower($sprint)]['schede'] ?? [];
 
         return [$stato, ['data' => self::formaDellaScheda($schede[$dati['data']['id']] ?? throw new Problema('non_trovato'), $chi['persona'])], $intestazioni];
     }
