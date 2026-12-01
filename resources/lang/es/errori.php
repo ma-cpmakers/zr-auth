@@ -842,6 +842,14 @@ return [
         'title' => 'Proyecto cerrado',
         'detail' => 'El proyecto está cerrado: es de solo lectura. Reábrelo con project.progetti.chiusura.conferma.elimina para escribir en él.',
     ],
+    'documento_gia_creato' => [
+        'title' => 'Documento ya creado',
+        'detail' => 'Esta plantilla ya tiene su documento en el proyecto: vuelve a leer la lista con project.progetti.documenti.elenca y abre el que existe.',
+    ],
+    'documento_non_in_bozza' => [
+        'title' => 'Documento no en borrador',
+        'detail' => 'El documento tiene una versión emitida o no está en borrador: no se elimina. Vuelve a leerlo con project.progetti.documenti.mostra.',
+    ],
     'chiusura_non_pronta' => [
         'title' => 'Cierre no preparado',
         'detail' => 'El proyecto todavía no se puede cerrar: manca dice qué puntos del cierre faltan.',

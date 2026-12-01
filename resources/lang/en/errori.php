@@ -842,6 +842,14 @@ return [
         'title' => 'Project closed',
         'detail' => 'The project is closed: it is read-only. Reopen it with project.progetti.chiusura.conferma.elimina to write to it.',
     ],
+    'documento_gia_creato' => [
+        'title' => 'Document already created',
+        'detail' => 'This template already has its document in the project: read the list again with project.progetti.documenti.elenca and open the existing one.',
+    ],
+    'documento_non_in_bozza' => [
+        'title' => 'Document not in draft',
+        'detail' => 'The document has an issued version or is not in draft: it cannot be deleted. Read it again with project.progetti.documenti.mostra.',
+    ],
     'chiusura_non_pronta' => [
         'title' => 'Not ready to close',
         'detail' => 'The project cannot be closed yet: manca says which closing items are not done.',
