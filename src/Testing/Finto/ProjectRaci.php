@@ -145,7 +145,11 @@ trait ProjectRaci
 
                     return $persona($r['id'], null, $campo, $r['nominato'][$campo]);
                 }, array_filter($risorse, fn (array $r) => in_array($r['ruolo'], $quali, true)))),
-                default => $accesso === 'gestisce' ? [] : null,
+                default => $accesso !== 'gestisce' ? null : array_values(array_map(function (array $riga) use ($persona) {
+                    [$campo, $valore] = $this->nominativiDiProject[$riga['nominato']['nominativo_id']];
+
+                    return $persona(null, null, $campo, $valore);
+                }, $this->listaDegliStakeholder($suo))),
             }];
         }
 

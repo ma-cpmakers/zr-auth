@@ -715,7 +715,7 @@ return [
     ],
     'record_gia_collegato' => [
         'title' => 'Registro ya vinculado',
-        'detail' => 'Esta tarjeta ya está vinculada a ese registro del CRM: no repitas la solicitud. El vínculo está en board.schede.crm.elenca.',
+        'detail' => 'Ese registro del CRM ya está vinculado aquí: no repitas la solicitud. El vínculo está en el método elenca de los vínculos de este recurso.',
     ],
     'scheda_non_gate' => [
         'title' => 'La tarjeta no es un Gate',

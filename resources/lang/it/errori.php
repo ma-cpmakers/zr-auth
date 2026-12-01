@@ -715,7 +715,7 @@ return [
     ],
     'record_gia_collegato' => [
         'title' => 'Record già collegato',
-        'detail' => 'Questa scheda è già collegata a quel record del CRM: non ripetere la richiesta. Il collegamento lo trovi in board.schede.crm.elenca.',
+        'detail' => 'Quel record del CRM è già collegato qui: non ripetere la richiesta. Il collegamento lo trovi con il metodo elenca dei collegamenti di questa risorsa.',
     ],
     'scheda_non_gate' => [
         'title' => 'La scheda non è un Gate',

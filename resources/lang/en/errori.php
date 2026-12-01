@@ -715,7 +715,7 @@ return [
     ],
     'record_gia_collegato' => [
         'title' => 'Record already linked',
-        'detail' => 'This card is already linked to that CRM record: do not repeat the request. You will find the link in board.schede.crm.elenca.',
+        'detail' => 'That CRM record is already linked here: do not repeat the request. You will find the link with the elenca method of this resource\'s links.',
     ],
     'scheda_non_gate' => [
         'title' => 'The card is not a Gate',
