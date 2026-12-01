@@ -761,6 +761,10 @@ return [
         'title' => 'Gate already awaiting approval',
         'detail' => 'Approval of this gate has already been requested: do not repeat the request. Wait for the approver to decide; in Board, record the decision with board.schede.gate.decisione.crea.',
     ],
+    'gate_precedente_non_approvato' => [
+        'title' => 'Previous gate not approved',
+        'detail' => 'A gate can be requested and decided only when the gates of the earlier phases are approved: `gate_id` is the first one missing. The method wrote nothing.',
+    ],
     'gate_deciso' => [
         'title' => 'Gate already approved',
         'detail' => 'The gate is approved, which is its final state: approval cannot be requested again and the gate cannot be reopened; in Project neither the gate nor its phase can be deleted. For a new check, create another gate.',

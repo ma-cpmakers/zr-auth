@@ -761,6 +761,10 @@ return [
         'title' => 'Gate ya en aprobación',
         'detail' => 'La aprobación de este gate ya está solicitada: no repitas la solicitud. Espera la decisión de quien aprueba; en Board, regístrala con board.schede.gate.decisione.crea.',
     ],
+    'gate_precedente_non_approvato' => [
+        'title' => 'Gate anterior no aprobado',
+        'detail' => 'Un gate se solicita y se decide solo si los gates de las fases anteriores están aprobados: `gate_id` indica el primero que falta. El método no ha escrito nada.',
+    ],
     'gate_deciso' => [
         'title' => 'Gate ya aprobado',
         'detail' => 'El gate está aprobado, que es su estado final: no se vuelve a solicitar ni se reabre; en Project no se eliminan ni el gate ni su fase. Para un nuevo control, crea otro gate.',
