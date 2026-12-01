@@ -1121,8 +1121,8 @@ trait ProjectRichieste
                     continue;
                 }
 
-                // Un campo che la riga non ha non è del valore: neanche quello chiesto passerebbe.
-                if (($errore['regola'] ?? null) !== 'campo_vietato' || $this->durataDiUnaMilestone($progetto, $richiesta['cambi'][$n], $campo)) {
+                // Un campo che la riga non ha non è un errore di chi decide, se neanche ciò che era chiesto passa.
+                if (($errore['regola'] ?? null) !== 'campo_vietato' || $this->ilChiestoPassa($progetto, $richiesta['cambi'], $n, $campo)) {
                     $errori[] = array_replace($errore, ['pointer' => "#/valori_autorizzati/{$k}/campi/".substr($errore['pointer'], 2)]);
                 }
             }
@@ -1135,16 +1135,25 @@ trait ProjectRichieste
         return new Problema('richiesta_non_applicabile', estensioni: ['pointer' => $this->erroriDelCambio($n, $problema, $chiave)[0]['pointer']]);
     }
 
-    /** Di una milestone chiesta con durata 0 la durata è vietata per il valore: un altro è di chi decide. */
-    private function durataDiUnaMilestone(array $progetto, array $cambio, string $campo): bool
+    /** La sola durata: chiesta `null` non scrive niente, e una milestone ammette lo zero e nessun altro numero. */
+    private function ilChiestoPassa(array $progetto, array $cambi, int $n, string $campo): bool
     {
+        $cambio = $cambi[$n];
         $chiesti = (array) ($cambio['campi'] ?? []);
 
-        if ($campo !== 'durata' || ($chiesti['durata'] ?? null) !== 0) {
+        if ($campo !== 'durata' || ! array_key_exists('durata', $chiesti)) {
             return false;
         }
 
-        $genere = $chiesti['genere'] ?? array_column($progetto['righe'], 'genere', 'id')[strtolower((string) ($cambio['id'] ?? ''))] ?? null;
+        if ($chiesti['durata'] !== 0) {
+            return $chiesti['durata'] === null;
+        }
+
+        $riferimento = $cambio['riferimento_temporaneo'] ?? null;
+        $nascita = $riferimento === null ? [] : array_values(array_filter($cambi,
+            fn (array $altro) => $altro['operazione'] === 'crea' && ($altro['riferimento_temporaneo'] ?? null) === $riferimento));
+        $genere = $nascita !== [] ? ((array) $nascita[0]['campi'])['genere'] ?? null
+            : array_column($progetto['righe'], 'genere', 'id')[strtolower((string) ($cambio['id'] ?? ''))] ?? null;
 
         return $genere === 'milestone';
     }
