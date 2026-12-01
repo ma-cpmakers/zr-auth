@@ -81,7 +81,7 @@ trait ProjectAnteprime
      */
     private function provaDiChiDecide(Request $richiesta, array $corpo, array $chi, array $suo): array
     {
-        $id = $corpo['richiesta_id'];
+        $id = Testi::pulisci($corpo)['richiesta_id'] ?? null;
         $sua = is_string($id) ? ($this->richiesteDiProject[strtolower($id)] ?? null) : null;
         $sua = $sua !== null && $sua['progetto'] === $suo['id'] ? $sua : null;
 
