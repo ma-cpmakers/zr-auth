@@ -334,7 +334,8 @@ return [
             'movimenti_per_vista' => 'Ya tienes el máximo de :tetto movimientos en las cuentas de esta vista. Elimina algunos movimientos y repite.',
             'collegamenti_bancari_per_persona' => 'Ya tienes el máximo de :tetto conexiones bancarias activas (en todos los workspaces). Desconecta un banco y repite.',
             'allegati_per_scheda' => 'Esta tarjeta ya tiene el máximo de :tetto archivos. Elimina un archivo y repite.',
-            'allegati_quota_per_workspace' => 'Los archivos de las tarjetas del workspace ya ocupan el máximo de :tetto MB. Los archivos eliminados siguen ocupando espacio: para liberar espacio o subir el límite, contacta con el soporte de Zeiras.',
+            'allegati_per_riga' => 'Esta fila del plan ya tiene el máximo de :tetto archivos. Elimina un archivo y repite.',
+            'allegati_quota_per_workspace' => 'Los archivos de las tarjetas y de las filas del plan del workspace ya ocupan el máximo de :tetto MB. Los archivos eliminados siguen ocupando espacio: para liberar espacio o subir el límite, contacta con el soporte de Zeiras.',
         ],
     ],
     'esportazione_in_corso' => [

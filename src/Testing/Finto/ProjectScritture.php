@@ -181,7 +181,8 @@ trait ProjectScritture
                 && ! $this->spostataDopoInProject($scrittura, $riga['id'])
                 && array_filter($progetto['assegnazioni'] ?? [], fn (array $a) => $a['riga_id'] === $riga['id']) === []
                 && self::collegamentiDellaRiga($progetto, $riga['id']) === []
-                && self::commentiDellaRigaDelPiano($progetto, $riga['id']) === [];
+                && self::commentiDellaRigaDelPiano($progetto, $riga['id']) === []
+                && self::allegatiDellaRigaDelPiano($progetto, $riga['id']) === [];
 
             foreach ($cambio['valori'] as $campo => $valore) {
                 $intatta = $intatta && self::ugualiInProject($riga[$campo], $valore);

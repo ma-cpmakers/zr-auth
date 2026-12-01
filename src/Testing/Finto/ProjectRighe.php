@@ -112,7 +112,7 @@ trait ProjectRighe
         $posizione = fn (string $id) => isset($indici[$id]) ? [sprintf('%05d', $indici[$id])] : null;
 
         [$stato, $pagina] = $this->pagina($richiesta, 'project.progetti.righe.elenca', 'id',
-            fn () => $this->vociRighe($suo, $albero->ordine(), $this->accessoAlProgetto($suo, $chi)), fn (array $voce) => $posizione($voce['id']), $posizione);
+            fn () => $this->vociRighe($suo, $albero->ordine(), $chi), fn (array $voce) => $posizione($voce['id']), $posizione);
 
         return [$stato, ['data' => $pagina['data'], 'versione_piano' => $suo['versione_piano'], 'successivo' => $pagina['successivo']], ['ETag' => self::etagDelPiano($suo)]];
     }
@@ -124,7 +124,7 @@ trait ProjectRighe
         $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $sua = self::rigaDelProgetto($suo, $riga);
 
-        return [200, ['data' => $this->vociRighe($suo, [$sua['id']], $this->accessoAlProgetto($suo, $chi))[0]], ['ETag' => self::etagDelPiano($suo)]];
+        return [200, ['data' => $this->vociRighe($suo, [$sua['id']], $chi)[0]], ['ETag' => self::etagDelPiano($suo)]];
     }
 
     /**
@@ -175,7 +175,7 @@ trait ProjectRighe
             $this->senzaGiri($suo);
             $suo = $this->pianoScritto($suo, $chi);
 
-            return [201, ['data' => $this->vociRighe($suo, [$riga['id']], $this->accessoAlProgetto($suo, $chi))[0], 'versione_piano' => $suo['versione_piano']],
+            return [201, ['data' => $this->vociRighe($suo, [$riga['id']], $chi)[0], 'versione_piano' => $suo['versione_piano']],
                 ['Location' => "/v1/project/progetti/{$suo['id']}/righe/{$riga['id']}", 'ETag' => self::etagDelPiano($suo), ...$this->annullabileDiProject($prima, $suo, $chi)]];
         });
     }
@@ -480,18 +480,19 @@ trait ProjectRighe
      *
      * @param  array<string, mixed>  $progetto
      * @param  list<string>  $ids
-     * @param  string  $accesso  quello di chi legge
+     * @param  array{persona: string, accesso: string, workspace: string}  $chi  chi legge
      * @return list<array<string, mixed>>
      */
-    private function vociRighe(array $progetto, array $ids, string $accesso): array
+    private function vociRighe(array $progetto, array $ids, array $chi): array
     {
+        $accesso = $this->accessoAlProgetto($progetto, $chi);
         $albero = new AlberoDiProject($progetto['righe']);
         $calcolo = self::calcoloDelPiano($progetto)['righe'];
         // Le righe del piano iniziale in vigore, per id: le loro date le legge ogni accesso.
         $approvate = array_column($this->pianoInizialeInVigore($progetto['id'])['righe'] ?? [], null, 'riga_id');
         $calendario = new CalendarioDiProject($this->paeseDiProject($progetto), $progetto['chiusure']);
 
-        return array_map(function (string $id) use ($progetto, $albero, $calcolo, $accesso, $approvate, $calendario) {
+        return array_map(function (string $id) use ($progetto, $albero, $calcolo, $accesso, $approvate, $calendario, $chi) {
             $riga = $progetto['righe'][$id];
             $riepilogo = $albero->haFiglie($id);
             $assenti = array_flip(self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $riepilogo));
@@ -520,6 +521,7 @@ trait ProjectRighe
                 'completata_il' => $foglia && $riga['completata_il'] !== null ? self::iso($riga['completata_il']) : null,
                 'n_collegamenti_crm' => count(self::collegamentiDellaRiga($progetto, $id)),
                 'numero_commenti' => count(self::commentiDellaRigaDelPiano($progetto, $id)),
+                'n_allegati' => count(array_filter(self::allegatiDellaRigaDelPiano($progetto, $id), fn (array $allegato) => $this->vedeAllegato($allegato, $chi))),
                 'creata_il' => self::iso($riga['creata_il']), 'aggiornata_il' => self::iso($riga['aggiornata_il']),
                 ...($accesso === 'gestisce' ? self::costiDellaVoce($progetto, $albero, $riga, $assenti) : array_fill_keys(self::COSTI_NASCOSTI_DELLA_RIGA, null)),
             ];
@@ -856,7 +858,7 @@ trait ProjectRighe
      */
     private function rigaScritta(array $progetto, string $id, array $chi, array $annullamento = []): array
     {
-        return [200, ['data' => $this->vociRighe($progetto, [$id], $this->accessoAlProgetto($progetto, $chi))[0], 'versione_piano' => $progetto['versione_piano']], ['ETag' => self::etagDelPiano($progetto), ...$annullamento]];
+        return [200, ['data' => $this->vociRighe($progetto, [$id], $chi)[0], 'versione_piano' => $progetto['versione_piano']], ['ETag' => self::etagDelPiano($progetto), ...$annullamento]];
     }
 
     /**
