@@ -109,6 +109,10 @@ return [
         'title' => 'Falta el Sprint Goal',
         'detail' => 'Con la regla activada, el Sprint no se inicia sin objetivo: escríbelo con `project.progetti.sprint.modifica` y repite.',
     ],
+    'retrospettiva_non_ammessa' => [
+        'title' => 'Retrospectiva no admitida',
+        'detail' => 'Una Sprint Retrospective se abre y se escribe en un Sprint activo o cerrado, no en uno planificado o cancelado. El método no ha escrito nada.',
+    ],
     'revisione_non_ammessa' => [
         'title' => 'No hay Sprint Review',
         'detail' => 'La Sprint Review es de un Sprint activo o cerrado: uno planificado o cancelado no la tiene. El método no ha escrito nada.',
@@ -207,7 +211,7 @@ return [
     ],
     'retrospettiva_esistente' => [
         'title' => 'Retrospectiva ya abierta',
-        'detail' => 'Este sprint ya tiene su retrospectiva, una sola: el tablero está en `retrospettiva_board_id` del sprint. No repitas la petición.',
+        'detail' => 'Este sprint ya tiene su retrospectiva, una sola: la de un tablero está en `retrospettiva_board_id` del sprint, la de Project se lee con `project.progetti.sprint.retrospettiva.mostra`. No repitas la petición.',
     ],
     'voto_gia_dato' => [
         'title' => 'Voto ya dado',
@@ -273,6 +277,7 @@ return [
             'progetti_per_workspace' => 'El workspace ya tiene el máximo de :tetto proyectos. Elimina un proyecto y repite.',
             'nomine_per_progetto' => 'El proyecto ya tiene el máximo de :tetto nombramientos. Elimina un nombramiento y repite.',
             'criteri_della_dod' => 'La Definition of Done ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
+            'schede_per_retrospettiva' => 'La retrospectiva ya tiene el máximo de :tetto aportaciones. Elimina una y repite.',
             'sprint_pianificati_per_progetto' => 'Ya hay un Sprint planificado: como máximo :tetto. Inícialo antes de preparar otro.',
             'sprint_per_progetto' => 'El proyecto ya tiene el máximo de :tetto Sprints, incluidos los cancelados.',
             'voci_per_sprint_di_scrum' => 'Un Sprint tiene como máximo :tetto elementos de primer nivel. Quita uno y repite.',

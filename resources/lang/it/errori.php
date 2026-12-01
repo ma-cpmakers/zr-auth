@@ -109,6 +109,10 @@ return [
         'title' => 'Manca lo Sprint Goal',
         'detail' => 'Con la regola accesa lo Sprint non si avvia senza obiettivo: scrivilo con `project.progetti.sprint.modifica` e ripeti.',
     ],
+    'retrospettiva_non_ammessa' => [
+        'title' => 'Retrospettiva non ammessa',
+        'detail' => 'Una Sprint Retrospective si apre e si scrive su uno Sprint attivo o chiuso: di uno pianificato o annullato no. Il metodo non ha scritto niente.',
+    ],
     'revisione_non_ammessa' => [
         'title' => 'Niente Sprint Review',
         'detail' => 'La Sprint Review è di uno Sprint attivo o chiuso: di uno pianificato o annullato non c’è. Il metodo non ha scritto niente.',
@@ -207,7 +211,7 @@ return [
     ],
     'retrospettiva_esistente' => [
         'title' => 'Retrospettiva già aperta',
-        'detail' => 'Questo sprint ha già la sua retrospettiva, una sola: la board è in `retrospettiva_board_id` dello sprint. Non ripetere la richiesta.',
+        'detail' => 'Questo sprint ha già la sua retrospettiva, una sola: quella di una board è in `retrospettiva_board_id` dello sprint, di Project si legge con `project.progetti.sprint.retrospettiva.mostra`. Non ripetere la richiesta.',
     ],
     'voto_gia_dato' => [
         'title' => 'Voto già dato',
@@ -273,6 +277,7 @@ return [
             'progetti_per_workspace' => 'Il workspace ha già il massimo di :tetto progetti. Elimina un progetto e ripeti.',
             'nomine_per_progetto' => 'Il progetto ha già il massimo di :tetto nomine. Elimina una nomina e ripeti.',
             'criteri_della_dod' => 'La Definition of Done ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
+            'schede_per_retrospettiva' => 'La retrospettiva ha già il massimo di :tetto contributi. Eliminane uno e ripeti.',
             'sprint_pianificati_per_progetto' => 'Lo Sprint pianificato c’è già: ce n’è al più :tetto. Avvialo prima di prepararne un altro.',
             'sprint_per_progetto' => 'Il progetto ha già il massimo di :tetto Sprint, annullati compresi.',
             'voci_per_sprint_di_scrum' => 'Uno Sprint ha al più :tetto voci di primo livello. Togline una e ripeti.',

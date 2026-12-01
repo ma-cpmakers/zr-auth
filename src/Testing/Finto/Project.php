@@ -25,6 +25,7 @@ trait Project
     use ProjectRaci;
     use ProjectScrum;
     use ProjectSprint;
+    use ProjectRetrospettiva;
     use ProjectRevisione;
     use ProjectSprintLetture;
     use ProjectVoci;

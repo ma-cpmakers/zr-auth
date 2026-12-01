@@ -109,6 +109,10 @@ return [
         'title' => 'Missing Sprint Goal',
         'detail' => 'With the rule on, a Sprint cannot start without a goal: write it with `project.progetti.sprint.modifica` and try again.',
     ],
+    'retrospettiva_non_ammessa' => [
+        'title' => 'Retrospective not allowed',
+        'detail' => 'A Sprint Retrospective is opened and written on an active or closed Sprint, not on a planned or cancelled one. The method wrote nothing.',
+    ],
     'revisione_non_ammessa' => [
         'title' => 'No Sprint Review',
         'detail' => 'The Sprint Review belongs to an active or closed Sprint: a planned or cancelled one has none. The method wrote nothing.',
@@ -207,7 +211,7 @@ return [
     ],
     'retrospettiva_esistente' => [
         'title' => 'Retrospective already open',
-        'detail' => 'This sprint already has its retrospective, only one: the board is in the sprint\'s `retrospettiva_board_id`. Do not repeat the request.',
+        'detail' => 'This sprint already has its retrospective, only one: for a board it is in the sprint\'s `retrospettiva_board_id`, in Project read it with `project.progetti.sprint.retrospettiva.mostra`. Do not repeat the request.',
     ],
     'voto_gia_dato' => [
         'title' => 'Vote already cast',
@@ -273,6 +277,7 @@ return [
             'progetti_per_workspace' => 'The workspace already has the maximum of :tetto projects. Delete a project and try again.',
             'nomine_per_progetto' => 'The project already has the maximum of :tetto appointments. Delete an appointment and try again.',
             'criteri_della_dod' => 'The Definition of Done already has the maximum of :tetto criteria. Delete one and try again.',
+            'schede_per_retrospettiva' => 'The retrospective already has the maximum of :tetto entries. Delete one and try again.',
             'sprint_pianificati_per_progetto' => 'A planned Sprint already exists: there is at most :tetto. Start it before preparing another one.',
             'sprint_per_progetto' => 'The project already has the maximum of :tetto Sprints, cancelled ones included.',
             'voci_per_sprint_di_scrum' => 'A Sprint holds at most :tetto first-level items. Remove one and try again.',
