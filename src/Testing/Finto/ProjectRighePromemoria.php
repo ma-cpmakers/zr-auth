@@ -80,6 +80,10 @@ trait ProjectRighePromemoria
                 throw $rifiuta('il', 'validation.after', ['attribute' => 'il', 'date' => 'now'], 'fuori_intervallo');
             }
 
+            if ($il !== null && $il->year >= 2100) {
+                throw $rifiuta('il', 'validation.before', ['attribute' => 'il', 'date' => '2100-01-01'], 'fuori_intervallo');
+            }
+
             $this->allineaIPromemoriaDellaRiga($suo['id'], $sua['id'], $chi['workspace']);
             $vivi = array_filter($this->progettiDiProject[$suo['id']]['promemoria_delle_righe'] ?? [], fn (array $p) => $p['riga_id'] === $sua['id'] && ! $p['tolto']);
 
@@ -94,7 +98,7 @@ trait ProjectRighePromemoria
             $nato = self::promemoriaNuovo($sua['id'], $destinatario, $chi['persona'], $anticipo, $il);
 
             if ($anticipo !== null) {
-                $nato = self::allineaIlPromemoria($nato, $this->istanteDelPromemoria($fine, $destinatario, $anticipo));
+                $nato = self::allineaIlPromemoria($nato, $fine, $this->istanteDelPromemoria($fine, $destinatario, $anticipo));
             }
 
             $this->progettiDiProject[$suo['id']]['promemoria_delle_righe'][$nato['id']] = $nato;
@@ -149,16 +153,13 @@ trait ProjectRighePromemoria
     {
         $suo = $this->progettiDiProject[$progetto];
         $sua = self::rigaDelProgetto($suo, $riga);
-
-        if ((new AlberoDiProject($suo['righe']))->haFiglie($riga)) {
-            return;
-        }
-
-        $fine = self::calcoloDelPiano($suo)['righe'][$riga]['fine'] ?? null;
+        // Un riepilogo, o una voce che non è più un'attività, non si ricorda: i suoi restano senza un momento.
+        $siRicorda = ($sua['genere'] === 'milestone' || ($sua['genere'] === 'voce' && $sua['tipo'] === 'attivita')) && ! (new AlberoDiProject($suo['righe']))->haFiglie($riga);
+        $fine = $siRicorda ? (self::calcoloDelPiano($suo)['righe'][$riga]['fine'] ?? null) : null;
 
         foreach ($suo['promemoria_delle_righe'] ?? [] as $id => $p) {
             if ($p['riga_id'] === $riga && ! $p['tolto'] && $p['anticipo'] !== null) {
-                $this->progettiDiProject[$progetto]['promemoria_delle_righe'][$id] = self::allineaIlPromemoria($p, $this->istanteDelPromemoria($fine, $p['utente_id'], $p['anticipo']));
+                $this->progettiDiProject[$progetto]['promemoria_delle_righe'][$id] = self::allineaIlPromemoria($p, $fine, $this->istanteDelPromemoria($fine, $p['utente_id'], $p['anticipo']));
             }
         }
 
@@ -175,7 +176,7 @@ trait ProjectRighePromemoria
             }
         }
 
-        $nato = self::allineaIlPromemoria(self::promemoriaNuovo($riga, $utente, null, $anticipo, null), $this->istanteDelPromemoria($fine, $utente, $anticipo));
+        $nato = self::allineaIlPromemoria(self::promemoriaNuovo($riga, $utente, null, $anticipo, null), $fine, $this->istanteDelPromemoria($fine, $utente, $anticipo));
         $this->progettiDiProject[$progetto]['promemoria_delle_righe'][$nato['id']] = $nato;
     }
 
@@ -184,7 +185,7 @@ trait ProjectRighePromemoria
     {
         return [
             'id' => self::id(), 'riga_id' => $riga, 'utente_id' => $utente, 'creato_da' => $creatoDa, 'anticipo' => $anticipo, 'il' => $il,
-            'invio_il' => $il, 'saltato' => false, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'tolto' => false,
+            'giorno' => null, 'invio_il' => $il, 'saltato' => false, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'tolto' => false,
         ];
     }
 
@@ -198,8 +199,9 @@ trait ProjectRighePromemoria
      * @param  array<string, mixed>  $promemoria
      * @return array<string, mixed>
      */
-    private static function allineaIlPromemoria(array $promemoria, ?CarbonImmutable $istante): array
+    private static function allineaIlPromemoria(array $promemoria, ?string $giorno, ?CarbonImmutable $istante): array
     {
+        $promemoria['giorno'] = $giorno;
         $prima = $promemoria['invio_il'];
 
         if ($istante === null ? $prima === null : $prima !== null && $istante->equalTo($prima)) {

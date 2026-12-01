@@ -799,7 +799,7 @@ return [
     ],
     'promemoria_gia_presente' => [
         'title' => 'Recordatorio ya existente',
-        'detail' => 'Esta tarea ya tiene un recordatorio con esa antelación: no se crea un segundo. Lo encuentras en board.todo.elementi.promemoria.elenca; para cambiarlo, quítalo con board.todo.elementi.promemoria.elimina. No repitas la solicitud.',
+        'detail' => 'Ya hay un recordatorio con esa antelación en este elemento para quien lo recibe: no se crea un segundo. Los que recibes o has creado los da el método de lista de la misma ruta; para cambiar uno, quítalo con el método de eliminación. No repitas la solicitud.',
     ],
     'lista_gia_esistente' => [
         'title' => 'Lista ya existente',

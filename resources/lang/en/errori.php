@@ -799,7 +799,7 @@ return [
     ],
     'promemoria_gia_presente' => [
         'title' => 'Reminder already set',
-        'detail' => 'This to-do already has a reminder with that lead time: a second one is not created. You will find it in board.todo.elementi.promemoria.elenca; to change it, remove it with board.todo.elementi.promemoria.elimina. Do not repeat the request.',
+        'detail' => 'There is already a reminder with that lead time on this item for its recipient: a second one is not created. The ones you receive or created are returned by the list method on the same path; to change one, remove it with the delete method. Do not repeat the request.',
     ],
     'lista_gia_esistente' => [
         'title' => 'List already exists',

@@ -799,7 +799,7 @@ return [
     ],
     'promemoria_gia_presente' => [
         'title' => 'Promemoria già presente',
-        'detail' => "Questo to-do ha già un promemoria con quell'anticipo: non ne nasce un secondo. Lo trovi in board.todo.elementi.promemoria.elenca; per cambiarlo toglilo con board.todo.elementi.promemoria.elimina. Non ripetere la richiesta.",
+        'detail' => "C'è già un promemoria con quell'anticipo per questa cosa e per chi lo riceve: non ne nasce un secondo. Quelli che ricevi o hai creato li dà il metodo elenca dello stesso percorso; per cambiarne uno toglilo col metodo elimina. Non ripetere la richiesta.",
     ],
     'lista_gia_esistente' => [
         'title' => 'Lista già presente',
