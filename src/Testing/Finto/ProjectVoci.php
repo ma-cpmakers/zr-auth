@@ -172,6 +172,7 @@ trait ProjectVoci
             throw new Problema('precondizione_fallita');
         }
 
+        self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
         $this->pretendiScrivibiliNelloSprint($suo, $sua, $campi);
         $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, array_diff_key($campi, ['stato' => 1, 'dod_spuntati' => 1, 'serve_allo_obiettivo' => 1]));
         $dopo = $this->scrittaNelloSprint($suo, $sua, $dopo, $campi);
@@ -190,7 +191,9 @@ trait ProjectVoci
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
-        $this->salvaProgetto(self::senzaLeVoci($suo, [self::voceDelProgetto($suo, $voce)['id']]), $chi);
+        $sua = self::voceDelProgetto($suo, $voce);
+        self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
+        $this->salvaProgetto(self::senzaLeVoci($suo, [$sua['id']]), $chi);
 
         return [204, null];
     }
@@ -310,11 +313,7 @@ trait ProjectVoci
             $primoLivello = array_filter($tutte, fn (array $v) => $v['padre_id'] === null && $v['tipo'] !== 'epica');
             $scelte = $this->vociScelte($primoLivello, $campi['voci'], 'regole.voce_da_spostare');
 
-            foreach ($scelte as $voce) {
-                if ($voce['sprint_id'] !== null && ! self::sprintAperto($suo['sprint'][$voce['sprint_id']])) {
-                    throw new Problema('sprint_chiuso');
-                }
-            }
+            self::pretendiFuoriDagliSprintFiniti($suo, $scelte);
         }
 
         $sceltiId = array_column($scelte, 'id');
@@ -384,7 +383,10 @@ trait ProjectVoci
         $nuovo = $campi['campi'];
         $cambiate = [];
 
-        foreach ($this->vociScelte($tutte, $campi['voci']) as $i => $voce) {
+        $scelte = $this->vociScelte($tutte, $campi['voci']);
+        self::pretendiFuoriDagliSprintFiniti($suo, $scelte);
+
+        foreach ($scelte as $i => $voce) {
             $dopo = $voce;
 
             if (array_key_exists('pronta', $nuovo) && $voce['sprint_id'] !== null) {
@@ -444,7 +446,9 @@ trait ProjectVoci
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $campi = $this->testi->validaCorpo($corpo, self::regoleDelleVociScelte());
-        $this->salvaProgetto(self::senzaLeVoci($suo, array_column($this->vociScelte(self::vociVive($suo), $campi['voci']), 'id')), $chi);
+        $scelte = $this->vociScelte(self::vociVive($suo), $campi['voci']);
+        self::pretendiFuoriDagliSprintFiniti($suo, $scelte);
+        $this->salvaProgetto(self::senzaLeVoci($suo, array_column($scelte, 'id')), $chi);
 
         return [204, null];
     }
@@ -467,6 +471,7 @@ trait ProjectVoci
                 'prima_di_id' => ['bail', 'nullable', 'string', 'max:64'],
             ]);
             $sua = self::voceDelProgetto($suo, $voce);
+            self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
             $criteri = self::criteriInOrdine($sua['criteri']);
 
             if (count($criteri) >= self::CRITERI_PER_VOCE) {
@@ -507,6 +512,7 @@ trait ProjectVoci
             'prima_di_id' => ['bail', 'nullable', 'string', 'max:64'],
         ]);
         $sua = self::voceDelProgetto($suo, $voce);
+        self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
         $trovato = $sua['criteri'][strtolower($criterio)] ?? throw new Problema('non_trovato');
         $criteri = self::criteriInOrdine($sua['criteri']);
         $posto = (int) array_search($trovato['id'], array_column($criteri, 'id'), true);
@@ -534,6 +540,7 @@ trait ProjectVoci
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $sua = self::voceDelProgetto($suo, $voce);
+        self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
         $trovato = $sua['criteri'][strtolower($criterio)] ?? throw new Problema('non_trovato');
         $sua['criteri'] = self::numerati(array_values(array_filter(self::criteriInOrdine($sua['criteri']), fn (array $c) => $c['id'] !== $trovato['id'])));
         $this->salvaProgetto(self::conLaVoce($suo, $sua), $chi);
@@ -1118,6 +1125,19 @@ trait ProjectVoci
         return [200, ['data' => $forma], ['ETag' => '"'.hash('xxh128', (string) json_encode(array_diff_key($forma, ['posizione' => true, 'ferma_da_giorni' => true]))).'"']];
     }
 
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  list<array<string, mixed>>  $voci
+     */
+    private static function pretendiFuoriDagliSprintFiniti(array $progetto, array $voci): void
+    {
+        foreach ($voci as $voce) {
+            if ($voce['sprint_id'] !== null && ! self::sprintAperto($progetto['sprint'][$voce['sprint_id']])) {
+                throw new Problema('sprint_chiuso');
+            }
+        }
+    }
+
     /** @param array<string, mixed> $sprint */
     private static function sprintAperto(array $sprint): bool
     {
@@ -1193,7 +1213,7 @@ trait ProjectVoci
             }
 
             if ($sprint['stato'] !== 'attivo') {
-                throw new Problema(self::sprintAperto($sprint) ? 'sprint_non_attivo' : 'sprint_chiuso');
+                throw new Problema('sprint_non_attivo');
             }
         }
 

@@ -220,6 +220,179 @@ trait ProjectSprint
     }
 
     /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function chiudiSprintDiScrum(Request $richiesta, array $corpo, string $progetto, string $sprint): array
+    {
+        return $this->finitoLoSprintDiScrum($richiesta, 'project.progetti.sprint.chiusura.crea', $corpo, $progetto, function (array $suo, array $chi) use ($corpo, $sprint): array {
+            $this->soloChiGestisceIlProgetto($suo, $chi);
+            $campi = $this->testi->validaCorpo($corpo, [
+                'voci' => ['bail', 'present', 'array', 'list', 'max:'.self::VOCI_PER_SPRINT_DI_SCRUM],
+                'voci.*' => ['bail', 'required', 'array:id,destinazione'],
+                'voci.*.id' => ['bail', 'required', 'string', 'max:64'],
+                'voci.*.destinazione' => ['bail', 'required', 'string', 'in:backlog,sprint_dopo'],
+                'obiettivo_raggiunto' => ['bail', 'nullable', 'boolean:strict'],
+            ]);
+            $uno = self::sprintAttivoDiScrum($suo, $sprint);
+            $dopo = array_values(array_filter($suo['sprint'], fn (array $s) => $s['stato'] === 'pianificato'))[0] ?? null;
+            $voci = self::vociDelloSprintDiScrum($suo, $uno['id']);
+            $aperte = array_filter($voci, fn (array $v) => $v['stato'] !== 'fatto');
+            $destinazioni = [];
+
+            foreach ($campi['voci'] as $i => $riga) {
+                $id = strtolower($riga['id']);
+
+                if (! isset($aperte[$id]) || isset($destinazioni[$id])) {
+                    throw $this->erroreCrm("voci.{$i}.id", 'regole.voce_aperta_dello_sprint', 'non_trovato', ['attribute' => "voci.{$i}.id"]);
+                }
+
+                if ($riga['destinazione'] === 'sprint_dopo' && $dopo === null) {
+                    throw $this->erroreCrm("voci.{$i}.destinazione", 'regole.senza_sprint_dopo', 'valore_non_ammesso', ['attribute' => "voci.{$i}.destinazione"]);
+                }
+
+                $destinazioni[$id] = $riga['destinazione'];
+            }
+
+            if (count($destinazioni) !== count($aperte)) {
+                throw $this->erroreCrm('voci', 'regole.voci_aperte_dello_sprint', 'obbligatorio', ['attribute' => 'voci']);
+            }
+
+            $verso = fn (string $dove) => array_map(fn (string $id) => $aperte[$id], array_keys($destinazioni, $dove, true));
+
+            if ($dopo !== null && $verso('sprint_dopo') !== [] && count(self::vociDelloSprintDiScrum($suo, $dopo['id'])) + count($verso('sprint_dopo')) > self::VOCI_PER_SPRINT_DI_SCRUM) {
+                throw new Problema('limite_raggiunto', estensioni: ['limite' => self::VOCI_PER_SPRINT_DI_SCRUM], limite: 'voci_per_sprint_di_scrum');
+            }
+
+            $finite = array_filter($voci, fn (array $v) => $v['stato'] === 'fatto');
+            $unita = array_filter($finite, fn (array $v) => $v['punti'] !== null) !== [] ? 'punti' : 'voci';
+            $valore = fn (array $quali) => $unita === 'punti' ? (int) array_sum(array_column($quali, 'punti')) : count($quali);
+            $velocita = $valore($finite);
+            $nonCompletate = $valore($aperte);
+            $disponibilita = self::giorniDelloSprintDiScrum($suo, $uno);
+            // Sulle voci che restano, le spunte di adesso: quelle di un criterio già tolto non ci sono più.
+            $dod = array_column(self::criteriInOrdine($suo['dod']), 'id');
+
+            foreach ($finite as $voce) {
+                if ($voce['dod_spuntati'] !== null) {
+                    $restano = array_values(array_intersect($dod, $voce['dod_spuntati']));
+
+                    if ($restano !== $voce['dod_spuntati']) {
+                        $suo = self::conLaVoce($suo, [...$voce, 'dod_spuntati' => $restano]);
+                    }
+                }
+            }
+
+            $suo = self::vociFuoriDalloSprint($suo, $verso('backlog'), null);
+
+            if ($dopo !== null) {
+                $suo = self::vociFuoriDalloSprint($suo, $verso('sprint_dopo'), $dopo);
+            }
+
+            return [$suo, $uno, [
+                ...$uno, 'stato' => 'chiuso', 'chiuso_il' => now()->toImmutable()->startOfMillisecond(),
+                'obiettivo_raggiunto' => $campi['obiettivo_raggiunto'] ?? null, 'velocita' => $velocita, 'velocita_unita' => $unita,
+                'completate' => $velocita, 'non_completate' => $nonCompletate, 'pianificate' => $velocita + $nonCompletate,
+                'disponibilita' => $disponibilita,
+                'non_completate_elenco' => array_map(fn (string $id) => [
+                    'voce_id' => $id, 'punti' => $aperte[$id]['punti'], 'destinazione' => $destinazioni[$id], 'per_dod' => false,
+                ], array_keys($destinazioni)),
+            ]];
+        }, $sprint);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function annullaSprintDiScrum(Request $richiesta, array $corpo, string $progetto, string $sprint): array
+    {
+        return $this->finitoLoSprintDiScrum($richiesta, 'project.progetti.sprint.annullamento.crea', $corpo, $progetto, function (array $suo, array $chi) use ($corpo, $sprint): array {
+            $this->soloChiGestisceIlProgetto($suo, $chi);
+            $this->testi->validaCorpo($corpo, []);
+            self::pretendiLaResponsabilitaDiScrum($suo, $chi, ['product_owner']);
+            $uno = self::sprintAttivoDiScrum($suo, $sprint);
+            $disponibilita = self::giorniDelloSprintDiScrum($suo, $uno);
+            $suo = self::vociFuoriDalloSprint($suo, array_values(self::vociDelloSprintDiScrum($suo, $uno['id'])), null);
+
+            return [$suo, $uno, [...$uno, 'stato' => 'annullato', 'annullato_il' => now()->toImmutable()->startOfMillisecond(), 'disponibilita' => $disponibilita]];
+        }, $sprint);
+    }
+
+    /**
+     * La chiusura e l'annullamento: con l'Idempotency-Key, e chi ripete rilegge lo Sprint com'è adesso.
+     *
+     * @param  array<array-key, mixed>  $corpo
+     * @param  \Closure(array<string, mixed>, array<string, string>): array{array<string, mixed>, array<string, mixed>, array<string, mixed>}  $fine
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function finitoLoSprintDiScrum(Request $richiesta, string $metodo, array $corpo, string $progetto, \Closure $fine, string $sprint): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $this->progettoDelWorkspace($chi['workspace'], $progetto);
+
+        [$stato, $dati] = $this->conIdempotenza($richiesta, $metodo, $chi, $corpo, function () use ($chi, $progetto, $fine) {
+            [$suo, $prima, $dopo] = $fine($this->progettoScrum($chi['workspace'], $progetto), $chi);
+            $this->salvaLoSprintDiScrum($suo, $prima, $dopo, $chi);
+
+            return [201, ['data' => ['id' => $dopo['id']]], []];
+        });
+
+        $suo = $this->progettoScrum($chi['workspace'], $progetto);
+        $uno = self::sprintDelProgettoDiScrum($suo, $dati['data']['id']);
+
+        return [$stato, ['data' => self::formaDelloSprintDiScrum($suo, $uno)], ['Location' => "/v1/project/progetti/{$suo['id']}/sprint/{$uno['id']}"]];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @return array<string, mixed> lo Sprint attivo del percorso, o 409
+     */
+    private static function sprintAttivoDiScrum(array $progetto, string $id): array
+    {
+        $sprint = self::sprintDelProgettoDiScrum($progetto, $id);
+
+        return $sprint['stato'] === 'attivo' ? $sprint : throw new Problema('sprint_non_attivo');
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @return array<string, array<string, mixed>> le voci di primo livello dello Sprint, per id e nel loro ordine
+     */
+    private static function vociDelloSprintDiScrum(array $progetto, string $sprint): array
+    {
+        return array_column(self::vociInOrdine(array_filter(self::vociVive($progetto), fn (array $v) => $v['sprint_id'] === $sprint && $v['padre_id'] === null)), null, 'id');
+    }
+
+    /**
+     * Le voci lasciano il loro Sprint, per la cima del Product Backlog o per il fondo di quello d'arrivo; le sottoattività le
+     * seguono.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  list<array<string, mixed>>  $voci
+     * @param  array<string, mixed>|null  $arrivo
+     * @return array<string, mixed>
+     */
+    private static function vociFuoriDalloSprint(array $progetto, array $voci, ?array $arrivo): array
+    {
+        if ($voci === []) {
+            return $progetto;
+        }
+
+        $altre = array_column($arrivo === null ? self::backlogDelProgetto($progetto) : array_values(self::vociDelloSprintDiScrum($progetto, $arrivo['id'])), 'id');
+        [$progetto, $messe] = self::messeNelBacklog($progetto, $altre, $arrivo === null ? 0 : count($altre), $voci);
+        $ids = array_column($voci, 'id');
+        $sotto = array_filter(self::vociVive($progetto), fn (array $v) => in_array($v['padre_id'], $ids, true));
+
+        foreach ([...$messe, ...array_values($sotto)] as $voce) {
+            $voce = $arrivo === null ? self::toltaDalloSprint($voce) : self::portataNelloSprint($voce, $arrivo);
+            $progetto = self::coiPuntiNelloSprint(self::conLaVoce($progetto, $voce), $voce);
+        }
+
+        return $progetto;
+    }
+
+    /**
      * Scrive lo Sprint solo se qualcosa cambia.
      *
      * @param  array<string, mixed>  $progetto
@@ -321,6 +494,29 @@ trait ProjectSprint
     }
 
     /**
+     * Una riga per ogni Developer: i giorni scritti, o tutti. Chiuso e annullato hanno le sole righe di allora.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $sprint
+     * @return array<string, int>
+     */
+    private static function giorniDelloSprintDiScrum(array $progetto, array $sprint): array
+    {
+        if (! in_array($sprint['stato'], ['pianificato', 'attivo'], true)) {
+            return $sprint['disponibilita'];
+        }
+
+        $pieni = $sprint['durata_settimane'] * 5;
+        $giorni = [];
+
+        foreach (self::developerDelProgettoDiScrum($progetto) as $utente) {
+            $giorni[$utente] = min($sprint['disponibilita'][$utente] ?? $pieni, $pieni);
+        }
+
+        return $giorni;
+    }
+
+    /**
      * @param  array<string, mixed>  $progetto
      * @param  array<string, mixed>  $sprint
      * @return array<string, mixed> lo schema `SprintDiScrum`
@@ -334,15 +530,7 @@ trait ProjectSprint
         $coiPunti = ($sprint['ha_avuto_punti'] ?? false) || array_filter($voci, fn (array $v) => $v['punti'] !== null) !== [];
         $unita = $chiuso ? $sprint['velocita_unita'] : ($coiPunti ? 'punti' : 'voci');
         $pieni = $sprint['durata_settimane'] * 5;
-        $giorni = $sprint['disponibilita'];
-
-        if ($aperto) {
-            $giorni = [];
-
-            foreach (self::developerDelProgettoDiScrum($progetto) as $utente) {
-                $giorni[$utente] = min($sprint['disponibilita'][$utente] ?? $pieni, $pieni);
-            }
-        }
+        $giorni = self::giorniDelloSprintDiScrum($progetto, $sprint);
 
         $media = self::velocitaMediaDelProgettoDiScrum($progetto);
         $capacita = match (true) {
