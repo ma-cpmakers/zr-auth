@@ -58,6 +58,7 @@ use Zeiras\Auth\Testing\Finto\Staff;
 use Zeiras\Auth\Testing\Finto\StaffAssistenza;
 use Zeiras\Auth\Testing\Finto\StaffUtenti;
 use Zeiras\Auth\Testing\Finto\StaffWorkspace;
+use Zeiras\Auth\Testing\Finto\ProjectRigheCommenti;
 use Zeiras\Auth\Testing\Finto\ProjectRigheCrm;
 use Zeiras\Auth\Testing\Finto\SchedeCrm;
 use Zeiras\Auth\Testing\Finto\Scrumban;
@@ -114,6 +115,7 @@ final class BackofficeFinto
     use CrmDocumenti;
     use CrmPreventiviPubblici;
     use Gate;
+    use ProjectRigheCommenti;
     use ProjectRigheCrm;
     use SchedeCrm;
     use Retrospettiva;
@@ -183,7 +185,7 @@ final class BackofficeFinto
 
     /** L'app di un tipo di evento, dal primo prefisso che il tipo ha (config/catalogo.php del backoffice, `prefissi`). */
     /** I prefissi dei tipi di notifica e l'app, come `catalogo.prefissi` del backoffice (anche quelli di `crm.`, `board.` e `bookings.`, che non sono eventi: #3323). */
-    private const PREFISSI_DELLE_APP = ['com.zeiras.board.' => 'pm', 'com.zeiras.crm.' => 'crm', 'com.zeiras.bookings.' => 'bookings', 'com.zeiras.flow.' => 'flow', 'com.zeiras.project.' => 'project', 'crm.' => 'crm', 'board.' => 'pm', 'bookings.' => 'bookings'];
+    private const PREFISSI_DELLE_APP = ['com.zeiras.board.' => 'pm', 'com.zeiras.crm.' => 'crm', 'com.zeiras.bookings.' => 'bookings', 'com.zeiras.flow.' => 'flow', 'com.zeiras.project.' => 'project', 'crm.' => 'crm', 'board.' => 'pm', 'bookings.' => 'bookings', 'project.' => 'project'];
 
     /** I quattro metodi di una board (#2928). */
     public const METODI_DELLA_BOARD = ['kanban', 'scrum', 'scrumban', 'waterfall'];
@@ -320,6 +322,10 @@ final class BackofficeFinto
         ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.modifica'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.elimina'],
         ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/spostamento$#', 'project.progetti.righe.spostamento.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti$#', 'project.progetti.righe.commenti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti$#', 'project.progetti.righe.commenti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti/([^/]+)$#', 'project.progetti.righe.commenti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti/([^/]+)$#', 'project.progetti.righe.commenti.elimina'],
         ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/crm$#', 'project.progetti.righe.crm.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/crm$#', 'project.progetti.righe.crm.crea'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/crm/([^/]+)$#', 'project.progetti.righe.crm.elimina'],
@@ -1882,6 +1888,10 @@ final class BackofficeFinto
                 'project.progetti.righe.modifica' => $this->modificaRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.righe.elimina' => $this->eliminaRiga($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.righe.spostamento.crea' => $this->spostaRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.commenti.elenca' => $this->elencaCommentiDiRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.commenti.crea' => $this->creaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.commenti.modifica' => $this->modificaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.righe.commenti.elimina' => $this->eliminaCommentoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2]),
                 'project.progetti.righe.crm.elenca' => $this->elencaRigheCrm($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.righe.crm.crea' => $this->creaRigaCrm($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.righe.crm.elimina' => $this->eliminaRigaCrm($richiesta, $parametri[0], $parametri[1], $parametri[2]),

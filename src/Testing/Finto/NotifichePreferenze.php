@@ -64,6 +64,7 @@ trait NotifichePreferenze
         'crm.attivita.assegnata' => 'crm',
         'board.scheda.assegnata' => 'board',
         'board.commento.menzione' => 'board',
+        'project.commento.menzione' => 'project',
         'crm.acquisto.scoperto' => 'crm',
         'crm.scadenza.in_preavviso' => 'crm',
         'crm.scadenze.riepilogo_del_giorno' => 'crm',
@@ -83,7 +84,7 @@ trait NotifichePreferenze
     ];
 
     /** I tipi che hanno anche il canale `email` (Notifica::ASSEGNATE). */
-    private const NOTIFICHE_CON_EMAIL = ['crm.persona.assegnata', 'crm.organizzazione.assegnata', 'crm.trattativa.assegnata', 'crm.attivita.assegnata', 'board.scheda.assegnata', 'board.commento.menzione'];
+    private const NOTIFICHE_CON_EMAIL = ['crm.persona.assegnata', 'crm.organizzazione.assegnata', 'crm.trattativa.assegnata', 'crm.attivita.assegnata', 'board.scheda.assegnata', 'board.commento.menzione', 'project.commento.menzione'];
 
     private const NOTIFICHE_CANALI = ['app', 'email', 'riepilogo', 'spenta'];
 
