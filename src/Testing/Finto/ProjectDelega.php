@@ -32,7 +32,7 @@ trait ProjectDelega
             'costi_percentuale' => ['bail', 'sometimes', 'required', 'numeric:strict', 'min:0', 'max:10000', 'decimal:0,2'],
             'autorita_utente_id' => ['bail', 'nullable', 'string', 'max:64', function (string $campo, mixed $utente, Closure $rifiuta) use ($chi) {
                 if (($this->membri[$chi['workspace']][strtolower((string) $utente)] ?? 'ospite') === 'ospite') {
-                    $rifiuta('regole.nominato_utente')->translate();
+                    $this->rifiutaCrm($rifiuta, $campo, 'non_trovato', 'regole.nominato_utente');
                 }
             }],
             'budget_cambiamenti' => ['bail', 'nullable', 'array:importo,valuta'],
