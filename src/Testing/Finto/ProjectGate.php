@@ -65,6 +65,39 @@ trait ProjectGate
     }
 
     /** @return array<string, mixed> la riga che è un gate di questo progetto: ogni altra è 404 */
+    /**
+     * Il primo gate di una fase prima che non è approvato, come App\Project\Gates::precedenteNonApprovato: una fase senza gate non conta e il
+     * gate della prima fase non ha precedenti.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $gate
+     */
+    private static function gatePrecedenteNonApprovato(array $progetto, array $gate): ?string
+    {
+        $fasi = self::fasiDiProject(new AlberoDiProject($progetto['righe']));
+        $posto = array_search($gate['padre_id'], $fasi, true);
+
+        if ($posto === false) {
+            return null;
+        }
+
+        $perFase = [];
+
+        foreach ($progetto['righe'] as $riga) {
+            if ($riga['tipo'] === 'gate' && $riga['padre_id'] !== null) {
+                $perFase[$riga['padre_id']] = $riga;
+            }
+        }
+
+        foreach (array_slice($fasi, 0, $posto) as $fase) {
+            if (isset($perFase[$fase]) && ($perFase[$fase]['gate_stato'] ?? null) !== 'approvato') {
+                return $perFase[$fase]['id'];
+            }
+        }
+
+        return null;
+    }
+
     private static function gateDelProgetto(array $progetto, string $riga): array
     {
         $gate = self::rigaDelProgetto($progetto, $riga);
@@ -179,6 +212,10 @@ trait ProjectGate
                 throw new Problema('gate_senza_approvatore');
             }
 
+            if (($manca = self::gatePrecedenteNonApprovato($suo, $gate)) !== null) {
+                throw new Problema('gate_precedente_non_approvato', estensioni: ['gate_id' => $manca]);
+            }
+
             $ora = now()->toImmutable()->startOfMillisecond();
             $dopo = ['gate_stato' => 'richiesto', 'gate_richiesto_il' => $ora, 'gate_richiesto_da' => $chi['persona']];
             $suo['righe'][$gate['id']] = [...$gate, ...$dopo, 'aggiornata_il' => $ora];
@@ -241,6 +278,10 @@ trait ProjectGate
 
             if ($nomine === []) {
                 throw new Problema('gate_senza_approvatore');
+            }
+
+            if (($manca = self::gatePrecedenteNonApprovato($suo, $gate)) !== null) {
+                throw new Problema('gate_precedente_non_approvato', estensioni: ['gate_id' => $manca]);
             }
 
             $esito = $dati['esito'];
