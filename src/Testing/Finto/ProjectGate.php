@@ -131,7 +131,10 @@ trait ProjectGate
         }
 
         if ($posto !== count($fasi) - 1) {
-            return [$segno('piano_iniziale_presente', isset($this->pianiInizialiDiProject[$progetto['id']]))];
+            return [
+                $segno('piano_iniziale_presente', isset($this->pianiInizialiDiProject[$progetto['id']])),
+                $segno('rapporto_settimanale', ! $this->settimanaMancante($progetto)),
+            ];
         }
 
         $rischi = $this->vociDelRegistro($progetto['id'], 'rischi');

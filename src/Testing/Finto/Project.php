@@ -23,6 +23,7 @@ trait Project
     use ProjectConsuntivi;
     use ProjectCosti;
     use ProjectCronologia;
+    use ProjectMonitoraggio;
     use ProjectRaci;
     use ProjectRegistrazioni;
     use ProjectScrum;
@@ -505,7 +506,7 @@ trait Project
                 'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => [], 'raci' => [], 'nomine_tolte' => [],
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
-                'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1,
+                'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1, 'indici_accesi' => false,
                 'righe' => $scrum ? [] : self::pianoDiPartenzaDiProject($lingua),
                 'creato_il' => $ora, 'aggiornato_il' => $ora,
             ];
@@ -1281,6 +1282,7 @@ trait Project
             ],
             'attivita_totali' => $riassunti['attivita_totali'], 'versione_piano' => $progetto['versione_piano'],
             'fine_prevista' => $riassunti['fine_prevista'], 'avanzamento' => $riassunti['avanzamento'],
+            'indici_accesi' => self::indiciAccesi($progetto), ...$this->spiECpi($progetto, $accesso),
             'fase_corrente' => $riassunti['fase_corrente'], 'chiusure' => $progetto['chiusure'],
             'stato_piano' => $stato === 'chiuso' ? 'chiuso' : ($iniziale === null ? 'in_costruzione' : 'approvato'),
             'piano_iniziale_in_vigore' => $iniziale['versione'] ?? null,
@@ -1294,8 +1296,8 @@ trait Project
         ];
 
         $nascosti = match ($accesso) {
-            'membro' => ['budget_massimo'],
-            'lettura' => ['descrizione', 'obiettivo', 'perche', 'budget_massimo'],
+            'membro' => ['budget_massimo', 'spi', 'cpi'],
+            'lettura' => ['descrizione', 'obiettivo', 'perche', 'budget_massimo', 'spi', 'cpi'],
             default => [],
         };
 
