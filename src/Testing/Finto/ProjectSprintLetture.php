@@ -87,7 +87,7 @@ trait ProjectSprintLetture
     /**
      * @param  array<string, mixed>  $sprint
      * @param  list<array<string, mixed>>  $movimenti
-     * @param  bool  $totali  una riga sola coi conti fino all'ultimo giorno, senza il tetto della serie, e in più `aumenti_di_stima`
+     * @param  bool  $totali  una riga sola coi conti fino all'ultimo giorno, senza il tetto della serie
      * @return list<array<string, int|string>>
      */
     private static function serieDelloSprintDiScrum(array $sprint, array $movimenti, bool $punti, bool $totali = false): array
