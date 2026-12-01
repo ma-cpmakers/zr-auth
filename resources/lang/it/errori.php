@@ -310,6 +310,7 @@ return [
             'criteri_per_voce' => 'La voce ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
             'parti_per_documento' => 'Il documento ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
+            'versioni_per_documento' => 'Il documento ha già il massimo di :tetto versioni: non se ne apre una nuova.',
             'parti_per_modello_di_documento' => 'Il modello ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
             'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'richieste_di_modifica_per_progetto' => 'Il progetto ha già il massimo di :tetto richieste di modifica. Non se ne possono mandare altre.',
@@ -854,6 +855,10 @@ return [
     'documento_non_in_bozza' => [
         'title' => 'Documento non in bozza',
         'detail' => 'Il documento non è in bozza o ha già una versione emessa: questa scrittura non si fa. Rileggilo con project.progetti.documenti.mostra.',
+    ],
+    'documento_gia_in_bozza' => [
+        'title' => 'Documento già in bozza',
+        'detail' => 'Il documento è già in bozza: si scrive su quella. Rileggilo con project.progetti.documenti.mostra.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Chiusura non pronta',

@@ -310,6 +310,7 @@ return [
             'criteri_per_voce' => 'The item already has the maximum of :tetto criteria. Delete one and try again.',
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
             'parti_per_documento' => 'The document already has the maximum of :tetto sections. Delete an added section and try again.',
+            'versioni_per_documento' => 'The document already has the maximum of :tetto versions: no new one can be opened.',
             'parti_per_modello_di_documento' => 'The template already has the maximum of :tetto parts. Delete an added part and try again.',
             'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',
             'richieste_di_modifica_per_progetto' => 'The project already has the maximum of :tetto change requests. No more can be sent.',
@@ -854,6 +855,10 @@ return [
     'documento_non_in_bozza' => [
         'title' => 'Document not in draft',
         'detail' => 'The document is not a draft or already has an issued version: this write is not allowed. Read it again with project.progetti.documenti.mostra.',
+    ],
+    'documento_gia_in_bozza' => [
+        'title' => 'Document already a draft',
+        'detail' => 'The document is already a draft: write on that one. Read it again with project.progetti.documenti.mostra.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Not ready to close',

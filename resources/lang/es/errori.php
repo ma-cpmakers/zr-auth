@@ -310,6 +310,7 @@ return [
             'criteri_per_voce' => 'El elemento ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
             'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
             'parti_per_documento' => 'El documento ya tiene el máximo de :tetto partes. Elimina una sección añadida y repite.',
+            'versioni_per_documento' => 'El documento ya tiene el máximo de :tetto versiones: no se puede abrir una nueva.',
             'parti_per_modello_di_documento' => 'La plantilla ya tiene el máximo de :tetto partes. Elimina una parte añadida y repite.',
             'righe_per_progetto' => 'El plan ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
             'richieste_di_modifica_per_progetto' => 'El proyecto ya tiene el máximo de :tetto solicitudes de cambio. No se pueden enviar más.',
@@ -854,6 +855,10 @@ return [
     'documento_non_in_bozza' => [
         'title' => 'Documento no en borrador',
         'detail' => 'El documento no está en borrador o ya tiene una versión emitida: esta escritura no se admite. Vuelve a leerlo con project.progetti.documenti.mostra.',
+    ],
+    'documento_gia_in_bozza' => [
+        'title' => 'Documento ya en borrador',
+        'detail' => 'El documento ya está en borrador: escribe en él. Vuelve a leerlo con project.progetti.documenti.mostra.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Cierre no preparado',
