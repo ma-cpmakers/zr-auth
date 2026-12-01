@@ -149,26 +149,32 @@ trait ProjectCosti
     private static function contiDellaRiga(array $progetto, AlberoDiProject $albero, array $riga): array
     {
         if ($riga['genere'] === 'milestone') {
-            return array_fill_keys(['ore', 'principali', 'lavoro', 'materiali', 'voci', 'budget', 'effettivo', 'scostamento', 'totali'], null);
+            return [
+                ...array_fill_keys(['ore', 'principali', 'lavoro', 'materiali', 'voci', 'budget', 'totali', 'fatte'], null),
+                'effettivo' => self::spesoDellaRiga($progetto, $riga),
+                'scostamento' => $riga['costo_effettivo_manuale'] ?? self::scostamentoDeiConsuntivi($progetto, $riga['id']),
+            ];
         }
 
         if (! self::eUnAttivita($albero, $riga)) {
             $figlie = array_map(fn (array $figlia) => self::contiDellaRiga($progetto, $albero, $figlia), $albero->figlie($riga['id']));
             $somma = fn (string $cosa) => self::sommaDiProject(array_column($figlie, $cosa));
-            // La spesa scritta quando era un'attività entra intera, anche nello scostamento.
-            $sua = $riga['costo_effettivo_manuale'];
+            // La spesa di quando era un'attività: quella scritta a mano entra intera anche nello scostamento.
+            $sua = self::spesoDellaRiga($progetto, $riga);
+            $suoScostamento = $riga['costo_effettivo_manuale'] ?? self::scostamentoDeiConsuntivi($progetto, $riga['id']);
 
             return [
                 'ore' => (int) $somma('ore'), 'principali' => (int) $somma('principali'), 'lavoro' => (int) $somma('lavoro'),
                 'materiali' => (int) $somma('materiali'), 'voci' => (int) $somma('voci'), 'budget' => (int) $somma('budget'),
-                'effettivo' => self::sommaDiProject([$somma('effettivo'), $sua]), 'scostamento' => self::sommaDiProject([$somma('scostamento'), $sua]),
-                'totali' => (int) $somma('totali'),
+                'effettivo' => self::sommaDiProject([$somma('effettivo'), $sua]), 'scostamento' => self::sommaDiProject([$somma('scostamento'), $suoScostamento]),
+                'totali' => (int) $somma('totali'), 'fatte' => (int) $somma('fatte'),
             ];
         }
 
         $ore = $principali = 0;
         $lavoro = $materiali = $voci = [];
         $quante = $riga['altri_costi'] === null ? 0 : 1;
+        $chiavi = $riga['altri_costi'] === null ? [] : ['altri_costi'];
         $responsabile = $progetto['risorse'][$riga['responsabile_risorsa_id'] ?? ''] ?? null;
 
         if ($responsabile !== null) {
@@ -177,6 +183,7 @@ trait ProjectCosti
             $principali = $sue;
             $lavoro[] = self::perDiProject((int) $responsabile['prezzo'], $sue);
             $quante++;
+            $chiavi[] = self::chiaveDelConsuntivo('ore', null, $responsabile['id']);
         }
 
         foreach (self::assegnazioniDellaRiga($progetto, $albero, $riga) as $assegnazione) {
@@ -188,6 +195,7 @@ trait ProjectCosti
 
             $costo = self::costoDellAssegnazione($progetto, $assegnazione);
             $quante++;
+            $chiavi[] = self::chiaveDelConsuntivo('assegnazione', $assegnazione['id'], $assegnazione['risorsa_id']);
 
             if ($tipo === 'materiale') {
                 $materiali[] = $costo;
@@ -203,11 +211,13 @@ trait ProjectCosti
         $materiali = (int) self::sommaDiProject($materiali);
         $voci = (int) self::sommaDiProject($voci);
         $budget = $riga['budget_manuale'] ?? (int) self::sommaDiProject([$lavoro, $materiali, $voci, $riga['altri_costi']]);
-        $effettivo = $riga['costo_effettivo_manuale'];
+        $aMano = $riga['costo_effettivo_manuale'];
 
         return [
             'ore' => $ore, 'principali' => $principali, 'lavoro' => $lavoro, 'materiali' => $materiali, 'voci' => $voci, 'budget' => $budget,
-            'effettivo' => $effettivo, 'scostamento' => $effettivo === null ? null : $effettivo - $budget, 'totali' => $quante,
+            'effettivo' => self::spesoDellaRiga($progetto, $riga),
+            'scostamento' => $aMano === null ? self::scostamentoDeiConsuntivi($progetto, $riga['id']) : $aMano - $budget,
+            'totali' => $quante, 'fatte' => count(array_intersect($chiavi, array_keys(self::consuntiviDellaRigaDelPiano($progetto, $riga['id'])))),
         ];
     }
 
@@ -240,7 +250,7 @@ trait ProjectCosti
             'budget' => $denaro($conti['budget']),
             'costo_effettivo' => $denaro($conti['effettivo']),
             'scostamento' => $denaro($conti['scostamento']),
-            'consuntivo' => $conti['totali'] === null ? null : ['fatte' => 0, 'totali' => $conti['totali']],
+            'consuntivo' => $conti['totali'] === null ? null : ['fatte' => $conti['fatte'], 'totali' => $conti['totali']],
         ];
     }
 
@@ -269,7 +279,7 @@ trait ProjectCosti
         $conti = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga), $attivita);
         $budget = (int) self::sommaDiProject(array_column($conti, 'budget'));
         $riserve = array_map(fn (array $riga) => in_array('riserva', self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $albero->haFiglie($riga['id'])), true) ? null : $riga['riserva'], array_values($progetto['righe']));
-        $eliminata = (int) self::sommaDiProject(array_column(self::righeEliminateDiProject($progetto), 'costo_effettivo_manuale'));
+        $eliminata = (int) self::sommaDiProject(array_map(fn (array $riga) => self::spesoDellaRiga($progetto, $riga), array_values(self::righeEliminateDiProject($progetto))));
         $bac = (int) self::sommaDiProject([$budget, $progetto['riserva'], ...$riserve]);
         $radici = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga)['effettivo'], $albero->figlie(null));
         $denaro = fn (?int $importo) => self::denaroDiProject($progetto, $importo);

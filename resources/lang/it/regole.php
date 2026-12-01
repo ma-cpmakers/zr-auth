@@ -407,4 +407,13 @@ return [
     'attivita_in_ritardo' => 'La riga dev’essere un’attività di questo piano in ritardo: finita prima di oggi e non completata.',
     'prescrizioni_del_solo_esito' => 'prescrizioni si scrivono solo con l\'esito con_prescrizioni.',
     'risolta_il_da_risolta' => 'risolta_il si scrive solo su una questione risolta.',
+    'voce_una_volta' => 'Ogni voce si consuntiva una volta sola in un atto.',
+    'voce_tua' => 'Questa voce non c\'è fra le tue voci della riga.',
+    'assegnazione_del_consuntivo' => 'assegnazione_id si manda con la voce «assegnazione», e solo con quella.',
+    'motivo_del_consuntivo' => 'Con una voce modificata il motivo è obbligatorio.',
+    'motivo_solo_se_modificato' => 'Il motivo si scrive solo su una voce modificata.',
+    'quantita_del_consuntivo' => 'Con una voce modificata la quantità è obbligatoria.',
+    'quantita_del_previsto' => 'Con una voce confermata la quantità non si manda, o è quella prevista.',
+    'importo_del_consuntivo' => 'Questa voce vuole un importo {importo, valuta} da zero in su, nella valuta del progetto.',
+    'numero_del_consuntivo' => 'Questa voce vuole un numero da 0 a :max, con al più due decimali.',
 ];

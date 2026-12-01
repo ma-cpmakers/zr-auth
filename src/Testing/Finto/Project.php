@@ -20,6 +20,7 @@ trait Project
 {
     use ProjectAttivita;
     use ProjectCarico;
+    use ProjectConsuntivi;
     use ProjectCosti;
     use ProjectCronologia;
     use ProjectRaci;

@@ -406,4 +406,13 @@ return [
     'attivita_in_ritardo' => 'The row must be a late activity of this plan: ended before today and not completed.',
     'prescrizioni_del_solo_esito' => 'prescrizioni can only be sent with the con_prescrizioni outcome.',
     'risolta_il_da_risolta' => 'risolta_il can only be written on a resolved issue.',
+    'voce_una_volta' => 'Each item can be reported only once in one request.',
+    'voce_tua' => 'This item is not one of your items on this row.',
+    'assegnazione_del_consuntivo' => 'Send assegnazione_id with the item «assegnazione», and only with it.',
+    'motivo_del_consuntivo' => 'A changed item needs a reason.',
+    'motivo_solo_se_modificato' => 'A reason is accepted only on a changed item.',
+    'quantita_del_consuntivo' => 'A changed item needs a quantity.',
+    'quantita_del_previsto' => 'For a confirmed item, leave the quantity out or send the planned one.',
+    'importo_del_consuntivo' => 'This item needs an amount {importo, valuta} of zero or more, in the project currency.',
+    'numero_del_consuntivo' => 'This item needs a number from 0 to :max, with at most two decimals.',
 ];

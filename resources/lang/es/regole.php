@@ -406,4 +406,13 @@ return [
     'attivita_in_ritardo' => 'La fila debe ser una actividad de este plan con retraso: terminada antes de hoy y sin completar.',
     'prescrizioni_del_solo_esito' => 'prescrizioni solo se envían con el resultado con_prescrizioni.',
     'risolta_il_da_risolta' => 'risolta_il solo se escribe en una cuestión resuelta.',
+    'voce_una_volta' => 'Cada partida se declara una sola vez en una petición.',
+    'voce_tua' => 'Esta partida no está entre las tuyas de esta fila.',
+    'assegnazione_del_consuntivo' => 'assegnazione_id se envía con la partida «assegnazione», y solo con ella.',
+    'motivo_del_consuntivo' => 'Una partida modificada necesita un motivo.',
+    'motivo_solo_se_modificato' => 'El motivo solo se admite en una partida modificada.',
+    'quantita_del_consuntivo' => 'Una partida modificada necesita una cantidad.',
+    'quantita_del_previsto' => 'En una partida confirmada, no envíes la cantidad o envía la prevista.',
+    'importo_del_consuntivo' => 'Esta partida necesita un importe {importo, valuta} de cero o más, en la moneda del proyecto.',
+    'numero_del_consuntivo' => 'Esta partida necesita un número de 0 a :max, con dos decimales como máximo.',
 ];
