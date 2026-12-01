@@ -386,6 +386,8 @@ return [
     'assegnazione_non_su_attivita' => 'Las asignaciones van solo en las actividades: elementos de trabajo sin hijos, no fases ni hitos.',
     'cambio_senza_oggetto' => 'El cambio nombra un objeto que no está en el proyecto.',
     'cambio_rifiutato' => 'El método que escribe este objeto rechazaría el cambio: :motivo.',
+    'decisione_indice' => 'No es un cambio de esta solicitud, o está indicado dos veces.',
+    'decisione_campo' => 'Solo se autorizan con otro valor los números que lleva el cambio: durata, altri_costi, budget_manuale y riserva.',
     'cambio_operazione' => 'Esta operación no vale para este objeto.',
     'cambio_crea_senza_id' => 'Un cambio que crea no tiene id: dale un riferimento_temporaneo.',
     'cambio_riferimento_doppio' => 'Dos creaciones no pueden tener el mismo riferimento_temporaneo.',

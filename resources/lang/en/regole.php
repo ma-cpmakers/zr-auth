@@ -386,6 +386,8 @@ return [
     'assegnazione_non_su_attivita' => 'Assignments belong only to activities: work items without children, not phases or milestones.',
     'cambio_senza_oggetto' => 'The change names an object that is not in the project.',
     'cambio_rifiutato' => 'The method that writes this object would refuse the change: :motivo.',
+    'decisione_indice' => 'This is not a change of this request, or it is listed twice.',
+    'decisione_campo' => 'Only the numbers the change carries can be authorised with another value: durata, altri_costi, budget_manuale and riserva.',
     'cambio_operazione' => 'This operation does not apply to this object.',
     'cambio_crea_senza_id' => 'A change that creates has no id: give it a riferimento_temporaneo.',
     'cambio_riferimento_doppio' => 'Two creations cannot share the same riferimento_temporaneo.',

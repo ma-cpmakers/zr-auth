@@ -769,6 +769,14 @@ return [
         'title' => 'Plan not approved',
         'detail' => 'The plan is not approved yet: change it directly, without a change request. Requests start after the first baseline (project.progetti.piani-iniziali.elenca).',
     ],
+    'richiesta_gia_decisa' => [
+        'title' => 'Request already decided',
+        'detail' => 'The change request has already been decided or withdrawn: it cannot be decided again. Read it with project.progetti.richieste.mostra.',
+    ],
+    'richiesta_non_applicabile' => [
+        'title' => 'Request no longer applicable',
+        'detail' => 'A change in the request can no longer be applied to today\'s plan: nothing was written and the request stays as it is. pointer says which one. Whoever manages the project withdraws it and sends a new one.',
+    ],
     'fuori_delega' => [
         'title' => 'Outside the delegation',
         'detail' => 'The plan is approved and this change goes beyond the project manager\'s delegation: nothing was written. motivi, cambi and effetto say why and by how much. Applying it takes a change request to whoever decides.',

@@ -387,6 +387,8 @@ return [
     'assegnazione_non_su_attivita' => 'Le assegnazioni stanno solo sulle attività: voci senza figlie, non fasi né milestone.',
     'cambio_senza_oggetto' => 'Il cambio nomina un oggetto che nel progetto non c\'è.',
     'cambio_rifiutato' => 'Il metodo che scrive questo oggetto rifiuterebbe il cambio: :motivo.',
+    'decisione_indice' => 'Non è un cambio di questa richiesta, o è indicato due volte.',
+    'decisione_campo' => 'Si autorizzano diversi solo i numeri che il cambio porta: durata, altri_costi, budget_manuale e riserva.',
     'cambio_operazione' => 'Questa operazione non vale per questo oggetto.',
     'cambio_crea_senza_id' => 'Un cambio che crea non ha un id: si dà un riferimento_temporaneo.',
     'cambio_riferimento_doppio' => 'Due creazioni non hanno lo stesso riferimento_temporaneo.',
