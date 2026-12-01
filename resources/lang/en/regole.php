@@ -363,6 +363,8 @@ return [
     'voce_del_progetto' => 'This item is not part of this project.',
     'voce_del_backlog' => 'This item is not in the Product Backlog of this project.',
     'epica_del_progetto' => 'This epic is not part of this project.',
+    'developer_del_progetto' => 'Not a Developer of this project, or listed twice.',
+    'obiettivo_raggiunto_dello_sprint' => '“Sprint Goal achieved” is written on a closed Sprint.',
     'epica_non_della_voce' => 'An epic and a subtask have no epic to set: a subtask has the epic of its parent item.',
     'epica_solo_alla_nascita' => 'The epic type is chosen only at creation: no item becomes an epic, and an epic does not change type.',
     'sottoattivita_di_tipo_attivita' => 'A subtask is always of type attivita.',

@@ -363,6 +363,8 @@ return [
     'voce_del_progetto' => 'El elemento no forma parte de este proyecto.',
     'voce_del_backlog' => 'El elemento no está en el Product Backlog de este proyecto.',
     'epica_del_progetto' => 'La épica no forma parte de este proyecto.',
+    'developer_del_progetto' => 'No es un Developer de este proyecto, o está repetido.',
+    'obiettivo_raggiunto_dello_sprint' => '«Sprint Goal logrado» se escribe en el Sprint cerrado.',
     'epica_non_della_voce' => 'Una épica y una subtarea no tienen una épica que escribir: la subtarea tiene la de su elemento principal.',
     'epica_solo_alla_nascita' => 'El tipo épica se elige solo al crear: ningún elemento pasa a ser épica y una épica no cambia de tipo.',
     'sottoattivita_di_tipo_attivita' => 'Una subtarea es siempre de tipo attivita.',

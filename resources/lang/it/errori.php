@@ -253,6 +253,8 @@ return [
             'progetti_per_workspace' => 'Il workspace ha già il massimo di :tetto progetti. Elimina un progetto e ripeti.',
             'nomine_per_progetto' => 'Il progetto ha già il massimo di :tetto nomine. Elimina una nomina e ripeti.',
             'criteri_della_dod' => 'La Definition of Done ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
+            'sprint_pianificati_per_progetto' => 'Lo Sprint pianificato c’è già: ce n’è al più :tetto. Avvialo prima di prepararne un altro.',
+            'sprint_per_progetto' => 'Il progetto ha già il massimo di :tetto Sprint, annullati compresi.',
             'voci_per_progetto' => 'Il progetto ha già il massimo di :tetto voci. Eliminane una e ripeti.',
             'criteri_per_voce' => 'La voce ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',

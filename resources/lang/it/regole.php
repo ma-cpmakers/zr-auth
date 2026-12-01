@@ -364,6 +364,8 @@ return [
     'voce_del_progetto' => 'La voce non è fra quelle di questo progetto.',
     'voce_del_backlog' => 'La voce non è nel Product Backlog di questo progetto.',
     'epica_del_progetto' => 'L’epica non è fra quelle di questo progetto.',
+    'developer_del_progetto' => 'Non è un Developer di questo progetto, o è ripetuto.',
+    'obiettivo_raggiunto_dello_sprint' => '«Sprint Goal raggiunto» si scrive sullo Sprint chiuso.',
     'epica_non_della_voce' => 'Un’epica e una sottoattività non hanno un’epica da scrivere: la sottoattività ha quella della voce madre.',
     'epica_solo_alla_nascita' => 'Il tipo epica si sceglie solo alla nascita: nessuna voce diventa un’epica, e un’epica non cambia tipo.',
     'sottoattivita_di_tipo_attivita' => 'Una sottoattività è sempre di tipo attivita.',
