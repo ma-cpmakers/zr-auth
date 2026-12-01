@@ -189,6 +189,8 @@ trait ProjectChiusura
                 }
             }
 
+            // I voti sulla stima ancora aperti si chiudono senza stima: la riapertura non li riporta.
+            $suo['stime'] = [];
             $suo = [...$suo, 'chiuso_il' => $ora, 'chiuso_da' => $chi['persona'], 'riaperto_il' => null];
 
             if ($suo['tipo'] === 'scrum') {
