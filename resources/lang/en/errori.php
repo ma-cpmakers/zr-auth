@@ -149,9 +149,13 @@ return [
         'title' => 'Resource in use',
         'detail' => 'The resource is already used in the plan, so its type cannot be changed any more. The method wrote nothing.',
     ],
+    'parte_del_progetto' => [
+        'title' => 'Project block',
+        'detail' => 'A project block is composed from the project’s data: its text and guidance cannot be written. Nothing was written.',
+    ],
     'parte_di_base' => [
         'title' => 'Base part',
-        'detail' => 'The part belongs to the base template and cannot be deleted: remove it by setting tolta to true. The method wrote nothing.',
+        'detail' => 'The section comes from the template and cannot be deleted: remove it with tolta set to true. Nothing was written.',
     ],
     'cartella_non_vuota' => [
         'title' => 'Folder not empty',
@@ -284,6 +288,7 @@ return [
             'voci_per_progetto' => 'The project already has the maximum of :tetto items. Delete one and try again.',
             'criteri_per_voce' => 'The item already has the maximum of :tetto criteria. Delete one and try again.',
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
+            'parti_per_documento' => 'The document already has the maximum of :tetto sections. Delete an added section and try again.',
             'parti_per_modello_di_documento' => 'The template already has the maximum of :tetto parts. Delete an added part and try again.',
             'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',
             'richieste_di_modifica_per_progetto' => 'The project already has the maximum of :tetto change requests. No more can be sent.',
@@ -821,7 +826,7 @@ return [
     ],
     'documento_non_in_bozza' => [
         'title' => 'Document not in draft',
-        'detail' => 'The document has an issued version or is not in draft: it cannot be deleted. Read it again with project.progetti.documenti.mostra.',
+        'detail' => 'The document is not a draft or already has an issued version: this write is not allowed. Read it again with project.progetti.documenti.mostra.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Not ready to close',

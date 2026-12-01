@@ -87,6 +87,7 @@ final class Problema extends RuntimeException
         'riga_derivata' => 409,
         'decisione_automatica' => 409,
         'parte_di_base' => 409,
+        'parte_del_progetto' => 409,
         'stima_mancante' => 409,
         'voce_non_divisibile' => 409,
         'obiettivo_mancante' => 409,

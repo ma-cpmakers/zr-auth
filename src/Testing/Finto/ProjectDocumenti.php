@@ -3,16 +3,26 @@
 namespace Zeiras\Auth\Testing\Finto;
 
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
  * I documenti di un progetto nel backoffice finto (#4588, zr-project R-24): `project.progetti.documenti.elenca`, `.crea`, `.mostra`,
- * `.modifica` ed `.elimina`, con le parti materializzate dal modello del workspace e le scadenze calcolate come nel backoffice.
+ * `.modifica`, `.elimina`, `.parti.crea`, `.parti.modifica`, `.parti.elimina` e `.ripristino.crea`, con le parti materializzate dal modello del workspace e le scadenze calcolate come nel backoffice.
  */
 trait ProjectDocumenti
 {
     private const CAMPI_DI_UNA_PARTE_DI_DOCUMENTO = ['id', 'codice', 'genere', 'fonte', 'forma', 'titolo', 'testo', 'indicazione', 'tolta', 'origine'];
+
+    private const PARTI_PER_DOCUMENTO = 100;
+
+    private const FORME_DELLE_PARTI = [
+        'testo' => ['paragrafo', 'titolo', 'elenco', 'tabella', 'nota'],
+        'proprio' => ['paragrafo', 'titolo', 'elenco', 'tabella', 'nota', 'immagine'],
+        'allegato' => [],
+    ];
 
     /** @var array<string, array<string, array<string, mixed>>> per progetto, i documenti per id; ognuno con le parti nelle tre lingue */
     private array $documentiDiProject = [];
@@ -80,7 +90,7 @@ trait ProjectDocumenti
                 'id' => $id, 'modello' => $campi['modello'], 'stato' => 'bozza', 'versione' => 1, 'lingua' => $campi['lingua'] ?? $this->linguaDeiModelli(),
                 'responsabile_id' => $manager['nominativo_id'] ?? null, 'scadenza' => null,
                 'modificato_il' => now()->toImmutable()->startOfMillisecond(), 'modificato_da' => $chi['persona'],
-                'parti' => array_map(fn (string $codice) => ['id' => self::id(), 'codice' => $codice, 'per_lingua' => array_map(fn (array $parti) => $parti[$codice], $perLingua)], array_map('strval', array_keys($perLingua['it']))),
+                'parti' => array_map(fn (string $codice) => self::nuovaParteDiDocumento($codice, array_map(fn (array $parti) => $parti[$codice], $perLingua)), array_map('strval', array_keys($perLingua['it']))),
             ];
 
             return [201, ['data' => ['id' => $id]], ['Location' => "/v1/project/progetti/{$suo['id']}/documenti/{$id}"]];
@@ -99,11 +109,7 @@ trait ProjectDocumenti
         return [200, ['data' => [
             ...$this->voceDiDocumento($suo, $uno['modello'], $campi['lingua'] ?? $uno['lingua']),
             'riferimento' => self::modelliDiBase()[$uno['modello']]['riferimento'],
-            'parti' => array_map(fn (array $parte) => array_replace(
-                array_fill_keys(self::CAMPI_DI_UNA_PARTE_DI_DOCUMENTO, null),
-                array_intersect_key($parte['per_lingua'][$uno['lingua']], array_flip(self::CAMPI_DI_UNA_PARTE_DI_DOCUMENTO)),
-                ['id' => $parte['id']],
-            ), $uno['parti']),
+            'parti' => array_map(fn (array $parte) => self::parteDiDocumento($parte, $uno['lingua']), $uno['parti']),
         ]]];
     }
 
@@ -158,6 +164,339 @@ trait ProjectDocumenti
         return [204, null];
     }
 
+    /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaParteDiDocumento(Request $richiesta, array $corpo, string $progetto, string $documento): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $this->soloChiGestisceIlProgetto($this->progettoColPiano($chi['workspace'], $progetto), $chi);
+        $impronta = ['corpo' => $corpo, 'percorso' => ['progetto' => $progetto, 'documento' => $documento]];
+
+        return $this->conIdempotenza($richiesta, 'project.progetti.documenti.parti.crea', $chi, $impronta, function () use ($chi, $corpo, $progetto, $documento) {
+            $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+            $genere = $corpo['genere'] ?? null;
+            $forme = is_string($genere) ? (self::FORME_DELLE_PARTI[$genere] ?? self::FORME_DELLE_PARTI['proprio']) : self::FORME_DELLE_PARTI['proprio'];
+            $campi = $this->testi->validaCorpo($corpo, [
+                'genere' => ['bail', 'required', 'string', Rule::in(array_keys(self::FORME_DELLE_PARTI))],
+                'forma' => $genere === 'allegato' ? ['prohibited'] : ['bail', 'required', 'string', Rule::in($forme)],
+                'titolo' => ['bail', 'nullable', 'string', 'max:200', new NomeScritto],
+                'testo' => ['bail', 'nullable', 'string', 'max:5000'],
+                'dopo' => ['bail', 'nullable', 'string'],
+            ]);
+            $id = null;
+
+            $annulla = $this->nellaBozzaDiProject($chi, $suo, $documento, function (array $parti) use ($campi, &$id) {
+                $this->tettoDellePartiDiDocumento(count($parti) + 1);
+                $posto = count($parti);
+
+                if (($campi['dopo'] ?? null) !== null) {
+                    $indice = array_search(strtolower($campi['dopo']), array_column($parti, 'id'), true);
+                    $posto = $indice === false ? throw $this->campoDiParteRifiutato('dopo', 'validation.exists', 'non_trovato') : $indice + 1;
+                }
+
+                $codice = strtolower((string) Str::ulid());
+                $base = ['codice' => $codice, 'genere' => $campi['genere'], 'fonte' => null, 'forma' => $campi['forma'] ?? null, 'titolo' => null, 'testo' => null, 'indicazione' => null, 'tolta' => false, 'origine' => 'progetto'];
+                $parte = [...self::nuovaParteDiDocumento($codice, array_fill_keys(self::LINGUE_DEI_MODELLI, $base)), 'titolo' => $campi['titolo'] ?? null, 'testo' => $campi['testo'] ?? null];
+                $id = $parte['id'];
+                array_splice($parti, $posto, 0, [$parte]);
+
+                return $parti;
+            });
+
+            return [201, ['data' => ['id' => $id]], $annulla];
+        });
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function modificaParteDiDocumento(Request $richiesta, array $corpo, string $progetto, string $documento, string $parte): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $this->soloChiGestisceIlProgetto($suo, $chi);
+        $campi = $this->modificaCrm($corpo, [
+            'titolo' => ['bail', 'sometimes', 'nullable', 'string', 'max:200', new NomeScritto],
+            'testo' => ['bail', 'sometimes', 'nullable', 'string', 'max:5000'],
+            'indicazione' => ['bail', 'sometimes', 'nullable', 'string'],
+            'posizione' => ['bail', 'filled', 'integer:strict', 'min:1'],
+            'tolta' => ['filled', 'boolean:strict'],
+        ]);
+        $lingua = '';
+
+        $annulla = $this->nellaBozzaDiProject($chi, $suo, $documento, function (array $parti, array $uno) use ($campi, $parte, &$lingua) {
+            $indice = $this->indiceDellaParte($parti, $parte);
+            $sua = $parti[$indice];
+            $lingua = $uno['lingua'];
+            $delModello = $sua['per_lingua'][$lingua];
+
+            if ($delModello['genere'] === 'blocco' && array_intersect_key($campi, ['testo' => true, 'indicazione' => true]) !== []) {
+                throw new Problema('parte_del_progetto');
+            }
+
+            if (array_key_exists('indicazione', $campi)) {
+                throw $this->campoDiParteRifiutato('indicazione', 'validation.prohibited', 'campo_estraneo');
+            }
+
+            foreach (['titolo', 'testo'] as $campo) {
+                if (array_key_exists($campo, $campi)) {
+                    $sua[$campo] = $campi[$campo] === $delModello[$campo] ? null : $campi[$campo];
+                }
+            }
+
+            $sua['tolta'] = $campi['tolta'] ?? $sua['tolta'];
+            $parti[$indice] = $sua;
+
+            if (isset($campi['posizione'])) {
+                if ($campi['posizione'] > count($parti)) {
+                    throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.max.numeric', ['attribute' => 'posizione', 'max' => count($parti)]), 'regola' => 'valore_non_ammesso', 'pointer' => '#/posizione']]);
+                }
+
+                array_splice($parti, $indice, 1);
+                array_splice($parti, $campi['posizione'] - 1, 0, [$sua]);
+            }
+
+            return $parti;
+        });
+        $parti = $this->documentiDiProject[$suo['id']][strtolower($documento)]['parti'];
+
+        return [200, ['data' => self::parteDiDocumento($parti[$this->indiceDellaParte($parti, $parte)], $lingua)], $annulla];
+    }
+
+    /** @return array{int, null, array<string, string>} */
+    private function eliminaParteDiDocumento(Request $richiesta, string $progetto, string $documento, string $parte): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $this->soloChiGestisceIlProgetto($suo, $chi);
+
+        return [204, null, $this->nellaBozzaDiProject($chi, $suo, $documento, function (array $parti, array $uno) use ($parte) {
+            $indice = $this->indiceDellaParte($parti, $parte);
+
+            if ($parti[$indice]['per_lingua'][$uno['lingua']]['origine'] !== 'progetto') {
+                throw new Problema('parte_di_base');
+            }
+
+            array_splice($parti, $indice, 1);
+
+            return $parti;
+        })];
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function ripristinaDocumentoDiProject(Request $richiesta, array $corpo, string $progetto, string $documento): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $this->soloChiGestisceIlProgetto($suo, $chi);
+        $this->testi->validaCorpo($corpo, []);
+
+        $annulla = $this->nellaBozzaDiProject($chi, $suo, $documento, function (array $parti, array $uno) use ($suo) {
+            $righe = $this->modelliDiProject[$suo['workspace']][$uno['modello']] ?? [];
+            $perLingua = [];
+
+            foreach (self::LINGUE_DEI_MODELLI as $lingua) {
+                $perLingua[$lingua] = array_column(self::partiDelModello($uno['modello'], $lingua, $righe), null, 'codice');
+            }
+
+            $prima = array_column($parti, 'id', 'codice');
+
+            return array_map(function (string $codice) use ($perLingua, $prima) {
+                $parte = self::nuovaParteDiDocumento($codice, array_map(fn (array $tutte) => $tutte[$codice], $perLingua));
+
+                // Le parti del modello tengono il loro id.
+                return [...$parte, 'id' => $prima[$codice] ?? $parte['id']];
+            }, array_map('strval', array_keys($perLingua[$uno['lingua']])));
+        });
+        $risposta = $this->mostraDocumentoDiProject($richiesta, $progetto, $documento);
+
+        return [$risposta[0], $risposta[1], $annulla];
+    }
+
+    /**
+     * @param  array{persona: string, accesso: string, workspace: string}  $chi
+     * @param  array<string, mixed>  $progetto
+     * @param  Closure(list<array<string, mixed>>, array<string, mixed>): list<array<string, mixed>>  $fai
+     * @return array<string, string> l'header Annullamento, se qualcosa è cambiato
+     */
+    private function nellaBozzaDiProject(array $chi, array $progetto, string $documento, Closure $fai): array
+    {
+        $uno = $this->suoDocumento($progetto['id'], $documento);
+
+        if ($uno['stato'] !== 'bozza') {
+            throw new Problema('documento_non_in_bozza');
+        }
+
+        $prima = self::fotoDellePartiDiDocumento($uno['parti']);
+        $parti = array_values($fai($uno['parti'], $uno));
+        $dopo = self::fotoDellePartiDiDocumento($parti);
+        $cambi = [];
+
+        foreach (array_diff_key($prima, $dopo) as $id => $tolta) {
+            $cambi[] = ['cosa' => 'documento', 'documento_id' => $uno['id'], 'versione' => $uno['versione'], 'riga_id' => (string) $id, 'azione' => 'tolta', 'parte' => $tolta['parte']];
+        }
+
+        foreach ($dopo as $id => $valori) {
+            $cambio = ['cosa' => 'documento', 'documento_id' => $uno['id'], 'versione' => $uno['versione'], 'riga_id' => (string) $id];
+
+            if (! isset($prima[$id])) {
+                $cambi[] = [...$cambio, 'azione' => 'nata', 'valori' => $valori['campi']];
+
+                continue;
+            }
+
+            $campi = [];
+
+            foreach ($valori['campi'] as $campo => $valore) {
+                if (! self::ugualiInProject($prima[$id]['campi'][$campo], $valore)) {
+                    $campi[$campo] = [$prima[$id]['campi'][$campo], $valore];
+                }
+            }
+
+            if ($campi !== []) {
+                $cambi[] = [...$cambio, 'azione' => 'cambiata', 'campi' => $campi];
+            }
+        }
+
+        if ($cambi === []) {
+            return [];
+        }
+
+        $this->documentiDiProject[$progetto['id']][$uno['id']] = [...$uno, 'parti' => $parti, 'modificato_il' => now()->toImmutable()->startOfMillisecond(), 'modificato_da' => $chi['persona']];
+        $id = self::id();
+        $this->scrittureDiProject[$id] = [
+            'id' => $id, 'progetto' => $progetto['id'], 'autore' => $chi['persona'], 'versione' => $progetto['versione_piano'],
+            'creata_il' => now()->toImmutable()->startOfMillisecond(), 'cambi' => $cambi, 'annullata_il' => null,
+        ];
+
+        return ['Annullamento' => $id];
+    }
+
+    /**
+     * Come ScrittureDeiDocumenti::annulla del backoffice: tutto o niente.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $scrittura
+     * @param  array{persona: string, accesso: string, workspace: string}  $chi
+     */
+    private function annullaScritturaDiDocumento(array $progetto, array $scrittura, array $chi): void
+    {
+        $cambiato = fn () => new Problema('modificato_dopo');
+        $uno = $this->documentiDiProject[$progetto['id']][$scrittura['cambi'][0]['documento_id']] ?? throw $cambiato();
+        ($uno['stato'] === 'bozza' && $uno['versione'] === $scrittura['cambi'][0]['versione']) || throw $cambiato();
+        $adesso = self::fotoDellePartiDiDocumento($uno['parti']);
+        $parti = [];
+
+        foreach ($adesso as $id => $foto) {
+            $parti[$id] = [...$foto['parte'], 'posizione' => $foto['campi']['posizione']];
+        }
+
+        $ordine = [];
+
+        foreach ($scrittura['cambi'] as $c) {
+            $id = $c['riga_id'];
+            isset($parti[$id]) !== ($c['azione'] === 'tolta') || throw $cambiato();
+
+            if ($c['azione'] === 'tolta') {
+                $parti[$id] = $c['parte'];
+
+                continue;
+            }
+
+            foreach ($c['azione'] === 'nata' ? $c['valori'] : array_map(fn (array $campo) => $campo[1], $c['campi']) as $campo => $valore) {
+                self::ugualiInProject($adesso[$id]['campi'][$campo], $valore) || throw $cambiato();
+            }
+
+            if ($c['azione'] === 'nata') {
+                $ordine[] = $id;
+
+                continue;
+            }
+
+            foreach ($c['campi'] as $campo => [$prima]) {
+                $parti[$id][$campo] = $prima;
+            }
+        }
+
+        $parti = array_diff_key($parti, array_flip($ordine));
+        $this->tettoDellePartiDiDocumento(count($parti) > count($adesso) ? count($parti) : 0);
+        uasort($parti, fn (array $a, array $b) => [$a['posizione'], $a['id']] <=> [$b['posizione'], $b['id']]);
+        $this->documentiDiProject[$progetto['id']][$uno['id']] = [
+            ...$uno, 'parti' => array_values(array_map(fn (array $parte) => array_diff_key($parte, ['posizione' => true]), $parti)),
+            'modificato_il' => now()->toImmutable()->startOfMillisecond(), 'modificato_da' => $chi['persona'],
+        ];
+    }
+
+    private function tettoDellePartiDiDocumento(int $quante): void
+    {
+        if ($quante > self::PARTI_PER_DOCUMENTO) {
+            throw new Problema('limite_raggiunto', limite: 'parti_per_documento', estensioni: ['limite' => self::PARTI_PER_DOCUMENTO]);
+        }
+    }
+
+    private function campoDiParteRifiutato(string $campo, string $testo, string $regola): Problema
+    {
+        return new Problema('dati_non_validi', [['detail' => $this->testi->testo($testo, ['attribute' => $campo]), 'regola' => $regola, 'pointer' => '#/'.$campo]]);
+    }
+
+    /** @param list<array<string, mixed>> $parti */
+    private function indiceDellaParte(array $parti, string $id): int
+    {
+        $indice = array_search(strtolower($id), array_column($parti, 'id'), true);
+
+        return $indice === false ? throw new Problema('non_trovato') : (int) $indice;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $parti
+     * @return array<string, array{campi: array<string, mixed>, parte: array<string, mixed>}>
+     */
+    private static function fotoDellePartiDiDocumento(array $parti): array
+    {
+        $foto = [];
+
+        foreach ($parti as $indice => $parte) {
+            $foto[$parte['id']] = [
+                'campi' => ['titolo' => $parte['titolo'], 'testo' => $parte['testo'], 'tolta' => $parte['tolta'], 'per_lingua' => $parte['per_lingua'], 'posizione' => $indice + 1],
+                'parte' => [...$parte, 'posizione' => $indice + 1],
+            ];
+        }
+
+        return $foto;
+    }
+
+    /**
+     * Una parte com'è nata dal modello: `titolo` e `testo` scritti da una persona stanno fuori dai testi del modello.
+     *
+     * @param  array<string, array<string, mixed>>  $perLingua
+     * @return array<string, mixed>
+     */
+    private static function nuovaParteDiDocumento(string $codice, array $perLingua): array
+    {
+        $tolta = (bool) $perLingua['it']['tolta'];
+        // Dal modello restano i soli testi e ciò che la parte è: il posto è l'ordine, e `tolta` sta sulla parte.
+        $perLingua = array_map(fn (array $parte) => array_intersect_key($parte, array_flip(array_diff(self::CAMPI_DI_UNA_PARTE_DI_DOCUMENTO, ['id', 'tolta']))), $perLingua);
+
+        return ['id' => self::id(), 'codice' => $codice, 'per_lingua' => $perLingua, 'titolo' => null, 'testo' => null, 'tolta' => $tolta];
+    }
+
+    /**
+     * @param  array<string, mixed>  $parte
+     * @return array<string, mixed>
+     */
+    private static function parteDiDocumento(array $parte, string $lingua): array
+    {
+        $dati = array_replace(array_fill_keys(self::CAMPI_DI_UNA_PARTE_DI_DOCUMENTO, null), $parte['per_lingua'][$lingua], ['id' => $parte['id'], 'tolta' => $parte['tolta']]);
+
+        return [...$dati, 'titolo' => $parte['titolo'] ?? $dati['titolo'], 'testo' => $parte['testo'] ?? $dati['testo']];
+    }
+
     /** @return array<string, mixed> */
     private function suoDocumento(string $progetto, string $id): array
     {
@@ -182,7 +521,7 @@ trait ProjectDocumenti
         $scadenza = $uno['scadenza'] ?? $this->scadenzaDelMomento($progetto, $base['momento'], $oggi);
         $parti = $uno === null
             ? self::partiDelModello($modello, $lingua, $this->modelliDiProject[$progetto['workspace']][$modello] ?? [])
-            : array_map(fn (array $parte) => $parte['per_lingua'][$uno['lingua']], $uno['parti']);
+            : array_map(fn (array $parte) => self::parteDiDocumento($parte, $uno['lingua']), $uno['parti']);
         $autore = null;
 
         if ($uno !== null) {
