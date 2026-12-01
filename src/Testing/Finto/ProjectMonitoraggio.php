@@ -12,9 +12,7 @@ use Illuminate\Validation\Rule;
  */
 trait ProjectMonitoraggio
 {
-    private const PASSO_DELLA_CURVA = 7;
-
-    private const PUNTI_DELLA_CURVA = 5200;
+    private const SETTIMANE_A_PASSO_UNO = 519;
 
     private const RISCHIO_ALTO = 12;
 
@@ -125,7 +123,7 @@ trait ProjectMonitoraggio
     /**
      * Le attività della foto che hanno le date, coi giorni lavorativi del calendario di adesso contati da un'origine sola.
      *
-     * @return array{calendario: CalendarioDiProject, inizio: string|null, voci: list<array{budget: int, inizio: string, da: int, giorni: int}>}
+     * @return array{calendario: CalendarioDiProject, inizio: string|null, ultima: string|null, voci: list<array{budget: int, inizio: string, da: int, giorni: int}>}
      */
     private function valoreGuadagnato(array $progetto, array $iniziale): array
     {
@@ -136,6 +134,7 @@ trait ProjectMonitoraggio
         return [
             'calendario' => $calendario,
             'inizio' => $inizio,
+            'ultima' => $date === [] ? null : max([...array_column($date, 'inizio'), ...array_column($date, 'fine')]),
             'voci' => array_map(function (array $riga) use ($calendario, $inizio) {
                 $da = $calendario->indice((string) $inizio, $riga['inizio']);
                 // La fine è compresa. Senza durata la voce vale per intero dal suo giorno.
@@ -170,11 +169,14 @@ trait ProjectMonitoraggio
     {
         $punti = [$dataDiStato => self::pvAl($valore, $dataDiStato)];
 
-        for ($giorno = $valore['inizio'], $quanti = 0; $giorno !== null && $quanti < self::PUNTI_DELLA_CURVA; $quanti++) {
+        // Oltre circa dieci anni il passo si allarga, a settimane intere.
+        $passo = $valore['ultima'] === null ? 7 : 7 * (intdiv((int) CarbonImmutable::parse($valore['inizio'], 'UTC')->diffInDays(CarbonImmutable::parse($valore['ultima'], 'UTC')), 7 * self::SETTIMANE_A_PASSO_UNO) + 1);
+
+        for ($giorno = $valore['inizio'], $quanti = 0; $giorno !== null && $quanti <= self::SETTIMANE_A_PASSO_UNO + 1; $quanti++) {
             $punti[$giorno] = self::pvAl($valore, $giorno);
             $indice = $valore['calendario']->indice((string) $valore['inizio'], $giorno);
             $mancano = array_filter($valore['voci'], fn (array $voce) => $voce['giorni'] <= 0 ? $giorno < $voce['inizio'] : $indice - $voce['da'] < $voce['giorni']);
-            $giorno = $mancano === [] ? null : self::giorniDopo($giorno, self::PASSO_DELLA_CURVA);
+            $giorno = $mancano === [] ? null : self::giorniDopo($giorno, $passo);
         }
 
         ksort($punti);
@@ -196,18 +198,14 @@ trait ProjectMonitoraggio
             }
 
             $riga = $progetto['righe'][$foto['riga_id']] ?? null;
-            // Di una riga che non c'è più conta la spesa, ma non l'avanzamento.
-            $tolta = $riga === null ? (self::righeEliminateDiProject($progetto)[$foto['riga_id']] ?? null) : null;
-            $spesa = match (true) {
-                $riga !== null => self::contiDellaRiga($progetto, $albero, $riga)['effettivo'],
-                $tolta !== null => self::spesoDellaRiga($progetto, $tolta),
-                default => null,
-            };
-            $avanzamento = match (true) {
-                $riga === null => 0,
-                $albero->haFiglie($riga['id']) => (int) $calcolo[$riga['id']]['avanzamento_calcolato'],
-                default => (int) $riga['avanzamento'],
-            };
+            // Una voce eliminata non ha più avanzamento; la sua spesa resta nell'AC del progetto.
+            if ($riga === null) {
+                continue;
+            }
+
+            $avanzamento = (int) ($albero->haFiglie($riga['id']) ? $calcolo[$riga['id']]['avanzamento_calcolato'] : $riga['avanzamento']);
+            // La spesa di una voce diventata riepilogo non ha un EV da affiancare.
+            $spesa = self::eUnAttivita($albero, $riga) ? self::contiDellaRiga($progetto, $albero, $riga)['effettivo'] : null;
             $suo = self::perDiProject((int) $foto['budget'], $avanzamento, 100);
             $ev += $suo;
 
