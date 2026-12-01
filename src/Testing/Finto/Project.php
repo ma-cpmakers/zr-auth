@@ -747,7 +747,7 @@ trait Project
         unset($suo['nomine'][$sua['id']]);
 
         if ($sua['funzione'] === 'developer') {
-            $suo = self::senzaLeCarteCoperteDi($suo, $sua['valore']);
+            $suo = self::senzaLeCarteDiChiNonEPiuDeveloper($suo, $sua['valore']);
         }
         $suo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
         $this->salvaProgetto($suo, $chi);

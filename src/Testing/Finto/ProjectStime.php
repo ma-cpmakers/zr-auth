@@ -16,6 +16,8 @@ trait ProjectStime
 
     private const RIGHE_DEL_REGISTRO_DELLE_STIME = 20;
 
+    private const GIRI_DI_UN_VOTO = 50;
+
     /** La voce di cui si stanno scrivendo i punti fissati dal voto: non è un cambio a mano. */
     private ?string $vocePuntiDalVoto = null;
 
@@ -29,7 +31,10 @@ trait ProjectStime
         $registro = array_values(array_filter($suo['registro_stime'] ?? [], fn (array $riga) => isset($vive[$riga['voce_id']])));
 
         return [200, ['data' => [
-            'sessioni' => array_map(fn (array $stima) => self::formaDellaStima($stima, $chi), $sessioni),
+            'sessioni' => array_map(fn (array $stima) => [
+                'voce_id' => $stima['voce_id'], 'giro' => $stima['giro'], 'scoperta' => $stima['scoperta'],
+                'voti_n' => count(self::votiDelGiro($stima, $stima['giro'])), 'aperta_il' => self::iso($stima['aperta_il']),
+            ], $sessioni),
             // Le righe nascono in ordine: dalla più recente è al contrario.
             'registro' => array_map(
                 fn (array $riga) => array_replace($riga, ['il' => self::iso($riga['il'])]),
@@ -56,7 +61,9 @@ trait ProjectStime
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $this->progettoDelWorkspace($chi['workspace'], $progetto);
 
-        [$stato, $dati] = $this->conIdempotenza($richiesta, 'project.progetti.voci.stima.crea', $chi, $corpo, function () use ($chi, $corpo, $progetto, $voce) {
+        // La creazione non ha corpo: come il backoffice, l'impronta tiene il percorso, o la stessa chiave varrebbe per due voci.
+        $perLImpronta = $corpo + ['percorso' => [strtolower($progetto), strtolower($voce)]];
+        [$stato, $dati] = $this->conIdempotenza($richiesta, 'project.progetti.voci.stima.crea', $chi, $perLImpronta, function () use ($chi, $corpo, $progetto, $voce) {
             $suo = $this->progettoScrum($chi['workspace'], $progetto);
             $this->soloChiGestisceIlProgetto($suo, $chi);
             $this->testi->validaCorpo($corpo, []);
@@ -181,6 +188,10 @@ trait ProjectStime
         return $this->sulVotoDiStima($chi, $progetto, $voce, ['developer', 'scrum_master'], 201, function (array $suo, array $stima) {
             self::pretendiCarteScoperte($stima);
 
+            if ($stima['giro'] >= self::GIRI_DI_UN_VOTO) {
+                throw new Problema('limite_raggiunto', estensioni: ['limite' => self::GIRI_DI_UN_VOTO], limite: 'giri_per_voto');
+            }
+
             return array_replace($stima, ['giro' => $stima['giro'] + 1, 'scoperta' => false]);
         });
     }
@@ -279,12 +290,17 @@ trait ProjectStime
      * @param  array<string, mixed>  $progetto
      * @return array<string, mixed>
      */
+    private static function senzaLeCarteDiChiNonEPiuDeveloper(array $progetto, string $persona): array
+    {
+        return in_array('developer', self::funzioniNelProgetto($progetto, $persona), true) ? $progetto : self::senzaLeCarteCoperteDi($progetto, $persona);
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @return array<string, mixed> il progetto senza le carte ancora coperte di una persona
+     */
     private static function senzaLeCarteCoperteDi(array $progetto, string $persona): array
     {
-        if (in_array('developer', self::funzioniNelProgetto($progetto, $persona), true)) {
-            return $progetto;
-        }
-
         foreach ($progetto['stime'] ?? [] as $voce => $stima) {
             $progetto['stime'][$voce]['voti'] = array_filter($stima['voti'], fn (array $voto) => $voto['scoperto'] || $voto['utente_id'] !== $persona);
         }

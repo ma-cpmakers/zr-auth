@@ -5548,6 +5548,11 @@ final class BackofficeFinto
         $adesso = now()->toImmutable()->startOfMillisecond();
         $quando = $this->eliminazioniPersona[$persona] ??= $adesso;
 
+        // Le carte coperte se ne vanno subito, come le sue appartenenze nel backoffice (#4618).
+        foreach ($this->progettiDiProject as $id => $uno) {
+            $this->progettiDiProject[$id] = self::senzaLeCarteCoperteDi($uno, $persona);
+        }
+
         foreach ($soli as $id) {
             $this->eliminazioni[$id] = $quando->addDays(30);
             $this->eliminatiDa[$id] = $persona;
@@ -7332,6 +7337,13 @@ final class BackofficeFinto
         foreach ($this->schede as $id => $scheda) {
             if ($scheda['workspace'] === $workspace) {
                 $this->schede[$id]['assegnatari'] = array_values(array_diff($scheda['assegnatari'], [$persona]));
+            }
+        }
+
+        // E le carte ancora coperte nei voti sulla stima di Project (#4618).
+        foreach ($this->progettiDiProject as $id => $uno) {
+            if ($uno['workspace'] === $workspace) {
+                $this->progettiDiProject[$id] = self::senzaLeCarteCoperteDi($uno, $persona);
             }
         }
 
