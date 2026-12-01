@@ -25,6 +25,7 @@ trait Project
     use ProjectRaci;
     use ProjectScrum;
     use ProjectSprint;
+    use ProjectRevisione;
     use ProjectSprintLetture;
     use ProjectVoci;
 
@@ -265,6 +266,20 @@ trait Project
                     continue;
                 }
 
+                // Un nome scritto fra i partecipanti di una Sprint Review (#4616): `$oggetto` è lo Sprint.
+                if ($tipo === 'partecipante') {
+                    $trovati[$id] = [
+                        'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],
+                        'uso' => [
+                            'tipo' => $tipo, 'funzione' => null, 'risorsa_tipo' => null, 'ruolo' => null,
+                            'attuale' => in_array($id, array_column($vivo['revisioni'][$oggetto]['partecipanti'] ?? [], 'nominativo_id'), true),
+                            'eliminata' => $vivo === null,
+                        ],
+                    ];
+
+                    continue;
+                }
+
                 $riga = $vivo[$tipo === 'nomina' ? 'nomine' : 'risorse'][$oggetto] ?? null;
                 $trovati[$id] = [
                     'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],
@@ -376,7 +391,7 @@ trait Project
         foreach ($ids as $id) {
             [, $nome, $progetto, , $tipo] = $this->nominativiDiProject[$id];
 
-            if (! str_starts_with($nome, self::NOME_TOLTO) && ! in_array($tipo, ['stakeholder', 'decisione'], true)) {
+            if (! str_starts_with($nome, self::NOME_TOLTO) && ! in_array($tipo, ['stakeholder', 'decisione', 'partecipante'], true)) {
                 $omonimi = $this->omonimiDi($progetto, $nome);
 
                 if (array_diff($omonimi, $ids) === []) {

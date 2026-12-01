@@ -82,6 +82,7 @@ final class Problema extends RuntimeException
         'voce_non_divisibile' => 409,
         'obiettivo_mancante' => 409,
         'sprint_vuoto' => 409,
+        'revisione_non_ammessa' => 409,
         'dod_mancante' => 409,
         'voce_finita' => 409,
         'prenotazioni_al_limite' => 409,

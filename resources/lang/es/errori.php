@@ -109,6 +109,10 @@ return [
         'title' => 'Falta el Sprint Goal',
         'detail' => 'Con la regla activada, el Sprint no se inicia sin objetivo: escríbelo con `project.progetti.sprint.modifica` y repite.',
     ],
+    'revisione_non_ammessa' => [
+        'title' => 'No hay Sprint Review',
+        'detail' => 'La Sprint Review es de un Sprint activo o cerrado: uno planificado o cancelado no la tiene. El método no ha escrito nada.',
+    ],
     'sprint_vuoto' => [
         'title' => 'Sprint vacío',
         'detail' => 'Un Sprint se inicia con al menos un elemento: añade uno con `project.progetti.voci.spostamenti.crea` y repite.',

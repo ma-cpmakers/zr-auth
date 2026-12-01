@@ -1020,7 +1020,7 @@ trait ProjectRegistri
         $chiave = mb_strtolower(trim($nome));
 
         return array_keys(array_filter($this->nominativiDiProject, fn (array $n) => $n[0] === 'nome' && $n[2] === $progetto
-            && ! in_array($n[4], ['stakeholder', 'decisione'], true) && ! str_starts_with($n[1], self::NOME_TOLTO) && mb_strtolower(trim($n[1])) === $chiave));
+            && ! in_array($n[4], ['stakeholder', 'decisione', 'partecipante'], true) && ! str_starts_with($n[1], self::NOME_TOLTO) && mb_strtolower(trim($n[1])) === $chiave));
     }
 
     /**

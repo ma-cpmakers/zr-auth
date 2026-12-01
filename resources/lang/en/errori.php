@@ -109,6 +109,10 @@ return [
         'title' => 'Missing Sprint Goal',
         'detail' => 'With the rule on, a Sprint cannot start without a goal: write it with `project.progetti.sprint.modifica` and try again.',
     ],
+    'revisione_non_ammessa' => [
+        'title' => 'No Sprint Review',
+        'detail' => 'The Sprint Review belongs to an active or closed Sprint: a planned or cancelled one has none. The method wrote nothing.',
+    ],
     'sprint_vuoto' => [
         'title' => 'Empty Sprint',
         'detail' => 'A Sprint starts with at least one item: move one in with `project.progetti.voci.spostamenti.crea` and try again.',

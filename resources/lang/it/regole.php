@@ -374,6 +374,8 @@ return [
     'criterio_della_dod' => 'Il criterio non è nella Definition of Done del progetto.',
     'obiettivo_raggiunto_dello_sprint' => '«Sprint Goal raggiunto» si scrive sullo Sprint chiuso.',
     'voce_aperta_dello_sprint' => 'Questa non è una voce non finita di primo livello di questo Sprint, o è ripetuta.',
+    'partecipante_con_una_chiave' => 'Un partecipante si indica con una sola chiave: `utente_id`, `crm_persona_id`, `nominativo_id` o `nome`.',
+    'nome_del_progetto' => 'Questo non è un nome scritto a mano di questo progetto, o è stato anonimizzato.',
     'voci_aperte_dello_sprint' => 'Il corpo deve nominare ogni voce non finita dello Sprint, con la sua destinazione: ne manca almeno una.',
     'senza_sprint_dopo' => 'Non c’è uno Sprint pianificato dove mandare la voce: preparalo con project.progetti.sprint.crea, o scegli `backlog`.',
     'epica_non_della_voce' => 'Un’epica e una sottoattività non hanno un’epica da scrivere: la sottoattività ha quella della voce madre.',

@@ -109,6 +109,10 @@ return [
         'title' => 'Manca lo Sprint Goal',
         'detail' => 'Con la regola accesa lo Sprint non si avvia senza obiettivo: scrivilo con `project.progetti.sprint.modifica` e ripeti.',
     ],
+    'revisione_non_ammessa' => [
+        'title' => 'Niente Sprint Review',
+        'detail' => 'La Sprint Review è di uno Sprint attivo o chiuso: di uno pianificato o annullato non c’è. Il metodo non ha scritto niente.',
+    ],
     'sprint_vuoto' => [
         'title' => 'Sprint vuoto',
         'detail' => 'Uno Sprint si avvia con almeno una voce: portane una con `project.progetti.voci.spostamenti.crea` e ripeti.',

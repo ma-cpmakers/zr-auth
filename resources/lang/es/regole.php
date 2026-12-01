@@ -373,6 +373,8 @@ return [
     'criterio_della_dod' => 'El criterio no está en la Definición de Terminado del proyecto.',
     'obiettivo_raggiunto_dello_sprint' => '«Sprint Goal logrado» se escribe en el Sprint cerrado.',
     'voce_aperta_dello_sprint' => 'No es un elemento sin terminar de primer nivel de este Sprint, o está repetido.',
+    'partecipante_con_una_chiave' => 'Un participante se indica con una sola clave: `utente_id`, `crm_persona_id`, `nominativo_id` o `nome`.',
+    'nome_del_progetto' => 'No es un nombre escrito a mano de este proyecto, o ha sido anonimizado.',
     'voci_aperte_dello_sprint' => 'El cuerpo debe nombrar cada elemento sin terminar del Sprint con su destino: falta al menos uno.',
     'senza_sprint_dopo' => 'No hay un Sprint planificado al que enviar el elemento: prepáralo con project.progetti.sprint.crea, o elige `backlog`.',
     'epica_non_della_voce' => 'Una épica y una subtarea no tienen una épica que escribir: la subtarea tiene la de su elemento principal.',
