@@ -105,8 +105,7 @@ trait ProjectSprintLetture
 
         for ($n = 0; $giorno->toDateString() <= $ultimo && $n < 100; $giorno = $giorno->addDay(), $n++) {
             $fine = $giorno->addDay();
-            $riga = array_fill_keys(['pianificato', 'aggiunto', 'rimosso', 'ristimato', 'aggiunte_n', 'completato', 'rimasto', 'cali_di_stima', 'da_fare', 'in_corso', 'in_revisione', 'fatto'], 0);
-            $aumenti = 0;
+            $riga = array_fill_keys(['pianificato', 'aggiunto', 'rimosso', 'ristimato', 'aggiunte_n', 'completato', 'rimasto', 'cali_di_stima', 'aumenti_di_stima', 'da_fare', 'in_corso', 'in_revisione', 'fatto'], 0);
 
             foreach ($perVoce as $suoi) {
                 $ora = ['dentro' => false, 'valore' => 0, 'stato' => null];
@@ -129,7 +128,7 @@ trait ProjectSprintLetture
                         $riga[$differenza > 0 ? 'aggiunto' : 'rimosso'] += abs($differenza);
                         $riga['ristimato'] += $m['genere'] === 'stima' && $diSempre && $differenza > 0 ? $differenza : 0;
                         $riga['cali_di_stima'] += $m['genere'] === 'stima' && $differenza < 0 ? -$differenza : 0;
-                        $aumenti += $m['genere'] === 'stima' && $differenza > 0 ? $differenza : 0;
+                        $riga['aumenti_di_stima'] += $m['genere'] === 'stima' && $differenza > 0 ? $differenza : 0;
                         $diSempre = $diSempre && $dentro;
                     }
 
@@ -146,7 +145,7 @@ trait ProjectSprintLetture
             }
 
             $riga['rimasto'] = $riga['pianificato'] + $riga['aggiunto'] - $riga['rimosso'] - $riga['completato'];
-            $serie[] = ['data' => $giorno->toDateString(), ...$riga, ...($totali ? ['aumenti_di_stima' => $aumenti] : [])];
+            $serie[] = ['data' => $giorno->toDateString(), ...$riga];
         }
 
         return $serie;
