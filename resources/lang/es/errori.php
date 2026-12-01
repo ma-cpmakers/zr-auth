@@ -105,6 +105,22 @@ return [
         'title' => 'El elemento no se puede dividir',
         'detail' => 'Solo se dividen en dos una historia o un bug del Product Backlog, de primer nivel, con 3 puntos o más.',
     ],
+    'obiettivo_mancante' => [
+        'title' => 'Falta el Sprint Goal',
+        'detail' => 'Con la regla activada, el Sprint no se inicia sin objetivo: escríbelo con `project.progetti.sprint.modifica` y repite.',
+    ],
+    'sprint_vuoto' => [
+        'title' => 'Sprint vacío',
+        'detail' => 'Un Sprint se inicia con al menos un elemento: añade uno con `project.progetti.voci.spostamenti.crea` y repite.',
+    ],
+    'dod_mancante' => [
+        'title' => 'No cumple la Definición de Terminado',
+        'detail' => 'Un elemento pasa a «terminado» solo con todos los criterios de la Definición de Terminado marcados: envíalos en `dod_spuntati`, también en la misma petición. No se ha escrito nada.',
+    ],
+    'voce_finita' => [
+        'title' => 'Elemento terminado',
+        'detail' => 'Un elemento «terminado» no se vuelve a estimar ni pasa a un tipo sin puntos: ponlo antes en otro estado. No se ha escrito nada.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Se requiere una responsabilidad',
         'detail' => 'Esta acción solo la hace quien tiene una responsabilidad concreta en el proyecto Scrum: `responsabilita` dice cuáles, basta una. El método no ha escrito nada.',
@@ -255,6 +271,7 @@ return [
             'criteri_della_dod' => 'La Definition of Done ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
             'sprint_pianificati_per_progetto' => 'Ya hay un Sprint planificado: como máximo :tetto. Inícialo antes de preparar otro.',
             'sprint_per_progetto' => 'El proyecto ya tiene el máximo de :tetto Sprints, incluidos los cancelados.',
+            'voci_per_sprint_di_scrum' => 'Un Sprint tiene como máximo :tetto elementos de primer nivel. Quita uno y repite.',
             'voci_per_progetto' => 'El proyecto ya tiene el máximo de :tetto elementos. Elimina uno y repite.',
             'criteri_per_voce' => 'El elemento ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
             'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',

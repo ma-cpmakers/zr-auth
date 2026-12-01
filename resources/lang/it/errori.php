@@ -105,6 +105,22 @@ return [
         'title' => 'Voce non divisibile',
         'detail' => 'Si dividono in due solo una storia o un bug del Product Backlog, di primo livello, da 3 punti in su.',
     ],
+    'obiettivo_mancante' => [
+        'title' => 'Manca lo Sprint Goal',
+        'detail' => 'Con la regola accesa lo Sprint non si avvia senza obiettivo: scrivilo con `project.progetti.sprint.modifica` e ripeti.',
+    ],
+    'sprint_vuoto' => [
+        'title' => 'Sprint vuoto',
+        'detail' => 'Uno Sprint si avvia con almeno una voce: portane una con `project.progetti.voci.spostamenti.crea` e ripeti.',
+    ],
+    'dod_mancante' => [
+        'title' => 'Definition of Done non rispettata',
+        'detail' => 'Una voce entra in «fatto» solo con tutti i criteri della Definition of Done spuntati: mandali in `dod_spuntati`, anche nella stessa richiesta. Il metodo non ha scritto niente.',
+    ],
+    'voce_finita' => [
+        'title' => 'Voce finita',
+        'detail' => 'Una voce «fatto» non si ristima e non passa a un tipo senza punti: prima rimettila in un altro stato. Il metodo non ha scritto niente.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Serve una responsabilità',
         'detail' => 'Questa azione la fa solo chi ha una responsabilità precisa nel progetto Scrum: `responsabilita` dice quali, ne basta una. Il metodo non ha scritto niente.',
@@ -255,6 +271,7 @@ return [
             'criteri_della_dod' => 'La Definition of Done ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
             'sprint_pianificati_per_progetto' => 'Lo Sprint pianificato c’è già: ce n’è al più :tetto. Avvialo prima di prepararne un altro.',
             'sprint_per_progetto' => 'Il progetto ha già il massimo di :tetto Sprint, annullati compresi.',
+            'voci_per_sprint_di_scrum' => 'Uno Sprint ha al più :tetto voci di primo livello. Togline una e ripeti.',
             'voci_per_progetto' => 'Il progetto ha già il massimo di :tetto voci. Eliminane una e ripeti.',
             'criteri_per_voce' => 'La voce ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',

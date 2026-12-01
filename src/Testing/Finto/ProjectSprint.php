@@ -172,6 +172,54 @@ trait ProjectSprint
     }
 
     /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function avviaSprintDiScrum(Request $richiesta, array $corpo, string $progetto, string $sprint): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $this->progettoDelWorkspace($chi['workspace'], $progetto);
+
+        [$stato, $dati] = $this->conIdempotenza($richiesta, 'project.progetti.sprint.avvio.crea', $chi, $corpo, function () use ($chi, $corpo, $progetto, $sprint) {
+            $suo = $this->progettoScrum($chi['workspace'], $progetto);
+            $this->soloChiGestisceIlProgetto($suo, $chi);
+            $this->testi->validaCorpo($corpo, []);
+            $uno = self::sprintDelProgettoDiScrum($suo, $sprint);
+
+            if ($uno['stato'] !== 'pianificato') {
+                throw new Problema('sprint_non_pianificato');
+            }
+
+            if (array_filter($suo['sprint'], fn (array $s) => $s['stato'] === 'attivo') !== []) {
+                throw new Problema('sprint_attivo');
+            }
+
+            $voci = array_filter(self::vociVive($suo), fn (array $v) => $v['sprint_id'] === $uno['id'] && $v['padre_id'] === null);
+
+            if ($voci === []) {
+                throw new Problema('sprint_vuoto');
+            }
+
+            if (($suo['scrum'] ?? self::SCRUM_DI_PARTENZA)['obiettivo_richiesto'] && preg_match('/[^\s\p{Z}\p{C}]/u', (string) $uno['obiettivo']) !== 1) {
+                throw new Problema('obiettivo_mancante');
+            }
+
+            $this->salvaLoSprintDiScrum($suo, $uno, [
+                ...$uno, 'stato' => 'attivo', 'inizio' => self::oggiAcquistoCrm(), 'avviato_il' => now()->toImmutable()->startOfMillisecond(),
+                'impegno_avvio' => (int) array_sum(array_column($voci, 'punti')), 'voci_avvio' => count($voci),
+            ], $chi);
+
+            return [201, ['data' => ['id' => $uno['id']]], []];
+        });
+
+        // Chi ripete l'avvio rilegge lo Sprint com'è adesso.
+        $suo = $this->progettoScrum($chi['workspace'], $progetto);
+        $uno = self::sprintDelProgettoDiScrum($suo, $dati['data']['id']);
+
+        return [$stato, ['data' => self::formaDelloSprintDiScrum($suo, $uno)], ['Location' => "/v1/project/progetti/{$suo['id']}/sprint/{$uno['id']}"]];
+    }
+
+    /**
      * Scrive lo Sprint solo se qualcosa cambia.
      *
      * @param  array<string, mixed>  $progetto
@@ -282,7 +330,9 @@ trait ProjectSprint
         $voci = array_filter(self::vociVive($progetto), fn (array $v) => $v['sprint_id'] === $sprint['id'] && $v['padre_id'] === null);
         $aperto = in_array($sprint['stato'], ['pianificato', 'attivo'], true);
         $chiuso = $sprint['stato'] === 'chiuso';
-        $unita = $chiuso ? $sprint['velocita_unita'] : (array_filter($voci, fn (array $v) => $v['punti'] !== null) !== [] ? 'punti' : 'voci');
+        // L'unità guarda anche chi c'è stato (nel vero, il registro dei movimenti).
+        $coiPunti = ($sprint['ha_avuto_punti'] ?? false) || array_filter($voci, fn (array $v) => $v['punti'] !== null) !== [];
+        $unita = $chiuso ? $sprint['velocita_unita'] : ($coiPunti ? 'punti' : 'voci');
         $pieni = $sprint['durata_settimane'] * 5;
         $giorni = $sprint['disponibilita'];
 
@@ -316,7 +366,7 @@ trait ProjectSprint
                 $unita === 'punti' => (int) array_sum(array_column($voci, 'punti')),
                 default => count($voci),
             },
-            'impegno_avvio' => $sprint['impegno_avvio'], 'voci_avvio' => $sprint['voci_avvio'], 'capacita' => $capacita, 'giorni_pieni' => $pieni,
+            'impegno_avvio' => $unita === 'punti' ? $sprint['impegno_avvio'] : $sprint['voci_avvio'], 'voci_avvio' => $sprint['voci_avvio'], 'capacita' => $capacita, 'giorni_pieni' => $pieni,
             'giorno_corrente' => $totali === null ? null : max(1, min($totali, (int) $inizio->diffInDays(CarbonImmutable::parse(self::oggiAcquistoCrm())) + 1)),
             'giorni_totali' => $totali,
             'disponibilita' => array_map(fn (string $utente, int $n) => ['utente_id' => $utente, 'giorni' => $n], array_keys($giorni), array_values($giorni)),

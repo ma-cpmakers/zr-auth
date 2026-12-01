@@ -105,6 +105,22 @@ return [
         'title' => 'Item cannot be split',
         'detail' => 'Only a top-level story or bug in the Product Backlog with 3 points or more can be split in two.',
     ],
+    'obiettivo_mancante' => [
+        'title' => 'Missing Sprint Goal',
+        'detail' => 'With the rule on, a Sprint cannot start without a goal: write it with `project.progetti.sprint.modifica` and try again.',
+    ],
+    'sprint_vuoto' => [
+        'title' => 'Empty Sprint',
+        'detail' => 'A Sprint starts with at least one item: move one in with `project.progetti.voci.spostamenti.crea` and try again.',
+    ],
+    'dod_mancante' => [
+        'title' => 'Definition of Done not met',
+        'detail' => 'An item moves to “done” only with every Definition of Done criterion ticked: send them in `dod_spuntati`, even in the same request. Nothing was written.',
+    ],
+    'voce_finita' => [
+        'title' => 'Finished item',
+        'detail' => 'A “done” item cannot be re-estimated or turned into a type without points: move it to another state first. Nothing was written.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Responsibility required',
         'detail' => 'Only someone with a specific responsibility in the Scrum project can do this: `responsabilita` says which ones, any one of them is enough. The method wrote nothing.',
@@ -255,6 +271,7 @@ return [
             'criteri_della_dod' => 'The Definition of Done already has the maximum of :tetto criteria. Delete one and try again.',
             'sprint_pianificati_per_progetto' => 'A planned Sprint already exists: there is at most :tetto. Start it before preparing another one.',
             'sprint_per_progetto' => 'The project already has the maximum of :tetto Sprints, cancelled ones included.',
+            'voci_per_sprint_di_scrum' => 'A Sprint holds at most :tetto first-level items. Remove one and try again.',
             'voci_per_progetto' => 'The project already has the maximum of :tetto items. Delete one and try again.',
             'criteri_per_voce' => 'The item already has the maximum of :tetto criteria. Delete one and try again.',
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
