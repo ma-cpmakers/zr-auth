@@ -388,6 +388,7 @@ return [
     'cambio_rifiutato' => 'The method that writes this object would refuse the change: :motivo.',
     'decisione_indice' => 'This is not a change of this request, or it is listed twice.',
     'decisione_campo' => 'Only the numbers the change carries can be authorised with another value: durata, altri_costi, budget_manuale and riserva.',
+    'cambi_per_il_piano' => 'On a plan of this size a request has at most :massimo changes. Split it into more requests.',
     'cambio_operazione' => 'This operation does not apply to this object.',
     'cambio_crea_senza_id' => 'A change that creates has no id: give it a riferimento_temporaneo.',
     'cambio_riferimento_doppio' => 'Two creations cannot share the same riferimento_temporaneo.',

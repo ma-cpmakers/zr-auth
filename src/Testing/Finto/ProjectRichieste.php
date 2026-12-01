@@ -15,6 +15,12 @@ trait ProjectRichieste
 {
     private const CAMBI_DI_UNA_RICHIESTA = 100;
 
+    /** Cambi per righe del piano, al più. */
+    private const LAVORO_DI_UNA_PROVA = 20000;
+
+    /** Le richieste di un progetto, al più, di ogni stato. */
+    private const RICHIESTE_PER_PROGETTO = 500;
+
     private const METODI_DEI_CAMBI = [
         'progetto' => ['modifica'], 'riga' => ['crea', 'modifica', 'sposta', 'elimina'],
         'assegnazione' => ['crea', 'modifica', 'elimina'], 'risorsa' => ['crea', 'modifica', 'elimina'],
@@ -84,7 +90,7 @@ trait ProjectRichieste
 
         $diOggi = null;
 
-        if (in_array($sua['stato'], self::RICHIESTE_APERTE, true)) {
+        if (in_array($sua['stato'], self::RICHIESTE_APERTE, true) && count($sua['cambi']) <= $this->cambiProvabili($suo)) {
             $prova = $this->provaDeiCambi($richiesta, $suo, $this->cambiDaEseguire($sua));
             $diOggi = isset($prova['rifiuto']) ? null : $prova;
         }
@@ -121,6 +127,16 @@ trait ProjectRichieste
         ]]];
     }
 
+    /**
+     * Quanti cambi si possono provare su un piano com'è adesso.
+     *
+     * @param  array<string, mixed>  $progetto
+     */
+    private function cambiProvabili(array $progetto): int
+    {
+        return min(self::CAMBI_DI_UNA_RICHIESTA, max(1, intdiv(self::LAVORO_DI_UNA_PROVA, max(1, count($progetto['righe'])))));
+    }
+
     /** @return array{int, array<string, mixed>} */
     private function creaRichiestaDiProject(Request $richiesta, array $corpo, string $progetto): array
     {
@@ -150,9 +166,21 @@ trait ProjectRichieste
                 throw new Problema('piano_non_approvato');
             }
 
+            if (count(array_filter($this->richiesteDiProject, fn (array $r) => $r['progetto'] === $suo['id'])) >= self::RICHIESTE_PER_PROGETTO) {
+                throw new Problema('limite_raggiunto', estensioni: ['limite' => self::RICHIESTE_PER_PROGETTO], limite: 'richieste_di_modifica_per_progetto');
+            }
+
             // Si chiede ciò che si è visto.
             if ($dati['versione_piano'] !== $suo['versione_piano']) {
                 throw new Problema('versione_superata');
+            }
+
+            $massimo = $this->cambiProvabili($suo);
+
+            if (count($cambi) > $massimo) {
+                throw new Problema('dati_non_validi', [[
+                    'detail' => $this->testi->testo('regole.cambi_per_il_piano', ['massimo' => $massimo]), 'regola' => 'troppo_lungo', 'pointer' => '#/cambi',
+                ]], estensioni: ['limite' => $massimo]);
             }
 
             $prova = $this->provaDeiCambi($richiesta, $suo, $cambi);
@@ -207,6 +235,11 @@ trait ProjectRichieste
             // Si decide solo ciò che si è visto.
             if ($dati['versione_piano'] !== $suo['versione_piano']) {
                 throw new Problema('versione_superata');
+            }
+
+            // Non si autorizza ciò che `mostra` non può più riprovare; rimandare e rifiutare sì.
+            if ($autorizza && count($sua['cambi']) > $this->cambiProvabili($suo)) {
+                throw new Problema('richiesta_non_applicabile', estensioni: ['pointer' => '#/cambi']);
             }
 
             $nomine = self::chiDecideAiGate($suo);
@@ -303,7 +336,11 @@ trait ProjectRichieste
 
         $autorita = $this->autoritaPerIlCambiamento($progetto, $chi['persona']);
 
-        if ($autorita === null || ! (self::autoritaPuoDecidere($autorita, $richiesta) || ($richiesta['decisione']['decisore_id'] ?? null) === $autorita['nominativo'])) {
+        // Una differita porta già la sua firma ma è aperta: se ora è oltre ciò che le resta non la decide, o firmerebbe un altro.
+        $sentitaGia = ! in_array($richiesta['stato'], self::RICHIESTE_APERTE, true)
+            && ($richiesta['decisione']['decisore_id'] ?? null) === ($autorita['nominativo'] ?? '');
+
+        if ($autorita === null || ! (self::autoritaPuoDecidere($autorita, $richiesta) || $sentitaGia)) {
             throw new Problema('permesso_negato');
         }
     }

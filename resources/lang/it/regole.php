@@ -389,6 +389,7 @@ return [
     'cambio_rifiutato' => 'Il metodo che scrive questo oggetto rifiuterebbe il cambio: :motivo.',
     'decisione_indice' => 'Non è un cambio di questa richiesta, o è indicato due volte.',
     'decisione_campo' => 'Si autorizzano diversi solo i numeri che il cambio porta: durata, altri_costi, budget_manuale e riserva.',
+    'cambi_per_il_piano' => 'Su un piano di queste dimensioni una richiesta ha al più :massimo cambi. Dividila in più richieste.',
     'cambio_operazione' => 'Questa operazione non vale per questo oggetto.',
     'cambio_crea_senza_id' => 'Un cambio che crea non ha un id: si dà un riferimento_temporaneo.',
     'cambio_riferimento_doppio' => 'Due creazioni non hanno lo stesso riferimento_temporaneo.',
