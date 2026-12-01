@@ -59,8 +59,8 @@ trait ProjectCronologia
         $accesso = $this->accessoAlProgetto($progetto, $chi);
         $vede = match ($voce['oggetto_tipo']) {
             'progetto' => ! in_array($voce['dato'], match ($accesso) {
-                'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', ...self::COSTI_DI_CHI_GESTISCE],
-                'lettura' => ['obiettivo', 'perche', 'budget_massimo', ...self::COSTI_DI_CHI_GESTISCE], default => [],
+                'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE],
+                'lettura' => ['obiettivo', 'perche', 'budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE], default => [],
             }, true),
             'riga' => $accesso === 'gestisce' || ! in_array($voce['dato'], self::COSTI_NASCOSTI_DELLA_RIGA, true),
             'assegnazione' => $accesso === 'gestisce',
@@ -140,6 +140,17 @@ trait ProjectCronologia
 
                 if ($da != $a) {
                     $annota('progetto', $dopo['id'], $dopo['nome'], $dato, $gruppo, $da, $a);
+                }
+            }
+
+            $limitiPrima = self::delegaInCronologia($prima);
+
+            foreach (self::delegaInCronologia($dopo) as $dato => $a) {
+                $da = $limitiPrima[$dato];
+
+                if ($da != $a) {
+                    $persona = $dato === 'delega_autorita' ? ($a ?? $da)['nominativo_id'] : null;
+                    $annota('progetto', $dopo['id'], $dopo['nome'], $dato, null, $da, $a, $persona);
                 }
             }
         }
