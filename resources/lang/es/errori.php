@@ -105,6 +105,30 @@ return [
         'title' => 'El elemento no se puede dividir',
         'detail' => 'Solo se dividen en dos una historia o un bug del Product Backlog, de primer nivel, con 3 puntos o más.',
     ],
+    'obiettivo_mancante' => [
+        'title' => 'Falta el Sprint Goal',
+        'detail' => 'Con la regla activada, el Sprint no se inicia sin objetivo: escríbelo con `project.progetti.sprint.modifica` y repite.',
+    ],
+    'retrospettiva_non_ammessa' => [
+        'title' => 'Retrospectiva no admitida',
+        'detail' => 'Una Sprint Retrospective se abre y se escribe en un Sprint activo o cerrado, no en uno planificado o cancelado. El método no ha escrito nada.',
+    ],
+    'revisione_non_ammessa' => [
+        'title' => 'No hay Sprint Review',
+        'detail' => 'La Sprint Review es de un Sprint activo o cerrado: uno planificado o cancelado no la tiene. El método no ha escrito nada.',
+    ],
+    'sprint_vuoto' => [
+        'title' => 'Sprint vacío',
+        'detail' => 'Un Sprint se inicia con al menos un elemento: añade uno con `project.progetti.voci.spostamenti.crea` y repite.',
+    ],
+    'dod_mancante' => [
+        'title' => 'No cumple la Definición de Terminado',
+        'detail' => 'Un elemento pasa a «terminado» solo con todos los criterios de la Definición de Terminado marcados: envíalos en `dod_spuntati`, también en la misma petición. No se ha escrito nada.',
+    ],
+    'voce_finita' => [
+        'title' => 'Elemento terminado',
+        'detail' => 'Un elemento «terminado» no se vuelve a estimar ni pasa a un tipo sin puntos: ponlo antes en otro estado. No se ha escrito nada.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Se requiere una responsabilidad',
         'detail' => 'Esta acción solo la hace quien tiene una responsabilidad concreta en el proyecto Scrum: `responsabilita` dice cuáles, basta una. El método no ha escrito nada.',
@@ -187,11 +211,11 @@ return [
     ],
     'retrospettiva_esistente' => [
         'title' => 'Retrospectiva ya abierta',
-        'detail' => 'Este sprint ya tiene su retrospectiva, una sola: el tablero está en `retrospettiva_board_id` del sprint. No repitas la petición.',
+        'detail' => 'Este sprint ya tiene su retrospectiva, una sola: la de un tablero está en `retrospettiva_board_id` del sprint, la de Project se lee con `project.progetti.sprint.retrospettiva.mostra`. No repitas la petición.',
     ],
     'voto_gia_dato' => [
         'title' => 'Voto ya dado',
-        'detail' => 'Ya votaste esta tarjeta: un voto por persona y tarjeta. Para cambiar de idea quítalo con `board.schede.voti.elimina`. No repitas la misma petición.',
+        'detail' => 'Ya votaste esta tarjeta: un voto por persona y tarjeta. Para cambiar de idea quítalo: con `board.schede.voti.elimina` en un board, con `project.progetti.sprint.retrospettiva.schede.voti.elimina` en una Sprint Retrospective de Project. No repitas la misma petición.',
     ],
     'scheda_non_di_retrospettiva' => [
         'title' => 'Tarjeta que no es de una retrospectiva',
@@ -253,6 +277,10 @@ return [
             'progetti_per_workspace' => 'El workspace ya tiene el máximo de :tetto proyectos. Elimina un proyecto y repite.',
             'nomine_per_progetto' => 'El proyecto ya tiene el máximo de :tetto nombramientos. Elimina un nombramiento y repite.',
             'criteri_della_dod' => 'La Definition of Done ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
+            'schede_per_retrospettiva' => 'La retrospectiva ya tiene el máximo de :tetto aportaciones. Elimina una y repite.',
+            'sprint_pianificati_per_progetto' => 'Ya hay un Sprint planificado: como máximo :tetto. Inícialo antes de preparar otro.',
+            'sprint_per_progetto' => 'El proyecto ya tiene el máximo de :tetto Sprints, incluidos los cancelados.',
+            'voci_per_sprint_di_scrum' => 'Un Sprint tiene como máximo :tetto elementos de primer nivel. Quita uno y repite.',
             'voci_per_progetto' => 'El proyecto ya tiene el máximo de :tetto elementos. Elimina uno y repite.',
             'criteri_per_voce' => 'El elemento ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
             'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
@@ -261,6 +289,8 @@ return [
             'richieste_di_modifica_per_progetto' => 'El proyecto ya tiene el máximo de :tetto solicitudes de cambio. No se pueden enviar más.',
             'righe_per_registro' => 'El registro ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
             'decisioni_per_gate' => 'El gate ya tiene el máximo de :tetto decisiones que no lo aprueban: solo se puede aprobar.',
+            'parti_dei_prodotti_per_progetto' => 'Los productos del proyecto ya tienen el máximo de :tetto partes. Quita una parte y repite.',
+            'righe_per_tabella_del_metodo' => 'La tabla ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
             'predecessori_per_riga' => 'Una fila tiene como máximo :tetto predecesoras. Quita alguna y repite.',
             'assegnazioni_per_riga' => 'Una actividad ya tiene el máximo de :tetto asignaciones. Quita una y repite.',
             'promemoria_per_riga' => 'Ya tienes :tetto recordatorios en esta fila, el máximo. Quita uno y repite.',

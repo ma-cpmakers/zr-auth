@@ -589,7 +589,7 @@ trait ProjectGate
     private function statoDiProject(array $progetto): string
     {
         if ($progetto['tipo'] === 'scrum') {
-            return $progetto['stato'];
+            return self::statoDelProgettoDiScrum($progetto);
         }
 
         if (($progetto['chiuso_il'] ?? null) !== null) {

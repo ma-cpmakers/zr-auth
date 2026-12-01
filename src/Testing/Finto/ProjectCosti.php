@@ -257,6 +257,16 @@ trait ProjectCosti
         ];
     }
 
+    /** @param array<string, mixed> $progetto il budget a completamento: attività, riserva del progetto e riserve delle righe che la hanno */
+    private static function bacDiProject(array $progetto): int
+    {
+        $albero = new AlberoDiProject($progetto['righe']);
+        $attivita = array_filter($progetto['righe'], fn (array $riga) => self::eUnAttivita($albero, $riga));
+        $budget = (int) self::sommaDiProject(array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga)['budget'], $attivita));
+
+        return (int) self::sommaDiProject([$budget, $progetto['riserva'], ...self::riserveDelleRighe($progetto, $albero)]);
+    }
+
     /**
      * Il progetto coi suoi costi, per `mostra` e `modifica` (FormaDelProgetto::conCosti).
      *
@@ -282,7 +292,7 @@ trait ProjectCosti
         $conti = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga), $attivita);
         $budget = (int) self::sommaDiProject(array_column($conti, 'budget'));
         $eliminata = (int) self::spesaEliminataDiProject($progetto);
-        $bac = (int) self::sommaDiProject([$budget, $progetto['riserva'], ...self::riserveDelleRighe($progetto, $albero)]);
+        $bac = self::bacDiProject($progetto);
         $radici = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga)['effettivo'], $albero->figlie(null));
         $denaro = fn (?int $importo) => self::denaroDiProject($progetto, $importo);
         $costi = [
@@ -397,7 +407,7 @@ trait ProjectCosti
     }
 
     /** Un importo qualsiasi del progetto, anche su una riga eliminata. */
-    private static function haImportiDiProject(array $progetto): bool
+    private function haImportiDiProject(array $progetto): bool
     {
         $suRighe = false;
 
@@ -407,7 +417,8 @@ trait ProjectCosti
 
         return $suRighe || $progetto['budget_massimo'] !== null || $progetto['riserva'] !== null
             || array_filter($progetto['risorse'], fn (array $r) => $r['prezzo'] !== null) !== []
-            || array_filter($progetto['assegnazioni'] ?? [], fn (array $a) => $a['importo'] !== null) !== [];
+            || array_filter($progetto['assegnazioni'] ?? [], fn (array $a) => $a['importo'] !== null) !== []
+            || array_filter($this->righeDelMetodo, fn (array $r) => $r['progetto'] === $progetto['id'] && isset($r['dati']['valore'])) !== [];
     }
 
     /** Le assegnazioni vive di una risorsa su righe che sono nel piano. */

@@ -27,6 +27,10 @@ trait Project
     use ProjectRaci;
     use ProjectRegistrazioni;
     use ProjectScrum;
+    use ProjectSprint;
+    use ProjectRetrospettiva;
+    use ProjectRevisione;
+    use ProjectSprintLetture;
     use ProjectVoci;
 
     /** Le scelte di un workspace che non ne ha mai fatte (App\Models\Project\Impostazioni::PARTENZA). */
@@ -276,6 +280,20 @@ trait Project
                     continue;
                 }
 
+                // Un nome scritto fra i partecipanti di una Sprint Review (#4616): `$oggetto` è lo Sprint.
+                if ($tipo === 'partecipante') {
+                    $trovati[$id] = [
+                        'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],
+                        'uso' => [
+                            'tipo' => $tipo, 'funzione' => null, 'risorsa_tipo' => null, 'ruolo' => null,
+                            'attuale' => in_array($id, array_column($vivo['revisioni'][$oggetto]['partecipanti'] ?? [], 'nominativo_id'), true),
+                            'eliminata' => $vivo === null,
+                        ],
+                    ];
+
+                    continue;
+                }
+
                 $riga = $vivo[$tipo === 'nomina' ? 'nomine' : 'risorse'][$oggetto] ?? null;
                 $trovati[$id] = [
                     'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],
@@ -387,7 +405,7 @@ trait Project
         foreach ($ids as $id) {
             [, $nome, $progetto, , $tipo] = $this->nominativiDiProject[$id];
 
-            if (! str_starts_with($nome, self::NOME_TOLTO) && ! in_array($tipo, ['stakeholder', 'decisione'], true)) {
+            if (! str_starts_with($nome, self::NOME_TOLTO) && ! in_array($tipo, ['stakeholder', 'decisione', 'partecipante'], true)) {
                 $omonimi = $this->omonimiDi($progetto, $nome);
 
                 if (array_diff($omonimi, $ids) === []) {
@@ -503,7 +521,7 @@ trait Project
                 'id' => $id, 'workspace' => $chi['workspace'],
                 'nomine' => [$nomina => ['id' => $nomina, 'funzione' => $scrum ? 'product_owner' : 'pm_responsabile', 'campo' => 'utente_id', 'valore' => $chi['persona'], 'nominativo_id' => $delResponsabile]],
                 'risorse' => $scrum ? [] : self::risorsaDelResponsabile($chi['persona'], $delResponsabile),
-                'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => [], 'raci' => [], 'nomine_tolte' => [],
+                'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => [], 'sprint' => [], 'raci' => [], 'nomine_tolte' => [],
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
                 'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1, 'indici_accesi' => false,
@@ -571,7 +589,7 @@ trait Project
 
         $valuta = $campi['valuta'] ?? $progetto['valuta'];
 
-        if ($valuta !== $progetto['valuta'] && self::haImportiDiProject($progetto)) {
+        if ($valuta !== $progetto['valuta'] && $this->haImportiDiProject($progetto)) {
             throw $this->erroreCrm('valuta', 'regole.valuta_con_importi', 'valore_non_ammesso');
         }
 
@@ -1303,6 +1321,7 @@ trait Project
             'delega' => $this->voceDelega($progetto, $accesso),
             'paese' => $paese,
             'creato_il' => self::iso($progetto['creato_il']), 'aggiornato_il' => self::iso($progetto['aggiornato_il']),
+            ...self::sprintSulProgettoDiScrum($progetto),
         ];
 
         $nascosti = match ($accesso) {

@@ -105,6 +105,30 @@ return [
         'title' => 'Item cannot be split',
         'detail' => 'Only a top-level story or bug in the Product Backlog with 3 points or more can be split in two.',
     ],
+    'obiettivo_mancante' => [
+        'title' => 'Missing Sprint Goal',
+        'detail' => 'With the rule on, a Sprint cannot start without a goal: write it with `project.progetti.sprint.modifica` and try again.',
+    ],
+    'retrospettiva_non_ammessa' => [
+        'title' => 'Retrospective not allowed',
+        'detail' => 'A Sprint Retrospective is opened and written on an active or closed Sprint, not on a planned or cancelled one. The method wrote nothing.',
+    ],
+    'revisione_non_ammessa' => [
+        'title' => 'No Sprint Review',
+        'detail' => 'The Sprint Review belongs to an active or closed Sprint: a planned or cancelled one has none. The method wrote nothing.',
+    ],
+    'sprint_vuoto' => [
+        'title' => 'Empty Sprint',
+        'detail' => 'A Sprint starts with at least one item: move one in with `project.progetti.voci.spostamenti.crea` and try again.',
+    ],
+    'dod_mancante' => [
+        'title' => 'Definition of Done not met',
+        'detail' => 'An item moves to “done” only with every Definition of Done criterion ticked: send them in `dod_spuntati`, even in the same request. Nothing was written.',
+    ],
+    'voce_finita' => [
+        'title' => 'Finished item',
+        'detail' => 'A “done” item cannot be re-estimated or turned into a type without points: move it to another state first. Nothing was written.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Responsibility required',
         'detail' => 'Only someone with a specific responsibility in the Scrum project can do this: `responsabilita` says which ones, any one of them is enough. The method wrote nothing.',
@@ -187,11 +211,11 @@ return [
     ],
     'retrospettiva_esistente' => [
         'title' => 'Retrospective already open',
-        'detail' => 'This sprint already has its retrospective, only one: the board is in the sprint\'s `retrospettiva_board_id`. Do not repeat the request.',
+        'detail' => 'This sprint already has its retrospective, only one: for a board it is in the sprint\'s `retrospettiva_board_id`, in Project read it with `project.progetti.sprint.retrospettiva.mostra`. Do not repeat the request.',
     ],
     'voto_gia_dato' => [
         'title' => 'Vote already cast',
-        'detail' => 'You already voted this card: one vote per person and card. To change your mind take it off with `board.schede.voti.elimina`. Do not repeat the same request.',
+        'detail' => 'You already voted this card: one vote per person and card. To change your mind take it off: with `board.schede.voti.elimina` on a board, with `project.progetti.sprint.retrospettiva.schede.voti.elimina` in a Project Sprint Retrospective. Do not repeat the same request.',
     ],
     'scheda_non_di_retrospettiva' => [
         'title' => 'Card not in a retrospective',
@@ -253,6 +277,10 @@ return [
             'progetti_per_workspace' => 'The workspace already has the maximum of :tetto projects. Delete a project and try again.',
             'nomine_per_progetto' => 'The project already has the maximum of :tetto appointments. Delete an appointment and try again.',
             'criteri_della_dod' => 'The Definition of Done already has the maximum of :tetto criteria. Delete one and try again.',
+            'schede_per_retrospettiva' => 'The retrospective already has the maximum of :tetto entries. Delete one and try again.',
+            'sprint_pianificati_per_progetto' => 'A planned Sprint already exists: there is at most :tetto. Start it before preparing another one.',
+            'sprint_per_progetto' => 'The project already has the maximum of :tetto Sprints, cancelled ones included.',
+            'voci_per_sprint_di_scrum' => 'A Sprint holds at most :tetto first-level items. Remove one and try again.',
             'voci_per_progetto' => 'The project already has the maximum of :tetto items. Delete one and try again.',
             'criteri_per_voce' => 'The item already has the maximum of :tetto criteria. Delete one and try again.',
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
@@ -261,6 +289,8 @@ return [
             'richieste_di_modifica_per_progetto' => 'The project already has the maximum of :tetto change requests. No more can be sent.',
             'righe_per_registro' => 'The log already has the maximum of :tetto rows. Delete a row and try again.',
             'decisioni_per_gate' => 'The gate already has the maximum of :tetto decisions that do not approve it: it can only be approved.',
+            'parti_dei_prodotti_per_progetto' => 'The project\'s products already have the maximum of :tetto parts. Remove a part and try again.',
+            'righe_per_tabella_del_metodo' => 'The table already has the maximum of :tetto rows. Delete a row and try again.',
             'predecessori_per_riga' => 'A row has at most :tetto predecessors. Remove some and try again.',
             'assegnazioni_per_riga' => 'An activity already has the maximum of :tetto assignments. Remove one and try again.',
             'promemoria_per_riga' => 'You already have :tetto reminders on this row, the maximum. Remove one and try again.',

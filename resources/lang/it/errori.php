@@ -105,6 +105,30 @@ return [
         'title' => 'Voce non divisibile',
         'detail' => 'Si dividono in due solo una storia o un bug del Product Backlog, di primo livello, da 3 punti in su.',
     ],
+    'obiettivo_mancante' => [
+        'title' => 'Manca lo Sprint Goal',
+        'detail' => 'Con la regola accesa lo Sprint non si avvia senza obiettivo: scrivilo con `project.progetti.sprint.modifica` e ripeti.',
+    ],
+    'retrospettiva_non_ammessa' => [
+        'title' => 'Retrospettiva non ammessa',
+        'detail' => 'Una Sprint Retrospective si apre e si scrive su uno Sprint attivo o chiuso: di uno pianificato o annullato no. Il metodo non ha scritto niente.',
+    ],
+    'revisione_non_ammessa' => [
+        'title' => 'Niente Sprint Review',
+        'detail' => 'La Sprint Review è di uno Sprint attivo o chiuso: di uno pianificato o annullato non c’è. Il metodo non ha scritto niente.',
+    ],
+    'sprint_vuoto' => [
+        'title' => 'Sprint vuoto',
+        'detail' => 'Uno Sprint si avvia con almeno una voce: portane una con `project.progetti.voci.spostamenti.crea` e ripeti.',
+    ],
+    'dod_mancante' => [
+        'title' => 'Definition of Done non rispettata',
+        'detail' => 'Una voce entra in «fatto» solo con tutti i criteri della Definition of Done spuntati: mandali in `dod_spuntati`, anche nella stessa richiesta. Il metodo non ha scritto niente.',
+    ],
+    'voce_finita' => [
+        'title' => 'Voce finita',
+        'detail' => 'Una voce «fatto» non si ristima e non passa a un tipo senza punti: prima rimettila in un altro stato. Il metodo non ha scritto niente.',
+    ],
     'responsabilita_richiesta' => [
         'title' => 'Serve una responsabilità',
         'detail' => 'Questa azione la fa solo chi ha una responsabilità precisa nel progetto Scrum: `responsabilita` dice quali, ne basta una. Il metodo non ha scritto niente.',
@@ -187,11 +211,11 @@ return [
     ],
     'retrospettiva_esistente' => [
         'title' => 'Retrospettiva già aperta',
-        'detail' => 'Questo sprint ha già la sua retrospettiva, una sola: la board è in `retrospettiva_board_id` dello sprint. Non ripetere la richiesta.',
+        'detail' => 'Questo sprint ha già la sua retrospettiva, una sola: quella di una board è in `retrospettiva_board_id` dello sprint, di Project si legge con `project.progetti.sprint.retrospettiva.mostra`. Non ripetere la richiesta.',
     ],
     'voto_gia_dato' => [
         'title' => 'Voto già dato',
-        'detail' => 'Hai già votato questa scheda: un voto per persona e scheda. Per cambiare idea toglilo con `board.schede.voti.elimina`. Non ripetere la richiesta uguale.',
+        'detail' => 'Hai già votato questa scheda: un voto per persona e scheda. Per cambiare idea toglilo: con `board.schede.voti.elimina` su una board, con `project.progetti.sprint.retrospettiva.schede.voti.elimina` in una Sprint Retrospective di Project. Non ripetere la richiesta uguale.',
     ],
     'scheda_non_di_retrospettiva' => [
         'title' => 'Scheda non di una retrospettiva',
@@ -253,6 +277,10 @@ return [
             'progetti_per_workspace' => 'Il workspace ha già il massimo di :tetto progetti. Elimina un progetto e ripeti.',
             'nomine_per_progetto' => 'Il progetto ha già il massimo di :tetto nomine. Elimina una nomina e ripeti.',
             'criteri_della_dod' => 'La Definition of Done ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
+            'schede_per_retrospettiva' => 'La retrospettiva ha già il massimo di :tetto contributi. Eliminane uno e ripeti.',
+            'sprint_pianificati_per_progetto' => 'Lo Sprint pianificato c’è già: ce n’è al più :tetto. Avvialo prima di prepararne un altro.',
+            'sprint_per_progetto' => 'Il progetto ha già il massimo di :tetto Sprint, annullati compresi.',
+            'voci_per_sprint_di_scrum' => 'Uno Sprint ha al più :tetto voci di primo livello. Togline una e ripeti.',
             'voci_per_progetto' => 'Il progetto ha già il massimo di :tetto voci. Eliminane una e ripeti.',
             'criteri_per_voce' => 'La voce ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
@@ -261,6 +289,8 @@ return [
             'richieste_di_modifica_per_progetto' => 'Il progetto ha già il massimo di :tetto richieste di modifica. Non se ne possono mandare altre.',
             'righe_per_registro' => 'Il registro ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'decisioni_per_gate' => 'Il gate ha già il massimo di :tetto decisioni che non lo approvano: si può solo approvarlo.',
+            'parti_dei_prodotti_per_progetto' => 'I prodotti del progetto hanno già il massimo di :tetto parti. Togli una parte e ripeti.',
+            'righe_per_tabella_del_metodo' => 'La tabella ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'predecessori_per_riga' => 'Una riga ha al più :tetto predecessori. Togline qualcuno e ripeti.',
             'assegnazioni_per_riga' => "Un'attività ha già il massimo di :tetto assegnazioni. Togline una e ripeti.",
             'promemoria_per_riga' => 'Su questa riga hai già :tetto promemoria, il massimo. Togline uno e ripeti.',

@@ -2,6 +2,7 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Client\Request;
 use Illuminate\Validation\Rule;
@@ -13,6 +14,10 @@ use Illuminate\Validation\Rule;
  */
 trait ProjectVoci
 {
+    private const STATI_DELLA_VOCE = ['da_fare', 'in_corso', 'in_revisione', 'fatto'];
+
+    private const VOCI_PER_SPRINT_DI_SCRUM = 1000;
+
     private const TIPI_DI_VOCE = ['storia', 'bug', 'attivita', 'spike', 'epica'];
 
     /** I soli tipi che hanno i punti, e quindi possono essere «pronta». */
@@ -37,7 +42,7 @@ trait ProjectVoci
         $backlog = ($query['backlog'] ?? null) === 'true';
         $filtri = [];
 
-        foreach (['tipo', 'epica_id', 'padre_id', 'assegnatario_id', 'backlog', 'pronta', 'senza_stima'] as $campo) {
+        foreach (['tipo', 'epica_id', 'padre_id', 'assegnatario_id', 'backlog', 'sprint_id', 'pronta', 'senza_stima'] as $campo) {
             if (is_string($query[$campo] ?? null)) {
                 $filtri[$campo] = in_array($campo, ['backlog', 'pronta', 'senza_stima'], true) ? $query[$campo] === 'true' : $query[$campo];
             }
@@ -52,6 +57,7 @@ trait ProjectVoci
             'padre_id' => ['sometimes', 'string', 'max:64'],
             'assegnatario_id' => ['sometimes', 'string', 'max:64'],
             'backlog' => ['sometimes', 'string', 'in:true'],
+            'sprint_id' => ['sometimes', 'string', 'max:64', 'prohibits:backlog'],
             'pronta' => $siNo,
             'senza_stima' => $siNo,
         ]);
@@ -117,6 +123,16 @@ trait ProjectVoci
             $voce = $this->conICampi($suo, $chi, $tutte, $voce, array_filter(array_diff_key($campi, ['tipo' => 1, 'padre_id' => 1]), fn (mixed $valore) => $valore !== null));
             $voce['numero'] = self::numeroDellaVoceNuova($suo);
             $voce['ordine'] = self::PASSO_DEL_BACKLOG + ($tutte === [] ? 0 : max(array_column($tutte, 'ordine')));
+            $madre = $voce['padre_id'] === null ? null : $tutte[$voce['padre_id']];
+            $sprint = $madre === null || $madre['sprint_id'] === null ? null : ($suo['sprint'][$madre['sprint_id']] ?? null);
+
+            if ($sprint !== null) {
+                if (! self::sprintAperto($sprint)) {
+                    throw new Problema('sprint_chiuso');
+                }
+
+                $voce = self::portataNelloSprint($voce, $sprint);
+            }
             $suo['voci'][$voce['id']] = $voce;
             $this->salvaProgetto($suo, $chi);
 
@@ -145,6 +161,11 @@ trait ProjectVoci
             'tipo' => ['bail', 'filled', 'string', Rule::in(self::TIPI_DI_VOCE)],
             'titolo' => ['bail', 'filled', 'string', 'max:300', new NomeScritto],
             ...self::regoleDellaVoce(),
+            'stato' => ['bail', 'filled', 'string', Rule::in(self::STATI_DELLA_VOCE)],
+            'dod_spuntati' => ['bail', 'array', 'list', 'max:100'],
+            'dod_spuntati.*' => ['bail', 'required', 'string', 'max:64', 'distinct:ignore_case'],
+            'serve_allo_obiettivo' => ['bail', 'filled', 'boolean:strict'],
+            'rispetta_dod' => ['bail', 'filled', 'boolean:strict'],
         ]);
         $sua = self::voceDelProgetto($suo, $voce);
 
@@ -152,10 +173,26 @@ trait ProjectVoci
             throw new Problema('precondizione_fallita');
         }
 
-        $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, $campi);
+        // `rispetta_dod`, da solo, si scrive anche sulle voci di uno Sprint chiuso.
+        if (array_keys($campi) !== ['rispetta_dod']) {
+            self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
+        }
+
+        $this->pretendiScrivibiliNelloSprint($suo, $sua, $campi);
+        $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, array_diff_key($campi, ['stato' => 1, 'dod_spuntati' => 1, 'serve_allo_obiettivo' => 1, 'rispetta_dod' => 1]));
+        $dopo = $this->scrittaNelloSprint($suo, $sua, $dopo, $campi);
+
+        if (array_key_exists('rispetta_dod', $campi)) {
+            if (self::rispettaLaDodDellaVoce($dopo) === null) {
+                throw $this->erroreCrm('rispetta_dod', 'regole.rispetta_dod_sulle_finite', 'campo_vietato', ['attribute' => 'rispetta_dod']);
+            }
+
+            // Vero è il segno di partenza, e non si scrive.
+            $dopo['rispetta_dod'] = $campi['rispetta_dod'] ? null : false;
+        }
 
         if ($dopo !== $sua) {
-            $suo = self::conLaVoce($suo, $dopo);
+            $suo = self::coiPuntiNelloSprint(self::conLaVoce($suo, $dopo), $dopo);
             $this->salvaProgetto($suo, $chi);
         }
 
@@ -168,7 +205,9 @@ trait ProjectVoci
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
-        $this->salvaProgetto(self::senzaLeVoci($suo, [self::voceDelProgetto($suo, $voce)['id']]), $chi);
+        $sua = self::voceDelProgetto($suo, $voce);
+        self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
+        $this->salvaProgetto(self::senzaLeVoci($suo, [$sua['id']]), $chi);
 
         return [204, null];
     }
@@ -204,6 +243,7 @@ trait ProjectVoci
                 $nate[] = array_replace(self::voceNuova($sua['tipo']), [
                     'numero' => $numero + $i, 'titolo' => $titolo, 'descrizione' => $sua['descrizione'], 'epica_id' => $sua['epica_id'],
                     'assegnatari' => $sua['assegnatari'], 'aspetta_voce_id' => $i === 0 ? $sua['aspetta_voce_id'] : null,
+                    'retrospettiva_sprint_id' => $sua['retrospettiva_sprint_id'] ?? null,
                 ]);
             }
 
@@ -252,38 +292,90 @@ trait ProjectVoci
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
+        // Senza `sprint_id` è il riordino del Product Backlog, e il posto va detto; con `sprint_id` il posto è facoltativo.
+        $riordino = ! array_key_exists('sprint_id', $corpo);
         $campi = $this->testi->validaCorpo($corpo, [
             ...self::regoleDelleVociScelte(),
-            'prima_di_id' => ['bail', 'required_without:posto', 'prohibits:posto', 'string', 'max:64'],
-            'posto' => ['bail', 'required_without:prima_di_id', 'string', Rule::in(['cima', 'fondo'])],
+            'sprint_id' => ['bail', 'nullable', 'string', 'max:64'],
+            'prima_di_id' => ['bail', ...($riordino ? ['required_without:posto'] : []), 'prohibits:posto', 'string', 'max:64'],
+            'posto' => ['bail', ...($riordino ? ['required_without:prima_di_id'] : []), 'string', Rule::in(['cima', 'fondo'])],
         ]);
+        $sprint = null;
 
-        if (($suo['scrum'] ?? self::SCRUM_DI_PARTENZA)['ordine_solo_po']) {
+        // Un testo vuoto non è il `null` che toglie le voci dallo Sprint.
+        if (is_string($corpo['sprint_id'] ?? null) && trim($corpo['sprint_id']) === '') {
+            throw $this->erroreCrm('sprint_id', 'regole.sprint_del_progetto', 'non_trovato', ['attribute' => 'sprint_id']);
+        }
+
+        if (isset($campi['sprint_id'])) {
+            $sprint = $suo['sprint'][strtolower($campi['sprint_id'])] ?? throw $this->erroreCrm('sprint_id', 'regole.sprint_del_progetto', 'non_trovato', ['attribute' => 'sprint_id']);
+
+            if (! self::sprintAperto($sprint)) {
+                throw new Problema('sprint_chiuso');
+            }
+        }
+
+        $arrivoId = $sprint['id'] ?? null;
+        $nelBacklog = $sprint === null && ($riordino || isset($campi['prima_di_id']) || isset($campi['posto']));
+
+        if ($nelBacklog && ($suo['scrum'] ?? self::SCRUM_DI_PARTENZA)['ordine_solo_po']) {
             self::pretendiLaResponsabilitaDiScrum($suo, $chi, ['product_owner']);
         }
 
-        $backlog = array_column(self::backlogDelProgetto($suo), null, 'id');
-        $scelte = $this->vociScelte($backlog, $campi['voci'], 'regole.voce_del_backlog');
+        $tutte = self::vociVive($suo);
+        $lista = array_column($sprint === null
+            ? self::backlogDelProgetto($suo)
+            : self::vociInOrdine(array_filter($tutte, fn (array $v) => $v['sprint_id'] === $arrivoId && $v['padre_id'] === null)), null, 'id');
+
+        if ($riordino) {
+            $scelte = $this->vociScelte($lista, $campi['voci'], 'regole.voce_del_backlog');
+        } else {
+            $primoLivello = array_filter($tutte, fn (array $v) => $v['padre_id'] === null && $v['tipo'] !== 'epica');
+            $scelte = $this->vociScelte($primoLivello, $campi['voci'], 'regole.voce_da_spostare');
+
+            self::pretendiFuoriDagliSprintFiniti($suo, $scelte);
+        }
+
         $sceltiId = array_column($scelte, 'id');
-        $altre = array_values(array_diff(array_keys($backlog), $sceltiId));
-        $indice = ($campi['posto'] ?? null) === 'cima' ? 0 : count($altre);
+        $altre = array_values(array_diff(array_keys($lista), $sceltiId));
+
+        if ($sprint !== null && count($altre) + count($sceltiId) > self::VOCI_PER_SPRINT_DI_SCRUM) {
+            throw new Problema('limite_raggiunto', estensioni: ['limite' => self::VOCI_PER_SPRINT_DI_SCRUM], limite: 'voci_per_sprint_di_scrum');
+        }
+
+        // Senza posto detto: in fondo allo Sprint, in cima al Product Backlog.
+        $indice = ($campi['posto'] ?? ($sprint === null ? 'cima' : 'fondo')) === 'cima' ? 0 : count($altre);
 
         if (isset($campi['prima_di_id'])) {
             $trovata = array_search(strtolower($campi['prima_di_id']), $altre, true);
-            $indice = $trovata !== false ? $trovata : throw $this->erroreCrm('prima_di_id', 'regole.voce_del_backlog', 'non_trovato', ['attribute' => 'prima_di_id']);
+            $indice = $trovata !== false ? $trovata : throw $this->erroreCrm('prima_di_id', $sprint === null ? 'regole.voce_del_backlog' : 'regole.voce_dello_sprint', 'non_trovato', ['attribute' => 'prima_di_id']);
         }
 
+        $muovono = array_column(array_filter($scelte, fn (array $v) => $v['sprint_id'] !== $arrivoId), 'id');
+        $senzaPosto = $muovono === [] && ! $riordino && ! isset($campi['prima_di_id']) && ! isset($campi['posto']);
+
         // Chi è già al suo posto non si riscrive.
-        if ([...array_slice($altre, 0, $indice), ...$sceltiId, ...array_slice($altre, $indice)] === array_keys($backlog)) {
+        if ($senzaPosto || ($muovono === [] && [...array_slice($altre, 0, $indice), ...$sceltiId, ...array_slice($altre, $indice)] === array_keys($lista))) {
             return [204, null];
         }
 
         [$suo, $messe] = self::messeNelBacklog($suo, $altre, $indice, $scelte);
 
-        foreach ($messe as $voce) {
-            if ($voce !== $backlog[$voce['id']]) {
-                $suo = self::conLaVoce($suo, array_replace($suo['voci'][$voce['id']], ['ordine' => $voce['ordine']]));
+        foreach ($messe as $messa) {
+            $prima = $suo['voci'][$messa['id']];
+            $dopo = array_replace($prima, ['ordine' => $messa['ordine']]);
+
+            if (in_array($messa['id'], $muovono, true)) {
+                $dopo = $sprint === null ? self::toltaDalloSprint($dopo) : self::portataNelloSprint($dopo, $sprint);
             }
+
+            if ($dopo !== $tutte[$messa['id']]) {
+                $suo = self::coiPuntiNelloSprint(self::conLaVoce($suo, $dopo), $dopo);
+            }
+        }
+
+        foreach (array_filter(self::vociVive($suo), fn (array $v) => in_array($v['padre_id'], $muovono, true)) as $sotto) {
+            $suo = self::conLaVoce($suo, $sprint === null ? self::toltaDalloSprint($sotto) : self::portataNelloSprint($sotto, $sprint));
         }
 
         $this->salvaProgetto($suo, $chi);
@@ -311,8 +403,15 @@ trait ProjectVoci
         $nuovo = $campi['campi'];
         $cambiate = [];
 
-        foreach ($this->vociScelte($tutte, $campi['voci']) as $i => $voce) {
+        $scelte = $this->vociScelte($tutte, $campi['voci']);
+        self::pretendiFuoriDagliSprintFiniti($suo, $scelte);
+
+        foreach ($scelte as $i => $voce) {
             $dopo = $voce;
+
+            if (array_key_exists('pronta', $nuovo) && $voce['sprint_id'] !== null) {
+                throw $this->erroreCrm("voci.{$i}", 'regole.pronta_fuori_dallo_sprint', 'valore_non_ammesso', ['attribute' => "voci.{$i}"]);
+            }
 
             if (array_key_exists('punti', $nuovo)) {
                 if (! self::haIPunti($voce)) {
@@ -320,6 +419,10 @@ trait ProjectVoci
                 }
 
                 if ($nuovo['punti'] !== $voce['punti']) {
+                    if ($voce['stato'] === 'fatto') {
+                        throw new Problema('voce_finita');
+                    }
+
                     $dopo['punti'] = $nuovo['punti'];
                     $dopo['pronta'] = $voce['pronta'] && $nuovo['punti'] !== null;
                 }
@@ -344,7 +447,7 @@ trait ProjectVoci
 
         if ($cambiate !== []) {
             foreach ($cambiate as $voce) {
-                $suo = self::conLaVoce($suo, $voce);
+                $suo = self::coiPuntiNelloSprint(self::conLaVoce($suo, $voce), $voce);
             }
 
             $this->salvaProgetto($suo, $chi);
@@ -363,7 +466,9 @@ trait ProjectVoci
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $campi = $this->testi->validaCorpo($corpo, self::regoleDelleVociScelte());
-        $this->salvaProgetto(self::senzaLeVoci($suo, array_column($this->vociScelte(self::vociVive($suo), $campi['voci']), 'id')), $chi);
+        $scelte = $this->vociScelte(self::vociVive($suo), $campi['voci']);
+        self::pretendiFuoriDagliSprintFiniti($suo, $scelte);
+        $this->salvaProgetto(self::senzaLeVoci($suo, array_column($scelte, 'id')), $chi);
 
         return [204, null];
     }
@@ -386,6 +491,7 @@ trait ProjectVoci
                 'prima_di_id' => ['bail', 'nullable', 'string', 'max:64'],
             ]);
             $sua = self::voceDelProgetto($suo, $voce);
+            self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
             $criteri = self::criteriInOrdine($sua['criteri']);
 
             if (count($criteri) >= self::CRITERI_PER_VOCE) {
@@ -426,6 +532,7 @@ trait ProjectVoci
             'prima_di_id' => ['bail', 'nullable', 'string', 'max:64'],
         ]);
         $sua = self::voceDelProgetto($suo, $voce);
+        self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
         $trovato = $sua['criteri'][strtolower($criterio)] ?? throw new Problema('non_trovato');
         $criteri = self::criteriInOrdine($sua['criteri']);
         $posto = (int) array_search($trovato['id'], array_column($criteri, 'id'), true);
@@ -453,6 +560,7 @@ trait ProjectVoci
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $sua = self::voceDelProgetto($suo, $voce);
+        self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
         $trovato = $sua['criteri'][strtolower($criterio)] ?? throw new Problema('non_trovato');
         $sua['criteri'] = self::numerati(array_values(array_filter(self::criteriInOrdine($sua['criteri']), fn (array $c) => $c['id'] !== $trovato['id'])));
         $this->salvaProgetto(self::conLaVoce($suo, $sua), $chi);
@@ -475,31 +583,39 @@ trait ProjectVoci
     {
         $scelti = [];
 
-        foreach (['q', 'tipo', 'epica_id', 'padre_id', 'assegnatario_id', 'backlog', 'pronta', 'senza_stima'] as $campo) {
+        foreach (['q', 'tipo', 'epica_id', 'padre_id', 'assegnatario_id', 'backlog', 'sprint_id', 'pronta', 'senza_stima'] as $campo) {
             if (isset($parametri[$campo])) {
                 $scelti[$campo] = $parametri[$campo];
             }
         }
 
         $posizione = fn (int $valore, string $id) => [sprintf('%020d', 1_000_000_000_000 + $valore), $id];
-        $chiave = $backlog ? 'ordine' : 'numero';
+        $sprint = is_string($parametri['sprint_id'] ?? null) ? strtolower($parametri['sprint_id']) : null;
+        $inOrdine = $backlog || $sprint !== null;
+        $chiave = $inOrdine ? 'ordine' : 'numero';
+        // La lista, senza gli altri filtri: è anche quella in cui si ritrova la voce del cursore.
+        $lista = fn () => match (true) {
+            $backlog => self::backlogDelProgetto($progetto),
+            $sprint !== null => self::vociInOrdine(array_filter(self::vociVive($progetto), fn (array $v) => $v['sprint_id'] === $sprint)),
+            default => self::vociVive($progetto),
+        };
 
         [$stato, $dati] = $this->pagina($richiesta, $metodo.':'.$progetto['id'].':'.json_encode($scelti, JSON_INVALID_UTF8_SUBSTITUTE), 'segnaposto',
-            function () use ($filtri, $progetto, $backlog) {
+            function () use ($filtri, $progetto, $inOrdine, $lista) {
                 $letti = $filtri();
                 $posti = self::postiDelBacklog($progetto);
 
                 return array_values(array_map(
-                    fn (array $voce) => self::formaDellaVoceScrum($progetto, $voce, $posti) + ['segnaposto' => $voce['id'].($backlog ? '/'.$voce['ordine'] : '')],
-                    array_filter($backlog ? self::backlogDelProgetto($progetto) : self::vociVive($progetto),
+                    fn (array $voce) => self::formaDellaVoceScrum($progetto, $voce, $posti) + ['segnaposto' => $voce['id'].($inOrdine ? '/'.$voce['ordine'] : '')],
+                    array_filter($lista(),
                         fn (array $voce) => self::passaIFiltri($progetto, $voce, $letti)),
                 ));
             },
             fn (array $forma) => $posizione($progetto['voci'][$forma['id']][$chiave], $forma['id']),
-            function (string $segnaposto) use ($progetto, $posizione, $chiave, $backlog) {
+            function (string $segnaposto) use ($progetto, $posizione, $chiave, $inOrdine, $lista) {
                 [$id, $ordine] = explode('/', $segnaposto) + [1 => null];
 
-                if ($backlog && ((string) (array_column(self::backlogDelProgetto($progetto), 'ordine', 'id')[$id] ?? '') !== $ordine)) {
+                if ($inOrdine && ((string) (array_column($lista(), 'ordine', 'id')[$id] ?? '') !== $ordine)) {
                     throw new Problema('cursore_scaduto');
                 }
 
@@ -568,7 +684,8 @@ trait ProjectVoci
         return [
             'id' => self::id(), 'numero' => 0, 'tipo' => $tipo, 'titolo' => '', 'descrizione' => null, 'punti' => null, 'pronta' => false,
             'epica_id' => null, 'padre_id' => null, 'sprint_id' => null, 'stato' => null, 'ordine' => 0, 'etichette' => [], 'assegnatari' => [],
-            'scadenza' => null, 'aspetta_voce_id' => null, 'criteri' => [], 'creata_il' => $ora, 'aggiornata_il' => $ora, 'eliminata' => false,
+            'scadenza' => null, 'aspetta_voce_id' => null, 'dod_spuntati' => null, 'serve_allo_obiettivo' => false, 'entrata_dopo_avvio_il' => null,
+            'completata_il' => null, 'stato_cambiato_il' => null, 'rispetta_dod' => null, 'tornata_da_sprint_id' => null, 'retrospettiva_sprint_id' => null, 'criteri' => [], 'creata_il' => $ora, 'aggiornata_il' => $ora, 'eliminata' => false,
         ];
     }
 
@@ -979,6 +1096,7 @@ trait ProjectVoci
         $sotto = array_filter($vive, fn (array $v) => $v['padre_id'] === $voce['id']);
         $figlie = $voce['tipo'] === 'epica' ? array_filter($vive, fn (array $v) => $v['epica_id'] === $voce['id']) : null;
         $finite = $figlie === null ? null : array_filter($figlie, fn (array $v) => $v['stato'] === 'fatto');
+        $nelBacklog = $figlie === null ? null : array_filter($figlie, fn (array $v) => $v['sprint_id'] === null);
         $fatte = fn (array $voci) => count(array_filter($voci, fn (array $v) => $v['stato'] === 'fatto'));
 
         return [
@@ -999,12 +1117,22 @@ trait ProjectVoci
             'assegnatari' => $voce['assegnatari'],
             'scadenza' => $voce['scadenza'],
             'aspetta_voce_id' => $voce['aspetta_voce_id'],
+            'dod_spuntati' => self::spunteDellaVoce($progetto, $voce),
+            'serve_allo_obiettivo' => $voce['serve_allo_obiettivo'],
+            'rispetta_dod' => self::rispettaLaDodDellaVoce($voce),
+            'tornata_da_sprint_id' => $voce['tornata_da_sprint_id'] ?? null,
+            'retrospettiva_sprint_id' => $voce['retrospettiva_sprint_id'] ?? null,
+            'entrata_dopo_avvio_il' => $voce['entrata_dopo_avvio_il'] === null ? null : self::iso($voce['entrata_dopo_avvio_il']),
+            'completata_il' => $voce['completata_il'] === null ? null : self::iso($voce['completata_il']),
+            'ferma_da_giorni' => self::fermaDaGiorni($progetto, $voce),
             'sottoattivita_n' => count($sotto),
             'sottoattivita_fatte' => $fatte($sotto),
             'figlie_n' => $figlie === null ? null : count($figlie),
             'figlie_finite' => $finite === null ? null : count($finite),
             'punti_figlie' => $figlie === null ? null : (int) array_sum(array_column($figlie, 'punti')),
             'punti_figlie_finiti' => $finite === null ? null : (int) array_sum(array_column($finite, 'punti')),
+            'figlie_backlog_n' => $nelBacklog === null ? null : count($nelBacklog),
+            'punti_figlie_backlog' => $nelBacklog === null ? null : (int) array_sum(array_column($nelBacklog, 'punti')),
             'creata_il' => self::iso($voce['creata_il']),
             'aggiornata_il' => self::iso($voce['aggiornata_il']),
         ];
@@ -1020,6 +1148,215 @@ trait ProjectVoci
     {
         $forma = self::formaDellaVoceScrum($progetto, $progetto['voci'][$id], self::postiDelBacklog($progetto));
 
-        return [200, ['data' => $forma], ['ETag' => '"'.hash('xxh128', (string) json_encode(array_diff_key($forma, ['posizione' => true]))).'"']];
+        return [200, ['data' => $forma], ['ETag' => '"'.hash('xxh128', (string) json_encode(array_diff_key($forma, ['posizione' => true, 'ferma_da_giorni' => true]))).'"']];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  list<array<string, mixed>>  $voci
+     */
+    private static function pretendiFuoriDagliSprintFiniti(array $progetto, array $voci): void
+    {
+        foreach ($voci as $voce) {
+            if ($voce['sprint_id'] !== null && ! self::sprintAperto($progetto['sprint'][$voce['sprint_id']])) {
+                throw new Problema('sprint_chiuso');
+            }
+        }
+    }
+
+    /**
+     * Lo dice solo una voce finita di primo livello, e di partenza sì.
+     *
+     * @param  array<string, mixed>  $voce
+     */
+    private static function rispettaLaDodDellaVoce(array $voce): ?bool
+    {
+        return $voce['stato'] === 'fatto' && $voce['padre_id'] === null ? ($voce['rispetta_dod'] ?? true) : null;
+    }
+
+    /** @param array<string, mixed> $sprint */
+    private static function sprintAperto(array $sprint): bool
+    {
+        return in_array($sprint['stato'], ['pianificato', 'attivo'], true);
+    }
+
+    /**
+     * @param  array<array-key, array<string, mixed>>  $voci
+     * @return list<array<string, mixed>>
+     */
+    private static function vociInOrdine(array $voci): array
+    {
+        usort($voci, fn (array $a, array $b) => [$a['ordine'], $a['id']] <=> [$b['ordine'], $b['id']]);
+
+        return $voci;
+    }
+
+    /**
+     * @param  array<string, mixed>  $voce
+     * @param  array<string, mixed>  $sprint
+     * @return array<string, mixed>
+     */
+    private static function portataNelloSprint(array $voce, array $sprint): array
+    {
+        $ora = now()->toImmutable()->startOfMillisecond();
+
+        return array_replace($voce, [
+            'sprint_id' => $sprint['id'], 'stato' => 'da_fare', 'stato_cambiato_il' => $ora, 'dod_spuntati' => null, 'serve_allo_obiettivo' => false,
+            'completata_il' => null, 'entrata_dopo_avvio_il' => $sprint['stato'] === 'attivo' ? $ora : null, 'rispetta_dod' => null,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $voce
+     * @return array<string, mixed>
+     */
+    private static function toltaDalloSprint(array $voce): array
+    {
+        return array_replace($voce, [
+            'sprint_id' => null, 'stato' => null, 'stato_cambiato_il' => null, 'dod_spuntati' => null, 'serve_allo_obiettivo' => false,
+            'completata_il' => null, 'entrata_dopo_avvio_il' => null, 'rispetta_dod' => null,
+        ]);
+    }
+
+    /**
+     * Lo Sprint ricorda di avere avuto una voce coi punti: da lì la sua unità è «punti».
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $voce
+     * @return array<string, mixed>
+     */
+    private static function coiPuntiNelloSprint(array $progetto, array $voce): array
+    {
+        if ($voce['padre_id'] === null && $voce['sprint_id'] !== null && $voce['punti'] !== null) {
+            $progetto['sprint'][$voce['sprint_id']]['ha_avuto_punti'] = true;
+        }
+
+        return $progetto;
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $voce
+     * @param  array<string, mixed>  $campi
+     */
+    private function pretendiScrivibiliNelloSprint(array $progetto, array $voce, array $campi): void
+    {
+        $sprint = $voce['sprint_id'] === null ? null : $progetto['sprint'][$voce['sprint_id']];
+
+        if (array_key_exists('stato', $campi)) {
+            if ($sprint === null) {
+                throw $this->erroreCrm('stato', 'regole.stato_solo_nello_sprint', 'campo_vietato', ['attribute' => 'stato']);
+            }
+
+            if ($sprint['stato'] !== 'attivo') {
+                throw new Problema('sprint_non_attivo');
+            }
+        }
+
+        foreach (['dod_spuntati', 'serve_allo_obiettivo'] as $campo) {
+            if (array_key_exists($campo, $campi) && ($sprint === null || $voce['padre_id'] !== null)) {
+                throw $this->erroreCrm($campo, 'regole.segni_dello_sprint', 'campo_vietato', ['attribute' => $campo]);
+            }
+        }
+
+        if (array_key_exists('pronta', $campi) && $sprint !== null) {
+            throw $this->erroreCrm('pronta', 'regole.pronta_fuori_dallo_sprint', 'campo_vietato', ['attribute' => 'pronta']);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $prima
+     * @param  array<string, mixed>  $dopo
+     * @param  array<string, mixed>  $campi
+     * @return array<string, mixed>
+     */
+    private function scrittaNelloSprint(array $progetto, array $prima, array $dopo, array $campi): array
+    {
+        $stato = $campi['stato'] ?? $dopo['stato'];
+
+        if ($prima['stato'] === 'fatto' && $stato === 'fatto') {
+            $perdeIPunti = $dopo['tipo'] !== $prima['tipo'] && in_array($prima['tipo'], ['storia', 'bug'], true) && ! self::haIPunti($dopo);
+
+            if ($dopo['punti'] !== $prima['punti'] || $perdeIPunti) {
+                throw new Problema('voce_finita');
+            }
+        }
+
+        $dod = array_column(self::criteriInOrdine($progetto['dod']), 'id');
+
+        if (array_key_exists('dod_spuntati', $campi)) {
+            $mandate = array_map('strtolower', array_values($campi['dod_spuntati']));
+
+            foreach ($mandate as $i => $criterio) {
+                if (! in_array($criterio, $dod, true)) {
+                    throw $this->erroreCrm("dod_spuntati.{$i}", 'regole.criterio_della_dod', 'non_trovato', ['attribute' => "dod_spuntati.{$i}"]);
+                }
+            }
+
+            $dopo['dod_spuntati'] = array_values(array_intersect($dod, $mandate));
+        }
+
+        if ($dopo['padre_id'] === null && $stato === 'fatto' && ($progetto['scrum'] ?? self::SCRUM_DI_PARTENZA)['dod_richiesta']) {
+            $spunte = $dopo['dod_spuntati'] ?? [];
+            // Chi entra in «fatto» le vuole tutte; chi c'è già non ne toglie.
+            $mancano = $prima['stato'] === 'fatto' ? array_intersect(array_diff($prima['dod_spuntati'] ?? [], $spunte), $dod) : array_diff($dod, $spunte);
+
+            if ($mancano !== []) {
+                throw new Problema('dod_mancante');
+            }
+        }
+
+        if (array_key_exists('serve_allo_obiettivo', $campi)) {
+            $dopo['serve_allo_obiettivo'] = $campi['serve_allo_obiettivo'];
+        }
+
+        if ($stato !== $dopo['stato']) {
+            $ora = now()->toImmutable()->startOfMillisecond();
+            $dopo['stato'] = $stato;
+            $dopo['stato_cambiato_il'] = $ora;
+            $dopo['completata_il'] = $stato === 'fatto' ? $ora : null;
+            $dopo['rispetta_dod'] = null;
+
+            if ($stato === 'fatto') {
+                $dopo['aspetta_voce_id'] = null;
+            }
+        }
+
+        return $dopo;
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $voce
+     * @return list<string>
+     */
+    private static function spunteDellaVoce(array $progetto, array $voce): array
+    {
+        $sprint = $voce['sprint_id'] === null ? null : ($progetto['sprint'][$voce['sprint_id']] ?? null);
+
+        if ($sprint !== null && ! self::sprintAperto($sprint)) {
+            return $voce['dod_spuntati'] ?? [];
+        }
+
+        return array_values(array_intersect(array_column(self::criteriInOrdine($progetto['dod']), 'id'), $voce['dod_spuntati'] ?? []));
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $voce
+     */
+    private static function fermaDaGiorni(array $progetto, array $voce): ?int
+    {
+        $sprint = $voce['sprint_id'] === null ? null : ($progetto['sprint'][$voce['sprint_id']] ?? null);
+
+        if (($sprint['stato'] ?? null) !== 'attivo' || ! in_array($voce['stato'], ['in_corso', 'in_revisione'], true) || $voce['stato_cambiato_il'] === null) {
+            return null;
+        }
+
+        $da = CarbonImmutable::parse($voce['stato_cambiato_il']->setTimezone(self::CRM_ACQUISTI_FUSO)->toDateString());
+        $giorni = (int) $da->diffInDays(CarbonImmutable::parse(self::oggiAcquistoCrm()));
+
+        return $giorni >= 3 ? $giorni : null;
     }
 }
