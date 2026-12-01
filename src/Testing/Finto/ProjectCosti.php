@@ -34,10 +34,10 @@ trait ProjectCosti
         'ore_principali', 'ore_registrate', 'costo_lavoro', 'costo_materiali', 'costo_voci', 'budget', 'costo_effettivo', 'scostamento', 'consuntivo',
     ];
 
-    private const COSTI_DI_CHI_GESTISCE = ['riserva', 'budget_attivita', 'ore_previste'];
+    private const COSTI_DI_CHI_GESTISCE = ['budget_attivita', 'ore_previste'];
 
-    /** I totali, che legge anche lo sponsor. */
-    private const TOTALI_DEL_PROGETTO = ['bac', 'ac', 'spesa_su_voci_eliminate', 'margine_sul_budget_massimo'];
+    /** I totali, con la riserva del progetto (non quella di riga), che legge anche lo sponsor. */
+    private const TOTALI_DEL_PROGETTO = ['riserva', 'bac', 'ac', 'spesa_su_voci_eliminate', 'margine_sul_budget_massimo'];
 
     /**
      * Importo e valuta stanno insieme: obbligatori solo quando il campo c'è (App\Project\Importi).

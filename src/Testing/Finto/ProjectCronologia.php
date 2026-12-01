@@ -59,8 +59,8 @@ trait ProjectCronologia
         $accesso = $this->accessoAlProgetto($progetto, $chi);
         $vede = match ($voce['oggetto_tipo']) {
             'progetto' => ! in_array($voce['dato'], match ($accesso) {
-                'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', ...self::COSTI_DI_CHI_GESTISCE],
-                'lettura' => ['obiettivo', 'perche', 'budget_massimo', ...self::COSTI_DI_CHI_GESTISCE], default => [],
+                'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO],
+                'lettura' => ['obiettivo', 'perche', 'budget_massimo', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO], default => [],
             }, true),
             'riga' => $accesso === 'gestisce' || ! in_array($voce['dato'], self::COSTI_NASCOSTI_DELLA_RIGA, true),
             'assegnazione' => $accesso === 'gestisce',
