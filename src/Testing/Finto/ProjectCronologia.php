@@ -81,6 +81,15 @@ trait ProjectCronologia
         return [200, ['data' => $this->voceDiCronologia($this->cronologieDiProject[$suo['id']][$indice], $suo, $chi)]];
     }
 
+    /** @return list<string> i dati del progetto che chi ha quell'accesso non legge */
+    private static function datiNascostiDelProgetto(string $accesso): array
+    {
+        return match ($accesso) {
+            'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO],
+            'lettura' => ['obiettivo', 'perche', 'budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO], default => [],
+        };
+    }
+
     /**
      * @param  array<string, mixed>  $voce
      * @param  array<string, mixed>  $progetto
@@ -91,10 +100,7 @@ trait ProjectCronologia
     {
         $accesso = $this->accessoAlProgetto($progetto, $chi);
         $vede = match ($voce['oggetto_tipo']) {
-            'progetto' => ! in_array($voce['dato'], match ($accesso) {
-                'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO],
-                'lettura' => ['obiettivo', 'perche', 'budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO], default => [],
-            }, true),
+            'progetto' => ! in_array($voce['dato'], self::datiNascostiDelProgetto($accesso), true),
             'riga' => $accesso === 'gestisce' || ! in_array($voce['dato'], self::COSTI_NASCOSTI_DELLA_RIGA, true),
             'assegnazione' => $accesso === 'gestisce',
             'risorsa' => $accesso === 'gestisce' || $voce['dato'] !== 'prezzo',
@@ -122,7 +128,7 @@ trait ProjectCronologia
             ],
             'dato' => $voce['dato'], 'gruppo' => $voce['gruppo'],
             'prima' => $vede ? $valore($voce['prima']) : null, 'dopo' => $vede ? $valore($voce['dopo']) : null,
-            'valori_nascosti' => ! $vede, 'motivo' => $voce['motivo'] ?? null, 'via' => $voce['via'] ?? 'libero', 'richiesta_id' => null, 'decisore_gestisce' => $voce['decisore_gestisce'] ?? null,
+            'valori_nascosti' => ! $vede, 'motivo' => $voce['motivo'] ?? null, 'via' => $voce['via'] ?? 'libero', 'richiesta_id' => $voce['richiesta_id'] ?? null, 'decisore_gestisce' => $voce['decisore_gestisce'] ?? null,
         ];
     }
 
@@ -145,6 +151,8 @@ trait ProjectCronologia
                 'dato' => $dato, 'gruppo' => $gruppo, 'prima' => $da, 'dopo' => $a,
                 // A piano approvato un dato controllato è passato per delega. Il 409 `fuori_delega` il finto non lo calcola.
                 'via' => $gruppo !== null && isset($this->pianiInizialiDiProject[$dopo['id']]) ? 'delega' : 'libero',
+                // Ciò che una richiesta autorizzata scrive, dato controllato o no, è suo.
+                ...($this->richiestaCheScrive === null ? [] : ['via' => 'richiesta', 'richiesta_id' => $this->richiestaCheScrive[0], 'decisore_gestisce' => $this->richiestaCheScrive[1]]),
             ];
         };
         // Un nominativo per nomina o risorsa, come nel backoffice: lo porta la voce, e solo la coppia del responsabile nata insieme lo condivide.

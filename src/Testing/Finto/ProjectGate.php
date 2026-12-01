@@ -427,8 +427,16 @@ trait ProjectGate
             'budget_attivita' => $denaro($piano['budget_attivita']),
             'origine' => $piano['origine'],
             'gate' => $piano['gate_id'] === null ? null : ['riga_id' => $piano['gate_id']],
-            'richiesta' => null,
+            'richiesta' => $this->richiestaDelPiano($piano),
         ];
+    }
+
+    /** @return array{id: string, numero: int, con_modifiche: bool}|null la richiesta di modifica da cui la versione è nata */
+    private function richiestaDelPiano(array $piano): ?array
+    {
+        $sua = $this->richiesteDiProject[$piano['richiesta_id'] ?? ''] ?? null;
+
+        return $sua === null ? null : ['id' => $sua['id'], 'numero' => $sua['numero'], 'con_modifiche' => $sua['stato'] === 'autorizzata_con_modifiche'];
     }
 
     /**

@@ -98,7 +98,7 @@ trait ProjectDelega
         $prince2 = $progetto['tipo'] === 'prince2';
         $vede = $prince2 && in_array($accesso, ['gestisce', 'sponsor'], true);
         $budget = $progetto['delega_budget'] ?? null;
-        $usato = 0;
+        $usato = $this->usatoDallAutorita($progetto, $progetto['delega_autorita'] ?? null);
         $decisori = self::chiDecideAiGate($progetto);
         $conAccount = array_filter($decisori, fn (array $n) => $n['campo'] === 'utente_id' && isset($this->membri[$progetto['workspace']][$n['valore']]));
         $percento = $progetto['delega_costi'] ?? 500;
