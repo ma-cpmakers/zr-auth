@@ -761,6 +761,10 @@ return [
         'title' => 'Versione del piano superata',
         'detail' => 'Il piano è cambiato da quando è stato letto: si approva solo ciò che si è visto. Rileggi il gate con project.progetti.gate.mostra e manda la sua versione_piano.',
     ],
+    'motivo_non_modificabile' => [
+        'title' => 'Motivo non modificabile',
+        'detail' => 'Il motivo si aggiunge una volta sola, e solo a una modifica passata per delega che non ne ha uno. Rileggi la voce con project.progetti.cronologia.elenca.',
+    ],
     'piano_senza_date' => [
         'title' => 'Piano senza data di inizio',
         'detail' => 'Questo gate approva il piano, e il progetto non ha la data di inizio: un piano iniziale senza date non misura niente. Scrivi inizio con project.progetti.modifica.',

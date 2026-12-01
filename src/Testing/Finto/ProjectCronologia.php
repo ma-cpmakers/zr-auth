@@ -6,7 +6,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * La cronologia dei dati di un progetto del backoffice finto (#4547): project.progetti.cronologia.elenca. Nel vero ogni scrittura
+ * La cronologia dei dati di un progetto del backoffice finto (#4547): project.progetti.cronologia.elenca e .modifica. Nel vero ogni scrittura
  * annota la sua voce; qui le voci nascono in un punto solo, dal confronto fra il progetto di prima e quello che si salva. Di un nome
  * di nomina o di risorsa resta il nominativo, che si risolve alla lettura.
  */
@@ -46,6 +46,39 @@ trait ProjectCronologia
             'oggetto_tipo' => ['sometimes', 'string', Rule::in(['progetto', 'nomina', 'risorsa', 'riga', 'assegnazione'])],
             'oggetto_id' => ['sometimes', 'string', 'max:64'],
         ]);
+    }
+
+    /**
+     * Il motivo di una modifica passata per delega, una volta sola.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaCronologiaDiProject(Request $richiesta, array $corpo, string $progetto, string $id): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+
+        if ($this->accessoAlProgetto($suo, $chi) !== 'gestisce') {
+            throw new Problema('permesso_negato');
+        }
+
+        $indice = array_search(strtolower($id), array_column($this->cronologieDiProject[$suo['id']] ?? [], 'id'), true);
+
+        if ($indice === false) {
+            throw new Problema('non_trovato');
+        }
+
+        $motivo = $this->testi->validaCorpo($corpo, ['motivo' => ['bail', 'required', 'string', 'max:2000']])['motivo'];
+        $voce = $this->cronologieDiProject[$suo['id']][$indice];
+
+        if (($voce['via'] ?? 'libero') !== 'delega' || ($voce['motivo'] ?? null) !== null) {
+            throw new Problema('motivo_non_modificabile');
+        }
+
+        $this->cronologieDiProject[$suo['id']][$indice]['motivo'] = $motivo;
+
+        return [200, ['data' => $this->voceDiCronologia($this->cronologieDiProject[$suo['id']][$indice], $suo, $chi)]];
     }
 
     /**
@@ -89,7 +122,7 @@ trait ProjectCronologia
             ],
             'dato' => $voce['dato'], 'gruppo' => $voce['gruppo'],
             'prima' => $vede ? $valore($voce['prima']) : null, 'dopo' => $vede ? $valore($voce['dopo']) : null,
-            'valori_nascosti' => ! $vede, 'motivo' => null, 'via' => $voce['via'] ?? 'libero', 'richiesta_id' => null, 'decisore_gestisce' => $voce['decisore_gestisce'] ?? null,
+            'valori_nascosti' => ! $vede, 'motivo' => $voce['motivo'] ?? null, 'via' => $voce['via'] ?? 'libero', 'richiesta_id' => null, 'decisore_gestisce' => $voce['decisore_gestisce'] ?? null,
         ];
     }
 

@@ -761,6 +761,10 @@ return [
         'title' => 'Plan version outdated',
         'detail' => 'The plan has changed since it was read: you only approve what you have seen. Read the gate again with project.progetti.gate.mostra and send its versione_piano.',
     ],
+    'motivo_non_modificabile' => [
+        'title' => 'Reason cannot be changed',
+        'detail' => 'A reason can be added only once, and only to a change made under delegation that has none. Read the entry again with project.progetti.cronologia.elenca.',
+    ],
     'piano_senza_date' => [
         'title' => 'Plan without a start date',
         'detail' => 'This gate approves the plan, and the project has no start date: a baseline without dates measures nothing. Set inizio with project.progetti.modifica.',

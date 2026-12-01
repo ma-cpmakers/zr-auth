@@ -761,6 +761,10 @@ return [
         'title' => 'Versión del plan superada',
         'detail' => 'El plan ha cambiado desde que se leyó: solo se aprueba lo que se ha visto. Vuelve a leer la puerta con project.progetti.gate.mostra y envía su versione_piano.',
     ],
+    'motivo_non_modificabile' => [
+        'title' => 'Motivo no modificable',
+        'detail' => 'El motivo se añade una sola vez, y solo a un cambio hecho por delegación que no tiene ninguno. Vuelve a leer la entrada con project.progetti.cronologia.elenca.',
+    ],
     'piano_senza_date' => [
         'title' => 'Plan sin fecha de inicio',
         'detail' => 'Esta puerta aprueba el plan y el proyecto no tiene fecha de inicio: una línea base sin fechas no mide nada. Escribe inizio con project.progetti.modifica.',
