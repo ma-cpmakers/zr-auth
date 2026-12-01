@@ -765,6 +765,10 @@ return [
         'title' => 'Motivo non modificabile',
         'detail' => 'Il motivo si aggiunge una volta sola, e solo a una modifica passata per delega che non ne ha uno. Rileggi la voce con project.progetti.cronologia.elenca.',
     ],
+    'piano_non_approvato' => [
+        'title' => 'Piano non approvato',
+        'detail' => 'Il piano non è ancora approvato: si cambia direttamente, senza una richiesta di modifica. Le richieste nascono dopo il primo piano iniziale (project.progetti.piani-iniziali.elenca).',
+    ],
     'fuori_delega' => [
         'title' => 'Fuori dalla delega',
         'detail' => 'Il piano è approvato e questa modifica va oltre la delega del project manager: non è stato scritto niente. motivi, cambi ed effetto dicono perché e di quanto. Per applicarla serve una richiesta di modifica a chi decide.',
