@@ -25,7 +25,7 @@ trait ProjectRigheAllegati
         return $this->pagina($richiesta, 'project.progetti.righe.allegati.elenca', 'id', $voci, fn (array $voce) => [$voce['id']], fn (string $id) => [$id]);
     }
 
-    /** @return array{int, array<string, mixed>} */
+    /** @return array{int, array<string, mixed>, array<string, string>} */
     private function creaAllegatoDiRiga(Request $richiesta, string $progetto, string $riga): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
@@ -52,7 +52,8 @@ trait ProjectRigheAllegati
             ];
             $this->progettiDiProject[$suo['id']]['allegati_delle_righe'][$id] = $nato;
 
-            return [201, ['data' => $this->voceAllegatoDiRiga($nato)]];
+            // Come il backoffice: niente Location, al GET non c'è un file solo.
+            return [201, ['data' => $this->voceAllegatoDiRiga($nato)], []];
         });
     }
 
