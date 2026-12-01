@@ -270,7 +270,7 @@ trait ProjectMonitoraggio
 
     private function settimanaMancante(array $progetto): bool
     {
-        if ($this->statoDiProject($progetto) === 'chiuso' || $this->pianoInizialeInVigore($progetto['id']) === null) {
+        if (($progetto['chiuso_il'] ?? null) !== null || $this->pianoInizialeInVigore($progetto['id']) === null) {
             return false;
         }
 

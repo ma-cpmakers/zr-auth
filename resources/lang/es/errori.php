@@ -780,6 +780,14 @@ return [
         'title' => 'Solicitud que ya no se puede aplicar',
         'detail' => 'Un cambio de la solicitud ya no se puede aplicar al plan de hoy: no se ha escrito nada y la solicitud queda como está. pointer dice cuál. Quien gestiona el proyecto la retira y envía otra.',
     ],
+    'progetto_chiuso' => [
+        'title' => 'Proyecto cerrado',
+        'detail' => 'El proyecto está cerrado: es de solo lectura. Reábrelo con project.progetti.chiusura.conferma.elimina para escribir en él.',
+    ],
+    'chiusura_non_pronta' => [
+        'title' => 'Cierre no preparado',
+        'detail' => 'El proyecto todavía no se puede cerrar: manca dice qué puntos del cierre faltan.',
+    ],
     'fuori_delega' => [
         'title' => 'Fuera de la delegación',
         'detail' => 'El plan está aprobado y este cambio supera la delegación del jefe de proyecto: no se ha escrito nada. motivi, cambi y effetto dicen por qué y cuánto. Para aplicarlo hace falta una solicitud de cambio a quien decide.',

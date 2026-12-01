@@ -119,6 +119,7 @@ final class BackofficeFinto
     use ProjectRigheAllegati;
     use ProjectRigheCommenti;
     use ProjectRigheCrm;
+    use \Zeiras\Auth\Testing\Finto\ProjectChiusura;
     use SchedeCrm;
     use Retrospettiva;
     use Staff;
@@ -417,6 +418,12 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/gate/([^/]+)/approvazione$#', 'project.progetti.gate.approvazione.crea'],
         ['POST', '#^/v1/project/progetti/([^/]+)/gate/([^/]+)/decisioni$#', 'project.progetti.gate.decisioni.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/cronologia/([^/]+)$#', 'project.progetti.cronologia.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/chiusura$#', 'project.progetti.chiusura.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/chiusura$#', 'project.progetti.chiusura.modifica'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/chiusura/accettazione$#', 'project.progetti.chiusura.accettazione.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/chiusura/accettazione$#', 'project.progetti.chiusura.accettazione.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.elimina'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/delega$#', 'project.progetti.delega.modifica'],
         ['POST', '#^/v1/project/progetti/([^/]+)/piano/anteprime$#', 'project.progetti.piano.anteprime.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.elenca'],
@@ -1056,6 +1063,11 @@ final class BackofficeFinto
 
     /** L'operationId del metodo in corso: la guardia del gettone lo confronta con quelli che l'accettazione obbligatoria lascia aperti (#1699). */
     private ?string $operazioneInCorso = null;
+
+    /** Il verbo e l'`Idempotency-Key` della richiesta in corso, per la guardia del progetto chiuso. */
+    private string $metodoInCorso = 'GET';
+
+    private ?string $chiaveInCorso = null;
 
     /** Turnstile in utenti.crea: spento (null), `acceso`, o `guasto` (Cloudflare non risponde). */
     private ?string $turnstile = null;
@@ -1800,6 +1812,8 @@ final class BackofficeFinto
         $this->agenteFirmato = null;
         $this->luogoFirmato = null;
         $this->operazioneInCorso = $operazione;
+        $this->metodoInCorso = $richiesta->method();
+        $this->chiaveInCorso = $richiesta->hasHeader('Idempotency-Key') ? $richiesta->toPsrRequest()->getHeaderLine('Idempotency-Key') : null;
 
         try {
             if (in_array($operazione, self::SENZA_GETTONE, true)) {
@@ -1904,6 +1918,12 @@ final class BackofficeFinto
                 'staff.workspace.project.nominativi.anonimizzazione.crea' => $this->anonimizzaNominativiDiProjectDelloStaff($richiesta, $corpo, $parametri[0]),
                 'project.progetti.mostra' => $this->mostraProgetto($richiesta, $parametri[0]),
                 'project.progetti.modifica' => $this->modificaProgetto($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.mostra' => $this->mostraChiusuraDiProject($richiesta, $parametri[0]),
+                'project.progetti.chiusura.modifica' => $this->modificaChiusuraDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.accettazione.crea' => $this->accettaDeliverableDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.accettazione.elimina' => $this->togliAccettazioneDiProject($richiesta, $parametri[0]),
+                'project.progetti.chiusura.conferma.crea' => $this->chiudiProgetto($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.conferma.elimina' => $this->riapriProgetto($richiesta, $parametri[0]),
                 'project.progetti.delega.modifica' => $this->modificaDelegaDiProject($richiesta, $corpo, $parametri[0]),
                 'project.progetti.piano.anteprime.crea' => $this->provaUnAnteprima($richiesta, $corpo, $parametri[0]),
                 'project.progetti.richieste.elenca' => $this->elencaRichiesteDiProject($richiesta, $parametri[0]),

@@ -1208,7 +1208,13 @@ trait Project
     {
         $progetto = $this->progettiDiProject[strtolower($id)] ?? null;
 
-        return $progetto !== null && $progetto['workspace'] === $workspace ? $progetto : throw new Problema('non_trovato');
+        if ($progetto === null || $progetto['workspace'] !== $workspace) {
+            throw new Problema('non_trovato');
+        }
+
+        $this->pretendiProgettoAperto($progetto);
+
+        return $progetto;
     }
 
     /**
@@ -1273,7 +1279,11 @@ trait Project
             'budget_massimo' => $progetto['budget_massimo'] === null ? null : ['importo' => $progetto['budget_massimo'], 'valuta' => $progetto['valuta']],
             'valuta' => $progetto['valuta'], 'decide' => $progetto['decide'],
             'avvio_chiuso_il' => $progetto['avvio_chiuso_il'] === null ? null : self::iso($progetto['avvio_chiuso_il']),
-            'stato' => $stato, 'accesso' => $accesso,
+            'stato' => $stato,
+            'chiuso_il' => ($progetto['chiuso_il'] ?? null) === null ? null : self::iso($progetto['chiuso_il']),
+            'chiuso_da' => $this->chiHaChiuso($progetto['chiuso_da'] ?? null),
+            'riaperto_il' => ($progetto['riaperto_il'] ?? null) === null ? null : self::iso($progetto['riaperto_il']),
+            'accesso' => $accesso,
             'responsabilita' => array_values(array_intersect(self::RESPONSABILITA_DI_SCRUM, self::funzioniNelProgetto($progetto, $chi['persona']))),
             'referente' => $responsabile === null ? null : [
                 'utente_id' => $responsabile,
@@ -1307,6 +1317,19 @@ trait Project
         }
 
         return array_merge($voce, array_fill_keys($nascosti, null));
+    }
+
+    /** @return array{nome: string|null, rimosso: bool}|null chi l'ha chiuso, col nome di adesso */
+    private function chiHaChiuso(?string $id): ?array
+    {
+        if ($id === null) {
+            return null;
+        }
+
+        $persona = $this->persone[$id] ?? null;
+        $nome = trim(($persona['nome'] ?? '').' '.($persona['cognome'] ?? '')) ?: null;
+
+        return ['nome' => $nome, 'rimosso' => $nome === null];
     }
 
     /** L'`area_id` è una cartella attiva del workspace. */
