@@ -1270,6 +1270,8 @@ trait Project
             'slittamento' => $iniziale === null || $iniziale['fine'] === null || $prevista === null ? null : (new CalendarioDiProject($paese, $progetto['chiusure']))->distanza($iniziale['fine'], $prevista),
             // Decidere non dipende dall'accesso: è di chi la Governance indica.
             'posso_decidere' => self::puoDecidereAiGate($progetto, $chi['persona']),
+            // Il finto non ha ancora le richieste di modifica.
+            'richieste_da_decidere' => 0,
             'delega' => $this->voceDelega($progetto, $accesso),
             'paese' => $paese,
             'creato_il' => self::iso($progetto['creato_il']), 'aggiornato_il' => self::iso($progetto['aggiornato_il']),
