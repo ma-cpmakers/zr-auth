@@ -88,6 +88,44 @@ trait ProjectRevisione
         return $this->rispostaDellaRevisione($suo, $uno, $dopo);
     }
 
+    /**
+     * project.progetti.sprint.revisione.rientri.crea: una voce finita dello Sprint torna in cima al Product Backlog; di uno Sprint
+     * chiuso si ricalcolano completate, velocità e non completate.
+     *
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function rientraDallaRevisioneDiScrum(Request $richiesta, array $corpo, string $progetto, string $sprint): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoScrum($chi['workspace'], $progetto);
+        $this->soloChiGestisceIlProgetto($suo, $chi);
+        $campi = $this->testi->validaCorpo($corpo, ['voce_id' => ['bail', 'required', 'string', 'max:64']]);
+        $uno = self::sprintDellaRevisione($suo, $sprint);
+        $voce = self::vociDelloSprintDiScrum($suo, $uno['id'])[strtolower($campi['voce_id'])] ?? null;
+
+        if ($voce === null || $voce['stato'] !== 'fatto') {
+            throw $this->erroreCrm('voce_id', 'regole.voce_finita_dello_sprint', 'non_trovato', ['attribute' => 'voce_id']);
+        }
+
+        $suo = self::vociFuoriDalloSprint($suo, [[...$voce, 'tornata_da_sprint_id' => $uno['id']]], null);
+
+        if ($uno['stato'] === 'chiuso') {
+            $valore = $uno['velocita_unita'] === 'punti' ? (int) $voce['punti'] : 1;
+            $this->salvaLoSprintDiScrum($suo, $uno, [
+                ...$uno, 'velocita' => $uno['velocita'] - $valore, 'completate' => $uno['completate'] - $valore,
+                'non_completate' => $uno['non_completate'] + $valore,
+                'non_completate_elenco' => [...$uno['non_completate_elenco'], ['voce_id' => $voce['id'], 'punti' => $voce['punti'], 'destinazione' => 'backlog', 'per_dod' => true]],
+            ], $chi);
+        } else {
+            $this->salvaProgetto($suo, $chi);
+        }
+
+        $suo = $this->progettoScrum($chi['workspace'], $progetto);
+
+        return [201, ['data' => self::formaDelloSprintDiScrum($suo, self::sprintDelProgettoDiScrum($suo, $uno['id']))], ['Location' => "/v1/project/progetti/{$suo['id']}/sprint/{$uno['id']}"]];
+    }
+
     /** @return array<string, mixed> lo Sprint attivo o chiuso del percorso */
     private static function sprintDellaRevisione(array $progetto, string $id): array
     {

@@ -35,8 +35,8 @@ trait ProjectSprintLetture
 
             if ($da !== $a) {
                 if ($da !== null) {
-                    $finito = in_array($dopo['sprint'][$da]['stato'] ?? null, ['chiuso', 'annullato'], true)
-                        && ($prima['sprint'][$da]['stato'] ?? null) !== $dopo['sprint'][$da]['stato'];
+                    // Da uno Sprint finito si esce solo con la chiusura, l'annullamento o il rientro dalla Review: la serie resta ferma.
+                    $finito = in_array($dopo['sprint'][$da]['stato'] ?? null, ['chiuso', 'annullato'], true);
                     $annota($da, $finito ? 'chiusura' : 'uscita');
                 }
 

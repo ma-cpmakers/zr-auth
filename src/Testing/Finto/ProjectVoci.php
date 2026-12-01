@@ -165,6 +165,7 @@ trait ProjectVoci
             'dod_spuntati' => ['bail', 'array', 'list', 'max:100'],
             'dod_spuntati.*' => ['bail', 'required', 'string', 'max:64', 'distinct:ignore_case'],
             'serve_allo_obiettivo' => ['bail', 'filled', 'boolean:strict'],
+            'rispetta_dod' => ['bail', 'filled', 'boolean:strict'],
         ]);
         $sua = self::voceDelProgetto($suo, $voce);
 
@@ -172,10 +173,23 @@ trait ProjectVoci
             throw new Problema('precondizione_fallita');
         }
 
-        self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
+        // `rispetta_dod`, da solo, si scrive anche sulle voci di uno Sprint chiuso.
+        if (array_keys($campi) !== ['rispetta_dod']) {
+            self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
+        }
+
         $this->pretendiScrivibiliNelloSprint($suo, $sua, $campi);
-        $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, array_diff_key($campi, ['stato' => 1, 'dod_spuntati' => 1, 'serve_allo_obiettivo' => 1]));
+        $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, array_diff_key($campi, ['stato' => 1, 'dod_spuntati' => 1, 'serve_allo_obiettivo' => 1, 'rispetta_dod' => 1]));
         $dopo = $this->scrittaNelloSprint($suo, $sua, $dopo, $campi);
+
+        if (array_key_exists('rispetta_dod', $campi)) {
+            if (self::rispettaLaDodDellaVoce($dopo) === null) {
+                throw $this->erroreCrm('rispetta_dod', 'regole.rispetta_dod_sulle_finite', 'campo_vietato', ['attribute' => 'rispetta_dod']);
+            }
+
+            // Vero è il segno di partenza, e non si scrive.
+            $dopo['rispetta_dod'] = $campi['rispetta_dod'] ? null : false;
+        }
 
         if ($dopo !== $sua) {
             $suo = self::coiPuntiNelloSprint(self::conLaVoce($suo, $dopo), $dopo);
@@ -670,7 +684,7 @@ trait ProjectVoci
             'id' => self::id(), 'numero' => 0, 'tipo' => $tipo, 'titolo' => '', 'descrizione' => null, 'punti' => null, 'pronta' => false,
             'epica_id' => null, 'padre_id' => null, 'sprint_id' => null, 'stato' => null, 'ordine' => 0, 'etichette' => [], 'assegnatari' => [],
             'scadenza' => null, 'aspetta_voce_id' => null, 'dod_spuntati' => null, 'serve_allo_obiettivo' => false, 'entrata_dopo_avvio_il' => null,
-            'completata_il' => null, 'stato_cambiato_il' => null, 'criteri' => [], 'creata_il' => $ora, 'aggiornata_il' => $ora, 'eliminata' => false,
+            'completata_il' => null, 'stato_cambiato_il' => null, 'rispetta_dod' => null, 'tornata_da_sprint_id' => null, 'criteri' => [], 'creata_il' => $ora, 'aggiornata_il' => $ora, 'eliminata' => false,
         ];
     }
 
@@ -1104,6 +1118,8 @@ trait ProjectVoci
             'aspetta_voce_id' => $voce['aspetta_voce_id'],
             'dod_spuntati' => self::spunteDellaVoce($progetto, $voce),
             'serve_allo_obiettivo' => $voce['serve_allo_obiettivo'],
+            'rispetta_dod' => self::rispettaLaDodDellaVoce($voce),
+            'tornata_da_sprint_id' => $voce['tornata_da_sprint_id'] ?? null,
             'entrata_dopo_avvio_il' => $voce['entrata_dopo_avvio_il'] === null ? null : self::iso($voce['entrata_dopo_avvio_il']),
             'completata_il' => $voce['completata_il'] === null ? null : self::iso($voce['completata_il']),
             'ferma_da_giorni' => self::fermaDaGiorni($progetto, $voce),
@@ -1146,6 +1162,16 @@ trait ProjectVoci
         }
     }
 
+    /**
+     * Lo dice solo una voce finita di primo livello, e di partenza sì.
+     *
+     * @param  array<string, mixed>  $voce
+     */
+    private static function rispettaLaDodDellaVoce(array $voce): ?bool
+    {
+        return $voce['stato'] === 'fatto' && $voce['padre_id'] === null ? ($voce['rispetta_dod'] ?? true) : null;
+    }
+
     /** @param array<string, mixed> $sprint */
     private static function sprintAperto(array $sprint): bool
     {
@@ -1174,7 +1200,7 @@ trait ProjectVoci
 
         return array_replace($voce, [
             'sprint_id' => $sprint['id'], 'stato' => 'da_fare', 'stato_cambiato_il' => $ora, 'dod_spuntati' => null, 'serve_allo_obiettivo' => false,
-            'completata_il' => null, 'entrata_dopo_avvio_il' => $sprint['stato'] === 'attivo' ? $ora : null,
+            'completata_il' => null, 'entrata_dopo_avvio_il' => $sprint['stato'] === 'attivo' ? $ora : null, 'rispetta_dod' => null,
         ]);
     }
 
@@ -1186,7 +1212,7 @@ trait ProjectVoci
     {
         return array_replace($voce, [
             'sprint_id' => null, 'stato' => null, 'stato_cambiato_il' => null, 'dod_spuntati' => null, 'serve_allo_obiettivo' => false,
-            'completata_il' => null, 'entrata_dopo_avvio_il' => null,
+            'completata_il' => null, 'entrata_dopo_avvio_il' => null, 'rispetta_dod' => null,
         ]);
     }
 
@@ -1288,6 +1314,7 @@ trait ProjectVoci
             $dopo['stato'] = $stato;
             $dopo['stato_cambiato_il'] = $ora;
             $dopo['completata_il'] = $stato === 'fatto' ? $ora : null;
+            $dopo['rispetta_dod'] = null;
 
             if ($stato === 'fatto') {
                 $dopo['aspetta_voce_id'] = null;

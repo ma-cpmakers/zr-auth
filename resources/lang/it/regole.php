@@ -376,6 +376,8 @@ return [
     'voce_aperta_dello_sprint' => 'Questa non è una voce non finita di primo livello di questo Sprint, o è ripetuta.',
     'partecipante_con_una_chiave' => 'Un partecipante si indica con una sola chiave: `utente_id`, `crm_persona_id`, `nominativo_id` o `nome`.',
     'nome_del_progetto' => 'Questo non è un nome scritto a mano di questo progetto, o è stato anonimizzato.',
+    'rispetta_dod_sulle_finite' => '`rispetta_dod` si scrive solo su una voce finita di primo livello.',
+    'voce_finita_dello_sprint' => 'Torna nel Product Backlog solo una voce finita di primo livello di questo Sprint.',
     'voci_aperte_dello_sprint' => 'Il corpo deve nominare ogni voce non finita dello Sprint, con la sua destinazione: ne manca almeno una.',
     'senza_sprint_dopo' => 'Non c’è uno Sprint pianificato dove mandare la voce: preparalo con project.progetti.sprint.crea, o scegli `backlog`.',
     'epica_non_della_voce' => 'Un’epica e una sottoattività non hanno un’epica da scrivere: la sottoattività ha quella della voce madre.',
