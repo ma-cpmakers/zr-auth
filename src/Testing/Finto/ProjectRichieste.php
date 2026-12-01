@@ -1065,7 +1065,7 @@ trait ProjectRichieste
             $esito = $this->eseguiICambi($http, $progetto['id'], $cambi);
 
             if (isset($esito['rifiuto'])) {
-                throw $this->rifiutoDellaDecisione($valori, ...$esito['rifiuto']);
+                throw $this->rifiutoDellaDecisione($this->progettiDiProject[$progetto['id']], $richiesta, $valori, ...$esito['rifiuto']);
             }
 
             $aumento = null;
@@ -1105,7 +1105,7 @@ trait ProjectRichieste
     }
 
     /** Un numero autorizzato che la scrittura rifiuta è un errore di chi decide; ogni altro rifiuto dice che la richiesta non si applica più. */
-    private function rifiutoDellaDecisione(array $valori, int $n, Problema $problema, string $chiave): Problema
+    private function rifiutoDellaDecisione(array $progetto, array $richiesta, array $valori, int $n, Problema $problema, string $chiave): Problema
     {
         foreach ($valori as $k => $suoi) {
             if ($suoi['indice'] !== $n) {
@@ -1117,7 +1117,12 @@ trait ProjectRichieste
             foreach ($problema->errori as $errore) {
                 $campo = explode('/', $errore['pointer'] ?? '')[1] ?? '';
 
-                if (array_key_exists($campo, $suoi['campi'])) {
+                if (! array_key_exists($campo, $suoi['campi'])) {
+                    continue;
+                }
+
+                // Un campo che la riga non ha non è del valore: neanche quello chiesto passerebbe.
+                if (($errore['regola'] ?? null) !== 'campo_vietato' || $this->durataDiUnaMilestone($progetto, $richiesta['cambi'][$n], $campo)) {
                     $errori[] = array_replace($errore, ['pointer' => "#/valori_autorizzati/{$k}/campi/".substr($errore['pointer'], 2)]);
                 }
             }
@@ -1128,5 +1133,19 @@ trait ProjectRichieste
         }
 
         return new Problema('richiesta_non_applicabile', estensioni: ['pointer' => $this->erroriDelCambio($n, $problema, $chiave)[0]['pointer']]);
+    }
+
+    /** Di una milestone chiesta con durata 0 la durata è vietata per il valore: un altro è di chi decide. */
+    private function durataDiUnaMilestone(array $progetto, array $cambio, string $campo): bool
+    {
+        $chiesti = (array) ($cambio['campi'] ?? []);
+
+        if ($campo !== 'durata' || ($chiesti['durata'] ?? null) !== 0) {
+            return false;
+        }
+
+        $genere = $chiesti['genere'] ?? array_column($progetto['righe'], 'genere', 'id')[strtolower((string) ($cambio['id'] ?? ''))] ?? null;
+
+        return $genere === 'milestone';
     }
 }

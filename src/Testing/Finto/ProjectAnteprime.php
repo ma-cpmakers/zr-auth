@@ -118,7 +118,7 @@ trait ProjectAnteprime
         $prova = $this->provaDeiCambi($richiesta, $suo, $this->cambiAutorizzati($suo, $sua, $valori));
 
         if (isset($prova['rifiuto'])) {
-            throw $this->rifiutoDellaDecisione($valori, ...$prova['rifiuto']);
+            throw $this->rifiutoDellaDecisione($suo, $sua, $valori, ...$prova['rifiuto']);
         }
 
         return [200, ['data' => ['effetto' => $this->effettoDiOggi($suo, $prova['effetto'], 'gestisce')], 'versione_piano' => $versione]];
