@@ -215,7 +215,7 @@ return [
     ],
     'voto_gia_dato' => [
         'title' => 'Vote already cast',
-        'detail' => 'You already voted this card: one vote per person and card. To change your mind take it off with `board.schede.voti.elimina`. Do not repeat the same request.',
+        'detail' => 'You already voted this card: one vote per person and card. To change your mind take it off: with `board.schede.voti.elimina` on a board, with `project.progetti.sprint.retrospettiva.schede.voti.elimina` in a Project Sprint Retrospective. Do not repeat the same request.',
     ],
     'scheda_non_di_retrospettiva' => [
         'title' => 'Card not in a retrospective',

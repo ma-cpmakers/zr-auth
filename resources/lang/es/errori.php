@@ -215,7 +215,7 @@ return [
     ],
     'voto_gia_dato' => [
         'title' => 'Voto ya dado',
-        'detail' => 'Ya votaste esta tarjeta: un voto por persona y tarjeta. Para cambiar de idea quítalo con `board.schede.voti.elimina`. No repitas la misma petición.',
+        'detail' => 'Ya votaste esta tarjeta: un voto por persona y tarjeta. Para cambiar de idea quítalo: con `board.schede.voti.elimina` en un board, con `project.progetti.sprint.retrospettiva.schede.voti.elimina` en una Sprint Retrospective de Project. No repitas la misma petición.',
     ],
     'scheda_non_di_retrospettiva' => [
         'title' => 'Tarjeta que no es de una retrospectiva',

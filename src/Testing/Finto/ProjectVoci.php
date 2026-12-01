@@ -243,6 +243,7 @@ trait ProjectVoci
                 $nate[] = array_replace(self::voceNuova($sua['tipo']), [
                     'numero' => $numero + $i, 'titolo' => $titolo, 'descrizione' => $sua['descrizione'], 'epica_id' => $sua['epica_id'],
                     'assegnatari' => $sua['assegnatari'], 'aspetta_voce_id' => $i === 0 ? $sua['aspetta_voce_id'] : null,
+                    'retrospettiva_sprint_id' => $sua['retrospettiva_sprint_id'] ?? null,
                 ]);
             }
 
@@ -684,7 +685,7 @@ trait ProjectVoci
             'id' => self::id(), 'numero' => 0, 'tipo' => $tipo, 'titolo' => '', 'descrizione' => null, 'punti' => null, 'pronta' => false,
             'epica_id' => null, 'padre_id' => null, 'sprint_id' => null, 'stato' => null, 'ordine' => 0, 'etichette' => [], 'assegnatari' => [],
             'scadenza' => null, 'aspetta_voce_id' => null, 'dod_spuntati' => null, 'serve_allo_obiettivo' => false, 'entrata_dopo_avvio_il' => null,
-            'completata_il' => null, 'stato_cambiato_il' => null, 'rispetta_dod' => null, 'tornata_da_sprint_id' => null, 'criteri' => [], 'creata_il' => $ora, 'aggiornata_il' => $ora, 'eliminata' => false,
+            'completata_il' => null, 'stato_cambiato_il' => null, 'rispetta_dod' => null, 'tornata_da_sprint_id' => null, 'retrospettiva_sprint_id' => null, 'criteri' => [], 'creata_il' => $ora, 'aggiornata_il' => $ora, 'eliminata' => false,
         ];
     }
 
@@ -1120,6 +1121,7 @@ trait ProjectVoci
             'serve_allo_obiettivo' => $voce['serve_allo_obiettivo'],
             'rispetta_dod' => self::rispettaLaDodDellaVoce($voce),
             'tornata_da_sprint_id' => $voce['tornata_da_sprint_id'] ?? null,
+            'retrospettiva_sprint_id' => $voce['retrospettiva_sprint_id'] ?? null,
             'entrata_dopo_avvio_il' => $voce['entrata_dopo_avvio_il'] === null ? null : self::iso($voce['entrata_dopo_avvio_il']),
             'completata_il' => $voce['completata_il'] === null ? null : self::iso($voce['completata_il']),
             'ferma_da_giorni' => self::fermaDaGiorni($progetto, $voce),

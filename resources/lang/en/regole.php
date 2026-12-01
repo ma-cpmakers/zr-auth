@@ -376,6 +376,7 @@ return [
     'partecipante_con_una_chiave' => 'A participant is given with a single key: `utente_id`, `crm_persona_id`, `nominativo_id` or `nome`.',
     'nome_del_progetto' => 'This is not a hand-written name of this project, or it has been anonymised.',
     'rispetta_dod_sulle_finite' => '`rispetta_dod` can be written only on a finished first-level item.',
+    'sprint_pianificato_mancante' => 'The project has no planned Sprint: create one, or send the actions to the Product Backlog.',
     'voce_finita_dello_sprint' => 'Only a finished first-level item of this Sprint can go back to the Product Backlog.',
     'voci_aperte_dello_sprint' => 'The body must name every unfinished item of the Sprint with its destination: at least one is missing.',
     'senza_sprint_dopo' => 'There is no planned Sprint to send the item to: prepare one with project.progetti.sprint.crea, or choose `backlog`.',

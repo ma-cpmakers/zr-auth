@@ -215,7 +215,7 @@ return [
     ],
     'voto_gia_dato' => [
         'title' => 'Voto già dato',
-        'detail' => 'Hai già votato questa scheda: un voto per persona e scheda. Per cambiare idea toglilo con `board.schede.voti.elimina`. Non ripetere la richiesta uguale.',
+        'detail' => 'Hai già votato questa scheda: un voto per persona e scheda. Per cambiare idea toglilo: con `board.schede.voti.elimina` su una board, con `project.progetti.sprint.retrospettiva.schede.voti.elimina` in una Sprint Retrospective di Project. Non ripetere la richiesta uguale.',
     ],
     'scheda_non_di_retrospettiva' => [
         'title' => 'Scheda non di una retrospettiva',
