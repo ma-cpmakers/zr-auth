@@ -31,6 +31,7 @@ trait Project
     use ProjectRetrospettiva;
     use ProjectRevisione;
     use ProjectSprintLetture;
+    use ProjectStime;
     use ProjectVoci;
 
     /** Le scelte di un workspace che non ne ha mai fatte (App\Models\Project\Impostazioni::PARTENZA). */
@@ -744,6 +745,10 @@ trait Project
 
         $suo['nomine_tolte'][$sua['id']] = $sua;
         unset($suo['nomine'][$sua['id']]);
+
+        if ($sua['funzione'] === 'developer') {
+            $suo = self::senzaLeCarteCoperteDi($suo, $sua['valore']);
+        }
         $suo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
         $this->salvaProgetto($suo, $chi);
 

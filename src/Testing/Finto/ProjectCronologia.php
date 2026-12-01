@@ -143,7 +143,7 @@ trait ProjectCronologia
     private function salvaProgetto(array $dopo, array $chi, ?string $spostata = null): array
     {
         $prima = $this->progettiDiProject[$dopo['id']] ?? null;
-        $dopo = self::annotaMovimentiDiSprint($prima, $dopo);
+        $dopo = self::annotaMovimentiDiSprint($prima, $this->chiudiIVotiDelleVoci($prima, $dopo, $chi));
         $this->progettiDiProject[$dopo['id']] = $dopo;
         $annota = function (string $tipo, string $id, ?string $nomeOggetto, string $dato, ?string $gruppo, mixed $da, mixed $a, ?string $nominativo = null) use ($dopo, $chi): void {
             $this->cronologieDiProject[$dopo['id']][] = [
