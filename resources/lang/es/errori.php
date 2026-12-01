@@ -763,6 +763,26 @@ return [
         'title' => 'Versión del plan superada',
         'detail' => 'El plan ha cambiado desde que se leyó: solo se aprueba lo que se ha visto. Vuelve a leer la puerta con project.progetti.gate.mostra y envía su versione_piano.',
     ],
+    'motivo_non_modificabile' => [
+        'title' => 'Motivo no modificable',
+        'detail' => 'El motivo se añade una sola vez, y solo a un cambio hecho por delegación que no tiene ninguno. Vuelve a leer la entrada con project.progetti.cronologia.elenca.',
+    ],
+    'piano_non_approvato' => [
+        'title' => 'Plan no aprobado',
+        'detail' => 'El plan todavía no está aprobado: se cambia directamente, sin una solicitud de cambio. Las solicitudes empiezan después de la primera línea base (project.progetti.piani-iniziali.elenca).',
+    ],
+    'richiesta_gia_decisa' => [
+        'title' => 'Solicitud ya decidida',
+        'detail' => 'La solicitud de cambio ya está decidida o retirada: no se decide otra vez. Vuelve a leerla con project.progetti.richieste.mostra.',
+    ],
+    'richiesta_non_applicabile' => [
+        'title' => 'Solicitud que ya no se puede aplicar',
+        'detail' => 'Un cambio de la solicitud ya no se puede aplicar al plan de hoy: no se ha escrito nada y la solicitud queda como está. pointer dice cuál. Quien gestiona el proyecto la retira y envía otra.',
+    ],
+    'fuori_delega' => [
+        'title' => 'Fuera de la delegación',
+        'detail' => 'El plan está aprobado y este cambio supera la delegación del jefe de proyecto: no se ha escrito nada. motivi, cambi y effetto dicen por qué y cuánto. Para aplicarlo hace falta una solicitud de cambio a quien decide.',
+    ],
     'piano_senza_date' => [
         'title' => 'Plan sin fecha de inicio',
         'detail' => 'Esta puerta aprueba el plan y el proyecto no tiene fecha de inicio: una línea base sin fechas no mide nada. Escribe inizio con project.progetti.modifica.',

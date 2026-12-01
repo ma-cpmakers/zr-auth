@@ -763,6 +763,26 @@ return [
         'title' => 'Versione del piano superata',
         'detail' => 'Il piano è cambiato da quando è stato letto: si approva solo ciò che si è visto. Rileggi il gate con project.progetti.gate.mostra e manda la sua versione_piano.',
     ],
+    'motivo_non_modificabile' => [
+        'title' => 'Motivo non modificabile',
+        'detail' => 'Il motivo si aggiunge una volta sola, e solo a una modifica passata per delega che non ne ha uno. Rileggi la voce con project.progetti.cronologia.elenca.',
+    ],
+    'piano_non_approvato' => [
+        'title' => 'Piano non approvato',
+        'detail' => 'Il piano non è ancora approvato: si cambia direttamente, senza una richiesta di modifica. Le richieste nascono dopo il primo piano iniziale (project.progetti.piani-iniziali.elenca).',
+    ],
+    'richiesta_gia_decisa' => [
+        'title' => 'Richiesta già decisa',
+        'detail' => 'La richiesta di modifica è già stata decisa o ritirata: non si decide di nuovo. Rileggila con project.progetti.richieste.mostra.',
+    ],
+    'richiesta_non_applicabile' => [
+        'title' => 'Richiesta non più applicabile',
+        'detail' => 'Un cambio della richiesta non si può più applicare al piano di oggi: non è stato scritto niente e la richiesta resta com\'è. pointer dice quale. Chi gestisce la ritira e ne manda una nuova.',
+    ],
+    'fuori_delega' => [
+        'title' => 'Fuori dalla delega',
+        'detail' => 'Il piano è approvato e questa modifica va oltre la delega del project manager: non è stato scritto niente. motivi, cambi ed effetto dicono perché e di quanto. Per applicarla serve una richiesta di modifica a chi decide.',
+    ],
     'piano_senza_date' => [
         'title' => 'Piano senza data di inizio',
         'detail' => 'Questo gate approva il piano, e il progetto non ha la data di inizio: un piano iniziale senza date non misura niente. Scrivi inizio con project.progetti.modifica.',

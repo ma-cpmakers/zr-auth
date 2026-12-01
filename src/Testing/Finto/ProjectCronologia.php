@@ -6,7 +6,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * La cronologia dei dati di un progetto del backoffice finto (#4547): project.progetti.cronologia.elenca. Nel vero ogni scrittura
+ * La cronologia dei dati di un progetto del backoffice finto (#4547): project.progetti.cronologia.elenca e .modifica. Nel vero ogni scrittura
  * annota la sua voce; qui le voci nascono in un punto solo, dal confronto fra il progetto di prima e quello che si salva. Di un nome
  * di nomina o di risorsa resta il nominativo, che si risolve alla lettura.
  */
@@ -49,6 +49,39 @@ trait ProjectCronologia
     }
 
     /**
+     * Il motivo di una modifica passata per delega, una volta sola.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaCronologiaDiProject(Request $richiesta, array $corpo, string $progetto, string $id): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+
+        if ($this->accessoAlProgetto($suo, $chi) !== 'gestisce') {
+            throw new Problema('permesso_negato');
+        }
+
+        $indice = array_search(strtolower($id), array_column($this->cronologieDiProject[$suo['id']] ?? [], 'id'), true);
+
+        if ($indice === false) {
+            throw new Problema('non_trovato');
+        }
+
+        $motivo = $this->testi->validaCorpo($corpo, ['motivo' => ['bail', 'required', 'string', 'max:2000']])['motivo'];
+        $voce = $this->cronologieDiProject[$suo['id']][$indice];
+
+        if (($voce['via'] ?? 'libero') !== 'delega' || ($voce['motivo'] ?? null) !== null) {
+            throw new Problema('motivo_non_modificabile');
+        }
+
+        $this->cronologieDiProject[$suo['id']][$indice]['motivo'] = $motivo;
+
+        return [200, ['data' => $this->voceDiCronologia($this->cronologieDiProject[$suo['id']][$indice], $suo, $chi)]];
+    }
+
+    /**
      * @param  array<string, mixed>  $voce
      * @param  array<string, mixed>  $progetto
      * @param  array{persona: string, accesso: string, workspace: string}  $chi
@@ -59,8 +92,8 @@ trait ProjectCronologia
         $accesso = $this->accessoAlProgetto($progetto, $chi);
         $vede = match ($voce['oggetto_tipo']) {
             'progetto' => ! in_array($voce['dato'], match ($accesso) {
-                'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO],
-                'lettura' => ['obiettivo', 'perche', 'budget_massimo', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO], default => [],
+                'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO],
+                'lettura' => ['obiettivo', 'perche', 'budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO], default => [],
             }, true),
             'riga' => $accesso === 'gestisce' || ! in_array($voce['dato'], self::COSTI_NASCOSTI_DELLA_RIGA, true),
             'assegnazione' => $accesso === 'gestisce',
@@ -89,7 +122,7 @@ trait ProjectCronologia
             ],
             'dato' => $voce['dato'], 'gruppo' => $voce['gruppo'],
             'prima' => $vede ? $valore($voce['prima']) : null, 'dopo' => $vede ? $valore($voce['dopo']) : null,
-            'valori_nascosti' => ! $vede, 'motivo' => null, 'via' => $voce['via'] ?? 'libero', 'richiesta_id' => null, 'decisore_gestisce' => $voce['decisore_gestisce'] ?? null,
+            'valori_nascosti' => ! $vede, 'motivo' => $voce['motivo'] ?? null, 'via' => $voce['via'] ?? 'libero', 'richiesta_id' => null, 'decisore_gestisce' => $voce['decisore_gestisce'] ?? null,
         ];
     }
 
@@ -110,6 +143,8 @@ trait ProjectCronologia
                 'id' => self::id(), 'creata_il' => now()->toImmutable()->startOfMillisecond(), 'autore_id' => $chi['persona'],
                 'oggetto_tipo' => $tipo, 'oggetto_id' => $id, 'oggetto_nome' => $nomeOggetto, 'nominativo' => $nominativo,
                 'dato' => $dato, 'gruppo' => $gruppo, 'prima' => $da, 'dopo' => $a,
+                // A piano approvato un dato controllato è passato per delega. Il 409 `fuori_delega` il finto non lo calcola.
+                'via' => $gruppo !== null && isset($this->pianiInizialiDiProject[$dopo['id']]) ? 'delega' : 'libero',
             ];
         };
         // Un nominativo per nomina o risorsa, come nel backoffice: lo porta la voce, e solo la coppia del responsabile nata insieme lo condivide.
@@ -140,6 +175,17 @@ trait ProjectCronologia
 
                 if ($da != $a) {
                     $annota('progetto', $dopo['id'], $dopo['nome'], $dato, $gruppo, $da, $a);
+                }
+            }
+
+            $limitiPrima = self::delegaInCronologia($prima);
+
+            foreach (self::delegaInCronologia($dopo) as $dato => $a) {
+                $da = $limitiPrima[$dato];
+
+                if ($da != $a) {
+                    $persona = $dato === 'delega_autorita' ? ($a ?? $da)['nominativo_id'] : null;
+                    $annota('progetto', $dopo['id'], $dopo['nome'], $dato, null, $da, $a, $persona);
                 }
             }
         }
