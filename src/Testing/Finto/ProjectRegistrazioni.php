@@ -123,10 +123,77 @@ trait ProjectRegistrazioni
         return [204, null, []];
     }
 
-    /** I centesimi di ora registrati su una riga. */
-    private static function oreRegistrateSullaRiga(array $progetto, string $riga): int
+    /** I centesimi di ora registrati su una riga, tutti o di un autore. */
+    private static function oreRegistrateSullaRiga(array $progetto, string $riga, ?string $autore = null): int
     {
-        return (int) array_sum(array_map(fn (array $r) => $r['riga_id'] === $riga ? $r['ore'] : 0, array_values($progetto['registrazioni'] ?? [])));
+        return (int) array_sum(array_map(fn (array $r) => $r['riga_id'] === $riga && ($autore === null || $r['autore'] === $autore) ? $r['ore'] : 0,
+            array_values($progetto['registrazioni'] ?? [])));
+    }
+
+    /**
+     * project.progetti.lavoro.elenca, con le regole di LavoroController: un elemento per attività e risorsa con ore registrate.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaLavoro(Request $richiesta, string $progetto): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $posizione = fn (string $segnaposto) => explode('/', $segnaposto) + [1 => ''];
+        [$stato, $pagina] = $this->pagina(
+            $richiesta, "project.progetti.lavoro.elenca:{$suo['id']}", 'segnaposto',
+            function () use ($suo, $chi) {
+                $suo = $this->progettoColPiano($chi['workspace'], $suo['id']);
+                $this->soloChiGestisceIlProgetto($suo, $chi);
+                $coppie = [];
+
+                foreach ($suo['registrazioni'] ?? [] as $r) {
+                    if (! isset($suo['righe'][$r['riga_id']])) {
+                        continue;
+                    }
+
+                    $chiave = $r['riga_id'].'/'.$r['risorsa_id'];
+                    $coppie[$chiave] ??= ['segnaposto' => $chiave, 'riga_id' => $r['riga_id'], 'risorsa_id' => $r['risorsa_id'], 'nominativo_id' => $r['nominativo_id'], 'ore' => 0, 'ultima' => $r['data']];
+                    $coppie[$chiave]['ore'] += $r['ore'];
+                    $coppie[$chiave]['ultima'] = max($coppie[$chiave]['ultima'], $r['data']);
+                }
+
+                return array_values($coppie);
+            },
+            fn (array $voce) => $posizione($voce['segnaposto']), $posizione,
+        );
+        $suo = $this->progettiDiProject[$suo['id']];
+        $pagina['data'] = array_map(fn (array $voce) => [
+            'riga_id' => $voce['riga_id'], 'risorsa_id' => $voce['risorsa_id'],
+            'risorsa' => $this->nomeDelNominativo($voce['nominativo_id'], $suo['workspace']),
+            'ore_registrate' => self::quantitaDiProject($voce['ore']),
+            'ore_previste' => self::orePrevisteDellaRisorsa($suo, $voce['riga_id'], $voce['risorsa_id']),
+            'ultima' => $voce['ultima'],
+        ], $pagina['data']);
+
+        return [$stato, $pagina];
+    }
+
+    /** Le ore che quella risorsa ha oggi sull'attività; `null` se non ne ha. */
+    private static function orePrevisteDellaRisorsa(array $progetto, string $riga, string $risorsa): int|float|null
+    {
+        $albero = new AlberoDiProject($progetto['righe']);
+        $sua = $progetto['righe'][$riga];
+
+        if (! self::eUnAttivita($albero, $sua)) {
+            return null;
+        }
+
+        $parti = ($sua['responsabile_risorsa_id'] ?? null) === $risorsa
+            ? [(int) $sua['durata'] * self::ORE_AL_GIORNO_DI_PROJECT * ($sua['impegno'] ?? self::IMPEGNO_DI_PARTENZA)] : [];
+
+        foreach (self::assegnazioniDellaRiga($progetto, $albero, $sua) as $assegnazione) {
+            if ($assegnazione['risorsa_id'] === $risorsa) {
+                $parti[] = (int) $assegnazione['quantita'];
+            }
+        }
+
+        return $parti === [] ? null : self::quantitaDiProject(array_sum($parti));
     }
 
     /** @return array<string, mixed>|null la risorsa di quella persona con cui ha l'attività */

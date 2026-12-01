@@ -71,7 +71,8 @@ trait ProjectAttivita
                 'id' => $campi['id'], 'nome' => $campi['nome'], 'codice' => $campi['codice'],
                 'progetto' => ['id' => $progetto['id'], 'nome' => $progetto['nome'], 'tipo' => $progetto['tipo']],
                 'parte' => $campi['parte'], 'inizio' => $campi['inizio'], 'fine' => $campi['fine'], 'avanzamento' => $campi['avanzamento'],
-                'completata_il' => $campi['completata_il'], 'ore_previste' => $campi['ore_previste'], 'ore_registrate' => null, 'consuntivo' => null,
+                'completata_il' => $campi['completata_il'], 'ore_previste' => $campi['ore_previste'],
+                'ore_registrate' => $campi['ore_registrate'] ?? null, 'consuntivo' => $campi['consuntivo'] ?? null,
                 'segnaposto' => $giorno.'/'.$campi['id'],
             ];
 
@@ -129,6 +130,9 @@ trait ProjectAttivita
                     'id' => $riga['id'], 'nome' => $riga['nome'], 'codice' => $calcolati['codice'], 'parte' => $sua,
                     'inizio' => $calcolati['inizio'], 'fine' => $calcolati['fine'], 'avanzamento' => (int) $riga['avanzamento'],
                     'completata_il' => $completata === null ? null : self::iso($completata), 'ore_previste' => self::quantitaDiProject($centesimi),
+                    // La parte di chi chiama (R-14): le ore che ha registrato e le sue voci di consuntivo.
+                    'ore_registrate' => self::quantitaDiProject(self::oreRegistrateSullaRiga($progetto, $riga['id'], $chi['persona'])),
+                    'consuntivo' => ['fatte' => count(array_filter($mie = self::vociDi(self::vociDellaRiga($progetto, $riga), $chi['persona']), fn (array $v) => $v['consuntivo'] !== null)), 'totali' => count($mie)],
                 ]);
             }
         }
