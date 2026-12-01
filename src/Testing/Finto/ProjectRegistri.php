@@ -99,6 +99,11 @@ trait ProjectRegistri
             if ($registro === 'questioni') {
                 $regole['origine'] = ['bail', 'sometimes', 'string', Rule::in(['mano', 'scostamento'])];
                 $regole['riga_id'] = ['bail', 'sometimes', 'nullable', 'string', 'max:64'];
+
+                // Il testo di uno scostamento lo compone chi lo mostra, dai dati: si può non mandare.
+                if (($corpo['origine'] ?? null) === 'scostamento') {
+                    array_unshift($regole['testo'], 'sometimes');
+                }
             }
 
             $campi = $this->testi->validaCorpo($corpo, $regole);
