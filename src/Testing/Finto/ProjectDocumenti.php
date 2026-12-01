@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  */
 trait ProjectDocumenti
 {
-    private const CAMPI_DI_UNA_PARTE_DI_DOCUMENTO = ['id', 'codice', 'genere', 'fonte', 'forma', 'titolo', 'testo', 'indicazione', 'tolta', 'origine'];
+    private const CAMPI_DI_UNA_PARTE_DI_DOCUMENTO = ['id', 'codice', 'genere', 'fonte', 'forma', 'titolo', 'testo', 'indicazione', 'tolta', 'origine', 'riservata', 'valori', 'dati', 'file', 'all_origine'];
 
     private const PARTI_PER_DOCUMENTO = 100;
 
@@ -118,8 +118,113 @@ trait ProjectDocumenti
             'riferimento' => self::modelliDiBase()[$uno['modello']]['riferimento'],
             'versione_mostrata' => $numero,
             'versioni' => array_map(fn (array $v) => $this->rigaDiVersione($suo, $v), array_reverse($uno['versioni'])),
-            'parti' => $parti,
+            // L'elenco di distribuzione è quello degli stakeholder: lo legge solo chi gestisce.
+            'distribuzione' => $this->accessoAlProgetto($suo, $chi) === 'gestisce'
+                ? array_values(array_map(fn (array $stakeholder) => ['nome' => $stakeholder['nominato']['nome'] ?? null, 'ruolo' => $stakeholder['ruolo']], $this->listaDegliStakeholder($suo)))
+                : null,
+            'cambiamenti' => [],
+            'parti' => array_map(fn (array $parte) => $this->conIDati($suo, $chi, $this->conIValori($suo, $chi, $parte)), $parti),
         ]]];
+    }
+
+    /** Le colonne di ogni fonte dei blocchi, come le dà il backoffice (spec 05 §6.4 e 06 §10). */
+    private const COLONNE_DELLE_FONTI = [
+        'obiettivo_perche' => ['campo', 'valore'], 'sponsor_date_budget_massimo' => ['campo', 'valore'], 'milestone_gate' => ['milestone', 'data', 'esito'],
+        'wbs' => ['voce', 'deliverable'], 'programma' => ['attivita', 'durata', 'inizio', 'fine', 'dopo'], 'deliverable' => ['deliverable', 'responsabile', 'stato'],
+        'requisiti_qualita' => ['deliverable', 'valore'], 'organizzazione_ruoli' => ['ruolo', 'persona'], 'responsabili_pacchetti' => ['pacchetto', 'responsabile'],
+        'risorse' => ['persona', 'ruolo', 'disponibilita', 'tariffa'], 'budget_per_voce' => ['voce', 'budget'], 'budget_totale' => ['campo', 'importo'],
+        'stakeholder' => ['nome', 'ruolo', 'interesse', 'influenza', 'coinvolgimento'], 'rischi' => ['rischio', 'punteggio', 'stato', 'risposta', 'responsabile'],
+        'rischi_alti' => ['rischio', 'punteggio', 'stato', 'risposta', 'responsabile'], 'rischi_avvenuti' => ['rischio', 'punteggio', 'stato', 'risposta', 'responsabile'],
+        'rischi_alti_questioni_aperte' => ['tipo', 'valore', 'stato', 'responsabile'], 'lezioni' => ['lezione', 'tipo', 'fase'],
+        'richieste_modifica' => ['richiesta', 'motivo', 'stato'], 'piano_iniziale' => ['versione', 'data', 'fine', 'importo'], 'fine_budget_previsti' => ['campo', 'valore'],
+        'documenti_emessi' => ['documento', 'versione', 'data'], 'business_case' => ['valore'], 'giustificazione_problema' => ['valore'], 'giustificazione_benefici' => ['valore'],
+        'approccio_sviluppo' => ['approccio', 'motivazione'], 'approcci_gestione' => ['approccio', 'valore'], 'benefici' => ['beneficio', 'quando', 'verificato'],
+        'comunicazione' => ['piano', 'distribuzione', 'impatto'],
+    ];
+
+    /** La classe di chi la legge, per le fonti il cui blocco ne ha una sola; le altre sono del piano. */
+    private const CLASSE_DELLE_FONTI = [
+        'obiettivo_perche' => ['gestisce', 'sponsor', 'membro'], 'business_case' => ['gestisce', 'sponsor', 'membro'], 'giustificazione_problema' => ['gestisce', 'sponsor', 'membro'],
+        'giustificazione_benefici' => ['gestisce', 'sponsor', 'membro'], 'sponsor_date_budget_massimo' => ['gestisce', 'sponsor'], 'budget_totale' => ['gestisce', 'sponsor'],
+        'budget_per_voce' => ['gestisce'], 'stakeholder' => ['gestisce'], 'rischi' => ['gestisce', 'sponsor'], 'rischi_alti' => ['gestisce', 'sponsor'],
+        'rischi_avvenuti' => ['gestisce', 'sponsor'], 'rischi_alti_questioni_aperte' => ['gestisce', 'sponsor'], 'lezioni' => ['gestisce', 'sponsor'],
+        'richieste_modifica' => ['gestisce', 'sponsor'],
+    ];
+
+    private const ORIGINE_DELLE_FONTI = [
+        'obiettivo_perche' => 'scheda', 'sponsor_date_budget_massimo' => 'scheda', 'milestone_gate' => 'gantt', 'wbs' => 'wbs', 'programma' => 'gantt', 'deliverable' => 'wbs',
+        'requisiti_qualita' => 'wbs', 'organizzazione_ruoli' => 'ruoli', 'responsabili_pacchetti' => 'wbs', 'risorse' => 'risorse', 'budget_per_voce' => 'costi',
+        'budget_totale' => 'costi', 'stakeholder' => 'registri/stakeholder', 'rischi' => 'registri/rischi', 'rischi_alti' => 'registri/rischi', 'rischi_avvenuti' => 'registri/rischi',
+        'rischi_alti_questioni_aperte' => 'registri/rischi', 'lezioni' => 'registri/lezioni', 'richieste_modifica' => 'modifiche', 'piano_iniziale' => 'modifiche',
+        'fine_budget_previsti' => 'monitoraggio', 'documenti_emessi' => 'documenti',
+    ];
+
+    /**
+     * Di un blocco il finto dà le colonne e la riserva per chi legge, non le righe: i dati del progetto li compone il backoffice.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $chi
+     * @param  array<string, mixed>  $parte
+     * @return array<string, mixed>
+     */
+    private function conIDati(array $progetto, array $chi, array $parte): array
+    {
+        if ($parte['genere'] !== 'blocco' || $parte['fonte'] === null) {
+            return $parte;
+        }
+
+        $fonte = $parte['fonte'];
+        $vede = in_array($this->accessoAlProgetto($progetto, $chi), self::CLASSE_DELLE_FONTI[$fonte] ?? ['gestisce', 'sponsor', 'membro', 'lettura'], true);
+        $colonne = $fonte === 'approvvigionamenti'
+            ? ($progetto['tipo'] === 'pmp' ? ['contratto', 'tipo_contratto', 'valore'] : ['contratto'])
+            : self::COLONNE_DELLE_FONTI[$fonte];
+        $origine = self::ORIGINE_DELLE_FONTI[$fonte] ?? null;
+
+        return [...$parte, 'riservata' => ! $vede, 'testo' => $vede ? $parte['testo'] : null, 'dati' => $vede ? ['colonne' => $colonne, 'righe' => []] : null,
+            'all_origine' => $origine === null ? null : ['vista' => $origine, 'riga_id' => null]];
+    }
+
+    /**
+     * Il valore dei segnaposto di un testo coi dati del progetto di adesso, per chi legge. Il finto non tiene sponsor, rischi, azienda e
+     * prossimo gate: quei valori sono `null`.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $chi
+     * @param  array<string, mixed>  $parte
+     * @return array<string, mixed>
+     */
+    private function conIValori(array $progetto, array $chi, array $parte): array
+    {
+        if ($parte['genere'] !== 'testo' || ($parte['testo'] ?? null) === null || preg_match_all('/\{\{([a-z_]+)\}\}/', $parte['testo'], $trovati) === 0) {
+            return $parte;
+        }
+
+        $accesso = $this->accessoAlProgetto($progetto, $chi);
+        $riassunti = self::riassuntiDelPiano($progetto);
+        $cella = fn (string $tipo, mixed $valore, bool $vede = true) => $vede ? ['tipo' => $tipo, 'valore' => $valore] : null;
+        $valori = [
+            'progetto' => $cella('testo', $progetto['nome']),
+            'azienda' => $cella('testo', null),
+            'fase' => $cella('testo', $riassunti['fase_corrente']['nome'] ?? null),
+            'inizio' => $cella('data', $progetto['inizio']),
+            'fine' => $cella('data', $riassunti['fine_prevista']),
+            'budget' => $cella('importo', ['importo' => self::bacDiProject($progetto), 'valuta' => $progetto['valuta']], in_array($accesso, ['gestisce', 'sponsor'], true)),
+            'obiettivo' => $cella('testo', $progetto['obiettivo'] ?? null, in_array($accesso, ['gestisce', 'sponsor', 'membro'], true)),
+            'prossimogate' => $cella('data', null),
+            'rischialti' => $cella('numero', 0, in_array($accesso, ['gestisce', 'sponsor'], true)),
+            'sponsor' => $cella('persona', null),
+            'pm' => $cella('persona', null),
+            'autorizza' => $cella('persona', null),
+        ];
+
+        // Nell'ordine in cui i segnaposto compaiono nel testo, e un nome che non c'è è null: come nel backoffice.
+        $delTesto = [];
+
+        foreach (array_unique($trovati[1]) as $nome) {
+            $delTesto[$nome] = $valori[$nome] ?? null;
+        }
+
+        return [...$parte, 'valori' => $delTesto];
     }
 
     /** @return array{int, array<string, mixed>} */
@@ -182,7 +287,7 @@ trait ProjectDocumenti
             $ora = now()->toImmutable()->startOfMillisecond();
             $versione = [
                 'id' => self::id(), 'numero' => $uno['versione'], 'stato' => 'emesso', 'lingua' => $uno['lingua'],
-                'parti' => self::copiaDelDocumento($uno), 'emessa_il' => $ora, 'emessa_da' => $chi['persona'],
+                'parti' => array_map(fn (array $parte) => $this->conIDati($suo, $chi, $this->conIValori($suo, $chi, $parte)), self::copiaDelDocumento($uno)), 'emessa_il' => $ora, 'emessa_da' => $chi['persona'],
             ];
             $this->documentiDiProject[$suo['id']][$uno['id']] = [...$uno, 'stato' => 'emesso', 'modificato_il' => $ora, 'modificato_da' => $chi['persona'], 'versioni' => [...$uno['versioni'], $versione]];
 
@@ -677,7 +782,7 @@ trait ProjectDocumenti
     {
         $dati = array_replace(array_fill_keys(self::CAMPI_DI_UNA_PARTE_DI_DOCUMENTO, null), $parte['per_lingua'][$lingua], ['id' => $parte['id'], 'tolta' => $parte['tolta']]);
 
-        return [...$dati, 'titolo' => $parte['titolo'] ?? $dati['titolo'], 'testo' => $parte['testo'] ?? $dati['testo']];
+        return [...$dati, 'titolo' => $parte['titolo'] ?? $dati['titolo'], 'testo' => $parte['testo'] ?? $dati['testo'], 'riservata' => false];
     }
 
     /** @return array<string, mixed> */
