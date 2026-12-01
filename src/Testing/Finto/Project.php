@@ -24,6 +24,7 @@ trait Project
     use ProjectCosti;
     use ProjectCronologia;
     use ProjectMonitoraggio;
+    use ProjectPassaggi;
     use ProjectRaci;
     use ProjectRiepilogo;
     use ProjectRegistrazioni;
