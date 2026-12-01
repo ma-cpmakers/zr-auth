@@ -281,13 +281,52 @@ trait ProjectScrum
             'product_goal_precedenti' => array_slice($progetto['goal_precedenti'], 0, self::PRECEDENTI_DEL_GOAL),
             'scala' => ['tipo' => $valori['scala_tipo'], 'nome' => $valori['scala_nome']],
             'regole' => array_combine(self::REGOLE_DI_SCRUM, array_map(fn (string $regola) => $valori[$regola], self::REGOLE_DI_SCRUM)),
+            ...self::lettureDelloScrum($progetto),
+        ];
+    }
+
+    /**
+     * I conti della vista Progetto, sulle voci e sugli Sprint di adesso.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @return array<string, mixed>
+     */
+    private static function lettureDelloScrum(array $progetto): array
+    {
+        $chiusi = self::sprintChiusiDiScrum($progetto);
+        $ultimo = $chiusi[0] ?? null;
+        $nellUnita = $ultimo === null ? [] : array_filter($chiusi, fn (array $s) => $s['velocita_unita'] === $ultimo['velocita_unita']);
+        $backlog = self::backlogDelProgetto($progetto);
+        $punti = fn (array $voci) => (int) array_sum(array_column($voci, 'punti'));
+        $pronte = array_filter($backlog, fn (array $v) => $v['pronta']);
+        $senzaEpica = array_filter($backlog, fn (array $v) => $v['epica_id'] === null);
+
+        return [
+            'consegnato' => [
+                'sprint_chiusi' => count($nellUnita), 'completate' => (int) array_sum(array_column($nellUnita, 'completate')),
+                'unita' => $ultimo['velocita_unita'] ?? null,
+            ],
+            'backlog' => [
+                'voci' => count($backlog), 'punti' => $punti($backlog), 'pronte' => count($pronte), 'punti_pronte' => $punti($pronte),
+                'senza_stima' => count(array_filter($backlog, fn (array $v) => in_array($v['tipo'], ['storia', 'bug'], true) && $v['punti'] === null)),
+                'senza_epica' => ['voci' => count($senzaEpica), 'punti' => $punti($senzaEpica)],
+            ],
+            'oggi' => self::oggiAcquistoCrm(),
+            'chiusura' => [
+                'ultimo_sprint' => $ultimo === null ? null
+                    : ['id' => $ultimo['id'], 'numero' => $ultimo['numero'], 'nome' => $ultimo['nome'], 'chiuso_il' => self::iso($ultimo['chiuso_il'])],
+                'revisione_fatta' => false, 'retrospettiva_fatta' => false, 'rilascio_finale' => false,
+            ],
         ];
     }
 
     /** @param array<string, mixed> $forma */
     private static function etagDelloScrum(array $forma): string
     {
-        return '"'.hash('xxh128', (string) json_encode($forma)).'"';
+        // L'ETag guarda i soli dati che `modifica` cambia, coi Product Goal di prima.
+        $scritti = ['durata_sprint', 'product_goal', 'product_goal_precedenti', 'scala', 'regole'];
+
+        return '"'.hash('xxh128', (string) json_encode(array_intersect_key($forma, array_flip($scritti)))).'"';
     }
 
     /**

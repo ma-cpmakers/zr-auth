@@ -1274,6 +1274,7 @@ trait Project
             'posso_decidere' => self::puoDecidereAiGate($progetto, $chi['persona']),
             'paese' => $paese,
             'creato_il' => self::iso($progetto['creato_il']), 'aggiornato_il' => self::iso($progetto['aggiornato_il']),
+            ...self::sprintSulProgettoDiScrum($progetto),
         ];
 
         $nascosti = match ($accesso) {

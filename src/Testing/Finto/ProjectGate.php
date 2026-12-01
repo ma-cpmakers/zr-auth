@@ -576,7 +576,7 @@ trait ProjectGate
     private function statoDiProject(array $progetto): string
     {
         if ($progetto['tipo'] === 'scrum') {
-            return $progetto['stato'];
+            return self::statoDelProgettoDiScrum($progetto);
         }
 
         $fasi = self::fasiDiProject(new AlberoDiProject($progetto['righe']));

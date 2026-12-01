@@ -19,6 +19,27 @@ trait ProjectSprint
     /** L'ordine dell'elenco: l'attivo, il pianificato, poi chiusi e annullati insieme. */
     private const PESO_DELLO_STATO = ['attivo' => 0, 'pianificato' => 1, 'chiuso' => 2, 'annullato' => 2];
 
+    /**
+     * Lo stato di un progetto Scrum: vale la prima condizione vera. Il vero lo salva a ogni scrittura, qui si calcola alla lettura.
+     *
+     * @param  array<string, mixed>  $progetto
+     */
+    private static function statoDelProgettoDiScrum(array $progetto): string
+    {
+        if ($progetto['stato'] === 'chiuso') {
+            return 'chiuso';
+        }
+
+        $stati = array_column($progetto['sprint'] ?? [], 'stato');
+
+        return match (true) {
+            in_array('attivo', $stati, true) => 'sprint_in_corso',
+            in_array('pianificato', $stati, true) => 'sprint_in_preparazione',
+            in_array('chiuso', $stati, true) && in_array($progetto['scrum']['goal_stato'] ?? null, ['raggiunto', 'abbandonato'], true) => 'in_chiusura',
+            default => 'nessuno_sprint',
+        };
+    }
+
     /** @return array{int, array<string, mixed>} */
     private function elencaSprintDiScrum(Request $richiesta, string $progetto): array
     {
@@ -487,12 +508,48 @@ trait ProjectSprint
 
     /**
      * @param  array<string, mixed>  $progetto
+     * @return list<array<string, mixed>> gli Sprint chiusi, dall'ultimo
+     */
+    private static function sprintChiusiDiScrum(array $progetto): array
+    {
+        $chiusi = array_values(array_filter($progetto['sprint'] ?? [], fn (array $s) => $s['stato'] === 'chiuso'));
+        usort($chiusi, fn (array $a, array $b) => [$b['chiuso_il'], $b['numero']] <=> [$a['chiuso_il'], $a['numero']]);
+
+        return $chiusi;
+    }
+
+    /**
+     * Velocità media, Sprint attivo e Sprint chiusi sul progetto; fuori da Scrum `null`.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @return array<string, mixed>
+     */
+    private static function sprintSulProgettoDiScrum(array $progetto): array
+    {
+        if ($progetto['tipo'] !== 'scrum') {
+            return ['velocita_media' => null, 'sprint_attivo' => null, 'sprint_chiusi_n' => null];
+        }
+
+        $attivo = array_values(array_filter($progetto['sprint'] ?? [], fn (array $s) => $s['stato'] === 'attivo'))[0] ?? null;
+        [$corrente, $totali] = $attivo === null ? [null, null] : self::giornataDelloSprintDiScrum($attivo);
+
+        return [
+            'velocita_media' => self::velocitaMediaDelProgettoDiScrum($progetto),
+            'sprint_attivo' => $attivo === null ? null : [
+                'id' => $attivo['id'], 'numero' => $attivo['numero'], 'nome' => $attivo['nome'], 'obiettivo' => $attivo['obiettivo'],
+                'giorno_corrente' => $corrente, 'giorni_totali' => $totali,
+            ],
+            'sprint_chiusi_n' => count(self::sprintChiusiDiScrum($progetto)),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
      * @return array{list<int>, string|null} le velocità su cui si fa la media, e la loro unità
      */
     private static function ultimeVelocitaDiScrum(array $progetto): array
     {
-        $chiusi = array_values(array_filter($progetto['sprint'] ?? [], fn (array $s) => $s['stato'] === 'chiuso'));
-        usort($chiusi, fn (array $a, array $b) => [$b['chiuso_il'], $b['numero']] <=> [$a['chiuso_il'], $a['numero']]);
+        $chiusi = self::sprintChiusiDiScrum($progetto);
 
         if ($chiusi === []) {
             return [[], null];
@@ -528,6 +585,53 @@ trait ProjectSprint
     }
 
     /**
+     * @param  array<string, mixed>  $sprint
+     * @return array{int, int}|array{null, null} il giorno dello Sprint attivo e quanti sono
+     */
+    private static function giornataDelloSprintDiScrum(array $sprint): array
+    {
+        if ($sprint['stato'] !== 'attivo') {
+            return [null, null];
+        }
+
+        $totali = $sprint['durata_settimane'] * 7;
+        $passati = (int) CarbonImmutable::parse($sprint['inizio'])->diffInDays(CarbonImmutable::parse(self::oggiAcquistoCrm()));
+
+        return [max(1, min($totali, $passati + 1)), $totali];
+    }
+
+    /**
+     * @param  array<array-key, array<string, mixed>>  $voci
+     * @return array<string, array{voci: int, punti: int}>
+     */
+    private static function perStatoDelloSprintDiScrum(array $voci): array
+    {
+        $per = [];
+
+        foreach (['da_fare', 'in_corso', 'in_revisione', 'fatto'] as $stato) {
+            $sue = array_filter($voci, fn (array $v) => $v['stato'] === $stato);
+            $per[$stato] = ['voci' => count($sue), 'punti' => (int) array_sum(array_column($sue, 'punti'))];
+        }
+
+        return $per;
+    }
+
+    /**
+     * @param  array<array-key, array<string, mixed>>  $voci
+     * @return array{voci: int, fatte: int, punti: int, punti_fatti: int}
+     */
+    private static function obiettivoVociDelloSprintDiScrum(array $voci): array
+    {
+        $segnate = array_filter($voci, fn (array $v) => $v['serve_allo_obiettivo']);
+        $fatte = array_filter($segnate, fn (array $v) => $v['stato'] === 'fatto');
+
+        return [
+            'voci' => count($segnate), 'fatte' => count($fatte),
+            'punti' => (int) array_sum(array_column($segnate, 'punti')), 'punti_fatti' => (int) array_sum(array_column($fatte, 'punti')),
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $progetto
      * @param  array<string, mixed>  $sprint
      * @return array<string, mixed> lo schema `SprintDiScrum`
@@ -550,7 +654,8 @@ trait ProjectSprint
             default => intdiv($media['valore'] * array_sum($giorni), $pieni * count($giorni)),
         };
         $inizio = CarbonImmutable::parse($sprint['inizio']);
-        $totali = $sprint['stato'] === 'attivo' ? $sprint['durata_settimane'] * 7 : null;
+        [$corrente, $totali] = self::giornataDelloSprintDiScrum($sprint);
+        $attivo = $sprint['stato'] === 'attivo';
         $ora = fn (?CarbonImmutable $il) => $il === null ? null : self::iso($il);
 
         return [
@@ -566,11 +671,14 @@ trait ProjectSprint
                 default => count($voci),
             },
             'impegno_avvio' => $unita === 'punti' ? $sprint['impegno_avvio'] : $sprint['voci_avvio'], 'voci_avvio' => $sprint['voci_avvio'], 'capacita' => $capacita, 'giorni_pieni' => $pieni,
-            'giorno_corrente' => $totali === null ? null : max(1, min($totali, (int) $inizio->diffInDays(CarbonImmutable::parse(self::oggiAcquistoCrm())) + 1)),
+            'giorno_corrente' => $corrente,
             'giorni_totali' => $totali,
             'disponibilita' => array_map(fn (string $utente, int $n) => ['utente_id' => $utente, 'giorni' => $n], array_keys($giorni), array_values($giorni)),
             'velocita' => $sprint['velocita'], 'velocita_unita' => $sprint['velocita_unita'], 'pianificate' => $sprint['pianificate'],
             'completate' => $sprint['completate'], 'non_completate' => $sprint['non_completate'], 'non_completate_elenco' => $sprint['non_completate_elenco'],
+            'per_stato' => $aperto ? self::perStatoDelloSprintDiScrum($voci) : null,
+            'obiettivo_voci' => $aperto ? self::obiettivoVociDelloSprintDiScrum($voci) : null,
+            'scaduto' => $attivo && self::oggiAcquistoCrm() > $inizio->addDays($sprint['durata_settimane'] * 7 - 1)->toDateString(),
             'creata_il' => self::iso($sprint['creata_il']), 'aggiornata_il' => self::iso($sprint['aggiornata_il']),
         ];
     }

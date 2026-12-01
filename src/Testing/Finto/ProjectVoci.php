@@ -1076,6 +1076,7 @@ trait ProjectVoci
         $sotto = array_filter($vive, fn (array $v) => $v['padre_id'] === $voce['id']);
         $figlie = $voce['tipo'] === 'epica' ? array_filter($vive, fn (array $v) => $v['epica_id'] === $voce['id']) : null;
         $finite = $figlie === null ? null : array_filter($figlie, fn (array $v) => $v['stato'] === 'fatto');
+        $nelBacklog = $figlie === null ? null : array_filter($figlie, fn (array $v) => $v['sprint_id'] === null);
         $fatte = fn (array $voci) => count(array_filter($voci, fn (array $v) => $v['stato'] === 'fatto'));
 
         return [
@@ -1107,6 +1108,8 @@ trait ProjectVoci
             'figlie_finite' => $finite === null ? null : count($finite),
             'punti_figlie' => $figlie === null ? null : (int) array_sum(array_column($figlie, 'punti')),
             'punti_figlie_finiti' => $finite === null ? null : (int) array_sum(array_column($finite, 'punti')),
+            'figlie_backlog_n' => $nelBacklog === null ? null : count($nelBacklog),
+            'punti_figlie_backlog' => $nelBacklog === null ? null : (int) array_sum(array_column($nelBacklog, 'punti')),
             'creata_il' => self::iso($voce['creata_il']),
             'aggiornata_il' => self::iso($voce['aggiornata_il']),
         ];
