@@ -73,7 +73,7 @@ it('board.board.elenca dà le board attive con la cartella e il conto delle sche
     $attive = alFinto('GET', '/v1/board/board', null, $gettone);
 
     expect(array_column($attive->json('data'), 'nome'))->toBe(['Lancio'])
-        ->and(array_keys($attive->json('data.0')))->toBe(['id', 'nome', 'cartella_id', 'metodo', 'funzione_attiva', 'creata_il', 'aggiornata_il', 'numero_schede', 'descrizione', 'sfondo', 'stato', 'applica_regole', 'chiusa_il', 'nel_cestino_il', 'cancellata_il'])
+        ->and(array_keys($attive->json('data.0')))->toBe(['id', 'nome', 'cartella_id', 'metodo', 'funzione_attiva', 'creata_il', 'aggiornata_il', 'numero_schede', 'descrizione', 'sfondo', 'stato', 'applica_regole', 'chiusa_il', 'nel_cestino_il', 'cancellata_il', 'portata_in_progetto'])
         ->and($attive->json('data.0.cartella_id'))->toBe($marketing['id'])
         ->and($attive->json('data.0.numero_schede'))->toBe(1);
 
@@ -368,4 +368,19 @@ it('board.cartelle.elenca risponde con la sola app Project attiva; senza pm e se
         ->and(alFinto('GET', '/v1/board/cartelle', gettone: $diAnna)->status())->toBe(200)
         ->and(alFinto('GET', '/v1/board/board', gettone: $diAnna)->json('codice'))->toBe('app_non_attiva')
         ->and(alFinto('GET', '/v1/board/cartelle', gettone: $diBruno)->json('codice'))->toBe('app_non_attiva');
+});
+
+it('board e schede portano portata_in_progetto, null finché non sono portate in Project (#4611)', function () {
+    [$finto, $studio, , , $gettone] = conLeBoard();
+    $board = $finto->board($studio, 'Lancio', $finto->cartella($studio, 'Marketing'));
+    $finto->scheda($studio, 'A', $board['id']);
+
+    $letture = [
+        alFinto('GET', '/v1/board/board', null, $gettone)->json('data.0'),
+        alFinto('GET', "/v1/board/schede?board_id={$board['id']}", null, $gettone)->json('data.0'),
+    ];
+
+    foreach ($letture as $lettura) {
+        expect($lettura)->toHaveKey('portata_in_progetto')->and($lettura['portata_in_progetto'])->toBeNull();
+    }
 });

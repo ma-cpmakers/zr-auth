@@ -131,6 +131,7 @@ trait Retrospettiva
             'chiusa_il' => null,
             'nel_cestino_il' => null,
             'cancellata_il' => null,
+            'portata_in_progetto' => null,
             'tipi' => [],
             'retrospettiva_di' => $id,
             'liste' => $liste,
