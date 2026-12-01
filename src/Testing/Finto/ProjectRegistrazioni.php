@@ -17,9 +17,11 @@ trait ProjectRegistrazioni
     private function elencaRegistrazioni(Request $richiesta, string $progetto): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $riga = self::query($richiesta)['riga_id'] ?? null;
         $riga = is_string($riga) ? strtolower($riga) : null;
+        // Il cursore vale per il progetto e per il filtro con cui è nato.
+        $lista = "project.progetti.registrazioni.elenca:{$suo['id']}:{$riga}";
         $voci = function () use ($suo, $chi, $riga) {
             $suo = $this->progettoColPiano($chi['workspace'], $suo['id']);
             $gestisce = $this->accessoAlProgetto($suo, $chi) === 'gestisce';
@@ -29,8 +31,8 @@ trait ProjectRegistrazioni
         };
         $query = $this->testi->validaQuery(self::query($richiesta), [
             'limite' => ['sometimes', 'integer', 'between:1,'.self::LIMITE_MASSIMO],
-            'cursore' => ['sometimes', 'string', function (string $attributo, mixed $valore, \Closure $fail) use ($suo) {
-                if ($this->leggiPosizione("project.progetti.registrazioni.elenca:{$suo['id']}", ['data', 'id'], $valore) === null) {
+            'cursore' => ['sometimes', 'string', function (string $attributo, mixed $valore, \Closure $fail) use ($lista) {
+                if ($this->leggiPosizione($lista, ['data', 'id'], $valore) === null) {
                     $this->testi->dichiara($attributo, 'formato');
                     $fail('regole.cursore')->translate();
                 }
@@ -42,7 +44,7 @@ trait ProjectRegistrazioni
         usort($tutte, fn (array $una, array $altra) => [$altra['data'], $altra['id']] <=> [$una['data'], $una['id']]);
 
         if (isset($query['cursore'])) {
-            $dopo = $this->leggiPosizione("project.progetti.registrazioni.elenca:{$suo['id']}", ['data', 'id'], $query['cursore']);
+            $dopo = $this->leggiPosizione($lista, ['data', 'id'], $query['cursore']);
             $tutte = array_values(array_filter($tutte, fn (array $r) => [$r['data'], $r['id']] < [$dopo['data'] ?? '', $dopo['id'] ?? '']));
         }
 
@@ -53,7 +55,7 @@ trait ProjectRegistrazioni
         return [200, [
             'data' => array_map(fn (array $r) => $this->registrazioneDiOre($suo, $r), $pagina),
             'successivo' => count($tutte) > $limite && $ultima !== null
-                ? $this->firmaCursore("project.progetti.registrazioni.elenca:{$suo['id']}", ['data' => $ultima['data'], 'id' => $ultima['id']])
+                ? $this->firmaCursore($lista, ['data' => $ultima['data'], 'id' => $ultima['id']])
                 : null,
         ]];
     }
@@ -138,7 +140,7 @@ trait ProjectRegistrazioni
     private function elencaLavoro(Request $richiesta, string $progetto): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $posizione = fn (string $segnaposto) => explode('/', $segnaposto) + [1 => ''];
         [$stato, $pagina] = $this->pagina(
             $richiesta, "project.progetti.lavoro.elenca:{$suo['id']}", 'segnaposto',

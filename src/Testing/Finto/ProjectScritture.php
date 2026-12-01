@@ -182,6 +182,7 @@ trait ProjectScritture
                 && array_filter($progetto['assegnazioni'] ?? [], fn (array $a) => $a['riga_id'] === $riga['id']) === []
                 && self::collegamentiDellaRiga($progetto, $riga['id']) === []
                 && self::consuntiviDellaRigaDelPiano($progetto, $riga['id']) === []
+                && array_filter($progetto['registrazioni'] ?? [], fn (array $r) => $r['riga_id'] === $riga['id']) === []
                 && self::commentiDellaRigaDelPiano($progetto, $riga['id']) === []
                 && self::allegatiDellaRigaDelPiano($progetto, $riga['id']) === [];
 

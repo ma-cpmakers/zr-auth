@@ -19,7 +19,7 @@ trait ProjectConsuntivi
     private function elencaVociDiConsuntivo(Request $richiesta, string $progetto, string $riga): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $tutte = (self::query($richiesta)['tutte'] ?? null) === 'true';
         [$stato, $pagina] = $this->pagina(
             $richiesta, "project.progetti.righe.voci.elenca:{$suo['id']}:{$riga}:".($tutte ? 'tutte' : 'mie'), 'ordine',
@@ -47,7 +47,7 @@ trait ProjectConsuntivi
     private function elencaConsuntivi(Request $richiesta, string $progetto): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         [$stato, $pagina] = $this->pagina(
             $richiesta, "project.progetti.consuntivi.elenca:{$suo['id']}", 'id',
             function () use ($suo, $chi) {
@@ -60,8 +60,17 @@ trait ProjectConsuntivi
         );
         $suo = $this->progettiDiProject[$suo['id']];
         $denaro = fn (array $importi) => self::denaroDiProject($suo, self::sommaDiProject($importi) ?? 0);
-        $tutti = array_values($suo['consuntivi'] ?? []);
-        $pagina['data'] = array_map(function (array $c) use ($suo, $chi, $denaro) {
+        $previsti = [];
+
+        foreach (array_unique(array_column($suo['consuntivi'] ?? [], 'riga_id')) as $riga) {
+            $previsti += self::previstiDeiConsuntivi($suo, $riga);
+        }
+
+        // Il previsto è quello di oggi: cambia col responsabile.
+        $diOggi = fn (array $c) => [...$c, 'quantita_prevista' => $previsti[$c['id']]['quantita'], 'importo_previsto' => $previsti[$c['id']]['importo']];
+        $tutti = array_map($diOggi, array_values($suo['consuntivi'] ?? []));
+        $pagina['data'] = array_map(function (array $c) use ($suo, $chi, $denaro, $diOggi) {
+            $c = $diOggi($c);
             $viva = $suo['righe'][$c['riga_id']] ?? null;
 
             return $this->voceDiConsuntivo($suo, $c['riga_id'], [...$c, 'consuntivo' => $c], $chi) + [
@@ -77,12 +86,15 @@ trait ProjectConsuntivi
         ]]];
     }
 
-    /** I consuntivi di righe che stanno per essere tolte ne tengono il nome: l'elenco del progetto le mostra ancora. */
+    /** I consuntivi di righe che stanno per essere tolte ne tengono ciò che l'elenco del progetto legge ancora: nome, responsabile e ore. */
     private static function conIlNomeDelleRighe(array $progetto, array $tolte): array
     {
         foreach ($progetto['consuntivi'] ?? [] as $id => $consuntivo) {
             if (isset($tolte[$consuntivo['riga_id']])) {
-                $progetto['consuntivi'][$id]['riga_nome'] = $progetto['righe'][$consuntivo['riga_id']]['nome'];
+                $tolta = $progetto['righe'][$consuntivo['riga_id']];
+                $progetto['consuntivi'][$id]['riga_nome'] = $tolta['nome'];
+                $progetto['consuntivi'][$id]['riga_responsabile'] = $tolta['responsabile_risorsa_id'] ?? null;
+                $progetto['consuntivi'][$id]['riga_ore'] = self::orePrincipaliDellaRiga($tolta);
             }
         }
 
@@ -187,7 +199,54 @@ trait ProjectConsuntivi
 
     private static function scostamentoDeiConsuntivi(array $progetto, string $riga): ?int
     {
-        return self::sommaDiProject(array_map(fn (array $c) => $c['importo'] - $c['importo_previsto'], array_values(self::consuntiviDellaRigaDelPiano($progetto, $riga))));
+        $previsti = self::previstiDeiConsuntivi($progetto, $riga);
+
+        return self::sommaDiProject(array_map(fn (array $c) => $c['importo'] - $previsti[$c['id']]['importo'], array_values(self::consuntiviDellaRigaDelPiano($progetto, $riga))));
+    }
+
+    /** Le Ore di lavoro previste di un'attività, in centesimi di ora. */
+    private static function orePrincipaliDellaRiga(array $riga): int
+    {
+        return (int) $riga['durata'] * self::ORE_AL_GIORNO_DI_PROJECT * ($riga['impegno'] ?? self::IMPEGNO_DI_PARTENZA);
+    }
+
+    /**
+     * Il previsto di oggi di ogni consuntivo di una riga, con la regola di App\Project\PrevistoDeiConsuntivi: quello fermato, salvo
+     * per le Ore di lavoro quando cambia il responsabile. Chi è uscito ha ciò che ha consuntivato, mai più del fermato; chi torna,
+     * le ore del piano meno quelle di chi c'è stato in mezzo.
+     *
+     * @return array<string, array{quantita: int, importo: int}>
+     */
+    private static function previstiDeiConsuntivi(array $progetto, string $riga): array
+    {
+        $suoi = array_values(self::consuntiviDellaRigaDelPiano($progetto, $riga));
+        $viva = $progetto['righe'][$riga] ?? null;
+        $ore = array_values(array_filter($suoi, fn (array $c) => $c['voce'] === 'ore'));
+        $previsti = [];
+
+        foreach ($suoi as $c) {
+            $previsti[$c['id']] = ['quantita' => $c['quantita_prevista'], 'importo' => $c['importo_previsto']];
+        }
+
+        foreach ($ore as $c) {
+            $responsabile = $viva === null ? ($c['riga_responsabile'] ?? null) : ($viva['responsabile_risorsa_id'] ?? null);
+            $altri = array_filter($ore, fn (array $altro) => $altro['risorsa_id'] !== $c['risorsa_id']);
+
+            if ($c['risorsa_id'] !== $responsabile) {
+                $quantita = min($c['quantita'], $c['quantita_prevista']);
+            } elseif (array_filter($altri, fn (array $altro) => $altro['id'] > $c['id']) !== []) {
+                $piano = $viva === null ? ($c['riga_ore'] ?? 0) : self::orePrincipaliDellaRiga($viva);
+                $quantita = min($c['quantita_prevista'], max(0, $piano - (int) array_sum(array_column($altri, 'quantita'))));
+            } else {
+                continue;
+            }
+
+            if ($quantita !== $c['quantita_prevista']) {
+                $previsti[$c['id']] = ['quantita' => $quantita, 'importo' => self::perDiProject((int) $c['prezzo_unitario'], $quantita, $c['divisore'])];
+            }
+        }
+
+        return $previsti;
     }
 
     /** @return list<array<string, mixed>> le voci di un'attività com'è adesso, con di chi è ciascuna: ore, altri costi, assegnazioni per id */
@@ -205,11 +264,13 @@ trait ProjectConsuntivi
         $delTeam = fn (?array $r) => ($r['tipo'] ?? null) === 'membro' ? ($r['nominato']['utente_id'] ?? null) : null;
         $delResponsabile = $delTeam($responsabile);
 
-        $voce = function (string $ordine, string $voce, ?string $assegnazione, ?array $risorsa, ?string $utente, array $previsto) use ($consuntivi) {
+        $previsti = self::previstiDeiConsuntivi($progetto, $riga['id']);
+
+        $voce = function (string $ordine, string $voce, ?string $assegnazione, ?array $risorsa, ?string $utente, array $previsto) use ($consuntivi, $previsti) {
             $suo = $consuntivi[self::chiaveDelConsuntivo($voce, $assegnazione, $risorsa['id'] ?? null)] ?? null;
 
             if ($suo !== null) {
-                $previsto = [$suo['misura'], $suo['divisore'], $suo['prezzo_unitario'], $suo['quantita_prevista'], $suo['importo_previsto']];
+                $previsto = [$suo['misura'], $suo['divisore'], $suo['prezzo_unitario'], $previsti[$suo['id']]['quantita'], $previsti[$suo['id']]['importo']];
             }
 
             return [
