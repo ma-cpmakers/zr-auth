@@ -258,6 +258,7 @@ return [
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
             'parti_per_modello_di_documento' => 'The template already has the maximum of :tetto parts. Delete an added part and try again.',
             'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',
+            'richieste_di_modifica_per_progetto' => 'The project already has the maximum of :tetto change requests. No more can be sent.',
             'righe_per_registro' => 'The log already has the maximum of :tetto rows. Delete a row and try again.',
             'decisioni_per_gate' => 'The gate already has the maximum of :tetto decisions that do not approve it: it can only be approved.',
             'predecessori_per_riga' => 'A row has at most :tetto predecessors. Remove some and try again.',

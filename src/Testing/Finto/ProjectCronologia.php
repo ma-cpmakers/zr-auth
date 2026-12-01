@@ -86,7 +86,7 @@ trait ProjectCronologia
     {
         return match ($accesso) {
             'sponsor' => self::COSTI_DI_CHI_GESTISCE, 'membro' => ['budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO],
-            'lettura' => ['obiettivo', 'perche', 'budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO], default => [],
+            'lettura' => ['descrizione', 'obiettivo', 'perche', 'budget_massimo', 'delega_budget_cambiamenti', ...self::COSTI_DI_CHI_GESTISCE, ...self::TOTALI_DEL_PROGETTO], default => [],
         };
     }
 

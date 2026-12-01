@@ -258,6 +258,7 @@ return [
             'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
             'parti_per_modello_di_documento' => 'La plantilla ya tiene el máximo de :tetto partes. Elimina una parte añadida y repite.',
             'righe_per_progetto' => 'El plan ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
+            'richieste_di_modifica_per_progetto' => 'El proyecto ya tiene el máximo de :tetto solicitudes de cambio. No se pueden enviar más.',
             'righe_per_registro' => 'El registro ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
             'decisioni_per_gate' => 'El gate ya tiene el máximo de :tetto decisiones que no lo aprueban: solo se puede aprobar.',
             'predecessori_per_riga' => 'Una fila tiene como máximo :tetto predecesoras. Quita alguna y repite.',

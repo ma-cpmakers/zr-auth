@@ -64,6 +64,11 @@ trait ProjectDelega
             $dopo['delega_budget'] = $campi['budget_cambiamenti']['importo'] ?? null;
         }
 
+        // Autorità e budget stanno nel pannello del gate: cambiati, la versione del piano cresce.
+        if (($dopo['delega_autorita'] ?? null) !== ($progetto['delega_autorita'] ?? null) || ($dopo['delega_budget'] ?? null) !== ($progetto['delega_budget'] ?? null)) {
+            $dopo['versione_piano']++;
+        }
+
         if ($dopo != $progetto) {
             $dopo['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
             $this->salvaProgetto($dopo, $chi);

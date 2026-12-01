@@ -258,6 +258,7 @@ return [
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
             'parti_per_modello_di_documento' => 'Il modello ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
             'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
+            'richieste_di_modifica_per_progetto' => 'Il progetto ha già il massimo di :tetto richieste di modifica. Non se ne possono mandare altre.',
             'righe_per_registro' => 'Il registro ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'decisioni_per_gate' => 'Il gate ha già il massimo di :tetto decisioni che non lo approvano: si può solo approvarlo.',
             'predecessori_per_riga' => 'Una riga ha al più :tetto predecessori. Togline qualcuno e ripeti.',
