@@ -60,7 +60,8 @@ trait ProjectGate
             'decisioni' => $this->decisioniDelGate($suo, $gate['id']),
             'approva_piano' => array_search($gate['padre_id'], $fasi, true) === 1 && ! isset($this->pianiInizialiDiProject[$suo['id']]),
             'versione_piano' => $suo['versione_piano'],
-        ]]];
+            // Sul gate di chiusura c'è anche l'accettazione dei deliverable: chi decide non ha la vista «Chiusura».
+        ] + (self::gateDiChiusuraDiProject($suo) === $gate['id'] ? ['accettazione' => $this->voceAccettazioneDeiDeliverable($suo, $chi)] : [])]];
     }
 
     /** @return array<string, mixed> la riga che è un gate di questo progetto: ogni altra è 404 */
@@ -131,7 +132,10 @@ trait ProjectGate
         }
 
         if ($posto !== count($fasi) - 1) {
-            return [$segno('piano_iniziale_presente', isset($this->pianiInizialiDiProject[$progetto['id']]))];
+            return [
+                $segno('piano_iniziale_presente', isset($this->pianiInizialiDiProject[$progetto['id']])),
+                $segno('rapporto_settimanale', ! $this->settimanaMancante($progetto)),
+            ];
         }
 
         $rischi = $this->vociDelRegistro($progetto['id'], 'rischi');
@@ -143,6 +147,7 @@ trait ProjectGate
             // Senza nessun rischio né questione scritti i registri non risultano chiusi.
             $mancanti('registri_chiusi', $rischi === [] && $questioni === [] ? 1 : $aperte),
             $segno('lezioni_raccolte', $this->vociDelRegistro($progetto['id'], 'lezioni') !== []),
+            $segno('costi_consuntivati', self::costiConsuntivatiDiProject($progetto)),
         ];
     }
 
@@ -585,6 +590,15 @@ trait ProjectGate
     {
         if ($progetto['tipo'] === 'scrum') {
             return $progetto['stato'];
+        }
+
+        if (($progetto['chiuso_il'] ?? null) !== null) {
+            return 'chiuso';
+        }
+
+        // Dopo una riapertura, finché non si chiude di nuovo, è «in chiusura».
+        if (($progetto['riaperto_il'] ?? null) !== null) {
+            return 'in_chiusura';
         }
 
         $fasi = self::fasiDiProject(new AlberoDiProject($progetto['righe']));

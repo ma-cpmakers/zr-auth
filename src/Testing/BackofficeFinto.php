@@ -58,6 +58,7 @@ use Zeiras\Auth\Testing\Finto\Staff;
 use Zeiras\Auth\Testing\Finto\StaffAssistenza;
 use Zeiras\Auth\Testing\Finto\StaffUtenti;
 use Zeiras\Auth\Testing\Finto\StaffWorkspace;
+use Zeiras\Auth\Testing\Finto\ProjectChiusura;
 use Zeiras\Auth\Testing\Finto\ProjectRigheAllegati;
 use Zeiras\Auth\Testing\Finto\ProjectRigheCommenti;
 use Zeiras\Auth\Testing\Finto\ProjectRigheCrm;
@@ -121,6 +122,7 @@ final class BackofficeFinto
     use ProjectRigheCommenti;
     use ProjectRigheCrm;
     use ProjectRighePromemoria;
+    use ProjectChiusura;
     use SchedeCrm;
     use Retrospettiva;
     use Staff;
@@ -354,6 +356,11 @@ final class BackofficeFinto
         ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/assegnazioni/([^/]+)$#', 'project.progetti.righe.assegnazioni.modifica'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/assegnazioni/([^/]+)$#', 'project.progetti.righe.assegnazioni.elimina'],
         ['GET', '#^/v1/project/progetti/([^/]+)/costi$#', 'project.progetti.costi.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/indici$#', 'project.progetti.indici.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/indici$#', 'project.progetti.indici.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/rapporti$#', 'project.progetti.rapporti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/rapporti$#', 'project.progetti.rapporti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/rapporti/([^/]+)$#', 'project.progetti.rapporti.modifica'],
         ['GET', '#^/v1/project/progetti/([^/]+)/carico$#', 'project.progetti.carico.mostra'],
         ['GET', '#^/v1/project/progetti/([^/]+)/carico/celle$#', 'project.progetti.carico.celle.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/carico/accettazioni$#', 'project.progetti.carico.accettazioni.crea'],
@@ -417,6 +424,12 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/gate/([^/]+)/approvazione$#', 'project.progetti.gate.approvazione.crea'],
         ['POST', '#^/v1/project/progetti/([^/]+)/gate/([^/]+)/decisioni$#', 'project.progetti.gate.decisioni.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/cronologia/([^/]+)$#', 'project.progetti.cronologia.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/chiusura$#', 'project.progetti.chiusura.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/chiusura$#', 'project.progetti.chiusura.modifica'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/chiusura/accettazione$#', 'project.progetti.chiusura.accettazione.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/chiusura/accettazione$#', 'project.progetti.chiusura.accettazione.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.elimina'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/delega$#', 'project.progetti.delega.modifica'],
         ['POST', '#^/v1/project/progetti/([^/]+)/piano/anteprime$#', 'project.progetti.piano.anteprime.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.elenca'],
@@ -1056,6 +1069,13 @@ final class BackofficeFinto
 
     /** L'operationId del metodo in corso: la guardia del gettone lo confronta con quelli che l'accettazione obbligatoria lascia aperti (#1699). */
     private ?string $operazioneInCorso = null;
+
+    /** Il verbo e l'`Idempotency-Key` della richiesta in corso, per la guardia del progetto chiuso. */
+    private string $metodoInCorso = 'GET';
+
+    private ?string $chiaveInCorso = null;
+
+    private ?Request $richiestaInCorso = null;
 
     /** Turnstile in utenti.crea: spento (null), `acceso`, o `guasto` (Cloudflare non risponde). */
     private ?string $turnstile = null;
@@ -1800,6 +1820,9 @@ final class BackofficeFinto
         $this->agenteFirmato = null;
         $this->luogoFirmato = null;
         $this->operazioneInCorso = $operazione;
+        $this->metodoInCorso = $richiesta->method();
+        $this->richiestaInCorso = $richiesta;
+        $this->chiaveInCorso = $richiesta->hasHeader('Idempotency-Key') ? $richiesta->toPsrRequest()->getHeaderLine('Idempotency-Key') : null;
 
         try {
             if (in_array($operazione, self::SENZA_GETTONE, true)) {
@@ -1904,6 +1927,12 @@ final class BackofficeFinto
                 'staff.workspace.project.nominativi.anonimizzazione.crea' => $this->anonimizzaNominativiDiProjectDelloStaff($richiesta, $corpo, $parametri[0]),
                 'project.progetti.mostra' => $this->mostraProgetto($richiesta, $parametri[0]),
                 'project.progetti.modifica' => $this->modificaProgetto($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.mostra' => $this->mostraChiusuraDiProject($richiesta, $parametri[0]),
+                'project.progetti.chiusura.modifica' => $this->modificaChiusuraDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.accettazione.crea' => $this->accettaDeliverableDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.accettazione.elimina' => $this->togliAccettazioneDiProject($richiesta, $parametri[0]),
+                'project.progetti.chiusura.conferma.crea' => $this->chiudiProgetto($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.conferma.elimina' => $this->riapriProgetto($richiesta, $parametri[0]),
                 'project.progetti.delega.modifica' => $this->modificaDelegaDiProject($richiesta, $corpo, $parametri[0]),
                 'project.progetti.piano.anteprime.crea' => $this->provaUnAnteprima($richiesta, $corpo, $parametri[0]),
                 'project.progetti.richieste.elenca' => $this->elencaRichiesteDiProject($richiesta, $parametri[0]),
@@ -1951,6 +1980,11 @@ final class BackofficeFinto
                 'project.progetti.righe.assegnazioni.modifica' => $this->modificaAssegnazione($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
                 'project.progetti.righe.assegnazioni.elimina' => $this->eliminaAssegnazione($richiesta, $parametri[0], $parametri[1], $parametri[2]),
                 'project.progetti.costi.mostra' => $this->mostraCostiDiProject($richiesta, $parametri[0]),
+                'project.progetti.indici.mostra' => $this->mostraIndiciDiProject($richiesta, $parametri[0]),
+                'project.progetti.indici.modifica' => $this->modificaIndiciDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.rapporti.elenca' => $this->elencaRapportiDiProject($richiesta, $parametri[0]),
+                'project.progetti.rapporti.crea' => $this->creaRapportoDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.rapporti.modifica' => $this->modificaRapportoDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.carico.mostra' => $this->mostraCaricoDiProject($richiesta, $parametri[0]),
                 'project.progetti.carico.celle.elenca' => $this->elencaCelleDelCarico($richiesta, $parametri[0]),
                 'project.progetti.carico.accettazioni.crea' => $this->accettaIlSovraccarico($richiesta, $corpo, $parametri[0]),

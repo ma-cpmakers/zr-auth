@@ -781,6 +781,14 @@ return [
         'title' => 'Richiesta non più applicabile',
         'detail' => 'Un cambio della richiesta non si può più applicare al piano di oggi: non è stato scritto niente e la richiesta resta com\'è. pointer dice quale. Chi gestisce la ritira e ne manda una nuova.',
     ],
+    'progetto_chiuso' => [
+        'title' => 'Progetto chiuso',
+        'detail' => 'Il progetto è chiuso: si legge e non si modifica. Riaprilo con project.progetti.chiusura.conferma.elimina per scriverci.',
+    ],
+    'chiusura_non_pronta' => [
+        'title' => 'Chiusura non pronta',
+        'detail' => 'Il progetto non si può ancora chiudere: manca dice quali voci della chiusura non sono a posto.',
+    ],
     'fuori_delega' => [
         'title' => 'Fuori dalla delega',
         'detail' => 'Il piano è approvato e questa modifica va oltre la delega del project manager: non è stato scritto niente. motivi, cambi ed effetto dicono perché e di quanto. Per applicarla serve una richiesta di modifica a chi decide.',

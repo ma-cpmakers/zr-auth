@@ -230,10 +230,10 @@ trait ProjectRegistri
      * @param  array<string, mixed>  $dati
      * @param  string|null  $oggi  col giorno di chi scrive, i campi che non si danno partono come in una riga scritta a mano
      */
-    private function rigaDiRegistroNataDaSola(array $progetto, string $registro, array $colonne, array $dati, ?string $oggi = null): void
+    private function rigaDiRegistroNataDaSola(array $progetto, string $registro, array $colonne, array $dati, ?string $oggi = null, string $origine = 'gate'): void
     {
         $partenze = $oggi === null ? [] : array_map(fn (array $campo) => $campo[0], self::campiDelRegistro($registro, $progetto, $oggi));
-        $voce = [...self::voceVuota($progetto['id'], $registro, self::id()), 'origine' => 'gate', ...$colonne];
+        $voce = [...self::voceVuota($progetto['id'], $registro, self::id()), 'origine' => $origine, ...$colonne];
         $voce['dati'] = array_replace($partenze, $dati);
         $voce['creata_il'] = $voce['aggiornata_il'] = now()->toImmutable()->startOfMillisecond();
 

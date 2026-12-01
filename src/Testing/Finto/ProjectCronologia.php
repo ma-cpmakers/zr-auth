@@ -14,7 +14,7 @@ trait ProjectCronologia
 {
     private const REGISTRATI_DEL_PROGETTO = [
         'nome' => null, 'decide' => null, 'inizio' => 'tempi', 'chiusure' => 'tempi', 'obiettivo' => 'obiettivi', 'perche' => 'obiettivi',
-        'fine_desiderata' => 'obiettivi', 'budget_massimo' => 'obiettivi', 'riserva' => 'costi',
+        'fine_desiderata' => 'obiettivi', 'budget_massimo' => 'obiettivi', 'riserva' => 'costi', 'indici_accesi' => null,
     ];
 
     private const REGISTRATI_DELLA_RIGA = [

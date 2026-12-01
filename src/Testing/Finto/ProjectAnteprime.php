@@ -17,6 +17,11 @@ trait ProjectAnteprime
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+
+        if (array_key_exists('richiesta_id', $corpo)) {
+            return $this->provaDiChiDecide($richiesta, $corpo, $chi, $suo);
+        }
+
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $this->frena("freni:anteprime:{$chi['workspace']}:{$chi['persona']}", self::ANTEPRIME_AL_MINUTO, 60);
         $this->testi->validaCorpo($corpo, self::regoleDeiCambi());
@@ -64,6 +69,59 @@ trait ProjectAnteprime
         }
 
         return [200, ['data' => $dati, 'versione_piano' => $versione]];
+    }
+
+    /**
+     * L'anteprima di chi decide (#4583, T19.11): l'effetto coi valori che autorizzerebbe, con gli errori della decisione.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @param  array<string, mixed>  $chi
+     * @param  array<string, mixed>  $suo  il progetto
+     * @return array{int, array<string, mixed>}
+     */
+    private function provaDiChiDecide(Request $richiesta, array $corpo, array $chi, array $suo): array
+    {
+        $id = Testi::pulisci($corpo)['richiesta_id'] ?? null;
+        $sua = is_string($id) ? ($this->richiesteDiProject[strtolower($id)] ?? null) : null;
+        $sua = $sua !== null && $sua['progetto'] === $suo['id'] ? $sua : null;
+
+        if ($sua !== null) {
+            $this->soloChiPuoDecidereLaRichiesta($suo, $chi, $sua);
+        }
+
+        $this->frena("freni:anteprime:{$chi['workspace']}:{$chi['persona']}", self::ANTEPRIME_AL_MINUTO, 60);
+        $this->testi->validaCorpo($corpo, [
+            'richiesta_id' => ['bail', 'required', 'string', 'max:64'],
+            'valori_autorizzati' => ['bail', 'sometimes', 'array', 'list', 'max:'.self::CAMBI_DI_UNA_RICHIESTA],
+            'valori_autorizzati.*' => ['bail', 'required', 'array:indice,campi'],
+            'valori_autorizzati.*.indice' => ['bail', 'required', 'integer:strict', 'min:0'],
+            'valori_autorizzati.*.campi' => ['bail', 'required', 'array'],
+        ]);
+        $valori = array_values(Testi::pulisci($corpo)['valori_autorizzati'] ?? []);
+
+        if ($sua === null) {
+            throw new Problema('dati_non_validi', [[
+                'detail' => $this->testi->testo('validation.exists', ['attribute' => 'richiesta_id']), 'regola' => 'non_trovato', 'pointer' => '#/richiesta_id',
+            ]]);
+        }
+
+        if (! in_array($sua['stato'], self::RICHIESTE_APERTE, true)) {
+            throw new Problema('richiesta_gia_decisa');
+        }
+
+        if (count($sua['cambi']) > $this->cambiProvabili($suo)) {
+            throw new Problema('richiesta_non_applicabile', estensioni: ['pointer' => '#/cambi']);
+        }
+
+        $this->controllaIValoriAutorizzati($sua, $valori);
+        $versione = $suo['versione_piano'];
+        $prova = $this->provaDeiCambi($richiesta, $suo, $this->cambiAutorizzati($suo, $sua, $valori));
+
+        if (isset($prova['rifiuto'])) {
+            throw $this->rifiutoDellaDecisione($suo, $sua, $valori, ...$prova['rifiuto']);
+        }
+
+        return [200, ['data' => ['effetto' => $this->effettoDiOggi($suo, $prova['effetto'], 'gestisce')], 'versione_piano' => $versione]];
     }
 
     /** Il codice è quello della scrittura, col puntatore sul cambio; un oggetto che non c'è è `dati_non_validi`. */

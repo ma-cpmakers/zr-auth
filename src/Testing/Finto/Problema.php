@@ -47,6 +47,8 @@ final class Problema extends RuntimeException
         'piano_non_approvato' => 409,
         'richiesta_gia_decisa' => 409,
         'richiesta_non_applicabile' => 409,
+        'progetto_chiuso' => 409,
+        'chiusura_non_pronta' => 409,
         'piano_senza_date' => 409,
         'approvatore_non_disponibile' => 409,
         'approvatore_gia_indicato' => 409,

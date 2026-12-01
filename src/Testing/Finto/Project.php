@@ -23,6 +23,7 @@ trait Project
     use ProjectConsuntivi;
     use ProjectCosti;
     use ProjectCronologia;
+    use ProjectMonitoraggio;
     use ProjectRaci;
     use ProjectRegistrazioni;
     use ProjectScrum;
@@ -505,7 +506,7 @@ trait Project
                 'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => [], 'raci' => [], 'nomine_tolte' => [],
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
-                'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1,
+                'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1, 'indici_accesi' => false,
                 'righe' => $scrum ? [] : self::pianoDiPartenzaDiProject($lingua),
                 'creato_il' => $ora, 'aggiornato_il' => $ora,
             ];
@@ -1207,7 +1208,13 @@ trait Project
     {
         $progetto = $this->progettiDiProject[strtolower($id)] ?? null;
 
-        return $progetto !== null && $progetto['workspace'] === $workspace ? $progetto : throw new Problema('non_trovato');
+        if ($progetto === null || $progetto['workspace'] !== $workspace) {
+            throw new Problema('non_trovato');
+        }
+
+        $this->pretendiProgettoAperto($progetto);
+
+        return $progetto;
     }
 
     /**
@@ -1272,7 +1279,11 @@ trait Project
             'budget_massimo' => $progetto['budget_massimo'] === null ? null : ['importo' => $progetto['budget_massimo'], 'valuta' => $progetto['valuta']],
             'valuta' => $progetto['valuta'], 'decide' => $progetto['decide'],
             'avvio_chiuso_il' => $progetto['avvio_chiuso_il'] === null ? null : self::iso($progetto['avvio_chiuso_il']),
-            'stato' => $stato, 'accesso' => $accesso,
+            'stato' => $stato,
+            'chiuso_il' => ($progetto['chiuso_il'] ?? null) === null ? null : self::iso($progetto['chiuso_il']),
+            'chiuso_da' => $this->chiHaChiuso($progetto['chiuso_da'] ?? null),
+            'riaperto_il' => ($progetto['riaperto_il'] ?? null) === null ? null : self::iso($progetto['riaperto_il']),
+            'accesso' => $accesso,
             'responsabilita' => array_values(array_intersect(self::RESPONSABILITA_DI_SCRUM, self::funzioniNelProgetto($progetto, $chi['persona']))),
             'referente' => $responsabile === null ? null : [
                 'utente_id' => $responsabile,
@@ -1281,6 +1292,7 @@ trait Project
             ],
             'attivita_totali' => $riassunti['attivita_totali'], 'versione_piano' => $progetto['versione_piano'],
             'fine_prevista' => $riassunti['fine_prevista'], 'avanzamento' => $riassunti['avanzamento'],
+            'indici_accesi' => self::indiciAccesi($progetto), ...$this->spiECpi($progetto, $accesso),
             'fase_corrente' => $riassunti['fase_corrente'], 'chiusure' => $progetto['chiusure'],
             'stato_piano' => $stato === 'chiuso' ? 'chiuso' : ($iniziale === null ? 'in_costruzione' : 'approvato'),
             'piano_iniziale_in_vigore' => $iniziale['versione'] ?? null,
@@ -1294,8 +1306,8 @@ trait Project
         ];
 
         $nascosti = match ($accesso) {
-            'membro' => ['budget_massimo'],
-            'lettura' => ['descrizione', 'obiettivo', 'perche', 'budget_massimo'],
+            'membro' => ['budget_massimo', 'spi', 'cpi'],
+            'lettura' => ['descrizione', 'obiettivo', 'perche', 'budget_massimo', 'spi', 'cpi'],
             default => [],
         };
 
@@ -1305,6 +1317,19 @@ trait Project
         }
 
         return array_merge($voce, array_fill_keys($nascosti, null));
+    }
+
+    /** @return array{nome: string|null, rimosso: bool}|null chi l'ha chiuso, col nome di adesso */
+    private function chiHaChiuso(?string $id): ?array
+    {
+        if ($id === null) {
+            return null;
+        }
+
+        $persona = $this->persone[$id] ?? null;
+        $nome = trim(($persona['nome'] ?? '').' '.($persona['cognome'] ?? '')) ?: null;
+
+        return ['nome' => $nome, 'rimosso' => $nome === null];
     }
 
     /** L'`area_id` è una cartella attiva del workspace. */

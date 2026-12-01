@@ -781,6 +781,14 @@ return [
         'title' => 'Request no longer applicable',
         'detail' => 'A change in the request can no longer be applied to today\'s plan: nothing was written and the request stays as it is. pointer says which one. Whoever manages the project withdraws it and sends a new one.',
     ],
+    'progetto_chiuso' => [
+        'title' => 'Project closed',
+        'detail' => 'The project is closed: it is read-only. Reopen it with project.progetti.chiusura.conferma.elimina to write to it.',
+    ],
+    'chiusura_non_pronta' => [
+        'title' => 'Not ready to close',
+        'detail' => 'The project cannot be closed yet: manca says which closing items are not done.',
+    ],
     'fuori_delega' => [
         'title' => 'Outside the delegation',
         'detail' => 'The plan is approved and this change goes beyond the project manager\'s delegation: nothing was written. motivi, cambi and effetto say why and by how much. Applying it takes a change request to whoever decides.',
