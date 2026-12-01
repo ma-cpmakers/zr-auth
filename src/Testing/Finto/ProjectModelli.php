@@ -65,6 +65,29 @@ trait ProjectModelli
     }
 
     /** @return array{int, array<string, mixed>} */
+    /** Il modello coi dati di un progetto: il finto non ne ha, quindi i blocchi e i testi non portano né dati né valori. */
+    private function anteprimaDelModello(Request $richiesta, string $modello): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $query = $this->testi->validaQuery(self::query($richiesta), [
+            'progetto_id' => ['bail', 'required', 'string', 'max:26'],
+            'lingua' => ['sometimes', 'bail', 'string', Rule::in(self::LINGUE_DEI_MODELLI)],
+        ]);
+        self::modelloCheCe($modello);
+        $suo = $this->progettoColPiano($chi['workspace'], $query['progetto_id']);
+        $intero = $this->modelloIntero($chi['workspace'], $modello, $query['lingua'] ?? $this->linguaDeiModelli());
+
+        return [200, ['data' => [
+            ...array_diff_key($intero, ['parti' => true, 'livello' => true]),
+            'progetto_id' => $suo['id'],
+            'parti' => array_map(fn (array $parte) => [
+                'id' => $parte['codice'], 'codice' => $parte['codice'], 'genere' => $parte['genere'], 'fonte' => $parte['fonte'], 'forma' => $parte['forma'],
+                'titolo' => $parte['titolo'], 'testo' => $parte['testo'], 'indicazione' => $parte['indicazione'], 'tolta' => $parte['tolta'], 'origine' => $parte['origine'],
+                'riservata' => false, 'valori' => null, 'dati' => null, 'file' => null, 'all_origine' => null,
+            ], $intero['parti']),
+        ]]];
+    }
+
     private function mostraModello(Request $richiesta, string $modello): array
     {
         $workspace = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT)['workspace'];
