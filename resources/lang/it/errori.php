@@ -842,6 +842,14 @@ return [
         'title' => 'Progetto chiuso',
         'detail' => 'Il progetto è chiuso: si legge e non si modifica. Riaprilo con project.progetti.chiusura.conferma.elimina per scriverci.',
     ],
+    'board_non_portabile' => [
+        'title' => 'Board non portabile',
+        'detail' => "Questa board non si porta in Project: sta in un'area Edilizia o nel cestino. project.passaggi.board.elenca dice il motivo di ogni board. Non ripetere la richiesta uguale.",
+    ],
+    'board_gia_portata' => [
+        'title' => 'Board già portata',
+        'detail' => "Questa board è già stata portata in Project e il suo progetto esiste ancora: aprilo, oppure eliminalo e riapri la board prima di portarla di nuovo.",
+    ],
     'chiusura_non_pronta' => [
         'title' => 'Chiusura non pronta',
         'detail' => 'Il progetto non si può ancora chiudere: manca dice quali voci della chiusura non sono a posto.',

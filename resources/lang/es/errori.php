@@ -842,6 +842,14 @@ return [
         'title' => 'Proyecto cerrado',
         'detail' => 'El proyecto está cerrado: es de solo lectura. Reábrelo con project.progetti.chiusura.conferma.elimina para escribir en él.',
     ],
+    'board_non_portabile' => [
+        'title' => 'Tablero no transferible',
+        'detail' => "Este tablero no se puede llevar a Project: está en un área de Construcción o en la papelera. project.passaggi.board.elenca da el motivo de cada tablero. No repitas la misma solicitud.",
+    ],
+    'board_gia_portata' => [
+        'title' => 'Tablero ya transferido',
+        'detail' => "Este tablero ya se llevó a Project y su proyecto sigue existiendo: ábrelo, o elimínalo y reabre el tablero antes de llevarlo de nuevo.",
+    ],
     'chiusura_non_pronta' => [
         'title' => 'Cierre no preparado',
         'detail' => 'El proyecto todavía no se puede cerrar: manca dice qué puntos del cierre faltan.',

@@ -842,6 +842,14 @@ return [
         'title' => 'Project closed',
         'detail' => 'The project is closed: it is read-only. Reopen it with project.progetti.chiusura.conferma.elimina to write to it.',
     ],
+    'board_non_portabile' => [
+        'title' => 'Board cannot be brought over',
+        'detail' => "This board cannot be brought into Project: it is in a Construction area or in the trash. project.passaggi.board.elenca gives the reason for each board. Do not repeat the same request.",
+    ],
+    'board_gia_portata' => [
+        'title' => 'Board already brought over',
+        'detail' => "This board was already brought into Project and its project still exists: open it, or delete it and reopen the board before bringing it over again.",
+    ],
     'chiusura_non_pronta' => [
         'title' => 'Not ready to close',
         'detail' => 'The project cannot be closed yet: manca says which closing items are not done.',
