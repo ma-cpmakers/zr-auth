@@ -263,6 +263,16 @@ trait Project
                     continue;
                 }
 
+                // Il nome di una risorsa chiesta in una richiesta di modifica (#4583) sta in un nominativo suo.
+                if ($tipo === 'richiesta') {
+                    $trovati[$id] = [
+                        'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],
+                        'uso' => ['tipo' => $tipo, 'funzione' => null, 'risorsa_tipo' => null, 'ruolo' => null, 'attuale' => $vivo !== null, 'eliminata' => $vivo === null],
+                    ];
+
+                    continue;
+                }
+
                 $riga = $vivo[$tipo === 'nomina' ? 'nomine' : 'risorse'][$oggetto] ?? null;
                 $trovati[$id] = [
                     'nominativo_id' => $id, 'nome' => $nome, 'progetto' => ['id' => $progetto, 'nome' => $vivo['nome'] ?? null, 'eliminato' => $vivo === null],
@@ -1204,6 +1214,11 @@ trait Project
      */
     private function accessoAlProgetto(array $progetto, array $chi): string
     {
+        // I cambi di una richiesta li esegue chi la può chiedere o decidere, anche se non scrive il piano (#4583).
+        if ($this->perContoDiUnaRichiesta === $progetto['id']) {
+            return 'gestisce';
+        }
+
         $sue = self::funzioniNelProgetto($progetto, $chi['persona']);
 
         if (in_array($this->membri[$chi['workspace']][$chi['persona']], ['proprietario', 'amministratore'], true)
@@ -1270,8 +1285,7 @@ trait Project
             'slittamento' => $iniziale === null || $iniziale['fine'] === null || $prevista === null ? null : (new CalendarioDiProject($paese, $progetto['chiusure']))->distanza($iniziale['fine'], $prevista),
             // Decidere non dipende dall'accesso: è di chi la Governance indica.
             'posso_decidere' => self::puoDecidereAiGate($progetto, $chi['persona']),
-            // Il finto non ha ancora le richieste di modifica.
-            'richieste_da_decidere' => 0,
+            'richieste_da_decidere' => $this->richiesteDaDecidere($progetto, $chi['persona']),
             'delega' => $this->voceDelega($progetto, $accesso),
             'paese' => $paese,
             'creato_il' => self::iso($progetto['creato_il']), 'aggiornato_il' => self::iso($progetto['aggiornato_il']),
