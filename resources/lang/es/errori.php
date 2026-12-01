@@ -765,6 +765,10 @@ return [
         'title' => 'Motivo no modificable',
         'detail' => 'El motivo se añade una sola vez, y solo a un cambio hecho por delegación que no tiene ninguno. Vuelve a leer la entrada con project.progetti.cronologia.elenca.',
     ],
+    'fuori_delega' => [
+        'title' => 'Fuera de la delegación',
+        'detail' => 'El plan está aprobado y este cambio supera la delegación del jefe de proyecto: no se ha escrito nada. motivi, cambi y effetto dicen por qué y cuánto. Para aplicarlo hace falta una solicitud de cambio a quien decide.',
+    ],
     'piano_senza_date' => [
         'title' => 'Plan sin fecha de inicio',
         'detail' => 'Esta puerta aprueba el plan y el proyecto no tiene fecha de inicio: una línea base sin fechas no mide nada. Escribe inizio con project.progetti.modifica.',

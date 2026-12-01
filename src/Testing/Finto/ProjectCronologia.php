@@ -143,6 +143,8 @@ trait ProjectCronologia
                 'id' => self::id(), 'creata_il' => now()->toImmutable()->startOfMillisecond(), 'autore_id' => $chi['persona'],
                 'oggetto_tipo' => $tipo, 'oggetto_id' => $id, 'oggetto_nome' => $nomeOggetto, 'nominativo' => $nominativo,
                 'dato' => $dato, 'gruppo' => $gruppo, 'prima' => $da, 'dopo' => $a,
+                // A piano approvato un dato controllato è passato per delega. Il 409 `fuori_delega` il finto non lo calcola.
+                'via' => $gruppo !== null && isset($this->pianiInizialiDiProject[$dopo['id']]) ? 'delega' : 'libero',
             ];
         };
         // Un nominativo per nomina o risorsa, come nel backoffice: lo porta la voce, e solo la coppia del responsabile nata insieme lo condivide.

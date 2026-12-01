@@ -43,6 +43,7 @@ final class Problema extends RuntimeException
         'gate_non_richiesto' => 409,
         'versione_superata' => 409,
         'motivo_non_modificabile' => 409,
+        'fuori_delega' => 409,
         'piano_senza_date' => 409,
         'approvatore_non_disponibile' => 409,
         'approvatore_gia_indicato' => 409,

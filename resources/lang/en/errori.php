@@ -765,6 +765,10 @@ return [
         'title' => 'Reason cannot be changed',
         'detail' => 'A reason can be added only once, and only to a change made under delegation that has none. Read the entry again with project.progetti.cronologia.elenca.',
     ],
+    'fuori_delega' => [
+        'title' => 'Outside the delegation',
+        'detail' => 'The plan is approved and this change goes beyond the project manager\'s delegation: nothing was written. motivi, cambi and effetto say why and by how much. Applying it takes a change request to whoever decides.',
+    ],
     'piano_senza_date' => [
         'title' => 'Plan without a start date',
         'detail' => 'This gate approves the plan, and the project has no start date: a baseline without dates measures nothing. Set inizio with project.progetti.modifica.',

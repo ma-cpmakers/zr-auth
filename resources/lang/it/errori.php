@@ -765,6 +765,10 @@ return [
         'title' => 'Motivo non modificabile',
         'detail' => 'Il motivo si aggiunge una volta sola, e solo a una modifica passata per delega che non ne ha uno. Rileggi la voce con project.progetti.cronologia.elenca.',
     ],
+    'fuori_delega' => [
+        'title' => 'Fuori dalla delega',
+        'detail' => 'Il piano è approvato e questa modifica va oltre la delega del project manager: non è stato scritto niente. motivi, cambi ed effetto dicono perché e di quanto. Per applicarla serve una richiesta di modifica a chi decide.',
+    ],
     'piano_senza_date' => [
         'title' => 'Piano senza data di inizio',
         'detail' => 'Questo gate approva il piano, e il progetto non ha la data di inizio: un piano iniziale senza date non misura niente. Scrivi inizio con project.progetti.modifica.',
