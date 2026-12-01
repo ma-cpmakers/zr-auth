@@ -10,13 +10,16 @@ use Illuminate\Validation\Rule;
 
 /**
  * I documenti di un progetto nel backoffice finto (#4588, zr-project R-24): `project.progetti.documenti.elenca`, `.crea`, `.mostra`,
- * `.modifica`, `.elimina`, `.parti.crea`, `.parti.modifica`, `.parti.elimina` e `.ripristino.crea`, con le parti materializzate dal modello del workspace e le scadenze calcolate come nel backoffice.
+ * `.modifica`, `.elimina`, `.parti.crea`, `.parti.modifica`, `.parti.elimina`, `.ripristino.crea`, `.versioni.crea`, `.versioni.elenca`,
+ * `.versioni.mostra` e `.bozza.crea`, con le parti materializzate dal modello del workspace e le scadenze calcolate come nel backoffice.
  */
 trait ProjectDocumenti
 {
     private const CAMPI_DI_UNA_PARTE_DI_DOCUMENTO = ['id', 'codice', 'genere', 'fonte', 'forma', 'titolo', 'testo', 'indicazione', 'tolta', 'origine'];
 
     private const PARTI_PER_DOCUMENTO = 100;
+
+    private const VERSIONI_PER_DOCUMENTO = 200;
 
     private const FORME_DELLE_PARTI = [
         'testo' => ['paragrafo', 'titolo', 'elenco', 'tabella', 'nota'],
@@ -89,7 +92,7 @@ trait ProjectDocumenti
             $this->documentiDiProject[$suo['id']][$id] = [
                 'id' => $id, 'modello' => $campi['modello'], 'stato' => 'bozza', 'versione' => 1, 'lingua' => $campi['lingua'] ?? $this->linguaDeiModelli(),
                 'responsabile_id' => $manager['nominativo_id'] ?? null, 'scadenza' => null,
-                'modificato_il' => now()->toImmutable()->startOfMillisecond(), 'modificato_da' => $chi['persona'],
+                'modificato_il' => now()->toImmutable()->startOfMillisecond(), 'modificato_da' => $chi['persona'], 'versioni' => [],
                 'parti' => array_map(fn (string $codice) => self::nuovaParteDiDocumento($codice, array_map(fn (array $parti) => $parti[$codice], $perLingua)), array_map('strval', array_keys($perLingua['it']))),
             ];
 
@@ -102,15 +105,195 @@ trait ProjectDocumenti
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoColPiano($chi['workspace'], $progetto);
-        parse_str((string) parse_url($richiesta->url(), PHP_URL_QUERY), $query);
-        $campi = $this->testi->validaCorpo($query, ['lingua' => self::regolaDellaLinguaDelModello()]);
+        $campi = $this->testi->validaQuery(self::query($richiesta), [
+            'lingua' => self::regolaDellaLinguaDelModello(),
+            'versione' => ['sometimes', 'bail', 'integer', 'min:1', 'max:65535'],
+        ]);
         $uno = $this->suoDocumento($suo['id'], $documento);
+        $numero = isset($campi['versione']) ? (int) $campi['versione'] : $uno['versione'];
+        $parti = $numero === $uno['versione'] && $uno['stato'] === 'bozza' ? self::copiaDelDocumento($uno) : $this->suaVersione($uno, $numero)['parti'];
 
         return [200, ['data' => [
             ...$this->voceDiDocumento($suo, $uno['modello'], $campi['lingua'] ?? $uno['lingua']),
             'riferimento' => self::modelliDiBase()[$uno['modello']]['riferimento'],
-            'parti' => array_map(fn (array $parte) => self::parteDiDocumento($parte, $uno['lingua']), $uno['parti']),
+            'versione_mostrata' => $numero,
+            'versioni' => array_map(fn (array $v) => $this->rigaDiVersione($suo, $v), array_reverse($uno['versioni'])),
+            'parti' => $parti,
         ]]];
+    }
+
+    /** @return array{int, array<string, mixed>} */
+    private function elencaVersioniDiDocumento(Request $richiesta, string $progetto, string $documento): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $versioni = array_column($this->suoDocumento($suo['id'], $documento)['versioni'], null, 'numero');
+        $ordine = fn (int|string $numero) => [sprintf('%05d', (int) $numero)];
+        [$stato, $pagina] = $this->pagina($richiesta, 'project.progetti.documenti.versioni.elenca', 'numero',
+            fn () => array_map(fn (array $v) => ['numero' => (string) $v['numero']], array_values($versioni)),
+            fn (array $voce) => $ordine($voce['numero']),
+            fn (string $numero) => $ordine($numero),
+            dalPiuRecente: true);
+
+        return [$stato, [
+            'data' => array_map(fn (array $voce) => $this->rigaDiVersione($suo, $versioni[(int) $voce['numero']]), $pagina['data']),
+            'successivo' => $pagina['successivo'],
+        ]];
+    }
+
+    /** @return array{int, array<string, mixed>} */
+    private function mostraVersioneDiDocumento(Request $richiesta, string $progetto, string $documento, string $numero): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $uno = $this->suoDocumento($suo['id'], $documento);
+        $versione = preg_match('/^[1-9][0-9]{0,4}$/D', $numero) === 1 ? $this->suaVersione($uno, (int) $numero) : throw new Problema('non_trovato');
+        $base = self::modelliDiBase()[$uno['modello']];
+
+        return [200, ['data' => [
+            ...$this->rigaDiVersione($suo, $versione),
+            'lingua' => $versione['lingua'],
+            'titolo' => $base['titoli_per_metodo'][$suo['tipo']][$versione['lingua']] ?? $base['titolo'][$versione['lingua']],
+            'riferimento' => $base['riferimento'],
+            'parti' => $versione['parti'],
+        ]]];
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaVersioneDiDocumento(Request $richiesta, array $corpo, string $progetto, string $documento): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $this->soloChiGestisceIlProgetto($this->progettoColPiano($chi['workspace'], $progetto), $chi);
+        $impronta = ['corpo' => $corpo, 'percorso' => ['progetto' => $progetto, 'documento' => $documento]];
+
+        return $this->conIdempotenza($richiesta, 'project.progetti.documenti.versioni.crea', $chi, $impronta, function () use ($chi, $corpo, $progetto, $documento) {
+            $this->testi->validaCorpo($corpo, []);
+            $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+            $uno = $this->suoDocumento($suo['id'], $documento);
+
+            if ($uno['stato'] !== 'bozza') {
+                throw new Problema('documento_non_in_bozza');
+            }
+
+            $this->tettoDelleVersioni($uno['versione']);
+            $ora = now()->toImmutable()->startOfMillisecond();
+            $versione = [
+                'id' => self::id(), 'numero' => $uno['versione'], 'stato' => 'emesso', 'lingua' => $uno['lingua'],
+                'parti' => self::copiaDelDocumento($uno), 'emessa_il' => $ora, 'emessa_da' => $chi['persona'],
+            ];
+            $this->documentiDiProject[$suo['id']][$uno['id']] = [...$uno, 'stato' => 'emesso', 'modificato_il' => $ora, 'modificato_da' => $chi['persona'], 'versioni' => [...$uno['versioni'], $versione]];
+
+            return [201, ['data' => ['id' => $versione['id'], 'numero' => $versione['numero']]], ['Location' => "/v1/project/progetti/{$suo['id']}/documenti/{$uno['id']}/versioni/{$versione['numero']}"]];
+        });
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaBozzaDiDocumento(Request $richiesta, array $corpo, string $progetto, string $documento): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $this->soloChiGestisceIlProgetto($this->progettoColPiano($chi['workspace'], $progetto), $chi);
+        $impronta = ['corpo' => $corpo, 'percorso' => ['progetto' => $progetto, 'documento' => $documento]];
+
+        return $this->conIdempotenza($richiesta, 'project.progetti.documenti.bozza.crea', $chi, $impronta, function () use ($chi, $corpo, $progetto, $documento) {
+            $this->testi->validaCorpo($corpo, []);
+            $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+            $uno = $this->suoDocumento($suo['id'], $documento);
+
+            if ($uno['stato'] === 'bozza') {
+                throw new Problema('documento_gia_in_bozza');
+            }
+
+            $numero = $uno['versione'] + 1;
+            $this->tettoDelleVersioni($numero);
+            $this->documentiDiProject[$suo['id']][$uno['id']] = [...$uno, 'stato' => 'bozza', 'versione' => $numero, 'modificato_il' => now()->toImmutable()->startOfMillisecond(), 'modificato_da' => $chi['persona']];
+
+            return [201, ['data' => ['id' => $uno['id'], 'versione' => $numero]], ['Location' => "/v1/project/progetti/{$suo['id']}/documenti/{$uno['id']}"]];
+        });
+    }
+
+    private function tettoDelleVersioni(int $numero): void
+    {
+        if ($numero > self::VERSIONI_PER_DOCUMENTO) {
+            throw new Problema('limite_raggiunto', estensioni: ['limite' => self::VERSIONI_PER_DOCUMENTO], limite: 'versioni_per_documento');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $documento
+     * @return list<array<string, mixed>>
+     */
+    private static function copiaDelDocumento(array $documento): array
+    {
+        return array_map(fn (array $parte) => self::parteDiDocumento($parte, $documento['lingua']), $documento['parti']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $documento
+     * @return array<string, mixed>
+     */
+    private function suaVersione(array $documento, int $numero): array
+    {
+        return collect($documento['versioni'])->firstWhere('numero', $numero) ?? throw new Problema('non_trovato');
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $versione
+     * @return array<string, mixed>
+     */
+    private function rigaDiVersione(array $progetto, array $versione): array
+    {
+        return [
+            'id' => $versione['id'], 'numero' => $versione['numero'], 'stato' => $versione['stato'],
+            'emessa_il' => $versione['emessa_il']->utc()->format('Y-m-d\TH:i:s.v\Z'),
+            'emessa_da' => $this->autoreDiDocumento($progetto, $versione['emessa_da']),
+            'approvazione' => null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @return array{nome: string|null, rimosso: bool}
+     */
+    private function autoreDiDocumento(array $progetto, string $persona): array
+    {
+        $nome = $this->voceNomina(['id' => '', 'funzione' => '', 'campo' => 'utente_id', 'valore' => $persona], $progetto['workspace'])['nome_visualizzato'];
+
+        return ['nome' => $nome, 'rimosso' => $nome === null];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>|null  $documento
+     */
+    private function aPostoIlDocumento(array $progetto, string $momento, ?array $documento): bool
+    {
+        if ($documento === null) {
+            return false;
+        }
+
+        $ultima = $documento['versioni'] === [] ? null : $documento['versioni'][count($documento['versioni']) - 1];
+
+        if ($momento === 'ogni_periodo') {
+            $domenica = ($this->impostazioniDiProject[$progetto['workspace']]['primo_giorno'] ?? 'lunedi') === 'domenica';
+            $settimana = CarbonImmutable::parse(self::oggiAcquistoCrm(), 'UTC')->startOfWeek($domenica ? CarbonImmutable::SUNDAY : CarbonImmutable::MONDAY)->format('Y-m-d');
+
+            return $ultima !== null && $ultima['emessa_il']->setTimezone(self::CRM_ACQUISTI_FUSO)->format('Y-m-d') >= $settimana;
+        }
+
+        if ($momento === 'ogni_gate') {
+            $gate = collect($this->decisioniDiGate)->where('progetto', $progetto['id'])->where('esito', 'approvato')->max('creata_il');
+
+            return $ultima !== null && ($gate === null || $ultima['emessa_il']->greaterThan($gate));
+        }
+
+        return $documento['stato'] !== 'bozza';
     }
 
     /**
@@ -522,12 +705,9 @@ trait ProjectDocumenti
         $parti = $uno === null
             ? self::partiDelModello($modello, $lingua, $this->modelliDiProject[$progetto['workspace']][$modello] ?? [])
             : array_map(fn (array $parte) => self::parteDiDocumento($parte, $uno['lingua']), $uno['parti']);
-        $autore = null;
-
-        if ($uno !== null) {
-            $nome = $this->voceNomina(['id' => '', 'funzione' => '', 'campo' => 'utente_id', 'valore' => $uno['modificato_da']], $progetto['workspace'])['nome_visualizzato'];
-            $autore = ['il' => $uno['modificato_il']->utc()->format('Y-m-d\TH:i:s.v\Z'), 'autore' => ['nome' => $nome, 'rimosso' => $nome === null]];
-        }
+        $autore = $uno === null ? null : ['il' => $uno['modificato_il']->utc()->format('Y-m-d\TH:i:s.v\Z'), 'autore' => $this->autoreDiDocumento($progetto, $uno['modificato_da'])];
+        $aPosto = $this->aPostoIlDocumento($progetto, $base['momento'], $uno);
+        $corrente = $uno === null || $uno['stato'] === 'bozza' ? null : $this->rigaDiVersione($progetto, $this->suaVersione($uno, $uno['versione']));
 
         return [
             'id' => $uno['id'] ?? null,
@@ -540,11 +720,11 @@ trait ProjectDocumenti
             'responsabile' => $this->responsabileDelRegistro($uno['responsabile_id'] ?? null, $progetto),
             'scadenza' => $scadenza,
             'scadenza_fissata' => ($uno['scadenza'] ?? null) !== null,
-            'in_ritardo' => $scadenza !== null && $scadenza < $oggi,
-            'a_posto' => false,
+            'in_ritardo' => ! $aPosto && $scadenza !== null && $scadenza < $oggi,
+            'a_posto' => $aPosto,
             'superato' => false,
             'ultima_modifica' => $autore,
-            'emissione' => null,
+            'emissione' => $corrente === null ? null : ['il' => $corrente['emessa_il'], 'da' => $corrente['emessa_da']],
             'approvazione' => null,
             'parti_dal_progetto' => count(array_filter($parti, fn (array $parte) => $parte['genere'] === 'blocco' && ! $parte['tolta'])),
         ];

@@ -52,6 +52,7 @@ final class Problema extends RuntimeException
         'chiusura_non_pronta' => 409,
         'documento_gia_creato' => 409,
         'documento_non_in_bozza' => 409,
+        'documento_gia_in_bozza' => 409,
         'piano_senza_date' => 409,
         'approvatore_non_disponibile' => 409,
         'approvatore_gia_indicato' => 409,
