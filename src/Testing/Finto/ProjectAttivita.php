@@ -78,16 +78,20 @@ trait ProjectAttivita
             if ($progetto['tipo'] === 'scrum') {
                 foreach ($parte === 'responsabile' ? [] : self::vociVive($progetto) as $voce) {
                     $fatta = $voce['stato'] === 'fatto';
+                    $completata = $voce['completata_il'] ?? null;
 
                     if (! in_array($chi['persona'], $voce['assegnatari'], true) || $voce['padre_id'] !== null || $voce['tipo'] === 'epica' || $voce['scadenza'] === null
                         || ($voluto === 'aperte' && $fatta) || ($voluto === 'fatte' && ! $fatta)
-                        || ($fatta ? isset($filtri['fatte_negli_ultimi']) : ! $parteEntro($voce['scadenza']))) {
+                        || ($fatta ? isset($filtri['fatte_negli_ultimi']) && ($completata === null
+                            || $completata->setTimezone($fuso)->toDateString() < $calendario->prima($oggi, (int) $filtri['fatte_negli_ultimi']))
+                            : ! $parteEntro($voce['scadenza']))) {
                         continue;
                     }
 
                     $uscite[] = $forma($voce['scadenza'], [
                         'id' => $voce['id'], 'nome' => $voce['titolo'], 'codice' => null, 'parte' => 'assegnato', 'inizio' => null,
-                        'fine' => $voce['scadenza'], 'avanzamento' => null, 'completata_il' => null, 'ore_previste' => null,
+                        'fine' => $voce['scadenza'], 'avanzamento' => null,
+                        'completata_il' => $completata === null ? null : self::iso($completata), 'ore_previste' => null,
                     ]);
                 }
 

@@ -287,6 +287,11 @@ trait ProjectVoci
         ]);
         $sprint = null;
 
+        // Un testo vuoto non è il `null` che toglie le voci dallo Sprint.
+        if (is_string($corpo['sprint_id'] ?? null) && trim($corpo['sprint_id']) === '') {
+            throw $this->erroreCrm('sprint_id', 'regole.sprint_del_progetto', 'non_trovato', ['attribute' => 'sprint_id']);
+        }
+
         if (isset($campi['sprint_id'])) {
             $sprint = $suo['sprint'][strtolower($campi['sprint_id'])] ?? throw $this->erroreCrm('sprint_id', 'regole.sprint_del_progetto', 'non_trovato', ['attribute' => 'sprint_id']);
 

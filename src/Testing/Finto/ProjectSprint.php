@@ -49,14 +49,14 @@ trait ProjectSprint
         $stato = is_string($query['stato'] ?? null) ? $query['stato'] : null;
         $this->testi->validaQuery($query, ['stato' => ['sometimes', 'string', 'in:'.implode(',', self::STATI_DELLO_SPRINT)]]);
         $tutti = array_filter($suo['sprint'] ?? [], fn (array $s) => $stato === null || $s['stato'] === $stato);
-        $posizione = fn (array $s) => [sprintf('%d-%05d', self::PESO_DELLO_STATO[$s['stato']], 99999 - $s['numero']), $s['id']];
-        usort($tutti, fn (array $a, array $b) => $posizione($a) <=> $posizione($b));
-        $per = array_column($tutti, null, 'id');
+        // Il cursore porta il posto in elenco, non l'id: uno Sprint che cambia stato fra due pagine non fa saltare gli altri.
+        $posto = fn (array $s) => sprintf('%d-%05d', self::PESO_DELLO_STATO[$s['stato']], 99999 - $s['numero']);
 
-        [$codice, $corpo] = $this->pagina($richiesta, 'project.progetti.sprint.elenca:'.$suo['id'].':'.$stato, 'id',
-            fn () => array_map(fn (array $s) => self::formaDelloSprintDiScrum($suo, $s), $tutti),
-            fn (array $forma) => $posizione($per[$forma['id']]),
-            fn (string $id) => isset($per[$id]) ? $posizione($per[$id]) : null);
+        [$codice, $corpo] = $this->pagina($richiesta, 'project.progetti.sprint.elenca:'.$suo['id'].':'.$stato, 'posto',
+            fn () => array_values(array_map(fn (array $s) => self::formaDelloSprintDiScrum($suo, $s) + ['posto' => $posto($s)], $tutti)),
+            fn (array $forma) => [$forma['posto']],
+            fn (string $dopo) => [$dopo]);
+        $corpo['data'] = array_map(fn (array $forma) => array_diff_key($forma, ['posto' => true]), $corpo['data']);
         $media = self::velocitaMediaDelProgettoDiScrum($suo);
 
         return [$codice, $corpo + ['meta' => ['velocita_media' => $media['valore'] ?? null, 'velocita_media_unita' => $media['unita'] ?? null]]];
@@ -86,7 +86,7 @@ trait ProjectSprint
             $campi = $this->testi->validaCorpo($corpo, [
                 'nome' => ['bail', 'nullable', 'string', 'max:100', new NomeScritto],
                 'obiettivo' => ['bail', 'nullable', 'string', 'max:1000'],
-                'inizio' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
+                'inizio' => ['bail', 'nullable', 'string', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
                 'durata_settimane' => ['bail', 'nullable', 'integer:strict', 'in:1,2,3,4'],
             ]);
             $sprint = $suo['sprint'] ?? [];
@@ -135,7 +135,7 @@ trait ProjectSprint
         $campi = $this->modificaCrm($corpo, [
             'nome' => ['bail', 'filled', 'string', 'max:100', new NomeScritto],
             'obiettivo' => ['bail', 'nullable', 'string', 'max:1000'],
-            'inizio' => ['bail', 'filled', 'string', 'date_format:Y-m-d'],
+            'inizio' => ['bail', 'filled', 'string', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
             'durata_settimane' => ['bail', 'filled', 'integer:strict', 'in:1,2,3,4'],
             'obiettivo_raggiunto' => ['bail', 'nullable', 'boolean:strict'],
         ]);
