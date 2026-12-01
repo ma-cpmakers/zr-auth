@@ -148,6 +148,7 @@ final class BackofficeFinto
     use \Zeiras\Auth\Testing\Finto\ProjectGate;
     use \Zeiras\Auth\Testing\Finto\ProjectMetodo;
     use \Zeiras\Auth\Testing\Finto\ProjectProdotti;
+    use \Zeiras\Auth\Testing\Finto\ProjectDocumenti;
     use \Zeiras\Auth\Testing\Finto\ProjectModelli;
     use \Zeiras\Auth\Testing\Finto\ProjectRegistri;
     use \Zeiras\Auth\Testing\Finto\ProjectRighe;
@@ -360,6 +361,11 @@ final class BackofficeFinto
         ['GET', '#^/v1/project/progetti/([^/]+)/costi$#', 'project.progetti.costi.mostra'],
         ['GET', '#^/v1/project/progetti/([^/]+)/indici$#', 'project.progetti.indici.mostra'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/indici$#', 'project.progetti.indici.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/documenti$#', 'project.progetti.documenti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/documenti$#', 'project.progetti.documenti.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)$#', 'project.progetti.documenti.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)$#', 'project.progetti.documenti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)$#', 'project.progetti.documenti.elimina'],
         ['GET', '#^/v1/project/progetti/([^/]+)/rapporti$#', 'project.progetti.rapporti.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/rapporti$#', 'project.progetti.rapporti.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/rapporti/([^/]+)$#', 'project.progetti.rapporti.modifica'],
@@ -2056,6 +2062,11 @@ final class BackofficeFinto
                 'project.progetti.costi.mostra' => $this->mostraCostiDiProject($richiesta, $parametri[0]),
                 'project.progetti.indici.mostra' => $this->mostraIndiciDiProject($richiesta, $parametri[0]),
                 'project.progetti.indici.modifica' => $this->modificaIndiciDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.documenti.elenca' => $this->elencaDocumentiDiProject($richiesta, $parametri[0]),
+                'project.progetti.documenti.crea' => $this->creaDocumentoDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.documenti.mostra' => $this->mostraDocumentoDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.modifica' => $this->modificaDocumentoDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.elimina' => $this->eliminaDocumentoDiProject($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.rapporti.elenca' => $this->elencaRapportiDiProject($richiesta, $parametri[0]),
                 'project.progetti.rapporti.crea' => $this->creaRapportoDiProject($richiesta, $corpo, $parametri[0]),
                 'project.progetti.rapporti.modifica' => $this->modificaRapportoDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),

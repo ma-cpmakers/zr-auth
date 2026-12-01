@@ -815,6 +815,14 @@ return [
         'title' => 'Progetto chiuso',
         'detail' => 'Il progetto è chiuso: si legge e non si modifica. Riaprilo con project.progetti.chiusura.conferma.elimina per scriverci.',
     ],
+    'documento_gia_creato' => [
+        'title' => 'Documento già creato',
+        'detail' => 'Questo modello ha già il suo documento nel progetto: rileggi l\'elenco con project.progetti.documenti.elenca e apri quello che c\'è.',
+    ],
+    'documento_non_in_bozza' => [
+        'title' => 'Documento non in bozza',
+        'detail' => 'Il documento ha una versione emessa o non è in bozza: non si elimina. Rileggilo con project.progetti.documenti.mostra.',
+    ],
     'chiusura_non_pronta' => [
         'title' => 'Chiusura non pronta',
         'detail' => 'Il progetto non si può ancora chiudere: manca dice quali voci della chiusura non sono a posto.',
