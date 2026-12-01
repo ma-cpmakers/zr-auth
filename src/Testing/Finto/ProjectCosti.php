@@ -281,9 +281,8 @@ trait ProjectCosti
         $attivita = array_filter($progetto['righe'], fn (array $riga) => self::eUnAttivita($albero, $riga));
         $conti = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga), $attivita);
         $budget = (int) self::sommaDiProject(array_column($conti, 'budget'));
-        $riserve = array_map(fn (array $riga) => in_array('riserva', self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $albero->haFiglie($riga['id'])), true) ? null : $riga['riserva'], array_values($progetto['righe']));
-        $eliminata = (int) self::sommaDiProject(array_map(fn (array $riga) => self::spesoDellaRiga($progetto, $riga), array_values(self::righeEliminateDiProject($progetto))));
-        $bac = (int) self::sommaDiProject([$budget, $progetto['riserva'], ...$riserve]);
+        $eliminata = (int) self::spesaEliminataDiProject($progetto);
+        $bac = (int) self::sommaDiProject([$budget, $progetto['riserva'], ...self::riserveDelleRighe($progetto, $albero)]);
         $radici = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga)['effettivo'], $albero->figlie(null));
         $denaro = fn (?int $importo) => self::denaroDiProject($progetto, $importo);
         $costi = [
@@ -304,6 +303,91 @@ trait ProjectCosti
             ...array_replace(array_fill_keys($nomi, null), $costi, array_fill_keys($nascosti, null)),
             'scostamento_budget' => $iniziale === null || $iniziale['bac'] === 0 ? null : self::quantitaDiProject((int) round(($bac - $iniziale['bac']) * 10000 / $iniziale['bac'])),
         ];
+    }
+
+    /**
+     * project.progetti.costi.mostra, con le regole di CostiController e di App\Project\FormaDeiCosti: di chi gestisce e dello
+     * sponsor, che ha i totali e le fasi.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function mostraCostiDiProject(Request $richiesta, string $progetto): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $accesso = $this->accessoAlProgetto($suo, $chi);
+
+        if (! in_array($accesso, ['gestisce', 'sponsor'], true)) {
+            throw new Problema('permesso_negato');
+        }
+
+        $albero = new AlberoDiProject($suo['righe']);
+        $parti = ['lavoro' => [], 'materiali' => [], 'voci' => [], 'altri_costi' => [], 'a_mano' => [], 'riserva' => [$suo['riserva'], ...self::riserveDelleRighe($suo, $albero)]];
+        $budget = $ore = [];
+        $senzaRisorsa = 0;
+
+        foreach (array_filter($suo['righe'], fn (array $riga) => self::eUnAttivita($albero, $riga)) as $riga) {
+            $conti = self::contiDellaRiga($suo, $albero, $riga);
+            $budget[] = $conti['budget'];
+            $ore[] = $conti['ore'];
+
+            if (! isset($suo['risorse'][$riga['responsabile_risorsa_id'] ?? '']) && self::assegnazioniDellaRiga($suo, $albero, $riga) === [] && (int) $riga['durata'] > 0) {
+                $senzaRisorsa++;
+            }
+
+            if ($riga['budget_manuale'] !== null) {
+                $parti['a_mano'][] = $riga['budget_manuale'];
+
+                continue;
+            }
+
+            foreach (['lavoro', 'materiali', 'voci'] as $parte) {
+                $parti[$parte][] = $conti[$parte];
+            }
+
+            $parti['altri_costi'][] = $riga['altri_costi'];
+        }
+
+        $composizione = array_map(fn (array $valori) => (int) self::sommaDiProject($valori), $parti);
+        $attivita = (int) self::sommaDiProject($budget);
+        $bac = (int) self::sommaDiProject([$attivita, ...$parti['riserva']]);
+        $eliminata = self::spesaEliminataDiProject($suo);
+        $radici = array_map(fn (array $riga) => self::contiDellaRiga($suo, $albero, $riga), $albero->figlie(null));
+        $denaro = fn (?int $importo) => self::denaroDiProject($suo, $importo);
+
+        $forma = [
+            'valuta' => $suo['valuta'],
+            'bac' => $denaro($bac),
+            'budget_attivita' => $denaro($attivita),
+            'composizione' => array_map($denaro, $composizione),
+            'ac' => $denaro(self::sommaDiProject([...array_column($radici, 'effettivo'), $eliminata])),
+            'budget_massimo' => $denaro($suo['budget_massimo']),
+            'margine' => $denaro($suo['budget_massimo'] === null ? null : $suo['budget_massimo'] - $bac),
+            'scostamento' => $denaro(self::sommaDiProject([...array_column($radici, 'scostamento'), $eliminata])),
+            'spesa_su_voci_eliminate' => $denaro((int) $eliminata),
+            'ore_previste' => self::quantitaDiProject((int) self::sommaDiProject($ore)),
+            'attivita_senza_risorsa' => $senzaRisorsa,
+            'fasi' => array_map(function (string $id) use ($suo, $albero, $denaro) {
+                $conti = self::contiDellaRiga($suo, $albero, $suo['righe'][$id]);
+
+                return ['riga_id' => $id, 'budget' => $denaro((int) $conti['budget']), 'costo_effettivo' => $denaro($conti['effettivo']), 'scostamento' => $denaro($conti['scostamento'])];
+            }, self::fasiDiProject($albero)),
+        ];
+        $nascosti = $accesso === 'gestisce' ? [] : [...self::COSTI_DI_CHI_GESTISCE, 'composizione', 'attivita_senza_risorsa'];
+
+        return [200, ['data' => array_replace($forma, array_intersect_key(array_fill_keys($nascosti, null), $forma))]];
+    }
+
+    /** Le riserve dei pacchetti. @return list<int|null> */
+    private static function riserveDelleRighe(array $progetto, AlberoDiProject $albero): array
+    {
+        return array_map(fn (array $riga) => in_array('riserva', self::campiAssentiDellaRiga($riga['genere'], $riga['tipo'], $progetto['tipo'], $albero->haFiglie($riga['id'])), true) ? null : $riga['riserva'], array_values($progetto['righe']));
+    }
+
+    /** La spesa delle righe eliminate; `null` se nessuna ne ha. */
+    private static function spesaEliminataDiProject(array $progetto): ?int
+    {
+        return self::sommaDiProject(array_map(fn (array $riga) => self::spesoDellaRiga($progetto, $riga), array_values(self::righeEliminateDiProject($progetto))));
     }
 
     /** @return array<string, array<string, mixed>> le righe eliminate e non tornate */
