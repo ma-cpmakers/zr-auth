@@ -1069,6 +1069,8 @@ final class BackofficeFinto
 
     private ?string $chiaveInCorso = null;
 
+    private ?Request $richiestaInCorso = null;
+
     /** Turnstile in utenti.crea: spento (null), `acceso`, o `guasto` (Cloudflare non risponde). */
     private ?string $turnstile = null;
 
@@ -1813,6 +1815,7 @@ final class BackofficeFinto
         $this->luogoFirmato = null;
         $this->operazioneInCorso = $operazione;
         $this->metodoInCorso = $richiesta->method();
+        $this->richiestaInCorso = $richiesta;
         $this->chiaveInCorso = $richiesta->hasHeader('Idempotency-Key') ? $richiesta->toPsrRequest()->getHeaderLine('Idempotency-Key') : null;
 
         try {

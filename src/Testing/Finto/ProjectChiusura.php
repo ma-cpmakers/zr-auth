@@ -35,13 +35,14 @@ trait ProjectChiusura
 
     private function eUnaRipetizione(string $operazione, string $workspace): bool
     {
-        if ($this->chiaveInCorso === null) {
+        if ($this->chiaveInCorso === null || $this->richiestaInCorso === null) {
             return false;
         }
 
-        $coda = implode(':', ['', $operazione, $workspace, hash('sha256', $this->chiaveInCorso)]);
+        // La risposta ricordata è di chi l'ha avuta e finché non scade: un altro con la stessa chiave scriverebbe davvero.
+        $nome = implode(':', [$this->autentica($this->richiestaInCorso)['persona'], $operazione, $workspace, hash('sha256', $this->chiaveInCorso)]);
 
-        return array_filter(array_keys($this->ricordate), fn (string $nome) => str_ends_with($nome, $coda)) !== [];
+        return ($this->ricordate[$nome]['scade'] ?? 0) > now()->getTimestamp();
     }
 
     /** @return array{0: array<string, mixed>, 1: array{persona: string, accesso: string, workspace: string}} il progetto col piano, per chi lo gestisce */
@@ -71,8 +72,8 @@ trait ProjectChiusura
         [$suo, $chi] = $this->chiusuraDiChiGestisce($richiesta, $progetto);
         $campi = $this->modificaCrm($corpo, ['costi_consuntivati' => ['bail', 'required', 'boolean:strict']]);
 
-        // Messo di nuovo sugli stessi costi non cambia niente.
-        if ($campi['costi_consuntivati'] !== self::costiConsuntivatiDiProject($suo)) {
+        // Messo di nuovo sugli stessi costi non cambia niente. Tolto si cancella sempre: anche caduto, non deve tornare.
+        if (! $campi['costi_consuntivati'] || ! self::costiConsuntivatiDiProject($suo)) {
             $suo['costi_consuntivati'] = $campi['costi_consuntivati'] ? self::improntaDeiCosti($suo) : null;
             $suo = $this->salvaProgetto($suo, $chi);
         }
@@ -103,15 +104,21 @@ trait ProjectChiusura
                     throw new Problema('gate_senza_approvatore');
                 }
 
-                if (count(array_filter($this->vociDelRegistro($suo['id'], 'decisioni'), fn (array $voce) => ! $voce['derivata'])) >= self::RIGHE_PER_REGISTRO) {
-                    throw new Problema('limite_raggiunto', estensioni: ['limite' => self::RIGHE_PER_REGISTRO], limite: 'righe_per_registro');
-                }
-
                 $comitato = $suo['decide'] === 'comitato';
                 $sua = array_values(array_filter($nomine, fn (array $n) => $n['campo'] === 'utente_id' && $n['valore'] === $chi['persona']))[0] ?? null;
                 $nomina = $comitato ? $sua : ($sua ?? $nomine[0]);
                 $utente = ($nomina['campo'] ?? null) === 'utente_id' ? $nomina['valore'] : null;
                 $decisore = $comitato ? null : $nomina['nominativo_id'];
+                $oggi = $this->oggiDi($chi['persona']);
+                $sue = array_filter($this->vociDelRegistro($suo['id'], 'decisioni'), fn (array $voce) => $voce['origine'] === 'accettazione');
+                $ultima = $sue === [] ? null : $sue[max(array_keys($sue))];
+                // Tolta e rimessa nello stesso giorno dallo stesso decisore, la riga che c'è basta.
+                $giaScritta = $ultima !== null && $ultima['nominato_id'] === $decisore && $ultima['dati']['data'] === $oggi && $ultima['dati']['esito']['comitato'] === $comitato;
+
+                if (! $giaScritta && count(array_filter($this->vociDelRegistro($suo['id'], 'decisioni'), fn (array $voce) => ! $voce['derivata'])) >= self::RIGHE_PER_REGISTRO) {
+                    throw new Problema('limite_raggiunto', estensioni: ['limite' => self::RIGHE_PER_REGISTRO], limite: 'righe_per_registro');
+                }
+
                 $suo['accettazione'] = [
                     'il' => now()->toImmutable()->startOfMillisecond(), 'decisore_id' => $decisore, 'comitato' => $comitato,
                     'decisore_gestisce' => $utente !== null && in_array($this->membri[$chi['workspace']][$utente] ?? null, self::RUOLI_DI_PROJECT, true)
@@ -119,9 +126,12 @@ trait ProjectChiusura
                     'registrata_da' => $comitato || $sua === null ? $chi['persona'] : null,
                 ];
                 $suo = $this->salvaProgetto($suo, $chi);
-                $this->rigaDiRegistroNataDaSola($suo, 'decisioni', ['nominato_id' => $decisore], [
-                    'testo' => null, 'data' => $this->oggiDi($chi['persona']), 'riferimento' => null, 'esito' => ['comitato' => $comitato],
-                ], origine: 'accettazione');
+
+                if (! $giaScritta) {
+                    $this->rigaDiRegistroNataDaSola($suo, 'decisioni', ['nominato_id' => $decisore], [
+                        'testo' => null, 'data' => $oggi, 'riferimento' => null, 'esito' => ['comitato' => $comitato],
+                    ], origine: 'accettazione');
+                }
             }
 
             return [201, ['data' => ['il' => self::iso($suo['accettazione']['il'])]], []];
