@@ -263,6 +263,7 @@ return [
             'decisioni_per_gate' => 'Il gate ha già il massimo di :tetto decisioni che non lo approvano: si può solo approvarlo.',
             'predecessori_per_riga' => 'Una riga ha al più :tetto predecessori. Togline qualcuno e ripeti.',
             'assegnazioni_per_riga' => "Un'attività ha già il massimo di :tetto assegnazioni. Togline una e ripeti.",
+            'promemoria_per_riga' => 'Su questa riga hai già :tetto promemoria, il massimo. Togline uno e ripeti.',
             'collegamenti_crm_per_riga' => 'Questa riga ha già il massimo di :tetto collegamenti a record del CRM. Togline uno e ripeti.',
             'liste_per_board' => 'Questa board ha già il massimo di :tetto liste. Archivia una lista e ripeti.',
             'schede_per_lista' => 'Questa lista ha già il massimo di :tetto schede. Archivia o sposta una scheda e ripeti.',

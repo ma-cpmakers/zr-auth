@@ -263,6 +263,7 @@ return [
             'decisioni_per_gate' => 'The gate already has the maximum of :tetto decisions that do not approve it: it can only be approved.',
             'predecessori_per_riga' => 'A row has at most :tetto predecessors. Remove some and try again.',
             'assegnazioni_per_riga' => 'An activity already has the maximum of :tetto assignments. Remove one and try again.',
+            'promemoria_per_riga' => 'You already have :tetto reminders on this row, the maximum. Remove one and try again.',
             'collegamenti_crm_per_riga' => 'This row already has the maximum of :tetto links to CRM records. Remove one and try again.',
             'liste_per_board' => 'This board already has the maximum of :tetto lists. Archive a list and try again.',
             'schede_per_lista' => 'This list already has the maximum of :tetto cards. Archive or move a card and try again.',

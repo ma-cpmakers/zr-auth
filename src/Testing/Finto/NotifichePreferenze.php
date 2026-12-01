@@ -65,6 +65,7 @@ trait NotifichePreferenze
         'board.scheda.assegnata' => 'board',
         'board.commento.menzione' => 'board',
         'project.commento.menzione' => 'project',
+        'project.promemoria' => 'project',
         'crm.acquisto.scoperto' => 'crm',
         'crm.scadenza.in_preavviso' => 'crm',
         'crm.scadenze.riepilogo_del_giorno' => 'crm',
@@ -293,7 +294,7 @@ trait NotifichePreferenze
     private static function canaliDiNotifica(string $tipo): array
     {
         // Il segnale dei codici d'invito sbagliati sta solo nella campanella: niente riepilogo per email (#4435 L6).
-        if ($tipo === 'io.invito.codici_sbagliati') {
+        if (in_array($tipo, ['io.invito.codici_sbagliati', 'project.promemoria'], true)) {
             return ['app', 'spenta'];
         }
 

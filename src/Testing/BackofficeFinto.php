@@ -61,6 +61,7 @@ use Zeiras\Auth\Testing\Finto\StaffWorkspace;
 use Zeiras\Auth\Testing\Finto\ProjectRigheAllegati;
 use Zeiras\Auth\Testing\Finto\ProjectRigheCommenti;
 use Zeiras\Auth\Testing\Finto\ProjectRigheCrm;
+use Zeiras\Auth\Testing\Finto\ProjectRighePromemoria;
 use Zeiras\Auth\Testing\Finto\SchedeCrm;
 use Zeiras\Auth\Testing\Finto\Scrumban;
 use Zeiras\Auth\Testing\Finto\Sprint;
@@ -119,6 +120,7 @@ final class BackofficeFinto
     use ProjectRigheAllegati;
     use ProjectRigheCommenti;
     use ProjectRigheCrm;
+    use ProjectRighePromemoria;
     use SchedeCrm;
     use Retrospettiva;
     use Staff;
@@ -331,6 +333,9 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/allegati$#', 'project.progetti.righe.allegati.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/allegati/([^/]+)/contenuto$#', 'project.progetti.righe.allegati.contenuto.mostra'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/allegati/([^/]+)$#', 'project.progetti.righe.allegati.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/promemoria$#', 'project.progetti.righe.promemoria.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/promemoria$#', 'project.progetti.righe.promemoria.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/promemoria/([^/]+)$#', 'project.progetti.righe.promemoria.elimina'],
         ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti$#', 'project.progetti.righe.commenti.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti$#', 'project.progetti.righe.commenti.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti/([^/]+)$#', 'project.progetti.righe.commenti.modifica'],
@@ -1925,6 +1930,9 @@ final class BackofficeFinto
                 'project.progetti.righe.allegati.crea' => $this->creaAllegatoDiRiga($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.righe.allegati.contenuto.mostra' => $this->contenutoAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2]),
                 'project.progetti.righe.allegati.elimina' => $this->eliminaAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.righe.promemoria.elenca' => $this->elencaPromemoriaDiRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.promemoria.crea' => $this->creaPromemoriaDiRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.promemoria.elimina' => $this->eliminaPromemoriaDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2]),
                 'project.progetti.righe.commenti.elenca' => $this->elencaCommentiDiRiga($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.righe.commenti.crea' => $this->creaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.righe.commenti.modifica' => $this->modificaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),

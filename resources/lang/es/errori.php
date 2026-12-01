@@ -263,6 +263,7 @@ return [
             'decisioni_per_gate' => 'El gate ya tiene el máximo de :tetto decisiones que no lo aprueban: solo se puede aprobar.',
             'predecessori_per_riga' => 'Una fila tiene como máximo :tetto predecesoras. Quita alguna y repite.',
             'assegnazioni_per_riga' => 'Una actividad ya tiene el máximo de :tetto asignaciones. Quita una y repite.',
+            'promemoria_per_riga' => 'Ya tienes :tetto recordatorios en esta fila, el máximo. Quita uno y repite.',
             'collegamenti_crm_per_riga' => 'Esta fila ya tiene el máximo de :tetto vínculos a registros del CRM. Quita uno y repite.',
             'liste_per_board' => 'Este tablero ya tiene el máximo de :tetto listas. Archiva una lista y repite.',
             'schede_per_lista' => 'Esta lista ya tiene el máximo de :tetto tarjetas. Archiva o mueve una tarjeta y repite.',
