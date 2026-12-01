@@ -139,6 +139,7 @@ final class BackofficeFinto
     use \Zeiras\Auth\Testing\Finto\AziendeLogo;
     use \Zeiras\Auth\Testing\Finto\Project;
     use \Zeiras\Auth\Testing\Finto\ProjectDelega;
+    use \Zeiras\Auth\Testing\Finto\ProjectAnteprime;
     use \Zeiras\Auth\Testing\Finto\ProjectRichieste;
     use \Zeiras\Auth\Testing\Finto\ProjectGate;
     use \Zeiras\Auth\Testing\Finto\ProjectModelli;
@@ -412,6 +413,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/gate/([^/]+)/decisioni$#', 'project.progetti.gate.decisioni.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/cronologia/([^/]+)$#', 'project.progetti.cronologia.modifica'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/delega$#', 'project.progetti.delega.modifica'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/piano/anteprime$#', 'project.progetti.piano.anteprime.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/richieste/([^/]+)$#', 'project.progetti.richieste.mostra'],
@@ -1898,6 +1900,7 @@ final class BackofficeFinto
                 'project.progetti.mostra' => $this->mostraProgetto($richiesta, $parametri[0]),
                 'project.progetti.modifica' => $this->modificaProgetto($richiesta, $corpo, $parametri[0]),
                 'project.progetti.delega.modifica' => $this->modificaDelegaDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.piano.anteprime.crea' => $this->provaUnAnteprima($richiesta, $corpo, $parametri[0]),
                 'project.progetti.richieste.elenca' => $this->elencaRichiesteDiProject($richiesta, $parametri[0]),
                 'project.progetti.richieste.crea' => $this->creaRichiestaDiProject($richiesta, $corpo, $parametri[0]),
                 'project.progetti.richieste.mostra' => $this->mostraRichiestaDiProject($richiesta, $parametri[0], $parametri[1]),

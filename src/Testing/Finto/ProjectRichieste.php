@@ -132,13 +132,7 @@ trait ProjectRichieste
             $suo = $this->progettoColPiano($chi['workspace'], $progetto);
             $this->soloChiGestisceIlProgetto($suo, $chi);
             $dati = $this->testi->validaCorpo($corpo, [
-                'cambi' => ['bail', 'required', 'array', 'list', 'min:1', 'max:'.self::CAMBI_DI_UNA_RICHIESTA],
-                'cambi.*' => ['bail', 'required', 'array'],
-                'cambi.*.operazione' => ['bail', 'required', 'string', Rule::in(['crea', 'modifica', 'sposta', 'elimina'])],
-                'cambi.*.oggetto' => ['bail', 'required', 'string', Rule::in(array_keys(self::METODI_DEI_CAMBI))],
-                'cambi.*.id' => ['bail', 'sometimes', 'required', 'string', 'max:64'],
-                'cambi.*.riferimento_temporaneo' => ['bail', 'sometimes', 'required', 'string', 'max:64'],
-                'cambi.*.campi' => ['bail', 'sometimes', 'array'],
+                ...self::regoleDeiCambi(),
                 'motivo' => ['bail', 'nullable', 'string', 'max:2000'],
                 'versione_piano' => ['bail', 'required', 'integer:strict', 'min:1'],
             ]);
@@ -472,6 +466,20 @@ trait ProjectRichieste
         return array_replace($effetto, ['bac_prima' => null, 'bac_dopo' => null, 'differenza' => null, 'scostamento_budget' => null]);
     }
 
+    /** @return array<string, list<mixed>> la forma della lista nel corpo di chi la manda */
+    private static function regoleDeiCambi(): array
+    {
+        return [
+            'cambi' => ['bail', 'required', 'array', 'list', 'min:1', 'max:'.self::CAMBI_DI_UNA_RICHIESTA],
+            'cambi.*' => ['bail', 'required', 'array'],
+            'cambi.*.operazione' => ['bail', 'required', 'string', Rule::in(['crea', 'modifica', 'sposta', 'elimina'])],
+            'cambi.*.oggetto' => ['bail', 'required', 'string', Rule::in(array_keys(self::METODI_DEI_CAMBI))],
+            'cambi.*.id' => ['bail', 'sometimes', 'required', 'string', 'max:64'],
+            'cambi.*.riferimento_temporaneo' => ['bail', 'sometimes', 'required', 'string', 'max:64'],
+            'cambi.*.campi' => ['bail', 'sometimes', 'array'],
+        ];
+    }
+
     /** La forma della lista, prima di toccare qualcosa. */
     private function formaDeiCambi(array $progetto, array $cambi): void
     {
@@ -571,14 +579,14 @@ trait ProjectRichieste
     }
 
     /** @return array{fine: string|null, bac: int, slittamento: int|null} */
-    private function misuraDelPiano(array $progetto, array $iniziale): array
+    private function misuraDelPiano(array $progetto, ?array $iniziale): array
     {
         $foto = self::fotoDelPiano($progetto, self::fasiDiProject(new AlberoDiProject($progetto['righe'])), '', null, null);
         $calendario = new CalendarioDiProject($this->paeseDiProject($progetto), $progetto['chiusure']);
 
         return [
             'fine' => $foto['fine'], 'bac' => $foto['bac'],
-            'slittamento' => $foto['fine'] === null || $iniziale['fine'] === null ? null : $calendario->distanza($iniziale['fine'], $foto['fine']),
+            'slittamento' => $foto['fine'] === null || ($iniziale['fine'] ?? null) === null ? null : $calendario->distanza($iniziale['fine'], $foto['fine']),
         ];
     }
 
@@ -588,11 +596,12 @@ trait ProjectRichieste
      * @param  list<string>  $gruppi  quelli dei dati controllati toccati
      * @return array{effetto: array<string, mixed>, motivi: list<string>}
      */
-    private function esitoDeiCambi(string $id, array $iniziale, array $prima, array $gruppi): array
+    private function esitoDeiCambi(string $id, ?array $iniziale, array $prima, array $gruppi): array
     {
         $progetto = $this->progettiDiProject[$id];
         $dopo = $this->misuraDelPiano($progetto, $iniziale);
-        $base = $iniziale['bac'];
+        // A piano in costruzione non c'è niente con cui confrontarsi, e niente è fuori delega.
+        $base = $iniziale['bac'] ?? 0;
         $denaro = fn (int $importo) => ['importo' => $importo, 'valuta' => $progetto['valuta']];
         $slitta = $dopo['slittamento'] !== null && $dopo['slittamento'] > ($progetto['delega_giorni'] ?? 10) && $dopo['slittamento'] > ($prima['slittamento'] ?? 0);
         $costa = ($dopo['bac'] - $base) * 10000 > ($progetto['delega_costi'] ?? 500) * $base && $dopo['bac'] > $prima['bac'];
@@ -600,7 +609,7 @@ trait ProjectRichieste
 
         return [
             'effetto' => [
-                'piano_iniziale_versione' => $iniziale['versione'],
+                'piano_iniziale_versione' => $iniziale['versione'] ?? null,
                 'fine_prima' => $prima['fine'], 'fine_dopo' => $dopo['fine'],
                 'bac_prima' => $denaro($prima['bac']), 'bac_dopo' => $denaro($dopo['bac']),
                 'slittamento' => $dopo['slittamento'],
@@ -608,7 +617,7 @@ trait ProjectRichieste
                 'giorni' => $prima['fine'] === null || $dopo['fine'] === null ? null : $calendario->distanza($prima['fine'], $dopo['fine']),
                 'differenza' => $denaro($dopo['bac'] - $prima['bac']),
             ],
-            'motivi' => array_keys(array_filter([
+            'motivi' => $iniziale === null ? [] : array_keys(array_filter([
                 'ambito' => in_array('ambito', $gruppi, true), 'obiettivi' => in_array('obiettivi', $gruppi, true),
                 'tempi' => $slitta, 'costi' => $costa,
             ])),
@@ -618,13 +627,14 @@ trait ProjectRichieste
     /**
      * Esegue i cambi nell'ordine. Chi chiama rimette lo stato se uno è rifiutato.
      *
-     * @return array{cambi: list<array<string, mixed>>}|array{rifiuto: array{int, Problema, string}}
+     * @return array{cambi: list<array<string, mixed>>, spostati: array<int, array{string|null, string|null}>, temporanei: array<string, string|null>}|array{rifiuto: array{int, Problema, string}}
      */
     private function eseguiICambi(Request $richiesta, string $progetto, array $cambi): array
     {
         $veri = [];
         $temporanei = [];
         $letti = [];
+        $spostati = [];
         $vero = fn (mixed $valore) => is_string($valore) ? ($veri[$valore] ?? $valore) : $valore;
         $this->perContoDiUnaRichiesta = $progetto;
 
@@ -680,6 +690,11 @@ trait ProjectRichieste
                     };
                 };
                 $scritto = $letto !== null;
+
+                if ($operazione === 'sposta' && $scritto && isset($letto['prima'], $letto['dopo'])) {
+                    $spostati[$n] = [$letto['prima']['padre_id'] ?? null, $letto['dopo']['padre_id'] ?? null];
+                }
+
                 $letti[] = [
                     'operazione' => $operazione, 'oggetto' => $oggetto,
                     ...array_intersect_key($cambio, array_flip(['id', 'riferimento_temporaneo', 'campi'])),
@@ -690,7 +705,7 @@ trait ProjectRichieste
                 ];
             }
 
-            return ['cambi' => $letti];
+            return ['cambi' => $letti, 'spostati' => $spostati, 'temporanei' => $temporanei];
         } finally {
             $this->perContoDiUnaRichiesta = null;
         }
