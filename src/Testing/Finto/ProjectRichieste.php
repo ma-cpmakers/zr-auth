@@ -115,18 +115,31 @@ trait ProjectRichieste
                 }
             }
 
-            $versione = $diOggi['effetto']['piano_iniziale_versione'];
-            $base = array_column($this->pianiInizialiDiProject[$suo['id']], 'bac', 'versione')[$versione];
-            $effetto = self::effettoVisto($diOggi['effetto'] + ['sul_piano_iniziale' => [
-                'versione' => $versione, 'giorni' => $diOggi['effetto']['slittamento'],
-                'budget' => ['importo' => $diOggi['effetto']['bac_dopo']['importo'] - $base, 'valuta' => $suo['valuta']],
-            ]], $vista);
+            $effetto = $this->effettoDiOggi($suo, $diOggi['effetto'], $vista);
         }
 
         return [200, ['data' => $forma + [
             'effetto_di_oggi' => $effetto,
             'chi_decide' => array_map(fn (string $nominativo) => $this->nomeDelNominativo($nominativo, $suo['workspace']), $this->aChiVaLaRichiesta($suo, $sua)),
         ]]];
+    }
+
+    /**
+     * L'effetto di una prova sul piano di adesso, col confronto col piano iniziale in vigore.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $effetto
+     * @return array<string, mixed>
+     */
+    private function effettoDiOggi(array $progetto, array $effetto, string $vista): array
+    {
+        $versione = $effetto['piano_iniziale_versione'];
+        $base = array_column($this->pianiInizialiDiProject[$progetto['id']], 'bac', 'versione')[$versione];
+
+        return self::effettoVisto($effetto + ['sul_piano_iniziale' => [
+            'versione' => $versione, 'giorni' => $effetto['slittamento'],
+            'budget' => ['importo' => $effetto['bac_dopo']['importo'] - $base, 'valuta' => $progetto['valuta']],
+        ]], $vista);
     }
 
     /**
@@ -1015,8 +1028,8 @@ trait ProjectRichieste
         return $diversi;
     }
 
-    /** @return array{int, int|null} la versione del piano iniziale che nasce e l'aumento che l'autorità consuma */
-    private function applicaLaRichiesta(Request $http, array $progetto, array $richiesta, array $valori, array $firma, ?array $autorita, array $chi, mixed $ora): array
+    /** @return list<array<string, mixed>> i cambi della richiesta coi valori autorizzati; il nome di una risorsa si rilegge */
+    private function cambiAutorizzati(array $progetto, array $richiesta, array $valori): array
     {
         $autorizzati = array_column($valori, 'campi', 'indice');
         $cambi = [];
@@ -1034,6 +1047,14 @@ trait ProjectRichieste
 
             $cambi[] = array_intersect_key($cambio, array_flip(['operazione', 'oggetto', 'id', 'riferimento_temporaneo', 'campi']));
         }
+
+        return $cambi;
+    }
+
+    /** @return array{int, int|null} la versione del piano iniziale che nasce e l'aumento che l'autorità consuma */
+    private function applicaLaRichiesta(Request $http, array $progetto, array $richiesta, array $valori, array $firma, ?array $autorita, array $chi, mixed $ora): array
+    {
+        $cambi = $this->cambiAutorizzati($progetto, $richiesta, $valori);
 
         $comEra = $this->statoDiProjectPerUnaProva();
         $iniziale = $this->pianoInizialeInVigore($progetto['id']);
