@@ -15,8 +15,10 @@ trait ProjectRichieste
 {
     private const CAMBI_DI_UNA_RICHIESTA = 100;
 
-    /** Cambi per righe del piano, al più. */
-    private const LAVORO_DI_UNA_PROVA = 20000;
+    /** I cambi che si provano, al più: anche su un piano piccolo, e per righe del piano. */
+    private const CAMBI_PROVABILI = 75;
+
+    private const LAVORO_DI_UNA_PROVA = 1500;
 
     /** Le richieste di un progetto, al più, di ogni stato. */
     private const RICHIESTE_PER_PROGETTO = 500;
@@ -134,7 +136,7 @@ trait ProjectRichieste
      */
     private function cambiProvabili(array $progetto): int
     {
-        return min(self::CAMBI_DI_UNA_RICHIESTA, max(1, intdiv(self::LAVORO_DI_UNA_PROVA, max(1, count($progetto['righe'])))));
+        return min(self::CAMBI_PROVABILI, max(1, intdiv(self::LAVORO_DI_UNA_PROVA, max(1, count($progetto['righe'])))));
     }
 
     /** @param array<string, mixed> $progetto */
