@@ -6,7 +6,7 @@ use Illuminate\Http\Client\Request;
 
 /**
  * Le voci di un'attività e i loro consuntivi nel backoffice finto (#4597, zr-project R-14): `project.progetti.righe.voci.elenca` e
- * `.consuntivi.crea`, con le regole di ConsuntiviController e di App\Project\VociDiConsuntivo. Stanno nel progetto, in
+ * `.consuntivi.crea` e `project.progetti.consuntivi.elenca`, con le regole di ConsuntiviController e di App\Project\VociDiConsuntivo. Stanno nel progetto, in
  * `consuntivi`, per id, il solo ultimo di ogni voce; restano anche quando la riga è eliminata. Il finto non emette gli eventi.
  */
 trait ProjectConsuntivi
@@ -41,6 +41,52 @@ trait ProjectConsuntivi
         $pagina['data'] = array_map(fn (array $voce) => $this->voceDiConsuntivo($suo, strtolower($riga), $voce, $chi), $pagina['data']);
 
         return [$stato, $pagina];
+    }
+
+    /** @return array{int, array<string, mixed>} */
+    private function elencaConsuntivi(Request $richiesta, string $progetto): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        [$stato, $pagina] = $this->pagina(
+            $richiesta, "project.progetti.consuntivi.elenca:{$suo['id']}", 'id',
+            function () use ($suo, $chi) {
+                $suo = $this->progettoColPiano($chi['workspace'], $suo['id']);
+                $this->soloChiGestisceIlProgetto($suo, $chi);
+
+                return array_values($suo['consuntivi'] ?? []);
+            },
+            fn (array $consuntivo) => [$consuntivo['id']], fn (string $id) => [$id],
+        );
+        $suo = $this->progettiDiProject[$suo['id']];
+        $denaro = fn (array $importi) => self::denaroDiProject($suo, self::sommaDiProject($importi) ?? 0);
+        $tutti = array_values($suo['consuntivi'] ?? []);
+        $pagina['data'] = array_map(function (array $c) use ($suo, $chi, $denaro) {
+            $viva = $suo['righe'][$c['riga_id']] ?? null;
+
+            return $this->voceDiConsuntivo($suo, $c['riga_id'], [...$c, 'consuntivo' => $c], $chi) + [
+                'scostamento' => $denaro([$c['importo'] - $c['importo_previsto']]),
+                'riga' => ['nome' => $viva['nome'] ?? $c['riga_nome'], 'eliminata' => $viva === null],
+            ];
+        }, $pagina['data']);
+
+        return [$stato, $pagina + ['totali' => [
+            'importo_previsto' => $denaro(array_column($tutti, 'importo_previsto')),
+            'importo' => $denaro(array_column($tutti, 'importo')),
+            'scostamento' => $denaro(array_map(fn (array $c) => $c['importo'] - $c['importo_previsto'], $tutti)),
+        ]]];
+    }
+
+    /** I consuntivi di righe che stanno per essere tolte ne tengono il nome: l'elenco del progetto le mostra ancora. */
+    private static function conIlNomeDelleRighe(array $progetto, array $tolte): array
+    {
+        foreach ($progetto['consuntivi'] ?? [] as $id => $consuntivo) {
+            if (isset($tolte[$consuntivo['riga_id']])) {
+                $progetto['consuntivi'][$id]['riga_nome'] = $progetto['righe'][$consuntivo['riga_id']]['nome'];
+            }
+        }
+
+        return $progetto;
     }
 
     /**
@@ -94,7 +140,7 @@ trait ProjectConsuntivi
 
                 $id = self::id();
                 $nato = [
-                    'id' => $id, 'riga_id' => $sua['id'], 'voce' => $voce['voce'], 'assegnazione_id' => $voce['assegnazione_id'],
+                    'id' => $id, 'riga_id' => $sua['id'], 'riga_nome' => $sua['nome'], 'voce' => $voce['voce'], 'assegnazione_id' => $voce['assegnazione_id'],
                     'risorsa_id' => $voce['risorsa_id'], 'nominativo_id' => $voce['nominativo_id'], 'misura' => $voce['misura'],
                     'divisore' => $voce['divisore'], 'prezzo_unitario' => $voce['prezzo_unitario'],
                     'quantita_prevista' => $voce['quantita_prevista'], 'importo_previsto' => $voce['importo_previsto'], ...$valori,

@@ -335,6 +335,7 @@ trait ProjectRighe
         $tolte = array_flip([$sua['id'], ...array_column($albero->discendenti($sua['id']), 'id')]);
         array_map(self::nonUnGateApprovato(...), [$sua, ...array_values($albero->discendenti($sua['id']))]);
         $prima = $suo;
+        $suo = self::conIlNomeDelleRighe($suo, $tolte);
         $suo['righe'] = array_map(fn (array $altra) => [
             ...$altra, 'predecessori' => array_values(array_filter($altra['predecessori'], fn (array $legame) => ! isset($tolte[$legame['riga_id']]))),
         ], array_diff_key($suo['righe'], $tolte));
