@@ -185,9 +185,13 @@ return [
         'title' => 'Recurso en uso',
         'detail' => 'El recurso ya se usa en el plan y su tipo ya no se puede cambiar. El método no ha escrito nada.',
     ],
+    'parte_del_progetto' => [
+        'title' => 'Bloque del proyecto',
+        'detail' => 'Un bloque del proyecto se compone con los datos del proyecto: su texto y su indicación no se escriben. No se ha escrito nada.',
+    ],
     'parte_di_base' => [
         'title' => 'Parte de base',
-        'detail' => 'La parte es de la plantilla de base y no se elimina: se quita con tolta a true. El método no ha escrito nada.',
+        'detail' => 'La sección viene de la plantilla y no se elimina: se quita con tolta a true. No se ha escrito nada.',
     ],
     'cartella_non_vuota' => [
         'title' => 'Carpeta no vacía',
@@ -322,6 +326,8 @@ return [
             'voci_per_progetto' => 'El proyecto ya tiene el máximo de :tetto elementos. Elimina uno y repite.',
             'criteri_per_voce' => 'El elemento ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
             'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
+            'parti_per_documento' => 'El documento ya tiene el máximo de :tetto partes. Elimina una sección añadida y repite.',
+            'versioni_per_documento' => 'El documento ya tiene el máximo de :tetto versiones: no se puede abrir una nueva.',
             'parti_per_modello_di_documento' => 'La plantilla ya tiene el máximo de :tetto partes. Elimina una parte añadida y repite.',
             'righe_per_progetto' => 'El plan ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
             'richieste_di_modifica_per_progetto' => 'El proyecto ya tiene el máximo de :tetto solicitudes de cambio. No se pueden enviar más.',
@@ -878,6 +884,42 @@ return [
     'passaggio_annullato' => [
         'title' => 'Traspaso ya deshecho',
         'detail' => 'Este traspaso ya se deshizo: el proyecto ya no existe y el tablero volvió a estar como antes. No se escribió nada.',
+    ],
+    'documento_gia_creato' => [
+        'title' => 'Documento ya creado',
+        'detail' => 'Esta plantilla ya tiene su documento en el proyecto: vuelve a leer la lista con project.progetti.documenti.elenca y abre el que existe.',
+    ],
+    'documento_non_in_bozza' => [
+        'title' => 'Documento no en borrador',
+        'detail' => 'El documento no está en borrador o ya tiene una versión emitida: esta escritura no se admite. Vuelve a leerlo con project.progetti.documenti.mostra.',
+    ],
+    'documenti_cambiati' => [
+        'title' => 'Documentos cambiados',
+        'detail' => 'Los documentos de la fase no son los que leíste: se ha emitido o reabierto alguno. Vuelve a leer el gate con project.progetti.gate.mostra y decide de nuevo.',
+    ],
+    'versione_non_emessa' => [
+        'title' => 'Versión no emitida',
+        'detail' => 'El documento no tiene una versión emitida: un enlace solo comparte lo que está emitido. Emítelo con project.progetti.documenti.versioni.crea y vuelve a intentarlo.',
+    ],
+    'condivisione_non_ammessa' => [
+        'title' => 'Compartir no permitido',
+        'detail' => 'Los ajustes del workspace no admiten este enlace: vuelve a leerlos con project.impostazioni.mostra, o comparte el enlace solo con los miembros.',
+    ],
+    'link_non_valido' => [
+        'title' => 'Enlace no válido',
+        'detail' => 'Este enlace ya no es válido: puede haber caducado o haber sido revocado, o la dirección no es correcta. Pide un enlace nuevo a quien te lo envió.',
+    ],
+    'codice_errato' => [
+        'title' => 'Código incorrecto',
+        'detail' => 'El código no es el correcto. Comprueba las seis cifras que te comunicaron aparte e inténtalo de nuevo.',
+    ],
+    'troppi_tentativi' => [
+        'title' => 'Demasiados intentos',
+        'detail' => '{0} Demasiados códigos incorrectos para este enlace: inténtalo ahora.|{1} Demasiados códigos incorrectos para este enlace: inténtalo de nuevo en :secondi segundo.|[2,*] Demasiados códigos incorrectos para este enlace: inténtalo de nuevo en :secondi segundos.',
+    ],
+    'documento_gia_in_bozza' => [
+        'title' => 'Documento ya en borrador',
+        'detail' => 'El documento ya está en borrador: escribe en él. Vuelve a leerlo con project.progetti.documenti.mostra.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Cierre no preparado',

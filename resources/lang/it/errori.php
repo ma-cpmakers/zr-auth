@@ -185,9 +185,13 @@ return [
         'title' => 'Risorsa usata',
         'detail' => 'La risorsa è già usata nel piano, e il suo tipo non si cambia più. Il metodo non ha scritto niente.',
     ],
+    'parte_del_progetto' => [
+        'title' => 'Parte del progetto',
+        'detail' => 'Un blocco del progetto si compone dai dati: testo e indicazione non si scrivono. Il metodo non ha scritto niente.',
+    ],
     'parte_di_base' => [
         'title' => 'Parte di base',
-        'detail' => 'La parte è del modello di base e non si elimina: si toglie con tolta a true. Il metodo non ha scritto niente.',
+        'detail' => 'La parte viene dal modello e non si elimina: si toglie con tolta a true. Il metodo non ha scritto niente.',
     ],
     'cartella_non_vuota' => [
         'title' => 'Cartella non vuota',
@@ -322,6 +326,8 @@ return [
             'voci_per_progetto' => 'Il progetto ha già il massimo di :tetto voci. Eliminane una e ripeti.',
             'criteri_per_voce' => 'La voce ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
             'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
+            'parti_per_documento' => 'Il documento ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
+            'versioni_per_documento' => 'Il documento ha già il massimo di :tetto versioni: non se ne apre una nuova.',
             'parti_per_modello_di_documento' => 'Il modello ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
             'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
             'richieste_di_modifica_per_progetto' => 'Il progetto ha già il massimo di :tetto richieste di modifica. Non se ne possono mandare altre.',
@@ -878,6 +884,42 @@ return [
     'passaggio_annullato' => [
         'title' => 'Passaggio già annullato',
         'detail' => "Questo passaggio è già stato annullato: il progetto non c'è più e la board è tornata com'era. Non è stato scritto niente.",
+    ],
+    'documento_gia_creato' => [
+        'title' => 'Documento già creato',
+        'detail' => 'Questo modello ha già il suo documento nel progetto: rileggi l\'elenco con project.progetti.documenti.elenca e apri quello che c\'è.',
+    ],
+    'documento_non_in_bozza' => [
+        'title' => 'Documento non in bozza',
+        'detail' => 'Il documento non è in bozza o ha già una versione emessa: questa scrittura non si fa. Rileggilo con project.progetti.documenti.mostra.',
+    ],
+    'documenti_cambiati' => [
+        'title' => 'Documenti cambiati',
+        'detail' => 'I documenti della fase non sono quelli che hai letto: ne è stato emesso o riaperto qualcuno. Rileggi il gate con project.progetti.gate.mostra e decidi di nuovo.',
+    ],
+    'versione_non_emessa' => [
+        'title' => 'Versione non emessa',
+        'detail' => 'Il documento non ha una versione emessa: un link condivide solo ciò che è emesso. Emettilo con project.progetti.documenti.versioni.crea e riprova.',
+    ],
+    'condivisione_non_ammessa' => [
+        'title' => 'Condivisione non ammessa',
+        'detail' => 'Le scelte del workspace non ammettono questo link: rileggile con project.impostazioni.mostra, o dai il link ai soli membri.',
+    ],
+    'link_non_valido' => [
+        'title' => 'Link non valido',
+        'detail' => 'Questo link non è più valido: potrebbe essere scaduto o revocato, oppure l\'indirizzo non è giusto. Chiedi a chi te lo ha mandato un link nuovo.',
+    ],
+    'codice_errato' => [
+        'title' => 'Codice errato',
+        'detail' => 'Il codice non è quello giusto. Controlla le sei cifre che ti hanno comunicato a parte e riprova.',
+    ],
+    'troppi_tentativi' => [
+        'title' => 'Troppi tentativi',
+        'detail' => '{0} Troppi codici sbagliati per questo link: riprova adesso.|{1} Troppi codici sbagliati per questo link: riprova fra :secondi secondo.|[2,*] Troppi codici sbagliati per questo link: riprova fra :secondi secondi.',
+    ],
+    'documento_gia_in_bozza' => [
+        'title' => 'Documento già in bozza',
+        'detail' => 'Il documento è già in bozza: si scrive su quella. Rileggilo con project.progetti.documenti.mostra.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Chiusura non pronta',

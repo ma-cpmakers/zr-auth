@@ -185,9 +185,13 @@ return [
         'title' => 'Resource in use',
         'detail' => 'The resource is already used in the plan, so its type cannot be changed any more. The method wrote nothing.',
     ],
+    'parte_del_progetto' => [
+        'title' => 'Project block',
+        'detail' => 'A project block is composed from the project’s data: its text and guidance cannot be written. Nothing was written.',
+    ],
     'parte_di_base' => [
         'title' => 'Base part',
-        'detail' => 'The part belongs to the base template and cannot be deleted: remove it by setting tolta to true. The method wrote nothing.',
+        'detail' => 'The section comes from the template and cannot be deleted: remove it with tolta set to true. Nothing was written.',
     ],
     'cartella_non_vuota' => [
         'title' => 'Folder not empty',
@@ -322,6 +326,8 @@ return [
             'voci_per_progetto' => 'The project already has the maximum of :tetto items. Delete one and try again.',
             'criteri_per_voce' => 'The item already has the maximum of :tetto criteria. Delete one and try again.',
             'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
+            'parti_per_documento' => 'The document already has the maximum of :tetto sections. Delete an added section and try again.',
+            'versioni_per_documento' => 'The document already has the maximum of :tetto versions: no new one can be opened.',
             'parti_per_modello_di_documento' => 'The template already has the maximum of :tetto parts. Delete an added part and try again.',
             'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',
             'richieste_di_modifica_per_progetto' => 'The project already has the maximum of :tetto change requests. No more can be sent.',
@@ -878,6 +884,42 @@ return [
     'passaggio_annullato' => [
         'title' => 'Hand-over already undone',
         'detail' => 'This hand-over was already undone: the project is gone and the board is back as it was. Nothing was written.',
+    ],
+    'documento_gia_creato' => [
+        'title' => 'Document already created',
+        'detail' => 'This template already has its document in the project: read the list again with project.progetti.documenti.elenca and open the existing one.',
+    ],
+    'documento_non_in_bozza' => [
+        'title' => 'Document not in draft',
+        'detail' => 'The document is not a draft or already has an issued version: this write is not allowed. Read it again with project.progetti.documenti.mostra.',
+    ],
+    'documenti_cambiati' => [
+        'title' => 'Documents changed',
+        'detail' => 'The documents of the phase are not the ones you read: one has been issued or reopened since. Read the gate again with project.progetti.gate.mostra and decide again.',
+    ],
+    'versione_non_emessa' => [
+        'title' => 'Version not issued',
+        'detail' => 'The document has no issued version: a link only shares what is issued. Issue it with project.progetti.documenti.versioni.crea and try again.',
+    ],
+    'condivisione_non_ammessa' => [
+        'title' => 'Sharing not allowed',
+        'detail' => 'The workspace settings do not allow this link: read them again with project.impostazioni.mostra, or share the link with members only.',
+    ],
+    'link_non_valido' => [
+        'title' => 'Invalid link',
+        'detail' => 'This link is no longer valid: it may have expired or been revoked, or the address is wrong. Ask whoever sent it for a new link.',
+    ],
+    'codice_errato' => [
+        'title' => 'Wrong code',
+        'detail' => 'The code is not the right one. Check the six digits you were given separately and try again.',
+    ],
+    'troppi_tentativi' => [
+        'title' => 'Too many attempts',
+        'detail' => '{0} Too many wrong codes for this link: try again now.|{1} Too many wrong codes for this link: try again in :secondi second.|[2,*] Too many wrong codes for this link: try again in :secondi seconds.',
+    ],
+    'documento_gia_in_bozza' => [
+        'title' => 'Document already a draft',
+        'detail' => 'The document is already a draft: write on that one. Read it again with project.progetti.documenti.mostra.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Not ready to close',
