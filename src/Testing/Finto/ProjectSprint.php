@@ -480,17 +480,28 @@ trait ProjectSprint
      */
     private static function velocitaMediaDelProgettoDiScrum(array $progetto): ?array
     {
+        [$suoi, $unita] = self::ultimeVelocitaDiScrum($progetto);
+
+        return $unita === null ? null : ['valore' => intdiv(2 * (int) array_sum($suoi) + count($suoi), 2 * count($suoi)), 'unita' => $unita];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @return array{list<int>, string|null} le velocità su cui si fa la media, e la loro unità
+     */
+    private static function ultimeVelocitaDiScrum(array $progetto): array
+    {
         $chiusi = array_values(array_filter($progetto['sprint'] ?? [], fn (array $s) => $s['stato'] === 'chiuso'));
         usort($chiusi, fn (array $a, array $b) => [$b['chiuso_il'], $b['numero']] <=> [$a['chiuso_il'], $a['numero']]);
 
         if ($chiusi === []) {
-            return null;
+            return [[], null];
         }
 
         $unita = $chiusi[0]['velocita_unita'];
         $suoi = array_slice(array_values(array_filter($chiusi, fn (array $s) => $s['velocita_unita'] === $unita)), 0, 3);
 
-        return ['valore' => intdiv(2 * (int) array_sum(array_column($suoi, 'velocita')) + count($suoi), 2 * count($suoi)), 'unita' => $unita];
+        return [array_column($suoi, 'velocita'), $unita];
     }
 
     /**

@@ -25,6 +25,7 @@ trait Project
     use ProjectRaci;
     use ProjectScrum;
     use ProjectSprint;
+    use ProjectSprintLetture;
     use ProjectVoci;
 
     /** Le scelte di un workspace che non ne ha mai fatte (App\Models\Project\Impostazioni::PARTENZA). */
