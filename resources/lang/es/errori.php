@@ -844,11 +844,23 @@ return [
     ],
     'board_non_portabile' => [
         'title' => 'Tablero no transferible',
-        'detail' => "Este tablero no se puede llevar a Project: está en un área de Construcción o en la papelera. project.passaggi.board.elenca da el motivo de cada tablero. No repitas la misma solicitud.",
+        'detail' => 'Este tablero no se puede llevar a Project: está en un área de Construcción o en la papelera. project.passaggi.board.elenca da el motivo de cada tablero. No repitas la misma solicitud.',
     ],
     'board_gia_portata' => [
         'title' => 'Tablero ya transferido',
-        'detail' => "Este tablero ya se llevó a Project y su proyecto sigue existiendo: ábrelo, o elimínalo y reabre el tablero antes de llevarlo de nuevo.",
+        'detail' => 'Este tablero ya se llevó a Project y su proyecto sigue existiendo: ábrelo, o elimínalo y reabre el tablero antes de llevarlo de nuevo.',
+    ],
+    'board_cambiata' => [
+        'title' => 'Tablero cambiado',
+        'detail' => 'El tablero cambió después de la vista previa: vuelve a leer project.passaggi.anteprima.crea, revisa lo que se lleva y repite la petición con la nueva versione_board. No se escribió nada.',
+    ],
+    'progetto_modificato' => [
+        'title' => 'Proyecto modificado',
+        'detail' => 'Después del traspaso alguien escribió en el proyecto (incluso un comentario, un archivo o un enlace al CRM): el traspaso ya no se puede deshacer y no se escribió nada. Para quitarlo, elimina el proyecto.',
+    ],
+    'passaggio_annullato' => [
+        'title' => 'Traspaso ya deshecho',
+        'detail' => 'Este traspaso ya se deshizo: el proyecto ya no existe y el tablero volvió a estar como antes. No se escribió nada.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Cierre no preparado',

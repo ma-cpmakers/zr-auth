@@ -844,11 +844,23 @@ return [
     ],
     'board_non_portabile' => [
         'title' => 'Board cannot be brought over',
-        'detail' => "This board cannot be brought into Project: it is in a Construction area or in the trash. project.passaggi.board.elenca gives the reason for each board. Do not repeat the same request.",
+        'detail' => 'This board cannot be brought into Project: it is in a Construction area or in the trash. project.passaggi.board.elenca gives the reason for each board. Do not repeat the same request.',
     ],
     'board_gia_portata' => [
         'title' => 'Board already brought over',
-        'detail' => "This board was already brought into Project and its project still exists: open it, or delete it and reopen the board before bringing it over again.",
+        'detail' => 'This board was already brought into Project and its project still exists: open it, or delete it and reopen the board before bringing it over again.',
+    ],
+    'board_cambiata' => [
+        'title' => 'Board changed',
+        'detail' => 'The board changed after the preview: read project.passaggi.anteprima.crea again, check what is brought over and repeat the request with the new versione_board. Nothing was written.',
+    ],
+    'progetto_modificato' => [
+        'title' => 'Project changed',
+        'detail' => 'Someone wrote in the project after the hand-over (even a comment, a file or a CRM link): the hand-over can no longer be undone and nothing was written. To remove it, delete the project.',
+    ],
+    'passaggio_annullato' => [
+        'title' => 'Hand-over already undone',
+        'detail' => 'This hand-over was already undone: the project is gone and the board is back as it was. Nothing was written.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Not ready to close',

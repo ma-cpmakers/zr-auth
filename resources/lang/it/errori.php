@@ -848,7 +848,19 @@ return [
     ],
     'board_gia_portata' => [
         'title' => 'Board già portata',
-        'detail' => "Questa board è già stata portata in Project e il suo progetto esiste ancora: aprilo, oppure eliminalo e riapri la board prima di portarla di nuovo.",
+        'detail' => 'Questa board è già stata portata in Project e il suo progetto esiste ancora: aprilo, oppure eliminalo e riapri la board prima di portarla di nuovo.',
+    ],
+    'board_cambiata' => [
+        'title' => 'Board cambiata',
+        'detail' => "La board è cambiata dopo l'anteprima: rileggi project.passaggi.anteprima.crea, controlla cosa si porta e ripeti la richiesta con la nuova versione_board. Non è stato scritto niente.",
+    ],
+    'progetto_modificato' => [
+        'title' => 'Progetto modificato',
+        'detail' => 'Dopo il passaggio qualcuno ha scritto nel progetto (anche un commento, un file o un collegamento al CRM): il passaggio non si annulla più e non è stato scritto niente. Per toglierlo, elimina il progetto.',
+    ],
+    'passaggio_annullato' => [
+        'title' => 'Passaggio già annullato',
+        'detail' => "Questo passaggio è già stato annullato: il progetto non c'è più e la board è tornata com'era. Non è stato scritto niente.",
     ],
     'chiusura_non_pronta' => [
         'title' => 'Chiusura non pronta',
