@@ -21,6 +21,9 @@ trait StaffUtenti
 {
     private const STATI_DELL_UTENTE = ['attivo', 'sospeso', 'in_eliminazione'];
 
+    /** I valori di `ordina` di staff.utenti.elenca e della sua ricerca (#4299): il segno `-` è la direzione, `-creato_il` l'ordine di sempre. */
+    private const ORDINI_DEGLI_UTENTI = ['nome', '-creato_il'];
+
     private const MOTIVI_DELLA_SOSPENSIONE = ['segnalazione_abuso', 'pagamento_non_riuscito', 'accesso_sospetto', 'altro'];
 
     /** I motivi del registro dello staff (l'enum `Motivo` del backoffice): un elenco chiuso, mai testo libero. */
@@ -140,18 +143,19 @@ trait StaffUtenti
             'stato' => ['sometimes', 'string', 'in:'.implode(',', self::STATI_DELL_UTENTE)],
             'mai_acceduto' => ['sometimes', 'string', 'in:true,false'],
             'prova' => $this->regolaDellaProva(),
+            'ordina' => ['bail', 'sometimes', 'required', 'string', 'in:'.implode(',', self::ORDINI_DEGLI_UTENTI)],
         ];
         $query = $this->testi->validaQuery(self::query($richiesta), [
             'limite' => ['sometimes', 'integer', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
-            'cursore' => ['sometimes', 'string', $this->regolaDelCursoreDelloStaff('staff.utenti')],
+            'cursore' => ['sometimes', 'string', $this->regolaDelCursoreDelloStaff('staff.utenti'.$this->ordineDegliUtenti(self::query($richiesta)['ordina'] ?? null)[1])],
         ] + $regole);
-        $filtri = array_intersect_key($query, $regole);
+        $filtri = array_diff_key(array_intersect_key($query, $regole), ['ordina' => 1]);
 
         if (isset($filtri['mai_acceduto'])) {
             $filtri['mai_acceduto'] = $filtri['mai_acceduto'] === 'true';
         }
 
-        return $this->impaginaGliUtenti($query, 'staff.utenti', $this->righeDegliUtenti($chi, $filtri));
+        return $this->impaginaGliUtenti($query, 'staff.utenti'.$this->ordineDegliUtenti($query['ordina'] ?? null)[1], $this->righeDegliUtenti($chi, $filtri));
     }
 
     /**
@@ -163,12 +167,13 @@ trait StaffUtenti
         [, $chi] = $this->autenticaLoStaff($richiesta, ['superadmin', 'supporto']);
         $this->contaLaLettura($chi);
         $campi = array_filter($this->testi->validaStretta($corpo, $this->regoleDellaRicercaDegliUtenti() + [
+            'ordina' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', self::ORDINI_DEGLI_UTENTI)],
             'limite' => ['sometimes', 'nullable', 'integer:strict', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
             'cursore' => ['sometimes', 'nullable', 'string'],
         ]), fn (mixed $valore) => $valore !== null);
-        $filtri = array_diff_key($campi, ['limite' => 1, 'cursore' => 1]);
-        // Il cursore è di questa ricerca e di questi filtri: con altri non vale (422 su #/cursore).
-        $lista = 'staff.utenti.ricerca:'.sha1(json_encode($filtri, JSON_THROW_ON_ERROR));
+        $filtri = array_diff_key($campi, ['limite' => 1, 'cursore' => 1, 'ordina' => 1]);
+        // Il cursore è di questa ricerca, di questi filtri e di questo ordine: con altri non vale (422 su #/cursore).
+        $lista = 'staff.utenti.ricerca:'.sha1(json_encode($filtri, JSON_THROW_ON_ERROR)).$this->ordineDegliUtenti($campi['ordina'] ?? null)[1];
 
         $this->parametriDelCorpo = true;
 
@@ -497,6 +502,16 @@ trait StaffUtenti
         ];
     }
 
+    /**
+     * L'ordine di staff.utenti.elenca e della sua ricerca: il valore (`nome` o `-creato_il`, quello di sempre) e la parte che porta nel nome della lista del cursore (niente per quello di sempre).
+     *
+     * @return array{string, string}
+     */
+    private function ordineDegliUtenti(mixed $valore): array
+    {
+        return $valore === 'nome' ? ['nome', ':nome'] : ['-creato_il', ''];
+    }
+
     /** Il controllo del `cursore` di una lista dello staff, come nel paginatore del finto. */
     private function regolaDelCursoreDelloStaff(string $lista): Closure
     {
@@ -516,6 +531,13 @@ trait StaffUtenti
     private function impaginaGliUtenti(array $query, string $lista, array $righe): array
     {
         $query['limite'] ??= self::LIMITE_DELLO_STAFF;
+
+        // Per `nome`: chi non ha il cognome in fondo, poi cognome, nome e id senza distinguere le maiuscole, dall'alto in basso; di sempre, dal più recente (#4299).
+        if (($query['ordina'] ?? null) === 'nome') {
+            $posizione = fn (array $voce) => [($voce['cognome'] ?? '') === '' ? '1' : '0', Str::lower(Str::ascii((string) $voce['cognome'])), Str::lower(Str::ascii($voce['nome'])), $voce['id']];
+
+            return $this->impagina($query, $lista, 'id', $righe, $posizione, fn (string $id) => isset($this->persone[$id]) ? $posizione($this->rigaDellUtente($id)) : null);
+        }
 
         return $this->impagina(
             $query, $lista, 'id', $righe,

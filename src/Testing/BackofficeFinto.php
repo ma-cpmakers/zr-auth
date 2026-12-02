@@ -24,6 +24,7 @@ use Zeiras\Auth\Testing\Finto\BookingsPrenotazioni;
 use Zeiras\Auth\Testing\Finto\Crm;
 use Zeiras\Auth\Testing\Finto\Flow;
 use Zeiras\Auth\Testing\Finto\Fornitori;
+use Zeiras\Auth\Testing\Finto\Provenienza;
 use Zeiras\Auth\Testing\Finto\CrmAcquisti;
 use Zeiras\Auth\Testing\Finto\CrmAvanzate;
 use Zeiras\Auth\Testing\Finto\CrmCampi;
@@ -57,6 +58,12 @@ use Zeiras\Auth\Testing\Finto\Staff;
 use Zeiras\Auth\Testing\Finto\StaffAssistenza;
 use Zeiras\Auth\Testing\Finto\StaffUtenti;
 use Zeiras\Auth\Testing\Finto\StaffWorkspace;
+use Zeiras\Auth\Testing\Finto\ProjectChiusura;
+use Zeiras\Auth\Testing\Finto\ProjectParti;
+use Zeiras\Auth\Testing\Finto\ProjectRigheAllegati;
+use Zeiras\Auth\Testing\Finto\ProjectRigheCommenti;
+use Zeiras\Auth\Testing\Finto\ProjectRigheCrm;
+use Zeiras\Auth\Testing\Finto\ProjectRighePromemoria;
 use Zeiras\Auth\Testing\Finto\SchedeCrm;
 use Zeiras\Auth\Testing\Finto\Scrumban;
 use Zeiras\Auth\Testing\Finto\Sprint;
@@ -93,6 +100,7 @@ final class BackofficeFinto
     use BoardRuoliEpiche;
     use BookingsPrenotazioni;
     use Contatti;
+    use Provenienza;
     use PrivacyCancellazioni;
     use NotifichePreferenze;
     use Crm;
@@ -111,6 +119,12 @@ final class BackofficeFinto
     use CrmDocumenti;
     use CrmPreventiviPubblici;
     use Gate;
+    use ProjectParti;
+    use ProjectRigheAllegati;
+    use ProjectRigheCommenti;
+    use ProjectRigheCrm;
+    use ProjectRighePromemoria;
+    use ProjectChiusura;
     use SchedeCrm;
     use Retrospettiva;
     use Staff;
@@ -128,6 +142,18 @@ final class BackofficeFinto
     use Todo;
     use TodoCrm;
     use TodoPromemoria;
+    use \Zeiras\Auth\Testing\Finto\AziendeLogo;
+    use \Zeiras\Auth\Testing\Finto\Project;
+    use \Zeiras\Auth\Testing\Finto\ProjectDelega;
+    use \Zeiras\Auth\Testing\Finto\ProjectAnteprime;
+    use \Zeiras\Auth\Testing\Finto\ProjectRichieste;
+    use \Zeiras\Auth\Testing\Finto\ProjectGate;
+    use \Zeiras\Auth\Testing\Finto\ProjectMetodo;
+    use \Zeiras\Auth\Testing\Finto\ProjectProdotti;
+    use \Zeiras\Auth\Testing\Finto\ProjectModelli;
+    use \Zeiras\Auth\Testing\Finto\ProjectRegistri;
+    use \Zeiras\Auth\Testing\Finto\ProjectRighe;
+    use \Zeiras\Auth\Testing\Finto\ProjectScritture;
 
     /** La risposta del widget che il finto accetta con Turnstile acceso: quella che danno i tasti di prova di Cloudflare. */
     public const TURNSTILE_VALIDO = 'XXXX.DUMMY.TOKEN.XXXX';
@@ -142,7 +168,7 @@ final class BackofficeFinto
      * scambiare un codice nato per lei; i client di sistema (il monitoraggio e la UAT) scambiano quello di qualunque app. `finto` è il client di prova del finto, e
      * vale per ogni app: un modulo che nei suoi test firma come `finto` non cambia. Il finto firma con lo stesso segreto per tutti i nomi: quale nome firma lo decide il test.
      */
-    private const CLIENT_DELL_APP = ['bookings' => ['bookings'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board']];
+    private const CLIENT_DELL_APP = ['bookings' => ['bookings'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board'], 'project' => ['project']];
 
     private const CLIENT_DI_SISTEMA = ['monitor', 'uat'];
 
@@ -172,7 +198,7 @@ final class BackofficeFinto
 
     /** L'app di un tipo di evento, dal primo prefisso che il tipo ha (config/catalogo.php del backoffice, `prefissi`). */
     /** I prefissi dei tipi di notifica e l'app, come `catalogo.prefissi` del backoffice (anche quelli di `crm.`, `board.` e `bookings.`, che non sono eventi: #3323). */
-    private const PREFISSI_DELLE_APP = ['com.zeiras.board.' => 'pm', 'com.zeiras.crm.' => 'crm', 'com.zeiras.bookings.' => 'bookings', 'com.zeiras.flow.' => 'flow', 'crm.' => 'crm', 'board.' => 'pm', 'bookings.' => 'bookings'];
+    private const PREFISSI_DELLE_APP = ['com.zeiras.board.' => 'pm', 'com.zeiras.crm.' => 'crm', 'com.zeiras.bookings.' => 'bookings', 'com.zeiras.flow.' => 'flow', 'com.zeiras.project.' => 'project', 'crm.' => 'crm', 'board.' => 'pm', 'bookings.' => 'bookings', 'project.' => 'project'];
 
     /** I quattro metodi di una board (#2928). */
     public const METODI_DELLA_BOARD = ['kanban', 'scrum', 'scrumban', 'waterfall'];
@@ -221,6 +247,8 @@ final class BackofficeFinto
         ['GET', '#^/v1/staff/workspace/conteggi$#', 'staff.workspace.conteggi.mostra'],
         ['GET', '#^/v1/staff/workspace$#', 'staff.workspace.elenca'],
         ['POST', '#^/v1/staff/workspace/ricerca$#', 'staff.workspace.ricerca.crea'],
+        ['POST', '#^/v1/staff/workspace/([^/]+)/project/nominativi/ricerca$#', 'staff.workspace.project.nominativi.ricerca.crea'],
+        ['POST', '#^/v1/staff/workspace/([^/]+)/project/nominativi/anonimizzazione$#', 'staff.workspace.project.nominativi.anonimizzazione.crea'],
         ['GET', '#^/v1/staff/workspace/([^/]+)/app$#', 'staff.workspace.app.elenca'],
         ['PATCH', '#^/v1/staff/workspace/([^/]+)/app/([^/]+)$#', 'staff.workspace.app.modifica'],
         ['GET', '#^/v1/staff/workspace/([^/]+)/membri$#', 'staff.workspace.membri.elenca'],
@@ -277,6 +305,236 @@ final class BackofficeFinto
         ['GET', '#^/v1/ricerca$#', 'ricerca.elenca'],
         ['POST', '#^/v1/ricerca$#', 'ricerca.crea'],
         ['GET', '#^/v1/board/cartelle$#', 'board.cartelle.elenca'],
+        ['GET', '#^/v1/project/modelli-documento$#', 'project.modelli-documento.elenca'],
+        ['GET', '#^/v1/project/modelli-documento/([^/]+)$#', 'project.modelli-documento.mostra'],
+        ['POST', '#^/v1/project/modelli-documento/([^/]+)/parti$#', 'project.modelli-documento.parti.crea'],
+        ['PATCH', '#^/v1/project/modelli-documento/([^/]+)/parti/([^/]+)$#', 'project.modelli-documento.parti.modifica'],
+        ['DELETE', '#^/v1/project/modelli-documento/([^/]+)/parti/([^/]+)$#', 'project.modelli-documento.parti.elimina'],
+        ['POST', '#^/v1/project/modelli-documento/([^/]+)/ripristino$#', 'project.modelli-documento.ripristino.crea'],
+        ['GET', '#^/v1/project/impostazioni$#', 'project.impostazioni.mostra'],
+        ['PATCH', '#^/v1/project/impostazioni$#', 'project.impostazioni.modifica'],
+        ['GET', '#^/v1/project/attivita$#', 'project.attivita.elenca'],
+        ['GET', '#^/v1/project/riepilogo$#', 'project.riepilogo.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/riepilogo$#', 'project.progetti.riepilogo.mostra'],
+        ['GET', '#^/v1/project/progetti$#', 'project.progetti.elenca'],
+        ['POST', '#^/v1/project/progetti$#', 'project.progetti.crea'],
+        ['POST', '#^/v1/project/progetti/ricerca$#', 'project.progetti.ricerca.crea'],
+        ['POST', '#^/v1/project/nominativi/ricerca$#', 'project.nominativi.ricerca.crea'],
+        ['POST', '#^/v1/project/nominativi/anonimizzazione$#', 'project.nominativi.anonimizzazione.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)$#', 'project.progetti.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)$#', 'project.progetti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)$#', 'project.progetti.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/nomine$#', 'project.progetti.nomine.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/nomine$#', 'project.progetti.nomine.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/nomine/([^/]+)$#', 'project.progetti.nomine.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/risorse$#', 'project.progetti.risorse.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/risorse$#', 'project.progetti.risorse.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/risorse/([^/]+)$#', 'project.progetti.risorse.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/risorse/([^/]+)$#', 'project.progetti.risorse.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe$#', 'project.progetti.righe.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe$#', 'project.progetti.righe.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)$#', 'project.progetti.righe.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/spostamento$#', 'project.progetti.righe.spostamento.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/allegati$#', 'project.progetti.righe.allegati.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/allegati$#', 'project.progetti.righe.allegati.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/allegati/([^/]+)/contenuto$#', 'project.progetti.righe.allegati.contenuto.mostra'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/allegati/([^/]+)$#', 'project.progetti.righe.allegati.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/promemoria$#', 'project.progetti.righe.promemoria.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/promemoria$#', 'project.progetti.righe.promemoria.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/promemoria/([^/]+)$#', 'project.progetti.righe.promemoria.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti$#', 'project.progetti.righe.commenti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti$#', 'project.progetti.righe.commenti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti/([^/]+)$#', 'project.progetti.righe.commenti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/commenti/([^/]+)$#', 'project.progetti.righe.commenti.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/crm$#', 'project.progetti.righe.crm.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/crm$#', 'project.progetti.righe.crm.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/crm/([^/]+)$#', 'project.progetti.righe.crm.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/registrazioni$#', 'project.progetti.registrazioni.elenca'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/lavoro$#', 'project.progetti.lavoro.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/registrazioni$#', 'project.progetti.righe.registrazioni.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/registrazioni/([^/]+)$#', 'project.progetti.righe.registrazioni.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/consuntivi$#', 'project.progetti.consuntivi.elenca'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/voci$#', 'project.progetti.righe.voci.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/consuntivi$#', 'project.progetti.righe.consuntivi.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/assegnazioni$#', 'project.progetti.righe.assegnazioni.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/assegnazioni/([^/]+)$#', 'project.progetti.righe.assegnazioni.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/righe/([^/]+)/assegnazioni/([^/]+)$#', 'project.progetti.righe.assegnazioni.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/costi$#', 'project.progetti.costi.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/indici$#', 'project.progetti.indici.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/indici$#', 'project.progetti.indici.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/rapporti$#', 'project.progetti.rapporti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/rapporti$#', 'project.progetti.rapporti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/rapporti/([^/]+)$#', 'project.progetti.rapporti.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/carico$#', 'project.progetti.carico.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/carico/celle$#', 'project.progetti.carico.celle.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/carico/accettazioni$#', 'project.progetti.carico.accettazioni.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/scritture/([^/]+)/annullamento$#', 'project.progetti.scritture.annullamento.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/stakeholder$#', 'project.progetti.stakeholder.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/stakeholder$#', 'project.progetti.stakeholder.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/stakeholder/([^/]+)$#', 'project.progetti.stakeholder.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/stakeholder/([^/]+)$#', 'project.progetti.stakeholder.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/rischi$#', 'project.progetti.rischi.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/rischi$#', 'project.progetti.rischi.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/rischi/([^/]+)$#', 'project.progetti.rischi.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/rischi/([^/]+)$#', 'project.progetti.rischi.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/questioni$#', 'project.progetti.questioni.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/questioni$#', 'project.progetti.questioni.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/questioni/([^/]+)$#', 'project.progetti.questioni.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/questioni/([^/]+)$#', 'project.progetti.questioni.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/decisioni$#', 'project.progetti.decisioni.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/decisioni$#', 'project.progetti.decisioni.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/decisioni/([^/]+)$#', 'project.progetti.decisioni.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/decisioni/([^/]+)$#', 'project.progetti.decisioni.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/lezioni$#', 'project.progetti.lezioni.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/lezioni$#', 'project.progetti.lezioni.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/lezioni/([^/]+)$#', 'project.progetti.lezioni.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/lezioni/([^/]+)$#', 'project.progetti.lezioni.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/qualita$#', 'project.progetti.qualita.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/qualita$#', 'project.progetti.qualita.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/qualita/([^/]+)$#', 'project.progetti.qualita.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/qualita/([^/]+)$#', 'project.progetti.qualita.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/diario$#', 'project.progetti.diario.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/diario$#', 'project.progetti.diario.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/diario/([^/]+)$#', 'project.progetti.diario.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/diario/([^/]+)$#', 'project.progetti.diario.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/calendario$#', 'project.progetti.calendario.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/raci$#', 'project.progetti.raci.elenca'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/raci/([^/]+)$#', 'project.progetti.raci.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/ruoli$#', 'project.progetti.ruoli.elenca'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/metodo$#', 'project.progetti.metodo.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/metodo$#', 'project.progetti.metodo.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/benefici$#', 'project.progetti.benefici.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/benefici$#', 'project.progetti.benefici.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/benefici/([^/]+)$#', 'project.progetti.benefici.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/benefici/([^/]+)$#', 'project.progetti.benefici.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/comunicazioni$#', 'project.progetti.comunicazioni.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/comunicazioni$#', 'project.progetti.comunicazioni.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/comunicazioni/([^/]+)$#', 'project.progetti.comunicazioni.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/comunicazioni/([^/]+)$#', 'project.progetti.comunicazioni.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/cambiamenti-organizzativi$#', 'project.progetti.cambiamenti-organizzativi.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/cambiamenti-organizzativi$#', 'project.progetti.cambiamenti-organizzativi.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/cambiamenti-organizzativi/([^/]+)$#', 'project.progetti.cambiamenti-organizzativi.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/cambiamenti-organizzativi/([^/]+)$#', 'project.progetti.cambiamenti-organizzativi.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/informazioni$#', 'project.progetti.informazioni.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/informazioni$#', 'project.progetti.informazioni.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/informazioni/([^/]+)$#', 'project.progetti.informazioni.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/informazioni/([^/]+)$#', 'project.progetti.informazioni.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/approvvigionamenti$#', 'project.progetti.approvvigionamenti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/approvvigionamenti$#', 'project.progetti.approvvigionamenti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/approvvigionamenti/([^/]+)$#', 'project.progetti.approvvigionamenti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/approvvigionamenti/([^/]+)$#', 'project.progetti.approvvigionamenti.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/conformita$#', 'project.progetti.conformita.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/conformita$#', 'project.progetti.conformita.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/conformita/([^/]+)$#', 'project.progetti.conformita.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/conformita/([^/]+)$#', 'project.progetti.conformita.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/escalation$#', 'project.progetti.escalation.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/escalation$#', 'project.progetti.escalation.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/escalation/([^/]+)$#', 'project.progetti.escalation.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/escalation/([^/]+)$#', 'project.progetti.escalation.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/ambiente$#', 'project.progetti.ambiente.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/ambiente$#', 'project.progetti.ambiente.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/ambiente/([^/]+)$#', 'project.progetti.ambiente.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/ambiente/([^/]+)$#', 'project.progetti.ambiente.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/impedimenti$#', 'project.progetti.impedimenti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/impedimenti$#', 'project.progetti.impedimenti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/impedimenti/([^/]+)$#', 'project.progetti.impedimenti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/impedimenti/([^/]+)$#', 'project.progetti.impedimenti.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/artefatti$#', 'project.progetti.artefatti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/artefatti$#', 'project.progetti.artefatti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/artefatti/([^/]+)$#', 'project.progetti.artefatti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/artefatti/([^/]+)$#', 'project.progetti.artefatti.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/piani$#', 'project.progetti.piani.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/piani$#', 'project.progetti.piani.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/piani/([^/]+)$#', 'project.progetti.piani.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/piani/([^/]+)$#', 'project.progetti.piani.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/prodotti$#', 'project.progetti.prodotti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/prodotti$#', 'project.progetti.prodotti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/prodotti/([^/]+)$#', 'project.progetti.prodotti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/prodotti/([^/]+)$#', 'project.progetti.prodotti.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/scrum$#', 'project.progetti.scrum.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/scrum$#', 'project.progetti.scrum.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/dod$#', 'project.progetti.dod.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/dod$#', 'project.progetti.dod.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/dod/([^/]+)$#', 'project.progetti.dod.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/dod/([^/]+)$#', 'project.progetti.dod.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci$#', 'project.progetti.voci.elenca'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/sprint$#', 'project.progetti.sprint.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/sprint$#', 'project.progetti.sprint.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)$#', 'project.progetti.sprint.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/andamento$#', 'project.progetti.sprint.andamento.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/giorno$#', 'project.progetti.sprint.giorno.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/revisione$#', 'project.progetti.sprint.revisione.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/revisione$#', 'project.progetti.sprint.revisione.modifica'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/revisione/rientri$#', 'project.progetti.sprint.revisione.rientri.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/retrospettiva$#', 'project.progetti.sprint.retrospettiva.mostra'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/retrospettiva$#', 'project.progetti.sprint.retrospettiva.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/retrospettiva/schede$#', 'project.progetti.sprint.retrospettiva.schede.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/retrospettiva/schede/([^/]+)$#', 'project.progetti.sprint.retrospettiva.schede.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/retrospettiva/schede/([^/]+)$#', 'project.progetti.sprint.retrospettiva.schede.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/retrospettiva/schede/([^/]+)/voti$#', 'project.progetti.sprint.retrospettiva.schede.voti.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/retrospettiva/schede/([^/]+)/voti$#', 'project.progetti.sprint.retrospettiva.schede.voti.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/retrospettiva/azioni$#', 'project.progetti.sprint.retrospettiva.azioni.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/stime$#', 'project.progetti.stime.elenca'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima$#', 'project.progetti.voci.stima.mostra'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima$#', 'project.progetti.voci.stima.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima$#', 'project.progetti.voci.stima.elimina'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima/voto$#', 'project.progetti.voci.stima.voto.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima/voto$#', 'project.progetti.voci.stima.voto.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima/scoperta$#', 'project.progetti.voci.stima.scoperta.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima/giri$#', 'project.progetti.voci.stima.giri.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima/fissazione$#', 'project.progetti.voci.stima.fissazione.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/previsione$#', 'project.progetti.previsione.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)$#', 'project.progetti.sprint.modifica'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/disponibilita$#', 'project.progetti.sprint.disponibilita.modifica'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/avvio$#', 'project.progetti.sprint.avvio.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/chiusura$#', 'project.progetti.sprint.chiusura.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/annullamento$#', 'project.progetti.sprint.annullamento.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci$#', 'project.progetti.voci.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/ricerca$#', 'project.progetti.voci.ricerca.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/spostamenti$#', 'project.progetti.voci.spostamenti.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/modifiche$#', 'project.progetti.voci.modifiche.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/eliminazioni$#', 'project.progetti.voci.eliminazioni.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)$#', 'project.progetti.voci.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)$#', 'project.progetti.voci.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)$#', 'project.progetti.voci.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/divisione$#', 'project.progetti.voci.divisione.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/criteri$#', 'project.progetti.voci.criteri.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/criteri/([^/]+)$#', 'project.progetti.voci.criteri.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/criteri/([^/]+)$#', 'project.progetti.voci.criteri.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/allegati$#', 'project.progetti.voci.allegati.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/allegati$#', 'project.progetti.voci.allegati.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/allegati/([^/]+)/contenuto$#', 'project.progetti.voci.allegati.contenuto.mostra'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/allegati/([^/]+)$#', 'project.progetti.voci.allegati.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/commenti$#', 'project.progetti.voci.commenti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/commenti$#', 'project.progetti.voci.commenti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/commenti/([^/]+)$#', 'project.progetti.voci.commenti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/commenti/([^/]+)$#', 'project.progetti.voci.commenti.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/crm$#', 'project.progetti.voci.crm.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/crm$#', 'project.progetti.voci.crm.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/crm/([^/]+)$#', 'project.progetti.voci.crm.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/cronologia$#', 'project.progetti.cronologia.elenca'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/gate$#', 'project.progetti.gate.elenca'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/piani-iniziali$#', 'project.progetti.piani-iniziali.elenca'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/piani-iniziali/([^/]+)$#', 'project.progetti.piani-iniziali.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/gate/([^/]+)$#', 'project.progetti.gate.mostra'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/gate/([^/]+)/approvazione$#', 'project.progetti.gate.approvazione.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/gate/([^/]+)/decisioni$#', 'project.progetti.gate.decisioni.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/cronologia/([^/]+)$#', 'project.progetti.cronologia.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/chiusura$#', 'project.progetti.chiusura.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/chiusura$#', 'project.progetti.chiusura.modifica'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/chiusura/accettazione$#', 'project.progetti.chiusura.accettazione.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/chiusura/accettazione$#', 'project.progetti.chiusura.accettazione.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.crea'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.elimina'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/delega$#', 'project.progetti.delega.modifica'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/piano/anteprime$#', 'project.progetti.piano.anteprime.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/richieste/([^/]+)$#', 'project.progetti.richieste.mostra'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/richieste/([^/]+)/decisione$#', 'project.progetti.richieste.decisione.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/richieste/([^/]+)/ritiro$#', 'project.progetti.richieste.ritiro.crea'],
         ['GET', '#^/v1/board/funzioni$#', 'board.funzioni.elenca'],
         ['PATCH', '#^/v1/board/funzioni/([^/]+)$#', 'board.funzioni.modifica'],
         ['GET', '#^/v1/board/board$#', 'board.board.elenca'],
@@ -340,6 +598,7 @@ final class BackofficeFinto
         ['GET', '#^/v1/accessi/provider$#', 'accessi.provider.elenca'],
         ['POST', '#^/v1/accessi/provider/([^/]+)/autorizzazioni$#', 'accessi.provider.autorizzazioni.crea'],
         ['POST', '#^/v1/accessi/provider/([^/]+)$#', 'accessi.provider.crea'],
+        ['POST', '#^/v1/accessi/provider/([^/]+)/conferme$#', 'accessi.provider.conferme.crea'],
         ['GET', '#^/v1/io/provider$#', 'io.provider.elenca'],
         ['POST', '#^/v1/io/provider/([^/]+)/autorizzazioni$#', 'io.provider.autorizzazioni.crea'],
         ['POST', '#^/v1/io/provider/([^/]+)$#', 'io.provider.crea'],
@@ -375,6 +634,9 @@ final class BackofficeFinto
         ['GET', '#^/v1/aziende/([^/]+)$#', 'aziende.mostra'],
         ['PATCH', '#^/v1/aziende/([^/]+)$#', 'aziende.modifica'],
         ['GET', '#^/v1/aziende/([^/]+)/workspace$#', 'aziende.workspace.elenca'],
+        ['GET', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.mostra'],
+        ['PATCH', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.modifica'],
+        ['DELETE', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.elimina'],
         ['GET', '#^/v1/io/aziende$#', 'io.aziende.elenca'],
         ['POST', '#^/v1/io/aziende/([^/]+)/uscita$#', 'io.aziende.uscita.crea'],
         ['GET', '#^/v1/eventi$#', 'eventi.elenca'],
@@ -385,6 +647,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/io/email/codice$#', 'io.email.codice.crea'],
         ['POST', '#^/v1/io/email/verifica$#', 'io.email.verifica.crea'],
         ['PATCH', '#^/v1/io/password$#', 'io.password.modifica'],
+        ['POST', '#^/v1/io/presenza$#', 'io.presenza.crea'],
         ['GET', '#^/v1/io/workspace$#', 'io.workspace.elenca'],
         ['POST', '#^/v1/io/workspace$#', 'io.workspace.crea'],
         ['DELETE', '#^/v1/io/workspace/([^/]+)$#', 'io.workspace.elimina'],
@@ -461,6 +724,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/workspace/inviti$#', 'workspace.inviti.crea'],
         ['DELETE', '#^/v1/workspace/inviti/([^/]+)$#', 'workspace.inviti.elimina'],
         ['POST', '#^/v1/workspace/inviti/([^/]+)/reinvio$#', 'workspace.inviti.reinvio.crea'],
+        ['GET', '#^/v1/workspace$#', 'workspace.mostra'],
         ['GET', '#^/v1/workspace/primi-passi$#', 'workspace.primi-passi.mostra'],
         ['GET', '#^/v1/workspace/membri$#', 'workspace.membri.elenca'],
         ['GET', '#^/v1/workspace/membri/([^/]+)/foto$#', 'workspace.membri.foto.mostra'],
@@ -481,6 +745,8 @@ final class BackofficeFinto
         'crm' => 'disponibile',
         'flow' => 'disponibile',
         'pm' => 'disponibile',
+        // Project (#4542): «in arrivo» come in produzione finché project.zeiras.com non è online; un test lo apre con conProject().
+        'project' => 'in_arrivo',
         'reports' => 'in_arrivo',
     ];
 
@@ -495,6 +761,7 @@ final class BackofficeFinto
         'crm' => ['it' => 'CRM', 'en' => 'CRM', 'es' => 'CRM'],
         'flow' => ['it' => 'Finanze', 'en' => 'Finance', 'es' => 'Finanzas'],
         'pm' => ['it' => 'Project Management', 'en' => 'Project Management', 'es' => 'Project Management'],
+        'project' => ['it' => 'Project', 'en' => 'Project', 'es' => 'Project'],
         'reports' => ['it' => 'Reports', 'en' => 'Reports', 'es' => 'Reports'],
     ];
 
@@ -564,7 +831,7 @@ final class BackofficeFinto
      * I freni del backoffice (config zeiras.freni): per email, richieste in un minuto ai metodi senza gettone; `gettone`,
      * chiamate in un minuto per gettone (FrenoPerGettone); `gettoni`, gettoni di gettoni.crea in un'ora per persona.
      */
-    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60];
+    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'azienda_logo' => 20, 'project_modelli' => 120, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60, 'presenza_gettone' => 10];
 
     /** La palette del colore del workspace (Workspace::COLORI, #2010). */
     private const COLORI = ['pine', 'citrus', 'coral', 'sky', 'plum', 'neutral'];
@@ -630,6 +897,9 @@ final class BackofficeFinto
     private const VISTE_PER_BOARD_ALL_ORA = 600;
 
     /** I freni degli invii dei codici di una persona, contando quello della nascita: invii, secondi (VerificaEmail). */
+    /** Quanto vale un arrivo sospeso di Facebook, e il codice che lo chiude (#1587): 10 minuti. */
+    private const SECONDI_DEL_SOSPESO = 600;
+
     private const INVII = ['invio' => [1, 60], 'ora' => [5, 3600], 'giorno' => [10, 86400]];
 
     /** Quanto vale un codice, e quanti errori ammette (VerificaEmail::MINUTI, TENTATIVI, ERRORI_AL_GIORNO). */
@@ -716,6 +986,9 @@ final class BackofficeFinto
     /** @var array<string, string> il colore scelto per workspace (#2010): senza una scelta il workspace è `neutral` (Forme::workspaceConRuolo) */
     private array $colori = [];
 
+    /** @var array<string, array{tema: string, sfondo: ?string, principale: ?string}> l'aspetto delle pagine pubbliche scelto per workspace (#4211): senza una riga è `null`, quello di partenza */
+    private array $aspetti = [];
+
     /** @var array<string, CarbonImmutable> quando si archivia ogni workspace di cui il proprietario ha chiesto l'eliminazione, per id: il finto non archivia alla scadenza */
     private array $eliminazioni = [];
 
@@ -731,7 +1004,7 @@ final class BackofficeFinto
     /** @var array<string, string> il nome di ogni azienda, per id: quello del primo workspace che l'ha fatta nascere, mai aggiornato */
     private array $aziende = [];
 
-    /** @var array<string, array{partita_iva: ?string, settore: ?string, persone: ?string, sito: ?string, paese: ?string, valuta: ?string, fuso_orario: ?string, lingua: ?string}> i dati di ogni azienda, per id: `null` se non dati */
+    /** @var array<string, array{partita_iva: ?string, settore: ?string, persone: ?string, sito: ?string, paese: ?string, valuta: ?string, fuso_orario: ?string, lingua: ?string, indirizzo: ?array<string, ?string>, email: ?string, telefono: ?string, logo_aggiornato_il: ?string}> i dati di ogni azienda, per id: `null` se non dati */
     private array $datiAziende = [];
 
     /** @var array<string, array<string, string>> il ruolo, per workspace e per persona */
@@ -765,6 +1038,9 @@ final class BackofficeFinto
     /** @var array<string, array{codice: string, tentativi: int, scade: int}> i codici di accesso (accessi.codici.crea) in attesa, per email: la persona può non esserci */
     private array $codiciDiAccesso = [];
 
+    /** @var array<string, array{provider: string, id: string, email: string, nome: ?string, termini: bool, invito: ?string, scade: int}> gli arrivi da Facebook in sospeso (#1587), per `sospeso`: aspettano il codice alla posta */
+    private array $sospesi = [];
+
     /** @var array<string, array{persona: ?string, prenotazione: string, scade: int, usato: bool}> i link monouso di Bookings (accessi.link.crea), per codice */
     private array $linkDiAccesso = [];
 
@@ -792,6 +1068,13 @@ final class BackofficeFinto
     /** @var array<string, array{etag: string}> la foto viva di ogni persona (FotoPersona del backoffice, #2870): l'impronta del file caricato; il file servito è sempre uno stesso WebP minimo */
     private array $foto = [];
 
+    /**
+     * I battiti di presenza vivi (io.presenza.crea, #4450): `<workspace>:<persona>` e l'istante in cui scadono, 90 secondi dopo il battito. Come nel backoffice, nessun evento e nessuna riga.
+     *
+     * @var array<string, \Carbon\CarbonImmutable>
+     */
+    private array $presenze = [];
+
     /** L'ordine in cui nascono le richieste di avviso (nel backoffice l'id): una richiesta tolta e rifatta ne ha uno nuovo. */
     private int $ordineInteresse = 0;
 
@@ -804,7 +1087,7 @@ final class BackofficeFinto
     /** @var array<string, array<string, true>> le app che il workspace ha attivato (app.modifica), per workspace e per codice */
     private array $attive = [];
 
-    /** @var array<string, array<string, true>> le app non ancora disponibili nel catalogo che il workspace ha in anteprima (conBookings), per workspace e per codice */
+    /** @var array<string, array<string, true>> le app non ancora disponibili nel catalogo che il workspace ha in anteprima (conBookings, conProject), per workspace e per codice */
     private array $anteprime = [];
 
     /** @var array<string, array<string, bool>> workspace → persona → ha nascosto la guida dei primi passi (#1664); assente = false */
@@ -884,6 +1167,13 @@ final class BackofficeFinto
 
     /** L'operationId del metodo in corso: la guardia del gettone lo confronta con quelli che l'accettazione obbligatoria lascia aperti (#1699). */
     private ?string $operazioneInCorso = null;
+
+    /** Il verbo e l'`Idempotency-Key` della richiesta in corso, per la guardia del progetto chiuso. */
+    private string $metodoInCorso = 'GET';
+
+    private ?string $chiaveInCorso = null;
+
+    private ?Request $richiestaInCorso = null;
 
     /** Turnstile in utenti.crea: spento (null), `acceso`, o `guasto` (Cloudflare non risponde). */
     private ?string $turnstile = null;
@@ -1153,7 +1443,7 @@ final class BackofficeFinto
      * @param  array<string, mixed>|null  $autore  la persona che ha fatto, di persona(): `autore` dice il suo nome di oggi finché è membra del workspace, poi `null`; senza, `null` (lo ha fatto il sistema)
      * @param  string|null  $risorsaNome  il nome della cosa a cui si riferisce il soggetto; senza, `risorsa_nome` è `null`
      * @param  array{id: string, nome: string}|null  $board  la board di ciò che sta dentro una board (scheda, lista, etichetta, vista); senza, `null`
-     * @return array{id: string, workspace_id: string, tipo: string, app: ?string, soggetto: string, dati: array<string, mixed>, letta_il: ?string, creata_il: string, quando: null, ultima_azione_il: string, azioni: int, autore: ?array{nome: string}, risorsa_nome: ?string, workspace_nome: ?string, board: ?array{id: string, nome: string}, per_me: null, spazio_cliente: ?bool}
+     * @return array{id: string, workspace_id: string, tipo: string, app: ?string, soggetto: string, dati: array<string, mixed>, letta_il: ?string, creata_il: string, quando: null, ultima_azione_il: string, azioni: int, autore: ?array{nome: string}, persona: ?array{id: string, nome: ?string}, risorsa_nome: ?string, workspace_nome: ?string, board: ?array{id: string, nome: string}, per_me: null, spazio_cliente: ?bool}
      */
     public function notifica(array $workspace, array $persona, string $tipo, ?string $app = null, ?CarbonInterface $creataIl = null, ?CarbonInterface $lettaIl = null, array $dati = [], ?string $soggetto = null, ?array $autore = null, ?string $risorsaNome = null, ?array $board = null, int $azioni = 1, ?CarbonInterface $ultimaAzioneIl = null): array
     {
@@ -1215,7 +1505,8 @@ final class BackofficeFinto
     /**
      * Dice che cosa risponde il provider quando la pagina gli porta il `codice` del ritorno: la persona che ha autorizzato.
      * Un codice che il test non ha detto è un codice che il provider rifiuta. `$verificata: false` è un'email che il
-     * provider non garantisce: l'accesso non riesce con `email_del_provider_non_verificata`. Senza `$id` l'id opaco del provider lo fa il finto, uguale per la
+     * provider non garantisce: l'accesso non riesce con `email_del_provider_non_verificata` (non vale per Facebook, la cui email non vale mai verificata e
+     * si prova col codice alla posta, #1587). Senza `$id` l'id opaco del provider lo fa il finto, uguale per la
      * stessa email.
      */
     public function identitaDelProvider(string $provider, string $codice, string $email, ?string $nome = null, bool $verificata = true, ?string $id = null): self
@@ -1491,6 +1782,7 @@ final class BackofficeFinto
             'time' => self::iso(CarbonImmutable::createFromTimestampUTC($timestamp)),
             'sequence' => str_pad((string) ++$this->sequenza, 12, '0', STR_PAD_LEFT),
             'autore' => null,
+            'agente' => null,
             'causa' => null,
             'datacontenttype' => 'application/json',
             'data' => (object) $data,
@@ -1521,23 +1813,27 @@ final class BackofficeFinto
     /** I metodi che chi non ha accettato i documenti legali può chiamare (Accettazione::ESENTI del backoffice, #1699). */
     private const APERTI_SENZA_ACCETTAZIONE = ['legale.documenti.elenca', 'legale.accettazioni.crea', 'io.mostra', 'accessi.corrente.elimina', 'accessi.elimina'];
 
-    private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
+    private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
 
     /**
-     * Come Cliente::riconosci del backoffice: nessuno dei quattro header è una richiesta anonima; una firma che non torna (client
-     * sconosciuto, IP che non è un IP, istante lontano più di 30 secondi, HMAC diverso) è 401 cliente_non_riconosciuto, sempre lo stesso.
+     * Come Cliente::riconosci del backoffice: una firma che non torna (client sconosciuto, IP che non è un IP, istante lontano più di 30
+     * secondi, HMAC diverso) è 401 cliente_non_riconosciuto, sempre lo stesso. Il backoffice in produzione vuole la firma su ogni rotta
+     * pubblica; il finto la pretende quando la richiesta porta un gettone (è il caso di un client che firma solo senza), e senza gettone
+     * lascia passare una richiesta anonima, perché i test dei moduli non sono obbligati a configurare il client.
      */
     private function riconosciIlCliente(Request $richiesta, string $operazione): void
     {
-        $valori = array_map(fn (string $nome) => self::header($richiesta, $nome), ['Zr-Cliente', 'Zr-Ip', 'Zr-Istante', 'Zr-Firma']);
+        $valori = array_map(fn (string $nome) => self::header($richiesta, $nome), ['Zr-Cliente', 'Zr-Ip', 'Zr-Istante', 'Zr-Firma', 'Zr-Agente', 'Zr-Luogo']);
 
-        if (array_filter($valori, fn (?string $valore) => $valore !== null) === []) {
+        if (array_filter($valori, fn (?string $valore) => $valore !== null) === [] && self::header($richiesta, 'Authorization') === null) {
             return;
         }
 
-        [$cliente, $ip, $istante, $firma] = $valori;
+        [$cliente, $ip, $istante, $firma, $agente, $luogo] = $valori;
         $percorso = (string) parse_url($richiesta->url(), PHP_URL_PATH);
-        $attesa = hash_hmac('sha256', "zr1\n{$cliente}\n{$istante}\n".strtoupper($richiesta->method())."\n{$percorso}\n{$ip}", self::SEGRETO_DEL_CLIENTE);
+        // Con uno dei due header di #2212 la firma è `zr2` e li porta tutti e due (vuoto se manca); senza, `zr1` come prima: un header non coperto invalida la firma.
+        $dichiarati = $agente === null && $luogo === null ? '' : "\n{$agente}\n{$luogo}";
+        $attesa = hash_hmac('sha256', ($dichiarati === '' ? 'zr1' : 'zr2')."\n{$cliente}\n{$istante}\n".strtoupper($richiesta->method())."\n{$percorso}\n{$ip}{$dichiarati}", self::SEGRETO_DEL_CLIENTE);
 
         if (! in_array($cliente, [self::CLIENTE, 'home', 'board', 'crm', 'bookings', self::CLIENT_DELLO_STAFF, ...self::CLIENT_DI_SISTEMA], true)
             || $ip === null || filter_var($ip, FILTER_VALIDATE_IP) === false
@@ -1548,6 +1844,9 @@ final class BackofficeFinto
 
         $this->ipFirmato = strtolower($ip);
         $this->clienteFirmato = $cliente;
+        // Solo dopo la firma, e solo se torna: un valore di un header senza firma non entra mai.
+        $this->agenteFirmato = $agente;
+        $this->luogoFirmato = $luogo;
         $this->ipVisti[] = ['operazione' => $operazione, 'cliente' => $cliente, 'ip' => $this->ipFirmato];
     }
 
@@ -1616,7 +1915,12 @@ final class BackofficeFinto
 
         $this->ipFirmato = null;
         $this->clienteFirmato = null;
+        $this->agenteFirmato = null;
+        $this->luogoFirmato = null;
         $this->operazioneInCorso = $operazione;
+        $this->metodoInCorso = $richiesta->method();
+        $this->richiestaInCorso = $richiesta;
+        $this->chiaveInCorso = $richiesta->hasHeader('Idempotency-Key') ? $richiesta->toPsrRequest()->getHeaderLine('Idempotency-Key') : null;
 
         try {
             if (in_array($operazione, self::SENZA_GETTONE, true)) {
@@ -1695,6 +1999,7 @@ final class BackofficeFinto
                 'accessi.provider.elenca' => $this->elencaProvider($richiesta),
                 'accessi.provider.autorizzazioni.crea' => $this->creaAutorizzazione($corpo, $parametri[0]),
                 'accessi.provider.crea' => $this->creaAccessoDalProvider($corpo, $parametri[0]),
+                'accessi.provider.conferme.crea' => $this->confermaAccessoDalProvider($corpo, $parametri[0]),
                 'io.provider.elenca' => $this->elencaProviderCollegati($richiesta),
                 'io.provider.autorizzazioni.crea' => $this->creaAutorizzazioneCollegamento($richiesta, $corpo, $parametri[0]),
                 'io.provider.crea' => $this->collegaProvider($richiesta, $corpo, $parametri[0]),
@@ -1702,6 +2007,238 @@ final class BackofficeFinto
                 'ricerca.elenca' => $this->elencaRicerca($richiesta),
                 'ricerca.crea' => $this->creaRicerca($richiesta, $corpo),
                 'board.cartelle.elenca' => $this->elencaCartelle($richiesta),
+                'project.modelli-documento.elenca' => $this->elencaModelli($richiesta),
+                'project.modelli-documento.mostra' => $this->mostraModello($richiesta, $parametri[0]),
+                'project.modelli-documento.parti.crea' => $this->creaParteDiModello($richiesta, $corpo, $parametri[0]),
+                'project.modelli-documento.parti.modifica' => $this->modificaParteDiModello($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.modelli-documento.parti.elimina' => $this->eliminaParteDiModello($richiesta, $parametri[0], $parametri[1]),
+                'project.modelli-documento.ripristino.crea' => $this->ripristinaModello($richiesta, $corpo, $parametri[0]),
+                'project.impostazioni.mostra' => $this->mostraImpostazioniDiProject($richiesta),
+                'project.impostazioni.modifica' => $this->modificaImpostazioniDiProject($richiesta, $corpo, ['proprietario', 'amministratore']),
+                'project.attivita.elenca' => $this->elencaLeMieAttivita($richiesta),
+                'project.riepilogo.mostra' => $this->mostraIlRiepilogoDiProject($richiesta),
+                'project.progetti.riepilogo.mostra' => $this->mostraLeCarteDelProgetto($richiesta, $parametri[0]),
+                'project.progetti.elenca' => $this->elencaProgetti($richiesta),
+                'project.progetti.crea' => $this->creaProgetto($richiesta, $corpo),
+                'project.progetti.ricerca.crea' => $this->cercaProgetti($richiesta, $corpo),
+                'project.nominativi.ricerca.crea' => $this->cercaNominativiDiProject($richiesta, $corpo),
+                'project.nominativi.anonimizzazione.crea' => $this->anonimizzaNominativiDiProject($richiesta, $corpo),
+                'staff.workspace.project.nominativi.ricerca.crea' => $this->cercaNominativiDiProjectDelloStaff($richiesta, $corpo, $parametri[0]),
+                'staff.workspace.project.nominativi.anonimizzazione.crea' => $this->anonimizzaNominativiDiProjectDelloStaff($richiesta, $corpo, $parametri[0]),
+                'project.progetti.mostra' => $this->mostraProgetto($richiesta, $parametri[0]),
+                'project.progetti.modifica' => $this->modificaProgetto($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.mostra' => $this->mostraChiusuraDiProject($richiesta, $parametri[0]),
+                'project.progetti.chiusura.modifica' => $this->modificaChiusuraDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.accettazione.crea' => $this->accettaDeliverableDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.accettazione.elimina' => $this->togliAccettazioneDiProject($richiesta, $parametri[0]),
+                'project.progetti.chiusura.conferma.crea' => $this->chiudiProgetto($richiesta, $corpo, $parametri[0]),
+                'project.progetti.chiusura.conferma.elimina' => $this->riapriProgetto($richiesta, $parametri[0]),
+                'project.progetti.delega.modifica' => $this->modificaDelegaDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.piano.anteprime.crea' => $this->provaUnAnteprima($richiesta, $corpo, $parametri[0]),
+                'project.progetti.richieste.elenca' => $this->elencaRichiesteDiProject($richiesta, $parametri[0]),
+                'project.progetti.richieste.crea' => $this->creaRichiestaDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.richieste.mostra' => $this->mostraRichiestaDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.richieste.decisione.crea' => $this->decidiRichiestaDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.richieste.ritiro.crea' => $this->ritiraRichiestaDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.cronologia.modifica' => $this->modificaCronologiaDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.elimina' => $this->eliminaProgetto($richiesta, $parametri[0]),
+                'project.progetti.nomine.elenca' => $this->elencaNomine($richiesta, $parametri[0]),
+                'project.progetti.nomine.crea' => $this->creaNomina($richiesta, $corpo, $parametri[0]),
+                'project.progetti.nomine.elimina' => $this->eliminaNomina($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.risorse.elenca' => $this->elencaRisorse($richiesta, $parametri[0]),
+                'project.progetti.risorse.crea' => $this->creaRisorsa($richiesta, $corpo, $parametri[0]),
+                'project.progetti.risorse.modifica' => $this->modificaRisorsa($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.risorse.elimina' => $this->eliminaRisorsa($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.elenca' => $this->elencaRighe($richiesta, $parametri[0]),
+                'project.progetti.righe.crea' => $this->creaRiga($richiesta, $corpo, $parametri[0]),
+                'project.progetti.righe.mostra' => $this->mostraRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.modifica' => $this->modificaRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.elimina' => $this->eliminaRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.spostamento.crea' => $this->spostaRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.allegati.elenca' => $this->elencaAllegatiDiRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.allegati.crea' => $this->creaAllegatoDiRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.allegati.contenuto.mostra' => $this->contenutoAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.righe.allegati.elimina' => $this->eliminaAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.righe.promemoria.elenca' => $this->elencaPromemoriaDiRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.promemoria.crea' => $this->creaPromemoriaDiRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.promemoria.elimina' => $this->eliminaPromemoriaDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.righe.commenti.elenca' => $this->elencaCommentiDiRiga($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.commenti.crea' => $this->creaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.commenti.modifica' => $this->modificaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.righe.commenti.elimina' => $this->eliminaCommentoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.righe.crm.elenca' => $this->elencaRigheCrm($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.crm.crea' => $this->creaRigaCrm($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.crm.elimina' => $this->eliminaRigaCrm($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.registrazioni.elenca' => $this->elencaRegistrazioni($richiesta, $parametri[0]),
+                'project.progetti.lavoro.elenca' => $this->elencaLavoro($richiesta, $parametri[0]),
+                'project.progetti.righe.registrazioni.crea' => $this->creaRegistrazione($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.registrazioni.elimina' => $this->eliminaRegistrazione($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.consuntivi.elenca' => $this->elencaConsuntivi($richiesta, $parametri[0]),
+                'project.progetti.righe.voci.elenca' => $this->elencaVociDiConsuntivo($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.righe.consuntivi.crea' => $this->creaConsuntivi($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.assegnazioni.crea' => $this->creaAssegnazione($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.righe.assegnazioni.modifica' => $this->modificaAssegnazione($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.righe.assegnazioni.elimina' => $this->eliminaAssegnazione($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.costi.mostra' => $this->mostraCostiDiProject($richiesta, $parametri[0]),
+                'project.progetti.indici.mostra' => $this->mostraIndiciDiProject($richiesta, $parametri[0]),
+                'project.progetti.indici.modifica' => $this->modificaIndiciDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.rapporti.elenca' => $this->elencaRapportiDiProject($richiesta, $parametri[0]),
+                'project.progetti.rapporti.crea' => $this->creaRapportoDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.rapporti.modifica' => $this->modificaRapportoDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.carico.mostra' => $this->mostraCaricoDiProject($richiesta, $parametri[0]),
+                'project.progetti.carico.celle.elenca' => $this->elencaCelleDelCarico($richiesta, $parametri[0]),
+                'project.progetti.carico.accettazioni.crea' => $this->accettaIlSovraccarico($richiesta, $corpo, $parametri[0]),
+                'project.progetti.scritture.annullamento.crea' => $this->annullaScritturaDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.metodo.mostra' => $this->mostraMetodo($richiesta, $parametri[0]),
+                'project.progetti.metodo.modifica' => $this->modificaMetodo($richiesta, $corpo, $parametri[0]),
+                'project.progetti.benefici.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'benefici'),
+                'project.progetti.benefici.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'benefici'),
+                'project.progetti.benefici.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'benefici'),
+                'project.progetti.benefici.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'benefici'),
+                'project.progetti.comunicazioni.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'comunicazioni'),
+                'project.progetti.comunicazioni.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'comunicazioni'),
+                'project.progetti.comunicazioni.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'comunicazioni'),
+                'project.progetti.comunicazioni.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'comunicazioni'),
+                'project.progetti.cambiamenti-organizzativi.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'cambiamenti-organizzativi'),
+                'project.progetti.cambiamenti-organizzativi.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'cambiamenti-organizzativi'),
+                'project.progetti.cambiamenti-organizzativi.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'cambiamenti-organizzativi'),
+                'project.progetti.cambiamenti-organizzativi.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'cambiamenti-organizzativi'),
+                'project.progetti.informazioni.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'informazioni'),
+                'project.progetti.informazioni.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'informazioni'),
+                'project.progetti.informazioni.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'informazioni'),
+                'project.progetti.informazioni.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'informazioni'),
+                'project.progetti.approvvigionamenti.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'approvvigionamenti'),
+                'project.progetti.approvvigionamenti.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'approvvigionamenti'),
+                'project.progetti.approvvigionamenti.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'approvvigionamenti'),
+                'project.progetti.approvvigionamenti.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'approvvigionamenti'),
+                'project.progetti.conformita.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'conformita'),
+                'project.progetti.conformita.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'conformita'),
+                'project.progetti.conformita.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'conformita'),
+                'project.progetti.conformita.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'conformita'),
+                'project.progetti.escalation.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'escalation'),
+                'project.progetti.escalation.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'escalation'),
+                'project.progetti.escalation.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'escalation'),
+                'project.progetti.escalation.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'escalation'),
+                'project.progetti.ambiente.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'ambiente'),
+                'project.progetti.ambiente.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'ambiente'),
+                'project.progetti.ambiente.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'ambiente'),
+                'project.progetti.ambiente.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'ambiente'),
+                'project.progetti.impedimenti.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'impedimenti'),
+                'project.progetti.impedimenti.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'impedimenti'),
+                'project.progetti.impedimenti.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'impedimenti'),
+                'project.progetti.impedimenti.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'impedimenti'),
+                'project.progetti.artefatti.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'artefatti'),
+                'project.progetti.artefatti.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'artefatti'),
+                'project.progetti.artefatti.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'artefatti'),
+                'project.progetti.artefatti.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'artefatti'),
+                'project.progetti.piani.elenca' => $this->elencaTabellaDelMetodo($richiesta, $parametri[0], 'piani'),
+                'project.progetti.piani.crea' => $this->creaRigaDelMetodo($richiesta, $corpo, $parametri[0], 'piani'),
+                'project.progetti.piani.modifica' => $this->modificaRigaDelMetodo($richiesta, $corpo, $parametri[0], $parametri[1], 'piani'),
+                'project.progetti.piani.elimina' => $this->eliminaRigaDelMetodo($richiesta, $parametri[0], $parametri[1], 'piani'),
+                'project.progetti.prodotti.elenca' => $this->elencaProdotti($richiesta, $parametri[0]),
+                'project.progetti.prodotti.crea' => $this->creaProdotto($richiesta, $corpo, $parametri[0]),
+                'project.progetti.prodotti.modifica' => $this->modificaProdotto($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.prodotti.elimina' => $this->eliminaProdotto($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.stakeholder.elenca' => $this->elencaRegistro($richiesta, $parametri[0], 'stakeholder'),
+                'project.progetti.stakeholder.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'stakeholder'),
+                'project.progetti.stakeholder.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'stakeholder'),
+                'project.progetti.stakeholder.elimina' => $this->eliminaVoceDiRegistro($richiesta, $parametri[0], $parametri[1], 'stakeholder'),
+                'project.progetti.rischi.elenca' => $this->elencaRegistro($richiesta, $parametri[0], 'rischi'),
+                'project.progetti.rischi.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'rischi'),
+                'project.progetti.rischi.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'rischi'),
+                'project.progetti.rischi.elimina' => $this->eliminaVoceDiRegistro($richiesta, $parametri[0], $parametri[1], 'rischi'),
+                'project.progetti.questioni.elenca' => $this->elencaRegistro($richiesta, $parametri[0], 'questioni'),
+                'project.progetti.questioni.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'questioni'),
+                'project.progetti.questioni.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'questioni'),
+                'project.progetti.questioni.elimina' => $this->eliminaVoceDiRegistro($richiesta, $parametri[0], $parametri[1], 'questioni'),
+                'project.progetti.decisioni.elenca' => $this->elencaRegistro($richiesta, $parametri[0], 'decisioni'),
+                'project.progetti.decisioni.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'decisioni'),
+                'project.progetti.decisioni.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'decisioni'),
+                'project.progetti.decisioni.elimina' => $this->eliminaVoceDiRegistro($richiesta, $parametri[0], $parametri[1], 'decisioni'),
+                'project.progetti.lezioni.elenca' => $this->elencaRegistro($richiesta, $parametri[0], 'lezioni'),
+                'project.progetti.lezioni.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'lezioni'),
+                'project.progetti.lezioni.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'lezioni'),
+                'project.progetti.lezioni.elimina' => $this->eliminaVoceDiRegistro($richiesta, $parametri[0], $parametri[1], 'lezioni'),
+                'project.progetti.qualita.elenca' => $this->elencaRegistro($richiesta, $parametri[0], 'qualita'),
+                'project.progetti.qualita.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'qualita'),
+                'project.progetti.qualita.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'qualita'),
+                'project.progetti.qualita.elimina' => $this->eliminaVoceDiRegistro($richiesta, $parametri[0], $parametri[1], 'qualita'),
+                'project.progetti.diario.elenca' => $this->elencaRegistro($richiesta, $parametri[0], 'diario'),
+                'project.progetti.diario.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'diario'),
+                'project.progetti.diario.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'diario'),
+                'project.progetti.diario.elimina' => $this->eliminaVoceDiRegistro($richiesta, $parametri[0], $parametri[1], 'diario'),
+                'project.progetti.calendario.mostra' => $this->mostraCalendarioDiProject($richiesta, $parametri[0]),
+                'project.progetti.raci.elenca' => $this->elencaRaci($richiesta, $parametri[0]),
+                'project.progetti.raci.modifica' => $this->modificaRaci($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.ruoli.elenca' => $this->elencaRuoliDelMetodo($richiesta, $parametri[0]),
+                'project.progetti.scrum.mostra' => $this->mostraScrum($richiesta, $parametri[0]),
+                'project.progetti.scrum.modifica' => $this->modificaScrum($richiesta, $corpo, $parametri[0]),
+                'project.progetti.dod.elenca' => $this->elencaDod($richiesta, $parametri[0]),
+                'project.progetti.dod.crea' => $this->creaCriterio($richiesta, $corpo, $parametri[0]),
+                'project.progetti.dod.modifica' => $this->modificaCriterio($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.dod.elimina' => $this->eliminaCriterio($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.voci.elenca' => $this->elencaVoci($richiesta, $parametri[0]),
+                'project.progetti.sprint.elenca' => $this->elencaSprintDiScrum($richiesta, $parametri[0]),
+                'project.progetti.sprint.crea' => $this->creaSprintDiScrum($richiesta, $corpo, $parametri[0]),
+                'project.progetti.sprint.mostra' => $this->mostraSprintDiScrum($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.andamento.mostra' => $this->mostraAndamentoDiScrum($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.giorno.mostra' => $this->mostraGiornoDiScrum($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.revisione.mostra' => $this->mostraRevisioneDiScrum($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.revisione.modifica' => $this->modificaRevisioneDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.revisione.rientri.crea' => $this->rientraDallaRevisioneDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.retrospettiva.mostra' => $this->mostraRetrospettivaDiScrum($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.retrospettiva.crea' => $this->creaRetrospettivaDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.retrospettiva.schede.crea' => $this->creaSchedaDiRetrospettiva($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.retrospettiva.schede.modifica' => $this->modificaSchedaDiRetrospettiva($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.sprint.retrospettiva.schede.elimina' => $this->eliminaSchedaDiRetrospettiva($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.sprint.retrospettiva.schede.voti.crea' => $this->votaSchedaDiRetrospettiva($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.sprint.retrospettiva.schede.voti.elimina' => $this->togliVotoDiRetrospettiva($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.sprint.retrospettiva.azioni.crea' => $this->creaAzioniDiRetrospettiva($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.stime.elenca' => $this->elencaStime($richiesta, $parametri[0]),
+                'project.progetti.voci.stima.mostra' => $this->mostraStima($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.voci.stima.crea' => $this->creaStima($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.voci.stima.elimina' => $this->eliminaStima($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.voci.stima.voto.modifica' => $this->modificaVotoDiStima($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.voci.stima.voto.elimina' => $this->eliminaVotoDiStima($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.voci.stima.scoperta.crea' => $this->scopriStima($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.voci.stima.giri.crea' => $this->nuovoGiroDiStima($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.voci.stima.fissazione.crea' => $this->fissaStima($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.previsione.mostra' => $this->mostraPrevisioneDiScrum($richiesta, $parametri[0]),
+                'project.progetti.sprint.modifica' => $this->modificaSprintDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.disponibilita.modifica' => $this->modificaDisponibilitaDelloSprintDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.avvio.crea' => $this->avviaSprintDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.chiusura.crea' => $this->chiudiSprintDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.sprint.annullamento.crea' => $this->annullaSprintDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.voci.crea' => $this->creaVoce($richiesta, $corpo, $parametri[0]),
+                'project.progetti.voci.ricerca.crea' => $this->cercaVoci($richiesta, $corpo, $parametri[0]),
+                'project.progetti.voci.spostamenti.crea' => $this->spostaVoci($richiesta, $corpo, $parametri[0]),
+                'project.progetti.voci.modifiche.crea' => $this->modificaVociScelte($richiesta, $corpo, $parametri[0]),
+                'project.progetti.voci.eliminazioni.crea' => $this->eliminaVociScelte($richiesta, $corpo, $parametri[0]),
+                'project.progetti.voci.mostra' => $this->mostraVoce($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.voci.modifica' => $this->modificaVoce($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.voci.elimina' => $this->eliminaVoce($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.voci.divisione.crea' => $this->dividiVoce($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.voci.criteri.crea' => $this->creaCriterioDellaVoce($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.voci.criteri.modifica' => $this->modificaCriterioDellaVoce($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.voci.criteri.elimina' => $this->eliminaCriterioDellaVoce($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.voci.allegati.elenca' => $this->elencaAllegatiDiRiga($richiesta, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.allegati.crea' => $this->creaAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.allegati.contenuto.mostra' => $this->contenutoAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2], 'voci'),
+                'project.progetti.voci.allegati.elimina' => $this->eliminaAllegatoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2], 'voci'),
+                'project.progetti.voci.commenti.elenca' => $this->elencaCommentiDiRiga($richiesta, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.commenti.crea' => $this->creaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.commenti.modifica' => $this->modificaCommentoDiRiga($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2], 'voci'),
+                'project.progetti.voci.commenti.elimina' => $this->eliminaCommentoDiRiga($richiesta, $parametri[0], $parametri[1], $parametri[2], 'voci'),
+                'project.progetti.voci.crm.elenca' => $this->elencaRigheCrm($richiesta, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.crm.crea' => $this->creaRigaCrm($richiesta, $corpo, $parametri[0], $parametri[1], 'voci'),
+                'project.progetti.voci.crm.elimina' => $this->eliminaRigaCrm($richiesta, $parametri[0], $parametri[1], $parametri[2], 'voci'),
+                'project.progetti.cronologia.elenca' => $this->elencaCronologiaDiProject($richiesta, $parametri[0]),
+                'project.progetti.gate.elenca' => $this->elencaGateDiProject($richiesta, $parametri[0]),
+                'project.progetti.piani-iniziali.elenca' => $this->elencaPianiInizialiDiProject($richiesta, $parametri[0]),
+                'project.progetti.piani-iniziali.mostra' => $this->mostraPianoInizialeDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.gate.mostra' => $this->mostraGateDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.gate.approvazione.crea' => $this->chiediApprovazioneDiGate($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.gate.decisioni.crea' => $this->decidiGateDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'board.funzioni.elenca' => $this->elencaFunzioniBoard($richiesta),
                 'board.funzioni.modifica' => $this->modificaFunzioneBoard($richiesta, $corpo, $parametri[0]),
                 'board.board.elenca' => $this->elencaBoard($richiesta),
@@ -1846,6 +2383,7 @@ final class BackofficeFinto
                 'notifiche.disiscrizione.crea' => $this->disiscrivitiDallEmail($corpo),
                 'notifiche.disiscrizione.verifica.crea' => $this->verificaLaDisiscrizione($corpo),
                 'io.notifiche.letture.crea' => $this->segnaNotificheLette($richiesta, $corpo),
+                'io.presenza.crea' => $this->battePresenza($richiesta, $corpo),
                 'io.notifiche.lettura.modifica' => $this->segnaNotifica($richiesta, $corpo, $parametri[0]),
                 'io.modifica' => $this->modificaIo($richiesta, $corpo),
                 'io.elimina' => $this->eliminaPersona($richiesta),
@@ -1855,6 +2393,9 @@ final class BackofficeFinto
                 'aziende.mostra' => $this->mostraAzienda($richiesta, $parametri[0]),
                 'aziende.modifica' => $this->modificaAzienda($richiesta, $corpo, $parametri[0]),
                 'aziende.workspace.elenca' => $this->elencaWorkspaceDellAzienda($richiesta, $parametri[0]),
+                'aziende.logo.mostra' => $this->mostraLogoDellAzienda($richiesta, $parametri[0]),
+                'aziende.logo.modifica' => $this->modificaLogoDellAzienda($richiesta, $parametri[0]),
+                'aziende.logo.elimina' => $this->eliminaLogoDellAzienda($richiesta, $parametri[0]),
                 'io.aziende.elenca' => $this->elencaAziende($richiesta),
                 'io.aziende.uscita.crea' => $this->lasciaLAzienda($richiesta, $corpo, $parametri[0]),
                 'eventi.elenca' => $this->elencaEventi($richiesta),
@@ -1879,6 +2420,7 @@ final class BackofficeFinto
                 'workspace.inviti.crea' => $this->creaInvito($richiesta, $corpo),
                 'workspace.inviti.elimina' => $this->eliminaInvito($richiesta, $parametri[0]),
                 'workspace.inviti.reinvio.crea' => $this->reinviaInvito($richiesta, $corpo, $parametri[0]),
+                'workspace.mostra' => $this->mostraWorkspace($richiesta),
                 'workspace.primi-passi.mostra' => $this->mostraPrimiPassi($richiesta),
                 'workspace.membri.elenca' => $this->elencaMembri($richiesta),
                 'workspace.membri.foto.mostra' => $this->leggiFotoDelMembro($richiesta, $parametri[0]),
@@ -2049,7 +2591,9 @@ final class BackofficeFinto
             'archiviata_il' => $scheda['archiviata_il'] === null ? null : self::iso($scheda['archiviata_il']),
             'creata_il' => self::iso($scheda['creata_il']),
             'aggiornata_il' => self::iso($scheda['aggiornata_il']),
-            'etag' => '"'.hash('xxh128', implode('|', [$scheda['id'], self::iso($scheda['aggiornata_il']), 7])).'"',
+            'etag' => '"'.hash('xxh128', implode('|', [$scheda['id'], self::iso($scheda['aggiornata_il']), 8])).'"',
+            // «Porta in Project» (#4611): null finché il finto non ha project.passaggi.*.
+            'portata_in_progetto' => null,
         ];
     }
 
@@ -2186,6 +2730,44 @@ final class BackofficeFinto
     }
 
     /**
+     * Le aree (board.cartelle) servono alla Board e a Project (il middleware `app:pm|project`, #4542): basta una delle due app
+     * attiva. All'ospite vale la sola `pm`.
+     *
+     * @return array{persona: string, accesso: string, workspace: string}
+     */
+    private function conLeAree(Request $richiesta): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+        $ospite = $this->membri[$chi['workspace']][$chi['persona']] === 'ospite';
+
+        if (! $this->appAttiva($chi['workspace'], 'pm') && ($ospite || ! $this->appAttiva($chi['workspace'], 'project'))) {
+            throw new Problema('app_non_attiva');
+        }
+
+        return $chi;
+    }
+
+    /**
+     * Apre l'app Project nel workspace, come il backoffice con `ZR_PROJECT_DISPONIBILE` e Project attivo (#4542): il catalogo del finto la
+     * dà «in_arrivo», app.elenca la mostra `attivo` in questo workspace, app.modifica la rifiuta, e le aree si leggono anche con `pm` spenta.
+     *
+     * @param  array<string, mixed>  $workspace  un workspace di workspace()
+     */
+    public function conProject(array $workspace): self
+    {
+        $id = $workspace['id'] ?? null;
+
+        if (! is_string($id) || ! isset($this->workspace[$id])) {
+            throw new InvalidArgumentException('Il workspace non è del finto: nasce con workspace().');
+        }
+
+        $this->attive[$id]['project'] = true;
+        $this->anteprime[$id]['project'] = true;
+
+        return $this;
+    }
+
+    /**
      * board.cartelle.elenca (CartelleController::elenca): le cartelle del workspace del gettone, in ordine di nome (maiuscole e
      * accenti non contano) e poi di id, o con `ordina` per `aggiornata_il` (#1574), a cursore.
      *
@@ -2193,7 +2775,7 @@ final class BackofficeFinto
      */
     private function elencaCartelle(Request $richiesta): array
     {
-        $chi = $this->conPm($richiesta);
+        $chi = $this->conLeAree($richiesta);
         $query = $this->testi->validaQuery(self::query($richiesta), ['stato' => ['sometimes', 'string', 'in:attiva,cestino']]);
         $stato = (string) ($query['stato'] ?? 'attiva');
         $ordina = self::ordinaBoard($richiesta);
@@ -2244,6 +2826,7 @@ final class BackofficeFinto
                     'chiusa_il' => $board['chiusa_il'] === null ? null : self::iso($board['chiusa_il']),
                     'nel_cestino_il' => $board['nel_cestino_il'] === null ? null : self::iso($board['nel_cestino_il']),
                     'cancellata_il' => $board['nel_cestino_il'] === null ? null : self::iso($board['nel_cestino_il']->addDays(30)),
+                    'portata_in_progetto' => null,
                 ];
             }
         }
@@ -3196,7 +3779,7 @@ final class BackofficeFinto
         $accesso = self::id();
         // Al millesimo, come il backoffice (datetime(3)): la scadenza scritta nella risposta è quella vera.
         $this->rifiutaSeSospeso($persona);
-        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'password'];
+        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'password', ...$this->provenienzaDellaRichiesta()];
 
         return [201, ['data' => [
             'id' => $accesso,
@@ -3319,11 +3902,104 @@ final class BackofficeFinto
             throw new Problema('verifica_non_riuscita', verifica: 'provider');
         }
 
-        // Un'email che il provider dà ma non garantisce (#1555): un codice suo, uguale con e senza un account.
-        if (! $profilo['verificata']) {
+        // Facebook non garantisce mai l'email (#1587): un'identità già collegata, o scollegata, segue la strada di sempre (l'id è la prova);
+        // una nuova resta in sospeso e il codice parte alla casella. Ogni altro provider: un'email che non garantisce è un codice suo (#1555),
+        // uguale con e senza un account.
+        if ($provider === 'facebook') {
+            $chiave = $provider.'|'.$profilo['id'];
+
+            if (! isset($this->identita[$chiave]) && ! isset($this->identitaScollegate[$chiave])) {
+                return $this->sospendiArrivo($provider, $profilo, ($dati['termini_accettati'] ?? false) === true, $invito);
+            }
+        } elseif (! $profilo['verificata']) {
             throw new Problema('email_del_provider_non_verificata');
         }
 
+        return $this->collegaDalProvider($provider, $profilo, ($dati['termini_accettati'] ?? false) === true, $invito, false);
+    }
+
+    /**
+     * L'arrivo da Facebook che aspetta il codice (AccessoConProvider::sospendi): 202 col `sospeso`, un testo che da solo non fa entrare nessuno, e
+     * il codice alla posta del finto (`ultimoCodice`). Non nasce né si collega nessuno, e la risposta non dipende da un account.
+     *
+     * @param  array{id: string, email: string, verificata: bool, nome: ?string}  $profilo
+     * @return array{int, array<string, mixed>}
+     */
+    private function sospendiArrivo(string $provider, array $profilo, bool $termini, ?string $invito): array
+    {
+        $sospeso = self::base64url(random_bytes(32));
+        $scade = now()->toImmutable()->addSeconds(self::SECONDI_DEL_SOSPESO);
+        $email = self::normalizza($profilo['email']);
+        $this->sospesi[$sospeso] = ['provider' => $provider, 'id' => $profilo['id'], 'email' => $profilo['email'], 'nome' => $profilo['nome'], 'termini' => $termini, 'invito' => $invito, 'scade' => $scade->getTimestamp()];
+        $this->mandaCodiceDiAccesso($email);
+
+        return [202, ['data' => ['sospeso' => $sospeso, 'scade_il' => self::iso($scade)]]];
+    }
+
+    /**
+     * accessi.provider.conferme.crea (AccessiProviderController::confermeCrea, AccessoConProvider::conferma), senza gettone: il codice alla posta
+     * chiude l'arrivo sospeso di Facebook. L'ordine del backoffice: il provider (404 se spento), il corpo, i freni (del sospeso, del provider), il
+     * sospeso (sconosciuto, scaduto o di un altro provider: 422 verifica_non_riuscita), il codice (sbagliato, scaduto o esaurito: la stessa 422;
+     * un tentativo sbagliato si conta), e solo a codice giusto la persona nasce o si collega come nell'arrivo di un provider che garantisce l'email.
+     * Un rifiuto di quel passo (403, 422 sui termini) lascia il codice e il sospeso. Chi ha già un'identità Facebook viva con un altro id la
+     * sostituisce: la vecchia è archiviata.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function confermaAccessoDalProvider(array $corpo, string $provider): array
+    {
+        if (! isset($this->provider[$provider])) {
+            throw new Problema('non_trovato');
+        }
+
+        $dati = $this->testi->validaStretta($corpo, [
+            'sospeso' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{43}$/'],
+            'codice' => ['required', 'string', 'digits:6'],
+        ]);
+        $this->frena('provider.conferme:sospeso:'.hash('sha256', (string) $dati['sospeso']), self::FRENI['provider_stato'], self::MINUTO);
+        $this->frena('provider.conferme:'.$provider, self::FRENI['provider_arrivo'], self::MINUTO);
+
+        $sospeso = $this->sospesi[$dati['sospeso']] ?? null;
+
+        if ($sospeso === null || $sospeso['scade'] <= now()->getTimestamp() || $sospeso['provider'] !== $provider) {
+            throw new Problema('verifica_non_riuscita', verifica: 'provider');
+        }
+
+        $email = self::normalizza($sospeso['email']);
+        $stato = $this->codiciDiAccesso[$email] ?? null;
+        $errori = "errori-accesso-codice:{$email}";
+
+        if ($stato === null || $stato['scade'] - now()->getTimestamp() <= 0 || $stato['tentativi'] >= self::TENTATIVI
+            || $this->freni->tooManyAttempts($errori, self::ERRORI_AL_GIORNO)) {
+            throw new Problema('verifica_non_riuscita', verifica: 'provider');
+        }
+
+        if (! hash_equals($stato['codice'], $dati['codice'])) {
+            $this->codiciDiAccesso[$email]['tentativi']++;
+            $this->freni->hit($errori, 86400);
+
+            throw new Problema('verifica_non_riuscita', verifica: 'provider');
+        }
+
+        $profilo = ['id' => $sospeso['id'], 'email' => $sospeso['email'], 'verificata' => true, 'nome' => $sospeso['nome']];
+        $risposta = $this->collegaDalProvider($provider, $profilo, $sospeso['termini'], $sospeso['invito'], true);
+        unset($this->codiciDiAccesso[$email], $this->sospesi[$dati['sospeso']]);
+
+        return $risposta;
+    }
+
+    /**
+     * Il resto dell'arrivo dal provider, quando l'email è garantita (dal provider o dal codice alla posta): l'identità già collegata entra, un'email
+     * che ha un account lo collega, una nuova fa nascere la persona. `$sostituisci` (solo dopo il codice di Facebook, #1587): l'identità viva
+     * della stessa persona con un altro id si archivia e al suo posto va la nuova.
+     *
+     * @param  array{id: string, email: string, verificata: bool, nome: ?string}  $profilo
+     * @return array{int, array<string, mixed>}
+     */
+    private function collegaDalProvider(string $provider, array $profilo, bool $terminiAccettati, ?string $invito, bool $sostituisci): array
+    {
+        $dati = ['termini_accettati' => $terminiAccettati];
         $email = self::normalizza($profilo['email']);
         $persona = $this->identita[$provider.'|'.$profilo['id']] ?? null;
         $this->rifiutaSeSospeso($persona);
@@ -3378,9 +4054,17 @@ final class BackofficeFinto
                 }
             }
 
-            // Un'identità per provider e persona, anche scollegata: chi arriva con un altro id dello stesso provider non è chi si era collegato.
-            if (array_filter($this->identitaScollegate, fn (string $chi, string $chiave) => $chi === $persona && str_starts_with($chiave, $provider.'|'), ARRAY_FILTER_USE_BOTH) !== []) {
+            // Un'identità per provider e persona, anche scollegata: chi arriva con un altro id dello stesso provider non è chi si era collegato, salvo che
+            // il codice alla posta l'abbia provato (`$sostituisci`): allora la viva si archivia e va la nuova.
+            $viva = $sostituisci ? ($this->providerCollegati[$persona][$provider] ?? null) : null;
+
+            if ($viva === null && array_filter($this->identitaScollegate, fn (string $chi, string $chiave) => $chi === $persona && str_starts_with($chiave, $provider.'|'), ARRAY_FILTER_USE_BOTH) !== []) {
                 throw new Problema('verifica_non_riuscita', verifica: 'provider');
+            }
+
+            if ($viva !== null) {
+                unset($this->identita[$viva['chiave']], $this->providerCollegati[$persona][$provider]);
+                $this->identitaScollegate[$viva['chiave']] = $persona;
             }
 
             $this->registraIdentita($persona, $provider, $profilo['id']);
@@ -3394,7 +4078,7 @@ final class BackofficeFinto
 
         $accesso = self::id();
         $this->rifiutaSeSospeso($persona);
-        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => $provider];
+        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => $provider, ...$this->provenienzaDellaRichiesta()];
 
         return [201, ['data' => [
             'id' => $accesso,
@@ -3862,6 +4546,27 @@ final class BackofficeFinto
         $chi = $this->autentica($richiesta);
         $this->frena('io-foto-modifica:'.$chi['persona'], self::FRENI['io_foto_modifica_per_persona'], self::ORA);
 
+        $file = $this->fileDelForm($richiesta, 'regole.foto_peso');
+        $errore = $this->erroreDellaFoto($file);
+
+        if ($errore !== null) {
+            throw new Problema('dati_non_validi', [$errore]);
+        }
+
+        $prima = $this->persone[$chi['persona']]['foto_aggiornata_il'];
+        $ora = now()->toImmutable()->startOfMillisecond();
+        $this->persone[$chi['persona']]['foto_aggiornata_il'] = $prima !== null && $ora->lte($prima) ? $prima->addMillisecond() : $ora;
+        $this->foto[$chi['persona']] = ['etag' => hash('sha256', $file)];
+
+        return [200, ['data' => ['aggiornata_il' => self::iso($this->persone[$chi['persona']]['foto_aggiornata_il'])]]];
+    }
+
+    /**
+     * Il file di un corpo `multipart/form-data` col solo campo `file` (FileDelForm del backoffice): ogni altro campo è `campo_estraneo`; senza il file
+     * è `obbligatorio`, o, per un corpo più pesante del tetto di 2 MB, `troppo_lungo` col testo di `$chiaveDelPeso`.
+     */
+    private function fileDelForm(Request $richiesta, string $chiaveDelPeso): string
+    {
         $file = null;
         $errori = [];
 
@@ -3885,28 +4590,15 @@ final class BackofficeFinto
 
         if ($file === null) {
             $errori[] = strlen($richiesta->body()) > 2 * 1024 * 1024 + 65536
-                ? ['detail' => $this->testi->testo('regole.foto_peso'), 'regola' => 'troppo_lungo', 'pointer' => '#/file']
+                ? ['detail' => $this->testi->testo($chiaveDelPeso), 'regola' => 'troppo_lungo', 'pointer' => '#/file']
                 : ['detail' => $this->testi->testo('validation.required', ['attribute' => $this->testi->nome('file')]), 'regola' => 'obbligatorio', 'pointer' => '#/file'];
-        }
-
-        if ($errori === [] && $file !== null) {
-            $errore = $this->erroreDellaFoto($file);
-
-            if ($errore !== null) {
-                $errori[] = $errore;
-            }
         }
 
         if ($errori !== [] || $file === null) {
             throw new Problema('dati_non_validi', $errori);
         }
 
-        $prima = $this->persone[$chi['persona']]['foto_aggiornata_il'];
-        $ora = now()->toImmutable()->startOfMillisecond();
-        $this->persone[$chi['persona']]['foto_aggiornata_il'] = $prima !== null && $ora->lte($prima) ? $prima->addMillisecond() : $ora;
-        $this->foto[$chi['persona']] = ['etag' => hash('sha256', $file)];
-
-        return [200, ['data' => ['aggiornata_il' => self::iso($this->persone[$chi['persona']]['foto_aggiornata_il'])]]];
+        return $file;
     }
 
     /**
@@ -4300,6 +4992,7 @@ final class BackofficeFinto
                     'creato_il' => self::iso($riga['creato_il']),
                     'provider' => $riga['via'] ?? null,
                     'corrente' => $id === $chi['accesso'],
+                    ...self::provenienzaInElenco($riga),
                 ];
             }
         }
@@ -4653,6 +5346,24 @@ final class BackofficeFinto
     }
 
     /**
+     * io.presenza.crea (IoPresenzaController::crea): il battito «l'app è visibile adesso», 204. Persona e workspace dal gettone, ogni ruolo tranne l'ospite
+     * (403 permesso_negato), l'accesso senza workspace 403 gettone_senza_workspace; il corpo è vuoto (un campo è 422 sul suo pointer). Il battito vive 90 secondi
+     * e non lascia nient'altro: né un evento né una riga. Il freno è 10 al minuto, per accesso e workspace (il finto non ha l'id del gettone).
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, null}
+     */
+    private function battePresenza(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+        $this->testi->validaStretta($corpo, []);
+        $this->frena('io-presenza:'.$chi['accesso'].':'.$chi['workspace'], self::FRENI['presenza_gettone'], 60);
+        $this->presenze[$chi['workspace'].':'.$chi['persona']] = now()->toImmutable()->addSeconds(90);
+
+        return [204, null];
+    }
+
+    /**
      * io.notifiche.letture.crea (IoNotificheController::lettureCrea): segna lette le notifiche non lette della persona del
      * gettone in questo workspace con `creata_il` fino a `fino_a` compreso, al millesimo, al più 5000 per chiamata: `segnate`
      * quante, `altre` se ne restano. `fino_a` è ISO 8601 con il fuso e una data che esiste. Una già letta o di un'altra
@@ -4708,6 +5419,7 @@ final class BackofficeFinto
             'ultima_azione_il' => self::iso($notifica['ultima_azione_il']),
             'azioni' => $notifica['azioni'],
             'autore' => $notifica['autore'] !== null && isset($this->membri[$notifica['workspace']][$notifica['autore']]) ? ['nome' => $this->persone[$notifica['autore']]['nome']] : null,
+            'persona' => $this->personaUscita($notifica),
             'risorsa_nome' => $notifica['risorsa_nome'],
             // Il nome di oggi dell'azienda che scrive alla persona, solo per una notifica da cliente (#3399); le altre null.
             'workspace_nome' => $daCliente ? ($this->workspace[$notifica['workspace']]['nome'] ?? null) : null,
@@ -4716,6 +5428,40 @@ final class BackofficeFinto
             // Una notifica da cliente dice se la persona ha uno spazio da aprire: cliente del workspace con lo spazio acceso e non nascosto (#3323); le altre null.
             'spazio_cliente' => $daCliente ? (isset($this->fornitoriDellaPersona($notifica['persona'])[$notifica['workspace']]) && ! isset($this->fornitoriNascosti[$notifica['persona']][$notifica['workspace']])) : null,
         ];
+    }
+
+    /**
+     * `persona` di una notifica (#4332): solo `com.zeiras.workspace.membro.eliminato`, e solo per chi la legge da proprietario o
+     * amministratore del workspace (il ruolo di oggi): `{id, nome}` con l'id di `dati.id`, e il nome di oggi finché la persona è
+     * membra di un workspace della stessa azienda, `null` dopo (come il backoffice: NOME_SOLO_DI_CHI_E_NELL_AZIENDA). Ogni altra
+     * notifica, e chi non è proprietario né amministratore, `null`.
+     *
+     * @param  array<string, mixed>  $notifica
+     * @return array{id: string, nome: ?string}|null
+     */
+    private function personaUscita(array $notifica): ?array
+    {
+        $uscita = $notifica['dati']['id'] ?? null;
+
+        if ($notifica['tipo'] !== 'com.zeiras.workspace.membro.eliminato' || ! is_string($uscita)
+            || ! in_array($this->membri[$notifica['workspace']][$notifica['persona']] ?? null, ['proprietario', 'amministratore'], true)) {
+            return null;
+        }
+
+        $azienda = $this->workspace[$notifica['workspace']]['azienda_id'];
+        $nome = null;
+
+        if (isset($this->persone[$uscita])) {
+            foreach ($this->workspace as $idWorkspace => $workspace) {
+                if ($workspace['azienda_id'] === $azienda && isset($this->membri[$idWorkspace][$uscita])) {
+                    $nome = $this->persone[$uscita]['nome'];
+
+                    break;
+                }
+            }
+        }
+
+        return ['id' => $uscita, 'nome' => $nome];
     }
 
     /** L'app di un tipo di evento (Forme::appDelTipo): quella del primo prefisso che il tipo ha, o null. */
@@ -4805,6 +5551,11 @@ final class BackofficeFinto
 
         $adesso = now()->toImmutable()->startOfMillisecond();
         $quando = $this->eliminazioniPersona[$persona] ??= $adesso;
+
+        // Le carte coperte se ne vanno subito, come le sue appartenenze nel backoffice (#4618).
+        foreach ($this->progettiDiProject as $id => $uno) {
+            $this->progettiDiProject[$id] = self::senzaLeCarteCoperteDi($uno, $persona);
+        }
 
         foreach ($soli as $id) {
             $this->eliminazioni[$id] = $quando->addDays(30);
@@ -5493,14 +6244,24 @@ final class BackofficeFinto
             'valuta' => ['sometimes', 'nullable', 'bail', 'string', Rule::in(self::VALUTE)],
             'fuso_orario' => ['sometimes', 'nullable', 'bail', 'string', Rule::in(DateTimeZone::listIdentifiers())],
             'lingua' => ['sometimes', 'nullable', 'bail', 'string', Rule::in(Testi::LINGUE)],
+            // L'intestazione dei documenti (#4589): `indirizzo` ha le sue chiavi, ognuna si cambia da sola.
+            'indirizzo' => ['sometimes', 'nullable', 'array'],
+            'indirizzo.via' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'indirizzo.civico' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'indirizzo.cap' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'indirizzo.citta' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'indirizzo.provincia' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'indirizzo.paese' => ['sometimes', 'nullable', 'bail', 'string', 'regex:/^[A-Z]{2}$/', Rule::in(self::PAESI)],
+            'email' => ['sometimes', 'nullable', 'bail', 'string', 'email', 'max:254'],
+            'telefono' => ['sometimes', 'nullable', 'bail', 'string', 'max:30', 'regex:/^[0-9 +().-]*$/'],
         ];
-        $campi = $this->testi->validaStretta($corpo, $regole + ['accordo_trattamento_dati_accettato' => ['sometimes', 'nullable', 'boolean:strict']]);
+        $campi = $this->testi->validaStretta($corpo, $regole + ['accordo_trattamento_dati_accettato' => ['sometimes', 'nullable', 'boolean:strict']], ['indirizzo' => ['via', 'civico', 'cap', 'citta', 'provincia', 'paese']]);
         $accordo = $this->richiediAccordo($azienda, $campi['accordo_trattamento_dati_accettato'] ?? null);
         unset($campi['accordo_trattamento_dati_accettato']);
 
         if ($campi === [] && ! $accordo) {
             throw new Problema('dati_non_validi', [[
-                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_keys($regole))]),
+                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_filter(array_keys($regole), fn (string $campo) => ! str_contains($campo, '.')))]),
                 'regola' => 'obbligatorio',
                 'pointer' => '#',
             ]]);
@@ -5519,6 +6280,12 @@ final class BackofficeFinto
         if (array_key_exists('nome', $campi)) {
             $this->aziende[$azienda] = (string) $campi['nome'];
             unset($campi['nome']);
+        }
+
+        if (is_array($campi['indirizzo'] ?? null)) {
+            $vuoto = ['via' => null, 'civico' => null, 'cap' => null, 'citta' => null, 'provincia' => null, 'paese' => null];
+            $indirizzo = [...$vuoto, ...($this->voceAzienda($azienda)['indirizzo'] ?? []), ...$campi['indirizzo']];
+            $campi['indirizzo'] = array_filter($indirizzo, fn ($valore) => $valore !== null) === [] ? null : $indirizzo;
         }
 
         $this->datiAziende[$azienda] = [...$this->voceAzienda($azienda), ...$campi];
@@ -5589,7 +6356,7 @@ final class BackofficeFinto
     {
         $id = self::id();
         $this->aziende[$id] = $nome;
-        $this->datiAziende[$id] = ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null, ...$dati];
+        $this->datiAziende[$id] = ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null, 'indirizzo' => null, 'email' => null, 'telefono' => null, 'logo_aggiornato_il' => null, ...$dati];
 
         return $id;
     }
@@ -5597,11 +6364,11 @@ final class BackofficeFinto
     /**
      * Lo schema Azienda (Forme::azienda): id, nome e i quattro dati dell'azienda.
      *
-     * @return array<string, ?string>
+     * @return array<string, mixed>
      */
     private function voceAzienda(string $id): array
     {
-        return ['id' => $id, 'nome' => $this->aziende[$id], ...($this->datiAziende[$id] ?? ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null])];
+        return ['id' => $id, 'nome' => $this->aziende[$id], ...($this->datiAziende[$id] ?? ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null, 'indirizzo' => null, 'email' => null, 'telefono' => null, 'logo_aggiornato_il' => null])];
     }
 
     /**
@@ -6220,11 +6987,17 @@ final class BackofficeFinto
             'lingua_contenuti' => ['nullable', 'bail', 'string', Rule::in(Testi::LINGUE)],
             'colore' => ['nullable', 'bail', 'string', Rule::in(self::COLORI)],
         ];
-        $campi = $this->testi->validaStretta($corpo, $regole);
+        $regole += [
+            'aspetto_pubblico' => ['nullable', 'bail', 'array', 'min:1'],
+            'aspetto_pubblico.tema' => ['bail', 'string', Rule::in(['chiaro', 'scuro'])],
+            'aspetto_pubblico.sfondo' => ['nullable', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'aspetto_pubblico.principale' => ['nullable', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+        ];
+        $campi = $this->testi->validaCorpo($corpo, $regole);
 
         if ($campi === []) {
             throw new Problema('dati_non_validi', [[
-                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_keys($regole))]),
+                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_filter(array_keys($regole), fn (string $chiave) => ! str_contains($chiave, '.')))]),
                 'regola' => 'obbligatorio',
                 'pointer' => '#',
             ]]);
@@ -6240,7 +7013,33 @@ final class BackofficeFinto
             $this->colori[$workspace] = (string) $campi['colore'];
         }
 
+        // L'aspetto delle pagine pubbliche (#4211): `null` torna a quello di partenza, un oggetto è un Merge Patch (da `null` si parte con tema chiaro), i colori si salvano minuscoli.
+        if (array_key_exists('aspetto_pubblico', $campi)) {
+            if ($campi['aspetto_pubblico'] === null) {
+                unset($this->aspetti[$workspace]);
+            } else {
+                $aspetto = $this->aspetti[$workspace] ?? ['tema' => 'chiaro', 'sfondo' => null, 'principale' => null];
+
+                foreach (['tema', 'sfondo', 'principale'] as $chiave) {
+                    if (array_key_exists($chiave, $campi['aspetto_pubblico'])) {
+                        $valore = $campi['aspetto_pubblico'][$chiave];
+                        $aspetto[$chiave] = is_string($valore) && $chiave !== 'tema' ? strtolower($valore) : $valore;
+                    }
+                }
+
+                $this->aspetti[$workspace] = $aspetto;
+            }
+        }
+
         return [200, ['data' => $this->conRuolo($workspace, $this->membri[$workspace][$chi['persona']], $chi['persona'])]];
+    }
+
+    /** workspace.mostra (WorkspaceController::mostra): il workspace del gettone, a ogni ruolo, nella forma di un elemento di io.workspace.elenca. */
+    private function mostraWorkspace(Request $richiesta): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+
+        return [200, ['data' => $this->conRuolo($chi['workspace'], $this->membri[$chi['workspace']][$chi['persona']], $chi['persona'])]];
     }
 
     /**
@@ -6254,6 +7053,7 @@ final class BackofficeFinto
         return [
             ...$this->workspace[$workspace],
             'colore' => $this->colori[$workspace] ?? 'neutral',
+            'aspetto_pubblico' => $this->aspetti[$workspace] ?? null,
             'ruolo' => $ruolo,
             'eliminazione_il' => $inEliminazione ? self::iso($this->eliminazioni[$workspace]) : null,
             'eliminato_da' => $inEliminazione ? ($this->eliminatiDa[$workspace] ?? null) : null,
@@ -6541,6 +7341,22 @@ final class BackofficeFinto
         foreach ($this->schede as $id => $scheda) {
             if ($scheda['workspace'] === $workspace) {
                 $this->schede[$id]['assegnatari'] = array_values(array_diff($scheda['assegnatari'], [$persona]));
+            }
+        }
+
+        // E le carte ancora coperte nei voti sulla stima di Project (#4618).
+        foreach ($this->progettiDiProject as $id => $uno) {
+            if ($uno['workspace'] === $workspace) {
+                $this->progettiDiProject[$id] = self::senzaLeCarteCoperteDi($uno, $persona);
+            }
+        }
+
+        // E i suoi voti nelle Sprint Retrospective di Project.
+        foreach ($this->progettiDiProject as $id => $uno) {
+            foreach ($uno['workspace'] === $workspace ? ($uno['retrospettive'] ?? []) : [] as $sprint => $retrospettiva) {
+                foreach ($retrospettiva['schede'] as $scheda => $riga) {
+                    $this->progettiDiProject[$id]['retrospettive'][$sprint]['schede'][$scheda]['votanti'] = array_values(array_diff($riga['votanti'], [$persona]));
+                }
             }
         }
 
@@ -6968,8 +7784,11 @@ final class BackofficeFinto
                 throw new Problema('chiave_idempotenza_riusata');
             }
 
-            // Il backoffice ripete di una creazione di Finanze il corpo e la Location, non l'ETag (Idempotenza::ricordata): chi lo vuole rilegge la risorsa.
-            return [$ricordata['stato'], $ricordata['dati'], str_starts_with($operazione, 'flow.') ? array_diff_key($ricordata['header'], ['ETag' => true]) : $ricordata['header']];
+            // Il backoffice non ripete l'ETag di una creazione di Finanze né di un annullamento di Project (Idempotenza::ricordata): chi
+            // lo vuole rilegge la risorsa.
+            $senzaEtag = str_starts_with($operazione, 'flow.') || $operazione === 'project.progetti.scritture.annullamento.crea';
+
+            return [$ricordata['stato'], $ricordata['dati'], $senzaEtag ? array_diff_key($ricordata['header'], ['ETag' => true]) : $ricordata['header']];
         }
 
         $esito = $esegue();
@@ -7163,6 +7982,13 @@ final class BackofficeFinto
             throw new Problema('gettone_non_valido', header: ['WWW-Authenticate' => 'Bearer realm="zeiras", error="invalid_token"']);
         }
 
+        // L'ultimo uso dell'accesso (#2212): al più una scrittura all'ora, come Gettoni::segnaLUso del backoffice.
+        $ultimoUso = $accesso['ultimo_uso_il'] ?? null;
+
+        if ($ultimoUso === null || $ultimoUso->lte(now()->subHour())) {
+            $this->accessi[$riga['accesso']]['ultimo_uso_il'] = now()->toImmutable()->startOfMillisecond();
+        }
+
         // Un account sospeso non chiama più (M10): il 403 viene a ogni richiesta, anche con un gettone emesso prima.
         $this->rifiutaSeSospeso($accesso['utente']);
 
@@ -7290,9 +8116,20 @@ final class BackofficeFinto
         $this->frena('accessi-codici:'.$email, self::FRENI['accessi_codici'], self::MINUTO);
         $this->controllaTurnstile($dati['turnstile'] ?? null);
 
+        $this->mandaCodiceDiAccesso($email);
+
+        return [202, ['data' => ['email' => $email, ...$this->tempiDeiCodici()]]];
+    }
+
+    /**
+     * Il codice di accesso che parte per un'email (AccessoConCodice::chiedi): se i freni degli invii dell'email lo ammettono si contano e il codice
+     * nasce nella casella del finto; se no non parte niente, in silenzio. Lo chiedono `accessi.codici.crea` e l'arrivo sospeso di Facebook (#1587).
+     */
+    private function mandaCodiceDiAccesso(string $email): void
+    {
         foreach (self::INVII as $freno => [$invii]) {
             if ($this->freni->tooManyAttempts("accesso-codice-{$freno}:{$email}", $invii)) {
-                return [202, ['data' => ['email' => $email, ...$this->tempiDeiCodici()]]];
+                return;
             }
         }
 
@@ -7303,8 +8140,6 @@ final class BackofficeFinto
         $codice = $this->codiceNuovo($email);
         $this->codiciDiAccesso[$email] = ['codice' => $codice, 'tentativi' => 0, 'scade' => now()->getTimestamp() + self::MINUTI_DEL_CODICE * 60];
         $this->posta[$email] = $codice;
-
-        return [202, ['data' => ['email' => $email, ...$this->tempiDeiCodici()]]];
     }
 
     /**
@@ -7381,7 +8216,7 @@ final class BackofficeFinto
         $this->rifiutaSeSospeso($persona);
         unset($this->codiciDiAccesso[$email]);
         $accesso = self::id();
-        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'codice'];
+        $this->accessi[$accesso] = ['utente' => $persona, 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'codice', ...$this->provenienzaDellaRichiesta()];
 
         return [201, ['data' => [
             'id' => $accesso,
@@ -7427,7 +8262,7 @@ final class BackofficeFinto
         }
 
         $accesso = self::id();
-        $this->accessi[$accesso] = ['utente' => $link['persona'], 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'link'];
+        $this->accessi[$accesso] = ['utente' => $link['persona'], 'creato_il' => now()->toImmutable()->startOfMillisecond(), 'chiuso' => false, 'via' => 'link', ...$this->provenienzaDellaRichiesta()];
 
         return [201, ['data' => [
             'id' => $accesso,

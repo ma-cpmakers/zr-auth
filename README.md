@@ -380,7 +380,11 @@ $workspace = $accesso['data']['workspace_id'];                   // l'id del wor
 ```
 
 Lo `stato` vale 10 minuti e una volta sola, anche se l'arrivo non riesce. Un'email che il provider non garantisce non
-entra. Una persona che ha già un account con quell'email lo collega (e se l'email era da verificare diventa verificata, e la
+entra (`email_del_provider_non_verificata`), tranne con Facebook, che non la garantisce mai (#1587): per un'identità non ancora
+collegata il passo 3 risponde `202` con `data.sospeso` e `data.scade_il` (nessun gettone) e alla casella dell'email parte un codice di
+6 cifre. La pagina lo chiede alla persona e chiama `POST /v1/accessi/provider/facebook/conferme` con `{sospeso, codice}`, che risponde
+come il passo 3 (`201`, accesso e gettone); `termini_accettati` e `invito` si mandano al passo 3 e il sospeso li ricorda. Chi ha già
+l'identità Facebook collegata entra subito, senza codice. Nel finto il codice si legge con `$finto->ultimoCodice($email)`. Una persona che ha già un account con quell'email lo collega (e se l'email era da verificare diventa verificata, e la
 sua vecchia password non vale più); una nuova nasce con l'email verificata, se la registrazione la ammette. Con un
 `invito` la persona entra anche nel workspace dell'invito, e la risposta dice quale con `workspace_id` (sempre presente,
 `null` senza invito; mai l'ultimo workspace della persona): il gettone resta quello dell'accesso, senza workspace, e quello
@@ -402,6 +406,9 @@ con `limite` 25 il taglio arriva a 2.500.
 
 - Ogni chiamata porta `Authorization: Bearer <gettone>`, `Accept: application/json` e `Accept-Language` = la lingua
   dell'app: senza gettone i testi degli errori arrivano in quella lingua. Timeout 5 secondi, connessione 2.
+- `scrivi($verbo, $percorso, $corpo = [], $header = [])` è la scrittura (`post`, `patch`, `delete`) di cui servono gli header:
+  torna `['stato' => int, 'etag' => ?string, 'annullamento' => ?string, 'corpo' => ?array]` (`corpo` `null` su un 204). Gli
+  `$header` partono anche su un `delete` (`If-Match`), che non ha corpo. L'`etag` è la versione per il prossimo `If-Match`.
 - `condizionale($percorso, $versione = null, $query = [])` è la GET del polling: manda `If-None-Match` con la `versione`
   (l'`etag` della risposta precedente, com'è) e torna `['stato' => 200|304, 'etag' => ?string, 'corpo' => ?array]`.
   Un 304 non è un errore: `corpo` è `null` e quello che hai è ancora valido. Gli errori sono quelli di `get()`; una
@@ -443,6 +450,17 @@ con `limite` 25 il taglio arriva a 2.500.
   client, istante, metodo, percorso e IP, valida 30 secondi); senza uno dei due, o da un comando artisan o da un job in coda (Laravel lega lì una richiesta finta, `127.0.0.1`), non parte niente
   e la richiesta conta fra le anonime. Una firma che non torna è `401` `cliente_non_riconosciuto`, e il client lo lancia come `ErroreApi`
   (finisce nel log, senza il segreto), non come `GettoneRifiutato`: un frontend configurato male si vede, non rimanda in silenzio all'ingresso.
+  Sui `POST` di `/v1/accessi…` (le strade che aprono un accesso: password, provider, codice, link) il client manda anche `Zr-Agente` (lo user-agent del browser, se è un testo da 1 a 512
+  caratteri senza caratteri di controllo) e `Zr-Luogo` (`PAESE` o `PAESE;città`, la città con la percent-encoding, dalle intestazioni di Cloudflare `CF-IPCountry` e `CF-IPCity`), e la
+  firma diventa `zr2`: gli stessi campi di `zr1` più, uno per riga, lo user-agent e il luogo (vuoto se manca). Le intestazioni di Cloudflare si credono **solo** se la richiesta viene da un
+  proxy fidato (`trustProxies` sugli indirizzi di Cloudflare: `request()->isFromTrustedProxy()`) o se `ZR_AUTH_LUOGO_DA_CLOUDFLARE=true` (`zr-auth.luogo_da_cloudflare`, spento di default: per il frontend che prende l'IP da nginx con `real_ip_header CF-Connecting-IP` e non ha `trustProxies`; si accende solo se nginx tiene fuori chi non è Cloudflare, o chiunque scriverebbe il proprio luogo); senza, `Zr-Luogo` non parte. Senza nessuno dei due la firma è `zr1` come prima. Il backoffice
+  ne ricava, per ogni accesso, `dispositivo` (browser e sistema ridotti: `Chrome 120`, `macOS`), `luogo` (`{citta, paese}`) e `ultimo_uso_il`, e li dà in `accessi.elenca`; non tiene
+  né l'IP né lo user-agent intero. Il finto fa lo stesso (`accessi.elenca` ha le tre chiavi, `null` se non note).
+  **Anche `Api::persona()` firma** (da v0.12.170): le rotte pubbliche vogliono la firma anche quando la richiesta porta un gettone. È il caso di
+  `bookings.pubblico.*` letto con la sessione di un ospite, che col gettone vede il materiale e gli orari riservati a chi ha comprato: si chiama
+  `Api::persona()->get('/v1/bookings/pubblico/…')`, senza altro. Le rotte che vogliono solo il gettone ignorano la firma. `Api::workspace()` non firma:
+  non va usato su una rotta pubblica. Il finto, su una rotta pubblica che ha, rifiuta una richiesta con un gettone e senza firma; `bookings.pubblico.*`
+  il finto non li ha.
   ⚠️ L'IP firmato è `request()->ip()` di Laravel: giusto solo se il frontend si fida dei soli proxy che lo precedono
   (Cloudflare, con `trustProxies` sui suoi indirizzi o `real_ip_header CF-Connecting-IP` in nginx). Con `trustProxies('*')` l'IP è
   quello che il browser scrive in `X-Forwarded-For`, e chi attacca sceglie il suo secchio; senza nessuna fiducia è l'IP del proxy,
@@ -497,7 +515,7 @@ cartelle, caratteri di controllo né a capo); senza, quello del tipo (`Scaricame
 - Il tipo è uno di `Scaricamento::TIPI` (oggi `text/csv`, `application/zip`, `application/pdf`, le immagini `image/png`, `image/jpeg`, `image/gif`, `image/webp` e
   `application/octet-stream`); un `text/html`, un SVG, un JSON o una risposta senza tipo non sono un file. Un'immagine si mostra nella pagina (`inLinea()` è vero,
   `Content-Disposition: inline`, per la copertina e il materiale di una vetrina di Bookings); un PDF, un CSV, uno ZIP e un `octet-stream` si salvano sempre (`attachment`).
-- Il nome del file è ripulito (niente cartelle, caratteri di controllo, a capo; con l'estensione del tipo: `.csv`, `.zip`, `.pdf`, `.png`, `.jpg`, `.gif`, `.webp`, `.bin`),
+- Il nome del file è ripulito (niente cartelle, caratteri di controllo, a capo; con l'estensione del tipo: `.csv`, `.zip`, `.pdf`, `.png`, `.jpg`, `.gif`, `.webp`; un `octet-stream`, come i file che una persona ha caricato, tiene il suo nome e la sua estensione, e `.bin` resta nel nome predefinito `file.bin` e si aggiunge a un nome che finisce con un'estensione che il backoffice rifiuta al caricamento),
   e `comeRisposta()` aggiunge `X-Content-Type-Options: nosniff` e `Cache-Control: no-store`.
 
 ### Caricare un file: `Api::caricaFile`
@@ -520,7 +538,7 @@ Api::workspace()->caricaFile("/v1/bookings/vetrine/{$id}/materiale", 'file', $pd
 ## Lo staff di Zeiras: `Api::staff()` (da #2911, F1)
 
 Per il frontend dello staff (zr-superadmin), che chiama i quattordici metodi `staff.*` di `/v1/staff/*`. Il backoffice li vuole dal client `superadmin` e a **ogni**
-chiamata: la firma dei quattro header (`Zr-Cliente`, `Zr-Ip`, `Zr-Istante`, `Zr-Firma`, come sopra) parte sempre, anche col gettone.
+chiamata: la firma dei quattro header (`Zr-Cliente`, `Zr-Ip`, `Zr-Istante`, `Zr-Firma`, come sopra; `zr1`) parte sempre, anche col gettone.
 
 - Le variabili le legge zr-auth dall'ambiente del modulo: `ZR_AUTH_CLIENTE=superadmin` (`zr-auth.cliente`), `ZR_BACKOFFICE_SEGRETO` (`zr-auth.segreto`, il segreto del client
   `superadmin`: lo mette zr-devops nel `.env`) e `ZR_API_URL`, che resta `https://api.zeiras.com`.

@@ -17,6 +17,9 @@ trait StaffWorkspace
 {
     private const STATI_DEL_WORKSPACE = ['attivo', 'sospeso', 'in_eliminazione'];
 
+    /** I valori di `ordina` di staff.workspace.elenca e della sua ricerca (#4299): il segno `-` è la direzione, `-creato_il` l'ordine di sempre. */
+    private const ORDINI_DEI_WORKSPACE = ['azienda', '-creato_il'];
+
     /** @var array<string, array{motivo: string, nota: ?string, dal: \Carbon\CarbonImmutable}> la sospensione viva dello staff (#3261), per workspace */
     private array $sospensioniWorkspace = [];
 
@@ -35,8 +38,10 @@ trait StaffWorkspace
         $this->contaLaLettura($chi);
         $query = $this->testi->validaQuery(self::query($richiesta), [
             'limite' => ['sometimes', 'integer', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
-            'cursore' => ['sometimes', 'string', $this->regolaDelCursoreDelloStaff('staff.workspace')],
+            'cursore' => ['sometimes', 'string', $this->regolaDelCursoreDelloStaff($this->listaDeiWorkspace(self::query($richiesta)))],
             'stato' => ['sometimes', 'string', 'in:'.implode(',', self::STATI_DEL_WORKSPACE)],
+            'proprietario' => ['bail', 'sometimes', 'required', 'string', 'ulid'],
+            'ordina' => ['bail', 'sometimes', 'required', 'string', 'in:'.implode(',', self::ORDINI_DEI_WORKSPACE)],
             'prova' => $this->regolaDellaProva(),
             'q' => ['prohibited'],
             'nome' => ['prohibited'],
@@ -44,7 +49,7 @@ trait StaffWorkspace
             'azienda' => ['prohibited'],
         ]);
 
-        return $this->impaginaIWorkspace($query, 'staff.workspace', $this->righeDeiWorkspace($chi, array_intersect_key($query, ['stato' => 1, 'prova' => 1])));
+        return $this->impaginaIWorkspace($query, $this->listaDeiWorkspace(self::query($richiesta)), $this->righeDeiWorkspace($chi, array_intersect_key($query, ['stato' => 1, 'proprietario' => 1, 'prova' => 1])));
     }
 
     /**
@@ -58,13 +63,15 @@ trait StaffWorkspace
         $campi = array_filter($this->testi->validaStretta($corpo, [
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'stato' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', self::STATI_DEL_WORKSPACE)],
+            'proprietario' => ['sometimes', 'nullable', 'string', 'ulid'],
+            'ordina' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', self::ORDINI_DEI_WORKSPACE)],
             'prova' => $this->regolaDellaProva(true),
             'limite' => ['sometimes', 'nullable', 'integer:strict', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
             'cursore' => ['sometimes', 'nullable', 'string'],
         ]), fn (mixed $valore) => $valore !== null);
-        $filtri = array_diff_key($campi, ['limite' => 1, 'cursore' => 1]);
-        // Il cursore è di questa ricerca e di questi filtri: con altri non vale (422 su #/cursore).
-        $lista = 'staff.workspace.ricerca:'.sha1(json_encode($filtri, JSON_THROW_ON_ERROR));
+        $filtri = array_diff_key($campi, ['limite' => 1, 'cursore' => 1, 'ordina' => 1]);
+        // Il cursore è di questa ricerca, di questi filtri e di questo ordine: con altri non vale (422 su #/cursore).
+        $lista = 'staff.workspace.ricerca:'.$this->improntaDeiFiltriDeiWorkspace($filtri).$this->ordineDeiWorkspace($campi['ordina'] ?? null)[1];
 
         $this->parametriDelCorpo = true;
 
@@ -198,10 +205,8 @@ trait StaffWorkspace
         ]);
         $voci = [];
 
-        foreach (self::CATALOGO as $codice => $stato) {
-            if ($stato === 'disponibile') {
-                $voci[] = ['codice' => $codice, 'attiva' => $this->appAttiva($id, $codice)];
-            }
+        foreach ($this->appDisponibiliPer($id) as $codice) {
+            $voci[] = ['codice' => $codice, 'attiva' => $this->appAttiva($id, $codice)];
         }
 
         $query['limite'] ??= self::LIMITE_DELLO_STAFF;
@@ -228,7 +233,7 @@ trait StaffWorkspace
 
         $attiva = (bool) $this->testi->validaStretta($corpo, ['attiva' => ['required', 'boolean:strict']])['attiva'];
 
-        if (self::CATALOGO[$app] !== 'disponibile') {
+        if (! in_array($app, $this->appDisponibiliPer($id), true)) {
             throw new Problema('app_in_arrivo');
         }
 
@@ -518,12 +523,54 @@ trait StaffWorkspace
     {
         $query['limite'] ??= self::LIMITE_DELLO_STAFF;
 
+        // Per `azienda`: chi non ha l'azienda in fondo, poi azienda, nome e id senza distinguere le maiuscole, dall'alto in basso; di sempre, dal più recente (#4299).
+        if (($query['ordina'] ?? null) === 'azienda') {
+            $posizione = fn (array $voce) => [$voce['azienda'] === null ? '1' : '0', Str::lower(Str::ascii((string) $voce['azienda'])), Str::lower(Str::ascii($voce['nome'])), $voce['id']];
+
+            return $this->impagina($query, $lista, 'id', $righe, $posizione, fn (string $id) => isset($this->workspace[$id]) ? $posizione($this->rigaDelWorkspace($id)) : null);
+        }
+
         return $this->impagina(
             $query, $lista, 'id', $righe,
             fn (array $voce) => [$voce['creato_il'], $voce['id']],
             fn (string $id) => isset($this->workspace[$id]) ? [self::iso($this->creatoIlDelWorkspace($id)), $id] : null,
             true,
         );
+    }
+
+    /**
+     * La lista del cursore di staff.workspace.elenca: legata ai filtri `stato`, `proprietario` e `prova` e all'ordine con cui è nato, così preso con altri è 422 su `cursore` (#4299, #4305).
+     *
+     * @param  array<mixed>  $query  la query grezza
+     */
+    private function listaDeiWorkspace(array $query): string
+    {
+        return 'staff.workspace:'.$this->improntaDeiFiltriDeiWorkspace($query).$this->ordineDeiWorkspace($query['ordina'] ?? null)[1];
+    }
+
+    /**
+     * I filtri come li legge il backoffice (FiltriDeiWorkspace::impronta): le parole di `q`, `stato`, l'id di `proprietario` in minuscolo e `prova` solo se esclude. L'ordine dei parametri, le maiuscole
+     * dell'id e `prova=includi` non cambiano il cursore. I valori non sono ancora validati.
+     *
+     * @param  array<mixed>  $filtri
+     */
+    private function improntaDeiFiltriDeiWorkspace(array $filtri): string
+    {
+        $testo = fn (string $nome) => is_string($filtri[$nome] ?? null) ? $filtri[$nome] : null;
+        $parole = preg_split('/\s+/u', Str::lower((string) $testo('q')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $proprietario = $testo('proprietario');
+
+        return sha1((string) json_encode([$parole, $testo('stato'), $proprietario === null ? null : strtolower($proprietario), $this->escludiLaProva(array_filter(['prova' => $testo('prova')]))], JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+
+    /**
+     * L'ordine di una lista di workspace: il valore (`azienda` o `-creato_il`, quello di sempre) e la parte che porta nel nome della lista del cursore (niente per quello di sempre).
+     *
+     * @return array{string, string}
+     */
+    private function ordineDeiWorkspace(mixed $valore): array
+    {
+        return $valore === 'azienda' ? ['azienda', ':azienda'] : ['-creato_il', ''];
     }
 
     /**
@@ -551,7 +598,7 @@ trait StaffWorkspace
 
             $riga = $this->rigaDelWorkspace($id);
 
-            if (isset($filtri['stato']) && $riga['stato'] !== $filtri['stato']) {
+            if ((isset($filtri['stato']) && $riga['stato'] !== $filtri['stato']) || (isset($filtri['proprietario']) && ($riga['proprietario']['id'] ?? null) !== strtolower((string) $filtri['proprietario']))) {
                 continue;
             }
 
@@ -559,6 +606,15 @@ trait StaffWorkspace
         }
 
         return $righe;
+    }
+
+    /** @return list<string> le app che il workspace può avere, in ordine di codice: quelle `disponibili` del catalogo e quelle della sua anteprima (conBookings) */
+    private function appDisponibiliPer(string $id): array
+    {
+        $codici = array_keys(array_filter(self::CATALOGO, fn (string $stato, string $codice) => $stato === 'disponibile' || isset($this->anteprime[$id][$codice]), ARRAY_FILTER_USE_BOTH));
+        sort($codici, SORT_STRING);
+
+        return $codici;
     }
 
     /** @return array<string, mixed> la riga dell'elenco */
@@ -581,7 +637,8 @@ trait StaffWorkspace
             'azienda' => $this->aziende[$workspace['azienda_id']] ?? null,
             'proprietario' => $proprietario,
             'membri_n' => count($this->membri[$id] ?? []),
-            'app_attive_n' => count($this->attive[$id] ?? []),
+            'app_attive_n' => count(array_filter($this->appDisponibiliPer($id), fn (string $codice) => $this->appAttiva($id, $codice))),
+            'app_n' => count($this->appDisponibiliPer($id)),
             'stato' => isset($this->eliminazioni[$id]) && $this->eliminazioni[$id]->isFuture() ? 'in_eliminazione' : (isset($this->sospensioniWorkspace[$id]) ? 'sospeso' : 'attivo'),
             'di_prova' => $this->workspaceDiProva($id),
             'creato_il' => self::iso($this->creatoIlDelWorkspace($id)),

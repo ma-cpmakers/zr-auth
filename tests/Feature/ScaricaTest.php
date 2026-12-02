@@ -551,3 +551,25 @@ it('col finto il PDF di un preventivo si scarica: application/pdf, il nome è il
     expect($file->tipo)->toBe('application/pdf')
         ->and($file->nome)->toBe(str_replace('/', '-', (string) $preventivo->json('data.numero')).'.pdf');
 });
+
+it('un octet-stream il cui nome ripulito finisce con un\'estensione che il backoffice rifiuta al caricamento prende .bin: la pulizia del nome non la fa tornare eseguibile (review del 30/11)', function (string $grezzo, string $atteso) {
+    expect(Scaricamento::nomeDi('attachment; filename="'.$grezzo.'"', 'application/octet-stream'))->toBe($atteso);
+})->with([
+    'trattino in coda' => ['fattura.pdf.vbs-', 'fattura.pdf.vbs.bin'],
+    'punto e virgola in coda' => ['fattura.js;', 'fattura.js.bin'],
+    'maiuscole' => ['avvio.HTA', 'avvio.HTA.bin'],
+    'un collegamento coi punti in coda' => ['apri.lnk..-', 'apri.lnk.bin'],
+    'estensione con il trattino' => ['x.appref-ms', 'x.appref-ms.bin'],
+    'un nome innocuo resta' => ['nome.txt', 'nome.txt'],
+    'un\'estensione che comincia uguale resta' => ['dati.json', 'dati.json'],
+]);
+
+it('il taglio a 100 caratteri non lascia un\'estensione eseguibile (review del 30/11)', function (string $grezzo) {
+    $nome = Scaricamento::nomeDi('attachment; filename="'.$grezzo.'"', 'application/octet-stream');
+
+    expect($nome)->toEndWith('.bin')->and(strlen($nome))->toBeLessThanOrEqual(100);
+})->with([
+    'tagliato in .js' => [str_repeat('a', 97).'.json'],
+    'tagliato dopo il punto' => [str_repeat('a', 95).'.vbs.txt'],
+    'già lungo 100 e finisce in .bat' => [str_repeat('a', 96).'.bat'],
+]);

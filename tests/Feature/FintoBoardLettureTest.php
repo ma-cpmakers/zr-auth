@@ -73,7 +73,7 @@ it('board.board.elenca dà le board attive con la cartella e il conto delle sche
     $attive = alFinto('GET', '/v1/board/board', null, $gettone);
 
     expect(array_column($attive->json('data'), 'nome'))->toBe(['Lancio'])
-        ->and(array_keys($attive->json('data.0')))->toBe(['id', 'nome', 'cartella_id', 'metodo', 'funzione_attiva', 'creata_il', 'aggiornata_il', 'numero_schede', 'descrizione', 'sfondo', 'stato', 'applica_regole', 'chiusa_il', 'nel_cestino_il', 'cancellata_il'])
+        ->and(array_keys($attive->json('data.0')))->toBe(['id', 'nome', 'cartella_id', 'metodo', 'funzione_attiva', 'creata_il', 'aggiornata_il', 'numero_schede', 'descrizione', 'sfondo', 'stato', 'applica_regole', 'chiusa_il', 'nel_cestino_il', 'cancellata_il', 'portata_in_progetto'])
         ->and($attive->json('data.0.cartella_id'))->toBe($marketing['id'])
         ->and($attive->json('data.0.numero_schede'))->toBe(1);
 
@@ -347,4 +347,40 @@ it('board.board.elenca dà kanban a una board senza metodo, mai null (#2928)', f
 
     expect($voci)->toBe(['Cantiere' => 'waterfall', 'Del reparto' => 'scrum', 'Senza' => 'kanban']);
     expect(fn () => $finto->board($studio, 'Strana', $libera, metodo: 'lean'))->toThrow(InvalidArgumentException::class);
+});
+
+it('board.cartelle.elenca risponde con la sola app Project attiva; senza pm e senza Project è 403, e all’ospite vale la sola pm (#4542)', function () {
+    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $anna = $finto->persona('anna@example.com', PASSWORD, nome: 'Anna');
+    $studio = $finto->workspace('Studio di Anna', $anna);
+    $bruno = $finto->persona('bruno@example.com', PASSWORD, nome: 'Bruno');
+    $finto->membro($studio, $bruno, 'ospite');
+    $gettoneDi = fn (string $email) => alFinto('POST', '/v1/gettoni', ['workspace_id' => $studio['id']], entraNelFinto($email)['gettone']['gettone'])->json('data.gettone');
+    [$diAnna, $diBruno] = [$gettoneDi('anna@example.com'), $gettoneDi('bruno@example.com')];
+
+    $spenta = alFinto('PATCH', '/v1/app/pm', ['stato' => 'disponibile'], $diAnna);
+    $senzaNessuna = alFinto('GET', '/v1/board/cartelle', gettone: $diAnna);
+
+    $finto->conProject($studio);
+
+    expect($spenta->status())->toBe(200)
+        ->and($senzaNessuna->json('codice'))->toBe('app_non_attiva')
+        ->and(alFinto('GET', '/v1/board/cartelle', gettone: $diAnna)->status())->toBe(200)
+        ->and(alFinto('GET', '/v1/board/board', gettone: $diAnna)->json('codice'))->toBe('app_non_attiva')
+        ->and(alFinto('GET', '/v1/board/cartelle', gettone: $diBruno)->json('codice'))->toBe('app_non_attiva');
+});
+
+it('board e schede portano portata_in_progetto, null finché non sono portate in Project (#4611)', function () {
+    [$finto, $studio, , , $gettone] = conLeBoard();
+    $board = $finto->board($studio, 'Lancio', $finto->cartella($studio, 'Marketing'));
+    $finto->scheda($studio, 'A', $board['id']);
+
+    $letture = [
+        alFinto('GET', '/v1/board/board', null, $gettone)->json('data.0'),
+        alFinto('GET', "/v1/board/schede?board_id={$board['id']}", null, $gettone)->json('data.0'),
+    ];
+
+    foreach ($letture as $lettura) {
+        expect($lettura)->toHaveKey('portata_in_progetto')->and($lettura['portata_in_progetto'])->toBeNull();
+    }
 });

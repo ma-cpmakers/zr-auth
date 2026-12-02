@@ -64,6 +64,8 @@ trait NotifichePreferenze
         'crm.attivita.assegnata' => 'crm',
         'board.scheda.assegnata' => 'board',
         'board.commento.menzione' => 'board',
+        'project.commento.menzione' => 'project',
+        'project.promemoria' => 'project',
         'crm.acquisto.scoperto' => 'crm',
         'crm.scadenza.in_preavviso' => 'crm',
         'crm.scadenze.riepilogo_del_giorno' => 'crm',
@@ -76,13 +78,14 @@ trait NotifichePreferenze
         'board.scheda.scade_domani' => 'board',
         'board.scheda.scade_oggi' => 'board',
         'io.invito.accettato' => 'workspace',
+        'io.invito.codici_sbagliati' => 'workspace',
         'board.gate.deciso' => 'board',
         'flow.avviso.saldo_non_basta' => 'flow',
         'flow.avviso.addebito_non_arrivato' => 'flow',
     ];
 
     /** I tipi che hanno anche il canale `email` (Notifica::ASSEGNATE). */
-    private const NOTIFICHE_CON_EMAIL = ['crm.persona.assegnata', 'crm.organizzazione.assegnata', 'crm.trattativa.assegnata', 'crm.attivita.assegnata', 'board.scheda.assegnata', 'board.commento.menzione'];
+    private const NOTIFICHE_CON_EMAIL = ['crm.persona.assegnata', 'crm.organizzazione.assegnata', 'crm.trattativa.assegnata', 'crm.attivita.assegnata', 'board.scheda.assegnata', 'board.commento.menzione', 'project.commento.menzione'];
 
     private const NOTIFICHE_CANALI = ['app', 'email', 'riepilogo', 'spenta'];
 
@@ -290,6 +293,11 @@ trait NotifichePreferenze
     /** @return list<string> */
     private static function canaliDiNotifica(string $tipo): array
     {
+        // Il segnale dei codici d'invito sbagliati sta solo nella campanella: niente riepilogo per email (#4435 L6).
+        if (in_array($tipo, ['io.invito.codici_sbagliati', 'project.promemoria'], true)) {
+            return ['app', 'spenta'];
+        }
+
         return in_array($tipo, self::NOTIFICHE_CON_EMAIL, true) ? self::NOTIFICHE_CANALI : ['app', 'riepilogo', 'spenta'];
     }
 

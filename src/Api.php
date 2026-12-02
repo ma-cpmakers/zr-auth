@@ -64,15 +64,19 @@ final class Api
     /**
      * Col gettone dell'accesso: i metodi della persona, gettoni.crea, l'uscita. Un frontend che ha solo il gettone di
      * un workspace chiama i metodi della persona con quello. Senza una sessione aperta: GettoneRifiutato.
+     *
+     * Col gettone parte anche la firma del client (i quattro header di `firmata()`): le rotte pubbliche la vogliono anche quando la richiesta porta un
+     * gettone, per esempio `bookings.pubblico.*` letto da un ospite, che col gettone vede ciò che è riservato a chi ha comprato. Senza la firma lì è
+     * 401 `cliente_non_riconosciuto`; le rotte che vogliono solo il gettone la ignorano.
      */
     public static function persona(): self
     {
-        return new self(self::gettone('accesso') ?? self::gettone('workspace') ?? throw new GettoneRifiutato);
+        return new self(self::gettone('accesso') ?? self::gettone('workspace') ?? throw new GettoneRifiutato, true);
     }
 
     /**
      * I metodi dello staff di Zeiras (`/v1/staff/*`, #2911), per il frontend dello staff (zr-superadmin). Il backoffice li vuole dal client `superadmin`
-     * e a ogni chiamata: la firma dei quattro header parte SEMPRE, anche col gettone (le altre istanze la mandano solo senza). `$gettone` è quello
+     * e a ogni chiamata: la firma dei quattro header parte SEMPRE, anche col gettone (come con `persona()`; `workspace()` non la manda). `$gettone` è quello
      * dello staff, o di enrolment per `staff.totp.*`, che il modulo tiene nella sua sessione lato server (mai in HTML, nei props o in un cookie):
      * non sta nella sessione della persona di zr-auth. Senza gettone: `staff.accessi.crea`, `staff.accessi.verifica.crea` e
      * `staff.inviti.accettazione.crea`.
@@ -174,11 +178,12 @@ final class Api
     /**
      * @param  array<string, mixed>  $corpo
      * @param  array<string, string>  $header
+     * @param  array<string, mixed>  $query  `limite` e `cursore` di una ricerca a pagine (`…/ricerca`): il termine resta nel corpo, mai qui
      * @return array<mixed>
      */
-    public function post(string $percorso, array $corpo = [], array $header = []): array
+    public function post(string $percorso, array $corpo = [], array $header = [], array $query = []): array
     {
-        return $this->chiama(fn (PendingRequest $richiesta) => $richiesta->withHeaders($header)->post($percorso, $corpo), $percorso);
+        return $this->chiama(fn (PendingRequest $richiesta) => $richiesta->withHeaders($header)->withQueryParameters($query)->post($percorso, $corpo), $percorso);
     }
 
     /**
@@ -237,6 +242,42 @@ final class Api
     public function delete(string $percorso, array $query = []): array
     {
         return $this->chiama(fn (PendingRequest $richiesta) => $richiesta->withQueryParameters($query)->delete($percorso), $percorso);
+    }
+
+    /**
+     * Una scrittura di cui servono lo stato e gli header (#4552): `$verbo` è `post`, `patch` o `delete`, e `$header` parte anche su un
+     * delete (`If-Match`). Torna `stato`, l'`etag` della risposta (la versione per il prossimo `If-Match`), `annullamento` (l'id della
+     * scrittura, quando il backoffice la dà annullabile) e il `corpo` (`null` su un 204). Un header assente o di forma strana è `null`.
+     * Gli errori sono quelli di ogni chiamata (412 `precondizione_fallita` è un `ErroreApi`).
+     *
+     *     $r = Api::workspace()->scrivi('delete', "/v1/project/progetti/{$p}/righe/{$id}", header: ['If-Match' => $etag]);
+     *
+     * @param  'post'|'patch'|'delete'  $verbo
+     * @param  array<string, mixed>  $corpo  vuoto su un delete: un DELETE di /v1 non ha corpo
+     * @param  array<string, string>  $header
+     * @return array{stato: int, etag: ?string, annullamento: ?string, corpo: ?array<mixed>}
+     *
+     * @throws InvalidArgumentException se `$verbo` non è uno dei tre, o un delete ha un corpo
+     */
+    public function scrivi(string $verbo, string $percorso, array $corpo = [], array $header = []): array
+    {
+        if (! in_array($verbo, ['post', 'patch', 'delete'], true) || ($verbo === 'delete' && $corpo !== [])) {
+            throw new InvalidArgumentException('Una scrittura è una post, una patch o una delete (senza corpo).');
+        }
+
+        $risposta = null;
+        $letto = $this->chiama(function (PendingRequest $richiesta) use ($verbo, $percorso, $corpo, $header, &$risposta) {
+            return $risposta = $richiesta->withHeaders($header)->{$verbo}($percorso, $corpo);
+        }, $percorso);
+
+        $annullamento = trim($risposta->header('Annullamento'));
+
+        return [
+            'stato' => $risposta->status(),
+            'etag' => self::etag($risposta),
+            'annullamento' => preg_match('/^[A-Za-z0-9_-]{1,64}\z/', $annullamento) === 1 ? $annullamento : null,
+            'corpo' => $risposta->status() === 204 ? null : $letto,
+        ];
     }
 
     /**
@@ -389,7 +430,7 @@ final class Api
         }
 
         if ($risposta->status() !== 200) {
-            throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} a uno scaricamento, non un 200.");
+            throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} a uno scaricamento, non un 200.", riprovaFra: self::riprovaFra($risposta));
         }
 
         return Scaricamento::da($risposta, $nome);
@@ -487,7 +528,7 @@ final class Api
 
         if ($risposta->failed()) {
             if ($corpo === null) {
-                throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza un problema JSON.");
+                throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza un problema JSON.", riprovaFra: self::riprovaFra($risposta));
             }
 
             $errore = ErroreApi::daRisposta($risposta, $corpo);
@@ -525,7 +566,15 @@ final class Api
             return [];
         }
 
-        return $corpo ?? throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza JSON.");
+        return $corpo ?? throw new BackofficeNonRisponde("Il backoffice ha risposto {$risposta->status()} senza JSON.", riprovaFra: self::riprovaFra($risposta));
+    }
+
+    /** Il `Retry-After` in secondi di un 5xx, come `ErroreApi::riprovaFra`; null per ogni altro stato, se manca o non è un intero. */
+    private static function riprovaFra(Response $risposta): ?int
+    {
+        $riprova = $risposta->header('Retry-After');
+
+        return $risposta->status() >= 500 && ctype_digit($riprova) ? (int) $riprova : null;
     }
 
     /** L'ETag della risposta, se è un entity-tag; altrimenti `null`: un valore strano non passa a chi chiama. */
@@ -564,6 +613,10 @@ final class Api
      * segreto o una richiesta del browser (un comando artisan o un job in coda: Laravel lega comunque una richiesta, con
      * 127.0.0.1) non si manda niente e il backoffice la conta fra gli anonimi: mai un X-Forwarded-For, che un chiamante
      * qualsiasi può scrivere.
+     *
+     * Per i `POST` su `/v1/accessi…` (le cinque strade che aprono un accesso) i header diventano sei (#2212): `Zr-Agente` (lo user-agent del browser) e `Zr-Luogo`
+     * (`PAESE` o `PAESE;città`, la città con la percent-encoding, dalle intestazioni di Cloudflare `CF-IPCountry` e `CF-IPCity`, che si credono solo se la richiesta viene da un proxy
+     * fidato: `request()->isFromTrustedProxy()`, o se `ZR_AUTH_LUOGO_DA_CLOUDFLARE` è acceso). La firma allora è `zr2` e li porta, uno per riga, vuoto se manca; senza nessuno dei due è `zr1` come prima.
      */
     private function firmata(PendingRequest $richiesta): PendingRequest
     {
@@ -573,21 +626,72 @@ final class Api
         // in console, la richiesta è quella che il test ha preparato.
         $delBrowser = app()->bound('request') && (! app()->runningInConsole() || app()->runningUnitTests());
         $ip = $delBrowser ? request()->ip() : null;
+        $agente = $delBrowser ? self::agenteDelBrowser() : null;
+        $luogo = $delBrowser ? self::luogoDelBrowser() : null;
 
         if (! is_string($cliente) || $cliente === '' || ! is_string($segreto) || $segreto === '' || ! is_string($ip) || $ip === '') {
             return $richiesta;
         }
 
-        return $richiesta->withRequestMiddleware(function (RequestInterface $spedita) use ($cliente, $segreto, $ip): RequestInterface {
+        return $richiesta->withRequestMiddleware(function (RequestInterface $spedita) use ($cliente, $segreto, $ip, $agente, $luogo): RequestInterface {
             $istante = Carbon::now()->timestamp;
-            $firma = hash_hmac('sha256', "zr1\n{$cliente}\n{$istante}\n".strtoupper($spedita->getMethod())."\n".$spedita->getUri()->getPath()."\n{$ip}", $segreto);
+            $percorso = $spedita->getUri()->getPath();
+            $metodo = strtoupper($spedita->getMethod());
+            // Dove e con che cosa si è entrati lo dicono solo le strade che aprono un accesso (#2212): le altre non ne hanno bisogno e non lo mandano.
+            $dellAccesso = $metodo === 'POST' && ($percorso === '/v1/accessi' || str_starts_with($percorso, '/v1/accessi/'));
+            $dichiarati = $dellAccesso && ($agente !== null || $luogo !== null);
+            $firma = hash_hmac('sha256', ($dichiarati ? 'zr2' : 'zr1')."\n{$cliente}\n{$istante}\n{$metodo}\n{$percorso}\n{$ip}".($dichiarati ? "\n{$agente}\n{$luogo}" : ''), $segreto);
 
-            return $spedita
+            $spedita = $spedita
                 ->withHeader('Zr-Cliente', $cliente)
                 ->withHeader('Zr-Ip', $ip)
                 ->withHeader('Zr-Istante', (string) $istante)
                 ->withHeader('Zr-Firma', $firma);
+
+            if ($dichiarati) {
+                $spedita = $agente !== null ? $spedita->withHeader('Zr-Agente', $agente) : $spedita;
+                $spedita = $luogo !== null ? $spedita->withHeader('Zr-Luogo', $luogo) : $spedita;
+            }
+
+            return $spedita;
         });
+    }
+
+    /**
+     * Lo user-agent del browser, se è un testo che il backoffice legge (da 1 a 512 caratteri, senza caratteri di controllo): oltre, il backoffice non lo legge e non c'è motivo di mandarlo.
+     */
+    private static function agenteDelBrowser(): ?string
+    {
+        $agente = request()->userAgent();
+
+        return is_string($agente) && $agente !== '' && strlen($agente) <= 512 && preg_match('/[\x00-\x1f\x7f]/', $agente) !== 1 ? $agente : null;
+    }
+
+    /**
+     * Il luogo dalle intestazioni di Cloudflare, `PAESE` o `PAESE;città` (la città con la percent-encoding): solo se la richiesta viene da un proxy fidato o se `zr-auth.luogo_da_cloudflare` è acceso (altrimenti chiunque scriverebbe
+     * `CF-IPCountry`), con un paese di due lettere maiuscole e una città di UTF-8 valido fino a 100 caratteri. `XX` e `T1` non dicono un luogo.
+     */
+    private static function luogoDelBrowser(): ?string
+    {
+        $richiesta = request();
+
+        if (! $richiesta->isFromTrustedProxy() && config('zr-auth.luogo_da_cloudflare') !== true) {
+            return null;
+        }
+
+        $paese = $richiesta->headers->get('CF-IPCountry');
+
+        if (! is_string($paese) || preg_match('/^[A-Z]{2}\z/', $paese) !== 1 || in_array($paese, ['XX', 'T1'], true)) {
+            return null;
+        }
+
+        $citta = $richiesta->headers->get('CF-IPCity');
+
+        if (! is_string($citta) || $citta === '' || ! mb_check_encoding($citta, 'UTF-8') || mb_strlen($citta) > 100 || preg_match('/[\x00-\x1f\x7f]/', $citta) === 1) {
+            return $paese;
+        }
+
+        return $paese.';'.rawurlencode($citta);
     }
 
     /** ZR_API_URL, senza la barra finale; un indirizzo che non è https non parte. */

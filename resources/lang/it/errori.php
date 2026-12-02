@@ -89,9 +89,93 @@ return [
         'title' => 'App in arrivo',
         'detail' => 'Questa app non si può ancora attivare né disattivare: solo alcune delle app sono disponibili.',
     ],
+    'riga_derivata' => [
+        'title' => 'Riga derivata',
+        'detail' => 'La riga viene dalle nomine o dalle risorse del progetto: nome e ruolo si cambiano là, e la riga non si elimina. Si scrivono i soli campi propri. Il metodo non ha scritto niente.',
+    ],
+    'decisione_automatica' => [
+        'title' => 'Decisione automatica',
+        'detail' => 'La decisione l’ha scritta il server insieme a ciò che l’ha causata: non si cambia e non si elimina. Il metodo non ha scritto niente.',
+    ],
+    'stima_mancante' => [
+        'title' => 'Manca la stima',
+        'detail' => 'Una voce è «pronta» solo quando ha i punti. Scrivi i punti, anche nella stessa richiesta, e ripeti.',
+    ],
+    'voce_non_divisibile' => [
+        'title' => 'Voce non divisibile',
+        'detail' => 'Si dividono in due solo una storia o un bug del Product Backlog, di primo livello, da 3 punti in su.',
+    ],
+    'obiettivo_mancante' => [
+        'title' => 'Manca lo Sprint Goal',
+        'detail' => 'Con la regola accesa lo Sprint non si avvia senza obiettivo: scrivilo con `project.progetti.sprint.modifica` e ripeti.',
+    ],
+    'retrospettiva_non_ammessa' => [
+        'title' => 'Retrospettiva non ammessa',
+        'detail' => 'Una Sprint Retrospective si apre e si scrive su uno Sprint attivo o chiuso: di uno pianificato o annullato no. Il metodo non ha scritto niente.',
+    ],
+    'revisione_non_ammessa' => [
+        'title' => 'Niente Sprint Review',
+        'detail' => 'La Sprint Review è di uno Sprint attivo o chiuso: di uno pianificato o annullato non c’è. Il metodo non ha scritto niente.',
+    ],
+    'sprint_vuoto' => [
+        'title' => 'Sprint vuoto',
+        'detail' => 'Uno Sprint si avvia con almeno una voce: portane una con `project.progetti.voci.spostamenti.crea` e ripeti.',
+    ],
+    'dod_mancante' => [
+        'title' => 'Definition of Done non rispettata',
+        'detail' => 'Una voce entra in «fatto» solo con tutti i criteri della Definition of Done spuntati: mandali in `dod_spuntati`, anche nella stessa richiesta. Il metodo non ha scritto niente.',
+    ],
+    'voce_finita' => [
+        'title' => 'Voce finita',
+        'detail' => 'Una voce «fatto» non si ristima e non passa a un tipo senza punti: prima rimettila in un altro stato. Il metodo non ha scritto niente.',
+    ],
+    'carte_scoperte' => [
+        'title' => 'Carte già scoperte',
+        'detail' => 'Le carte di questo giro sono scoperte: il voto non si cambia più. Il metodo non ha scritto niente.',
+    ],
+    'carte_coperte' => [
+        'title' => 'Carte coperte',
+        'detail' => 'Il passo vuole le carte scoperte: scoprile prima. Il metodo non ha scritto niente.',
+    ],
+    'nessun_voto' => [
+        'title' => 'Nessun voto',
+        'detail' => 'In questo giro non ha votato nessuno: non c’è niente da scoprire.',
+    ],
+    'voto_gia_aperto' => [
+        'title' => 'Voto già aperto',
+        'detail' => 'Su questa voce c’è già un voto aperto: usa quello, o chiudilo prima.',
+    ],
+    'voce_non_stimabile' => [
+        'title' => 'Voce non stimabile',
+        'detail' => 'Si vota la stima solo di una Storia o di un Bug che non è una sottoattività.',
+    ],
+    'responsabilita_richiesta' => [
+        'title' => 'Serve una responsabilità',
+        'detail' => 'Questa azione la fa solo chi ha una responsabilità precisa nel progetto Scrum: `responsabilita` dice quali, ne basta una. Il metodo non ha scritto niente.',
+    ],
+    'nomina_esistente' => [
+        'title' => 'Nomina esistente',
+        'detail' => 'La funzione è già occupata, o chi nomini l’ha già: `nomina_id` dice quale nomina. Per sostituire il titolare di una funzione unica ripeti con `sostituisci` a true. Il metodo non ha scritto niente.',
+    ],
+    'responsabile_non_eliminabile' => [
+        'title' => 'Responsabile non eliminabile',
+        'detail' => 'Il project manager responsabile non si elimina, né la sua nomina né la sua risorsa: un progetto ne ha sempre uno. Per cambiarlo, nominane un altro con `sostituisci` a true. Il metodo non ha scritto niente.',
+    ],
+    'risorsa_esistente' => [
+        'title' => 'Risorsa esistente',
+        'detail' => 'Questa persona è già fra le risorse del progetto: `risorsa_id` dice quale risorsa. Il metodo non ha scritto niente.',
+    ],
+    'risorsa_usata' => [
+        'title' => 'Risorsa usata',
+        'detail' => 'La risorsa è già usata nel piano, e il suo tipo non si cambia più. Il metodo non ha scritto niente.',
+    ],
+    'parte_di_base' => [
+        'title' => 'Parte di base',
+        'detail' => 'La parte è del modello di base e non si elimina: si toglie con tolta a true. Il metodo non ha scritto niente.',
+    ],
     'cartella_non_vuota' => [
         'title' => 'Cartella non vuota',
-        'detail' => 'Questa cartella ha ancora delle board, e si elimina solo vuota: sposta o togli prima le sue board.',
+        'detail' => 'Questa cartella ha ancora delle board o dei progetti, e così non si elimina e non va nel cestino: spostali in un’altra cartella o toglili. Il metodo non ha scritto niente.',
     ],
     'settore_con_board' => [
         'title' => 'Settore con board',
@@ -129,6 +213,10 @@ return [
         'title' => 'Niente da pianificare',
         'detail' => 'Non c\'è niente da portare nelle pronte: la board non ha una lista `backlog` e una `pronte` (col ruolo, non archiviate), oppure la soglia delle pronte è 0, oppure le pronte hanno già le schede della soglia, oppure il backlog non ha schede aperte. Non ripetere la richiesta uguale.',
     ],
+    'intervento_scaduto' => [
+        'title' => 'Intervento non più correggibile',
+        'detail' => 'Il testo di un intervento si corregge per 5 minuti dalla sua creazione: questo è più vecchio. Non ripetere la richiesta uguale: scrivi un nuovo messaggio con `assistenti.conversazioni.messaggi.crea`.',
+    ],
     'sprint_non_chiuso' => [
         'title' => 'Sprint non chiuso',
         'detail' => 'Questa richiesta riguarda uno sprint chiuso (la retrospettiva, le schede non completate): questo è ancora pianificato o attivo. Chiudilo con `board.sprint.chiusura.crea` e poi ripeti la richiesta.',
@@ -143,11 +231,11 @@ return [
     ],
     'retrospettiva_esistente' => [
         'title' => 'Retrospettiva già aperta',
-        'detail' => 'Questo sprint ha già la sua retrospettiva, una sola: la board è in `retrospettiva_board_id` dello sprint. Non ripetere la richiesta.',
+        'detail' => 'Questo sprint ha già la sua retrospettiva, una sola: quella di una board è in `retrospettiva_board_id` dello sprint, di Project si legge con `project.progetti.sprint.retrospettiva.mostra`. Non ripetere la richiesta.',
     ],
     'voto_gia_dato' => [
         'title' => 'Voto già dato',
-        'detail' => 'Hai già votato questa scheda: un voto per persona e scheda. Per cambiare idea toglilo con `board.schede.voti.elimina`. Non ripetere la richiesta uguale.',
+        'detail' => 'Hai già votato questa scheda: un voto per persona e scheda. Per cambiare idea toglilo: con `board.schede.voti.elimina` su una board, con `project.progetti.sprint.retrospettiva.schede.voti.elimina` in una Sprint Retrospective di Project. Non ripetere la richiesta uguale.',
     ],
     'scheda_non_di_retrospettiva' => [
         'title' => 'Scheda non di una retrospettiva',
@@ -187,7 +275,7 @@ return [
     ],
     'modificato_dopo' => [
         'title' => 'Modificato dopo',
-        'detail' => "Qualcun altro ha cambiato la stessa cosa dopo l'azione dell'assistente: l'Annulla non ha toccato niente. Rileggi lo stato attuale prima di decidere.",
+        'detail' => 'Ciò che l\'Annulla rimetterebbe è cambiato dopo: non ha toccato niente. Rileggi lo stato attuale prima di decidere.',
     ],
     'non_annullabile' => [
         'title' => 'Niente da annullare',
@@ -206,6 +294,29 @@ return [
             'board_totali' => 'Il workspace ha già il massimo di :tetto board tra attive e chiuse. Manda una board nel cestino e ripeti.',
             'board_con_cestino' => 'Il workspace ha già il massimo di :tetto board in tutto, contando quelle nel cestino. Aspetta che una board del cestino passi all\'archivio e ripeti.',
             'cartelle_per_workspace' => 'Il workspace ha già il massimo di :tetto cartelle. Archivia una cartella e ripeti.',
+            'progetti_per_workspace' => 'Il workspace ha già il massimo di :tetto progetti. Elimina un progetto e ripeti.',
+            'nomine_per_progetto' => 'Il progetto ha già il massimo di :tetto nomine. Elimina una nomina e ripeti.',
+            'criteri_della_dod' => 'La Definition of Done ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
+            'schede_per_retrospettiva' => 'La retrospettiva ha già il massimo di :tetto contributi. Eliminane uno e ripeti.',
+            'sprint_pianificati_per_progetto' => 'Lo Sprint pianificato c’è già: ce n’è al più :tetto. Avvialo prima di prepararne un altro.',
+            'sprint_per_progetto' => 'Il progetto ha già il massimo di :tetto Sprint, annullati compresi.',
+            'giri_per_voto' => 'Il voto ha già il massimo di :tetto giri. Fissa la stima, o chiudi il voto e riaprilo.',
+            'voci_per_sprint_di_scrum' => 'Uno Sprint ha al più :tetto voci di primo livello. Togline una e ripeti.',
+            'voci_per_progetto' => 'Il progetto ha già il massimo di :tetto voci. Eliminane una e ripeti.',
+            'criteri_per_voce' => 'La voce ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',
+            'risorse_per_progetto' => 'Il progetto ha già il massimo di :tetto risorse. Elimina una risorsa e ripeti.',
+            'parti_per_modello_di_documento' => 'Il modello ha già il massimo di :tetto parti. Elimina una parte aggiunta e ripeti.',
+            'righe_per_progetto' => 'Il piano ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
+            'richieste_di_modifica_per_progetto' => 'Il progetto ha già il massimo di :tetto richieste di modifica. Non se ne possono mandare altre.',
+            'righe_per_registro' => 'Il registro ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
+            'decisioni_per_gate' => 'Il gate ha già il massimo di :tetto decisioni che non lo approvano: si può solo approvarlo.',
+            'parti_dei_prodotti_per_progetto' => 'I prodotti del progetto hanno già il massimo di :tetto parti. Togli una parte e ripeti.',
+            'righe_per_tabella_del_metodo' => 'La tabella ha già il massimo di :tetto righe. Elimina una riga e ripeti.',
+            'predecessori_per_riga' => 'Una riga ha al più :tetto predecessori. Togline qualcuno e ripeti.',
+            'assegnazioni_per_riga' => "Un'attività ha già il massimo di :tetto assegnazioni. Togline una e ripeti.",
+            'promemoria_per_riga' => 'Su questa riga hai già :tetto promemoria, il massimo. Togline uno e ripeti.',
+            'collegamenti_crm_per_riga' => 'Questa riga ha già il massimo di :tetto collegamenti a record del CRM. Togline uno e ripeti.',
+            'collegamenti_crm_per_voce' => 'Questa voce ha già il massimo di :tetto collegamenti a record del CRM. Togline uno e ripeti.',
             'liste_per_board' => 'Questa board ha già il massimo di :tetto liste. Archivia una lista e ripeti.',
             'schede_per_lista' => 'Questa lista ha già il massimo di :tetto schede. Archivia o sposta una scheda e ripeti.',
             'schede_per_copia_board' => 'Questa board ha più di :tetto schede non archiviate e non si copia in un colpo solo. Archivia alcune schede e ripeti.',
@@ -277,7 +388,10 @@ return [
             'movimenti_per_vista' => 'Hai già il massimo di :tetto movimenti nei conti di questa vista. Elimina alcuni movimenti e ripeti.',
             'collegamenti_bancari_per_persona' => 'Hai già il massimo di :tetto collegamenti bancari attivi (in tutti i workspace). Scollega una banca e ripeti.',
             'allegati_per_scheda' => 'Questa scheda ha già il massimo di :tetto file. Elimina un file e ripeti.',
-            'allegati_quota_per_workspace' => 'I file delle schede del workspace occupano già il massimo di :tetto MB. Anche i file eliminati occupano ancora spazio: per liberarne o per alzare il limite scrivi all\'assistenza di Zeiras.',
+            'allegati_per_riga' => 'Questa riga ha già il massimo di :tetto file. Elimina un file e ripeti.',
+            'allegati_per_voce' => 'Questa voce ha già il massimo di :tetto file. Elimina un file e ripeti.',
+            'registrazioni_per_riga' => 'Questa riga ha già il massimo di :tetto registrazioni di ore. Eliminane una e ripeti.',
+            'allegati_quota_per_workspace' => 'I file di schede, righe del piano e voci di Scrum del workspace occupano già il massimo di :tetto MB. Anche i file eliminati occupano ancora spazio: per liberarne o per alzare il limite scrivi all\'assistenza di Zeiras.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -310,7 +424,7 @@ return [
     ],
     'annullamento_scaduto' => [
         'title' => 'Annullamento scaduto',
-        'detail' => 'Questa importazione è di più di 24 ore fa e non si annulla più: niente è cambiato. Le aziende o i contatti che ha creato si archiviano uno per uno con la loro modifica.',
+        'detail' => 'È passato il tempo in cui questa operazione si poteva annullare: niente è cambiato. La descrizione del metodo dice quanto dura.',
     ],
     'unione_non_valida' => [
         'title' => 'Unione non valida',
@@ -504,6 +618,14 @@ return [
         'title' => 'Account sospeso',
         'detail' => 'L\'account di questa persona è sospeso da Zeiras: le credenziali sono giuste, ma l\'accesso non è consentito. Il metodo non ha scritto niente.',
     ],
+    'ruolo_insufficiente' => [
+        'title' => 'Ruolo insufficiente',
+        'detail' => 'Per questa persona l\'assistente non lavora: non è membro del workspace, o il suo ruolo è sotto «membro». Il metodo non ha scritto niente.',
+    ],
+    'chiave_fuori_ambito' => [
+        'title' => 'Chiave fuori ambito',
+        'detail' => 'La chiave non vale per questo workspace: chi l\'ha creata non ne è proprietario o amministratore. Non è nato nessun gettone.',
+    ],
     'workspace_sospeso' => [
         'title' => 'Workspace sospeso',
         'detail' => 'Questo workspace è sospeso da Zeiras: nessun membro può entrare finché lo è, e il gettone che hai in mano non vale per ora. Il metodo non ha scritto niente.',
@@ -646,7 +768,7 @@ return [
     ],
     'record_gia_collegato' => [
         'title' => 'Record già collegato',
-        'detail' => 'Questa scheda è già collegata a quel record del CRM: non ripetere la richiesta. Il collegamento lo trovi in board.schede.crm.elenca.',
+        'detail' => 'Quel record del CRM è già collegato qui: non ripetere la richiesta. Il collegamento lo trovi con il metodo elenca dei collegamenti di questa risorsa.',
     ],
     'scheda_non_gate' => [
         'title' => 'La scheda non è un Gate',
@@ -654,11 +776,15 @@ return [
     ],
     'gate_gia_richiesto' => [
         'title' => 'Gate già in approvazione',
-        'detail' => 'Il Gate è già in approvazione: non ripetere la richiesta. Aspetta la decisione dell\'approvatore e registrala con board.schede.gate.decisione.crea.',
+        'detail' => 'L\'approvazione del gate è già richiesta: non ripetere la richiesta. Aspetta la decisione di chi approva; in Board registrala con board.schede.gate.decisione.crea.',
+    ],
+    'gate_precedente_non_approvato' => [
+        'title' => 'Gate precedente non approvato',
+        'detail' => 'Un gate si chiede e si decide solo se i gate delle fasi prima sono approvati: `gate_id` dice il primo che manca. Il metodo non ha scritto niente.',
     ],
     'gate_deciso' => [
         'title' => 'Gate già approvato',
-        'detail' => 'Il Gate è approvato, che è lo stato finale: non si richiede di nuovo. Per un nuovo controllo si crea un altro Gate.',
+        'detail' => 'Il gate è approvato, che è lo stato finale: non si richiede di nuovo e non si riapre; in Project non si eliminano né il gate né la sua fase. Per un nuovo controllo si crea un altro gate.',
     ],
     'file_troppo_grande' => [
         'title' => 'File troppo grande',
@@ -672,17 +798,61 @@ return [
         'title' => 'File infetto',
         'detail' => 'La scansione ha trovato un problema nel file: non si scarica.',
     ],
+    'non_scansionabile' => [
+        'title' => 'File non scansionabile',
+        'detail' => 'La scansione non è riuscita a controllare il file entro il tempo previsto: non si scarica.',
+    ],
+    'allegato_non_disponibile' => [
+        'title' => 'File non disponibile',
+        'detail' => 'Il file di questo allegato non si trova più nel deposito: non si scarica e riprovare non serve. Il servizio è stato avvisato.',
+    ],
     'gate_in_approvazione' => [
         'title' => 'Richiesta di approvazione in corso',
         'detail' => 'Il Gate è in approvazione e il suo approvatore è disponibile: non si cambia né si toglie l\'approvatore, né si cambia il tipo della scheda, finché la richiesta è aperta. Registra la decisione con board.schede.gate.decisione.crea, oppure annulla prima la richiesta.',
     ],
     'gate_senza_approvatore' => [
         'title' => 'Gate senza approvatore',
-        'detail' => 'Il Gate non ha un approvatore disponibile: nessun contatto è collegato con ruolo approvatore, oppure il contatto è archiviato o anonimizzato. Collega un contatto con board.schede.crm.crea (ruolo approvatore), togliendo prima quello che non c\'è più, e rifai la richiesta.',
+        'detail' => 'Il gate non ha chi lo approva, quindi la richiesta non parte. In Board collega un contatto con ruolo approvatore (board.schede.crm.crea), togliendo prima quello che non c\'è più; in Project nomina chi decide (project.progetti.nomine.crea). Poi rifai la richiesta.',
     ],
     'gate_non_richiesto' => [
         'title' => 'Gate non in approvazione',
         'detail' => 'Il Gate non è in approvazione, quindi non c\'è una richiesta da decidere né da annullare. Chiedi l\'approvazione con board.schede.gate.richiesta.crea.',
+    ],
+    'versione_superata' => [
+        'title' => 'Versione del piano superata',
+        'detail' => 'Il piano è cambiato da quando è stato letto: si approva solo ciò che si è visto. Rileggi il gate con project.progetti.gate.mostra e manda la sua versione_piano.',
+    ],
+    'motivo_non_modificabile' => [
+        'title' => 'Motivo non modificabile',
+        'detail' => 'Il motivo si aggiunge una volta sola, e solo a una modifica passata per delega che non ne ha uno. Rileggi la voce con project.progetti.cronologia.elenca.',
+    ],
+    'piano_non_approvato' => [
+        'title' => 'Piano non approvato',
+        'detail' => 'Il piano non è ancora approvato: si cambia direttamente, senza una richiesta di modifica. Le richieste nascono dopo il primo piano iniziale (project.progetti.piani-iniziali.elenca).',
+    ],
+    'richiesta_gia_decisa' => [
+        'title' => 'Richiesta già decisa',
+        'detail' => 'La richiesta di modifica è già stata decisa o ritirata: non si decide di nuovo. Rileggila con project.progetti.richieste.mostra.',
+    ],
+    'richiesta_non_applicabile' => [
+        'title' => 'Richiesta non più applicabile',
+        'detail' => 'Un cambio della richiesta non si può più applicare al piano di oggi: non è stato scritto niente e la richiesta resta com\'è. pointer dice quale. Chi gestisce la ritira e ne manda una nuova.',
+    ],
+    'progetto_chiuso' => [
+        'title' => 'Progetto chiuso',
+        'detail' => 'Il progetto è chiuso: si legge e non si modifica. Riaprilo con project.progetti.chiusura.conferma.elimina per scriverci.',
+    ],
+    'chiusura_non_pronta' => [
+        'title' => 'Chiusura non pronta',
+        'detail' => 'Il progetto non si può ancora chiudere: manca dice quali voci della chiusura non sono a posto.',
+    ],
+    'fuori_delega' => [
+        'title' => 'Fuori dalla delega',
+        'detail' => 'Il piano è approvato e questa modifica va oltre la delega del project manager: non è stato scritto niente. motivi, cambi ed effetto dicono perché e di quanto. Per applicarla serve una richiesta di modifica a chi decide.',
+    ],
+    'piano_senza_date' => [
+        'title' => 'Piano senza data di inizio',
+        'detail' => 'Questo gate approva il piano, e il progetto non ha la data di inizio: un piano iniziale senza date non misura niente. Scrivi inizio con project.progetti.modifica.',
     ],
     'approvatore_non_disponibile' => [
         'title' => 'Approvatore non disponibile',
@@ -694,7 +864,7 @@ return [
     ],
     'promemoria_gia_presente' => [
         'title' => 'Promemoria già presente',
-        'detail' => "Questo to-do ha già un promemoria con quell'anticipo: non ne nasce un secondo. Lo trovi in board.todo.elementi.promemoria.elenca; per cambiarlo toglilo con board.todo.elementi.promemoria.elimina. Non ripetere la richiesta.",
+        'detail' => "C'è già un promemoria con quell'anticipo per questa cosa e per chi lo riceve: non ne nasce un secondo. Quelli che ricevi o hai creato li dà il metodo elenca dello stesso percorso; per cambiarne uno toglilo col metodo elimina. Non ripetere la richiesta.",
     ],
     'lista_gia_esistente' => [
         'title' => 'Lista già presente',
@@ -702,7 +872,7 @@ return [
     ],
     'collegamento_circolare' => [
         'title' => 'Collegamento circolare',
-        'detail' => 'Una scheda non può aspettare sé stessa, né una scheda che a sua volta la aspetta, direttamente o attraverso altre: scegli un\'altra scheda, o togli prima l\'attesa che chiude il giro.',
+        'detail' => 'La scrittura chiuderebbe un giro: una scheda, o una riga di un piano, finirebbe per aspettare sé stessa, direttamente o attraverso altre. Scegli un altro collegamento, o togli prima quello che chiude il giro.',
     ],
     'catena_troppo_lunga' => [
         'title' => 'Catena di attese troppo lunga',
@@ -736,6 +906,34 @@ return [
         'title' => "Chiave d'idempotenza riusata",
         'detail' => 'Questa Idempotency-Key è già stata usata con un corpo diverso: per una richiesta nuova usa una chiave nuova.',
     ],
+    'chiave_gia_registrata' => [
+        'title' => 'Chiave già registrata',
+        'detail' => 'Questa chiave pubblica è già registrata, con questa o con una versione precedente: le versioni non cambiano. Registra una chiave nuova.',
+    ],
+    'proposta_non_valida' => [
+        'title' => 'Proposta non valida',
+        'detail' => 'La proposta non è stata accettata: la firma o i dati non tornano. Non è cambiato niente.',
+    ],
+    'proposta_scaduta' => [
+        'title' => 'Proposta scaduta',
+        'detail' => "La proposta è scaduta e non si esegue più: l'assistente ne può fare una nuova. Non è cambiato niente.",
+    ],
+    'proposta_scartata' => [
+        'title' => 'Proposta scartata',
+        'detail' => "La proposta è stata scartata e non si esegue. Se serve ancora, chiedila di nuovo all'assistente.",
+    ],
+    'proposta_gia_decisa' => [
+        'title' => 'Proposta già decisa',
+        'detail' => 'La proposta è già stata eseguita o è fallita: non si può più scartare. Non è cambiato niente.',
+    ],
+    'sospeso_dallo_staff' => [
+        'title' => 'Sospensione dello staff',
+        'detail' => "L'assistente è sospeso dallo staff di Zeiras (o dal sistema): solo lo staff può toglierla. Non è cambiato niente. Le impostazioni di Slack si possono cambiare lo stesso.",
+    ],
+    'persona_diversa' => [
+        'title' => "Proposta di un'altra persona",
+        'detail' => "La proposta è per un'altra persona: solo lei può dire sì. Non è cambiato niente.",
+    ],
     'troppe_richieste' => [
         'title' => 'Troppe richieste',
         // Una scelta plurale sui secondi di Retry-After, che RendeProblemi riempie (T7.1, D19).
@@ -745,6 +943,11 @@ return [
         'title' => "Troppi codici d'invito",
         // Retry-After in secondi come troppe_richieste (#4166): il blocco dura 15 minuti dal quinto codice sbagliato.
         'detail' => "{0} Troppi codici d'invito sbagliati: riprova adesso.|{1} Troppi codici d'invito sbagliati per questa email o da questa rete: riprova fra :secondi secondo.|[2,*] Troppi codici d'invito sbagliati per questa email o da questa rete: riprova fra :secondi secondi.",
+    ],
+    'troppi_codici_collegamento' => [
+        'title' => 'Troppi codici di collegamento',
+        // Retry-After in secondi come troppi_codici_invito (#4288): il blocco dura 15 minuti dal quinto codice sbagliato.
+        'detail' => '{0} Troppi codici di collegamento sbagliati: riprova adesso.|{1} Troppi codici di collegamento sbagliati: riprova fra :secondi secondo.|[2,*] Troppi codici di collegamento sbagliati: riprova fra :secondi secondi.',
     ],
     'errore_interno' => [
         'title' => 'Errore interno',

@@ -89,9 +89,93 @@ return [
         'title' => 'Aplicación próximamente',
         'detail' => 'Esta aplicación todavía no se puede activar ni desactivar: solo algunas de las aplicaciones están disponibles.',
     ],
+    'riga_derivata' => [
+        'title' => 'Fila derivada',
+        'detail' => 'La fila viene de los nombramientos o de los recursos del proyecto: el nombre y la función se cambian allí, y la fila no se elimina. Solo se escriben sus campos propios. No se ha escrito nada.',
+    ],
+    'decisione_automatica' => [
+        'title' => 'Decisión automática',
+        'detail' => 'La decisión la escribió el servidor junto con lo que la causó: no se cambia ni se elimina. No se ha escrito nada.',
+    ],
+    'stima_mancante' => [
+        'title' => 'Falta la estimación',
+        'detail' => 'Un elemento está «listo» solo cuando tiene puntos. Escribe los puntos, también en la misma petición, y repite.',
+    ],
+    'voce_non_divisibile' => [
+        'title' => 'El elemento no se puede dividir',
+        'detail' => 'Solo se dividen en dos una historia o un bug del Product Backlog, de primer nivel, con 3 puntos o más.',
+    ],
+    'obiettivo_mancante' => [
+        'title' => 'Falta el Sprint Goal',
+        'detail' => 'Con la regla activada, el Sprint no se inicia sin objetivo: escríbelo con `project.progetti.sprint.modifica` y repite.',
+    ],
+    'retrospettiva_non_ammessa' => [
+        'title' => 'Retrospectiva no admitida',
+        'detail' => 'Una Sprint Retrospective se abre y se escribe en un Sprint activo o cerrado, no en uno planificado o cancelado. El método no ha escrito nada.',
+    ],
+    'revisione_non_ammessa' => [
+        'title' => 'No hay Sprint Review',
+        'detail' => 'La Sprint Review es de un Sprint activo o cerrado: uno planificado o cancelado no la tiene. El método no ha escrito nada.',
+    ],
+    'sprint_vuoto' => [
+        'title' => 'Sprint vacío',
+        'detail' => 'Un Sprint se inicia con al menos un elemento: añade uno con `project.progetti.voci.spostamenti.crea` y repite.',
+    ],
+    'dod_mancante' => [
+        'title' => 'No cumple la Definición de Terminado',
+        'detail' => 'Un elemento pasa a «terminado» solo con todos los criterios de la Definición de Terminado marcados: envíalos en `dod_spuntati`, también en la misma petición. No se ha escrito nada.',
+    ],
+    'voce_finita' => [
+        'title' => 'Elemento terminado',
+        'detail' => 'Un elemento «terminado» no se vuelve a estimar ni pasa a un tipo sin puntos: ponlo antes en otro estado. No se ha escrito nada.',
+    ],
+    'carte_scoperte' => [
+        'title' => 'Cartas ya descubiertas',
+        'detail' => 'Las cartas de esta ronda están descubiertas: el voto ya no se cambia. No se ha escrito nada.',
+    ],
+    'carte_coperte' => [
+        'title' => 'Cartas cubiertas',
+        'detail' => 'Este paso necesita las cartas descubiertas: descúbrelas antes. No se ha escrito nada.',
+    ],
+    'nessun_voto' => [
+        'title' => 'Sin votos',
+        'detail' => 'En esta ronda no ha votado nadie: no hay nada que descubrir.',
+    ],
+    'voto_gia_aperto' => [
+        'title' => 'Votación ya abierta',
+        'detail' => 'Este elemento ya tiene una votación abierta: usa esa, o ciérrala antes.',
+    ],
+    'voce_non_stimabile' => [
+        'title' => 'Elemento no estimable',
+        'detail' => 'Solo se vota la estimación de una Historia o un Bug que no sea una subtarea.',
+    ],
+    'responsabilita_richiesta' => [
+        'title' => 'Se requiere una responsabilidad',
+        'detail' => 'Esta acción solo la hace quien tiene una responsabilidad concreta en el proyecto Scrum: `responsabilita` dice cuáles, basta una. El método no ha escrito nada.',
+    ],
+    'nomina_esistente' => [
+        'title' => 'Nombramiento ya existente',
+        'detail' => 'La función ya está ocupada, o la persona que nombras ya la tiene: `nomina_id` dice qué nombramiento es. Para sustituir al titular de una función única, repite con `sostituisci` en true. El método no ha escrito nada.',
+    ],
+    'responsabile_non_eliminabile' => [
+        'title' => 'Responsable no eliminable',
+        'detail' => 'El director de proyecto responsable no se elimina, ni su nombramiento ni su recurso: un proyecto siempre tiene uno. Para cambiarlo, nombra a otro con `sostituisci` en true. El método no ha escrito nada.',
+    ],
+    'risorsa_esistente' => [
+        'title' => 'Recurso ya existente',
+        'detail' => 'Esta persona ya está entre los recursos del proyecto: `risorsa_id` indica cuál es. El método no ha escrito nada.',
+    ],
+    'risorsa_usata' => [
+        'title' => 'Recurso en uso',
+        'detail' => 'El recurso ya se usa en el plan y su tipo ya no se puede cambiar. El método no ha escrito nada.',
+    ],
+    'parte_di_base' => [
+        'title' => 'Parte de base',
+        'detail' => 'La parte es de la plantilla de base y no se elimina: se quita con tolta a true. El método no ha escrito nada.',
+    ],
     'cartella_non_vuota' => [
         'title' => 'Carpeta no vacía',
-        'detail' => 'Esta carpeta todavía tiene tableros, y solo se puede eliminar vacía: mueve o quita antes sus tableros.',
+        'detail' => 'Esta carpeta todavía tiene tableros o proyectos, y así no se puede eliminar ni enviar a la papelera: muévelos a otra carpeta o quítalos. El método no ha escrito nada.',
     ],
     'settore_con_board' => [
         'title' => 'Sector con tableros',
@@ -129,6 +213,10 @@ return [
         'title' => 'Nada que planificar',
         'detail' => 'No hay nada que llevar a la lista `pronte`: el tablero no tiene una lista `backlog` y una `pronte` (con el rol, no archivadas), o el umbral de `pronte` es 0, o `pronte` ya tiene las tarjetas del umbral, o el backlog no tiene tarjetas abiertas. No repitas la misma solicitud.',
     ],
+    'intervento_scaduto' => [
+        'title' => 'La intervención ya no se puede corregir',
+        'detail' => 'El texto de una intervención se corrige durante 5 minutos desde su creación: esta es más antigua. No repitas la misma petición: escribe un mensaje nuevo con `assistenti.conversazioni.messaggi.crea`.',
+    ],
     'sprint_non_chiuso' => [
         'title' => 'Sprint no cerrado',
         'detail' => 'Esta petición trata de un sprint cerrado (la retrospectiva, las tarjetas sin terminar): este sigue planificado o activo. Ciérralo con `board.sprint.chiusura.crea` y repite la petición.',
@@ -143,11 +231,11 @@ return [
     ],
     'retrospettiva_esistente' => [
         'title' => 'Retrospectiva ya abierta',
-        'detail' => 'Este sprint ya tiene su retrospectiva, una sola: el tablero está en `retrospettiva_board_id` del sprint. No repitas la petición.',
+        'detail' => 'Este sprint ya tiene su retrospectiva, una sola: la de un tablero está en `retrospettiva_board_id` del sprint, la de Project se lee con `project.progetti.sprint.retrospettiva.mostra`. No repitas la petición.',
     ],
     'voto_gia_dato' => [
         'title' => 'Voto ya dado',
-        'detail' => 'Ya votaste esta tarjeta: un voto por persona y tarjeta. Para cambiar de idea quítalo con `board.schede.voti.elimina`. No repitas la misma petición.',
+        'detail' => 'Ya votaste esta tarjeta: un voto por persona y tarjeta. Para cambiar de idea quítalo: con `board.schede.voti.elimina` en un board, con `project.progetti.sprint.retrospettiva.schede.voti.elimina` en una Sprint Retrospective de Project. No repitas la misma petición.',
     ],
     'scheda_non_di_retrospettiva' => [
         'title' => 'Tarjeta que no es de una retrospectiva',
@@ -187,7 +275,7 @@ return [
     ],
     'modificato_dopo' => [
         'title' => 'Modificado después',
-        'detail' => 'Otra persona cambió lo mismo después de la acción del asistente: Deshacer no ha tocado nada. Vuelve a leer el estado actual antes de decidir.',
+        'detail' => 'Lo que «Deshacer» recuperaría ha cambiado después: no se ha tocado nada. Vuelve a leer el estado actual antes de decidir.',
     ],
     'non_annullabile' => [
         'title' => 'Nada que deshacer',
@@ -206,6 +294,29 @@ return [
             'board_totali' => 'El workspace ya tiene el máximo de :tetto tableros entre activos y cerrados. Envía un tablero a la papelera y repite.',
             'board_con_cestino' => 'El workspace ya tiene el máximo de :tetto tableros en total, contando los de la papelera. Espera a que un tablero de la papelera pase al archivo y repite.',
             'cartelle_per_workspace' => 'El workspace ya tiene el máximo de :tetto carpetas. Archiva una carpeta y repite.',
+            'progetti_per_workspace' => 'El workspace ya tiene el máximo de :tetto proyectos. Elimina un proyecto y repite.',
+            'nomine_per_progetto' => 'El proyecto ya tiene el máximo de :tetto nombramientos. Elimina un nombramiento y repite.',
+            'criteri_della_dod' => 'La Definition of Done ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
+            'schede_per_retrospettiva' => 'La retrospectiva ya tiene el máximo de :tetto aportaciones. Elimina una y repite.',
+            'sprint_pianificati_per_progetto' => 'Ya hay un Sprint planificado: como máximo :tetto. Inícialo antes de preparar otro.',
+            'sprint_per_progetto' => 'El proyecto ya tiene el máximo de :tetto Sprints, incluidos los cancelados.',
+            'giri_per_voto' => 'Esta votación ya tiene el máximo de :tetto rondas. Fija la estimación, o cierra la votación y vuelve a abrirla.',
+            'voci_per_sprint_di_scrum' => 'Un Sprint tiene como máximo :tetto elementos de primer nivel. Quita uno y repite.',
+            'voci_per_progetto' => 'El proyecto ya tiene el máximo de :tetto elementos. Elimina uno y repite.',
+            'criteri_per_voce' => 'El elemento ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
+            'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
+            'parti_per_modello_di_documento' => 'La plantilla ya tiene el máximo de :tetto partes. Elimina una parte añadida y repite.',
+            'righe_per_progetto' => 'El plan ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
+            'richieste_di_modifica_per_progetto' => 'El proyecto ya tiene el máximo de :tetto solicitudes de cambio. No se pueden enviar más.',
+            'righe_per_registro' => 'El registro ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
+            'decisioni_per_gate' => 'El gate ya tiene el máximo de :tetto decisiones que no lo aprueban: solo se puede aprobar.',
+            'parti_dei_prodotti_per_progetto' => 'Los productos del proyecto ya tienen el máximo de :tetto partes. Quita una parte y repite.',
+            'righe_per_tabella_del_metodo' => 'La tabla ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
+            'predecessori_per_riga' => 'Una fila tiene como máximo :tetto predecesoras. Quita alguna y repite.',
+            'assegnazioni_per_riga' => 'Una actividad ya tiene el máximo de :tetto asignaciones. Quita una y repite.',
+            'promemoria_per_riga' => 'Ya tienes :tetto recordatorios en esta fila, el máximo. Quita uno y repite.',
+            'collegamenti_crm_per_riga' => 'Esta fila ya tiene el máximo de :tetto vínculos a registros del CRM. Quita uno y repite.',
+            'collegamenti_crm_per_voce' => 'Este elemento ya tiene el máximo de :tetto vínculos a registros del CRM. Quita uno y repite.',
             'liste_per_board' => 'Este tablero ya tiene el máximo de :tetto listas. Archiva una lista y repite.',
             'schede_per_lista' => 'Esta lista ya tiene el máximo de :tetto tarjetas. Archiva o mueve una tarjeta y repite.',
             'schede_per_copia_board' => 'Este tablero tiene más de :tetto tarjetas sin archivar y no se copia de una vez. Archiva algunas tarjetas y repite.',
@@ -277,7 +388,10 @@ return [
             'movimenti_per_vista' => 'Ya tienes el máximo de :tetto movimientos en las cuentas de esta vista. Elimina algunos movimientos y repite.',
             'collegamenti_bancari_per_persona' => 'Ya tienes el máximo de :tetto conexiones bancarias activas (en todos los workspaces). Desconecta un banco y repite.',
             'allegati_per_scheda' => 'Esta tarjeta ya tiene el máximo de :tetto archivos. Elimina un archivo y repite.',
-            'allegati_quota_per_workspace' => 'Los archivos de las tarjetas del workspace ya ocupan el máximo de :tetto MB. Los archivos eliminados siguen ocupando espacio: para liberar espacio o subir el límite, contacta con el soporte de Zeiras.',
+            'allegati_per_riga' => 'Esta fila del plan ya tiene el máximo de :tetto archivos. Elimina un archivo y repite.',
+            'allegati_per_voce' => 'Este elemento ya tiene el máximo de :tetto archivos. Elimina un archivo y repite.',
+            'registrazioni_per_riga' => 'Esta fila del plan ya tiene el máximo de :tetto registros de horas. Elimina uno y repite.',
+            'allegati_quota_per_workspace' => 'Los archivos de las tarjetas, de las filas del plan y de los elementos de Scrum del workspace ya ocupan el máximo de :tetto MB. Los archivos eliminados siguen ocupando espacio: para liberar espacio o subir el límite, contacta con el soporte de Zeiras.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -310,7 +424,7 @@ return [
     ],
     'annullamento_scaduto' => [
         'title' => 'Anulación caducada',
-        'detail' => 'Esta importación es de hace más de 24 horas y ya no se puede anular: nada ha cambiado. Las empresas o los contactos que creó se archivan uno a uno con su modificación.',
+        'detail' => 'Ha pasado el plazo para deshacer esta operación: no ha cambiado nada. La descripción del método dice cuánto dura.',
     ],
     'unione_non_valida' => [
         'title' => 'Unión no válida',
@@ -504,6 +618,14 @@ return [
         'title' => 'Cuenta suspendida',
         'detail' => 'La cuenta de esta persona está suspendida por Zeiras: las credenciales son correctas, pero no se permite el acceso. El método no escribió nada.',
     ],
+    'ruolo_insufficiente' => [
+        'title' => 'Rol insuficiente',
+        'detail' => 'El asistente no trabaja para esta persona: no es miembro del workspace, o su rol está por debajo de «miembro». El método no escribió nada.',
+    ],
+    'chiave_fuori_ambito' => [
+        'title' => 'Clave fuera de alcance',
+        'detail' => 'La clave no vale para este workspace: quien la creó no es su propietario ni administrador. No se ha creado ningún token.',
+    ],
     'workspace_sospeso' => [
         'title' => 'Workspace suspendido',
         'detail' => 'Este workspace está suspendido por Zeiras: ningún miembro puede entrar mientras lo esté, y el token que tienes no vale por ahora. El método no escribió nada.',
@@ -646,7 +768,7 @@ return [
     ],
     'record_gia_collegato' => [
         'title' => 'Registro ya vinculado',
-        'detail' => 'Esta tarjeta ya está vinculada a ese registro del CRM: no repitas la solicitud. El vínculo está en board.schede.crm.elenca.',
+        'detail' => 'Ese registro del CRM ya está vinculado aquí: no repitas la solicitud. El vínculo está en el método elenca de los vínculos de este recurso.',
     ],
     'scheda_non_gate' => [
         'title' => 'La tarjeta no es un Gate',
@@ -654,11 +776,15 @@ return [
     ],
     'gate_gia_richiesto' => [
         'title' => 'Gate ya en aprobación',
-        'detail' => 'El Gate ya está en aprobación: no repitas la solicitud. Espera la decisión del aprobador y regístrala con board.schede.gate.decisione.crea.',
+        'detail' => 'La aprobación de este gate ya está solicitada: no repitas la solicitud. Espera la decisión de quien aprueba; en Board, regístrala con board.schede.gate.decisione.crea.',
+    ],
+    'gate_precedente_non_approvato' => [
+        'title' => 'Gate anterior no aprobado',
+        'detail' => 'Un gate se solicita y se decide solo si los gates de las fases anteriores están aprobados: `gate_id` indica el primero que falta. El método no ha escrito nada.',
     ],
     'gate_deciso' => [
         'title' => 'Gate ya aprobado',
-        'detail' => 'El Gate está aprobado, que es el estado final: no se solicita de nuevo. Para un nuevo control se crea otro Gate.',
+        'detail' => 'El gate está aprobado, que es su estado final: no se vuelve a solicitar ni se reabre; en Project no se eliminan ni el gate ni su fase. Para un nuevo control, crea otro gate.',
     ],
     'file_troppo_grande' => [
         'title' => 'Archivo demasiado grande',
@@ -672,17 +798,61 @@ return [
         'title' => 'Archivo infectado',
         'detail' => 'El análisis ha encontrado un problema en el archivo: no se puede descargar.',
     ],
+    'non_scansionabile' => [
+        'title' => 'Archivo no escaneable',
+        'detail' => 'El análisis no pudo comprobar el archivo en el tiempo previsto: no se descarga.',
+    ],
+    'allegato_non_disponibile' => [
+        'title' => 'Archivo no disponible',
+        'detail' => 'El archivo de este adjunto ya no está en el depósito: no se puede descargar y reintentar no sirve. Se ha avisado al servicio.',
+    ],
     'gate_in_approvazione' => [
         'title' => 'Solicitud de aprobación en curso',
         'detail' => 'El Gate está en aprobación y su aprobador está disponible: no se cambia ni se quita el aprobador, ni se cambia el tipo de la tarjeta, mientras la solicitud esté abierta. Registra la decisión con board.schede.gate.decisione.crea, o anula primero la solicitud.',
     ],
     'gate_senza_approvatore' => [
         'title' => 'Gate sin aprobador',
-        'detail' => 'El Gate no tiene un aprobador disponible: ningún contacto está vinculado con el rol de aprobador, o el contacto está archivado o anonimizado. Vincula un contacto con board.schede.crm.crea (rol approvatore), quitando antes el que ya no está, y repite la solicitud.',
+        'detail' => 'El gate no tiene quien lo apruebe, así que la solicitud no sale. En Board, vincula un contacto con el rol de aprobador (board.schede.crm.crea), quitando antes el que ya no está; en Project, nombra a quien decide (project.progetti.nomine.crea). Después vuelve a solicitar.',
     ],
     'gate_non_richiesto' => [
         'title' => 'Gate no en aprobación',
         'detail' => 'El Gate no está en aprobación, así que no hay una solicitud que decidir ni que anular. Solicita la aprobación con board.schede.gate.richiesta.crea.',
+    ],
+    'versione_superata' => [
+        'title' => 'Versión del plan superada',
+        'detail' => 'El plan ha cambiado desde que se leyó: solo se aprueba lo que se ha visto. Vuelve a leer la puerta con project.progetti.gate.mostra y envía su versione_piano.',
+    ],
+    'motivo_non_modificabile' => [
+        'title' => 'Motivo no modificable',
+        'detail' => 'El motivo se añade una sola vez, y solo a un cambio hecho por delegación que no tiene ninguno. Vuelve a leer la entrada con project.progetti.cronologia.elenca.',
+    ],
+    'piano_non_approvato' => [
+        'title' => 'Plan no aprobado',
+        'detail' => 'El plan todavía no está aprobado: se cambia directamente, sin una solicitud de cambio. Las solicitudes empiezan después de la primera línea base (project.progetti.piani-iniziali.elenca).',
+    ],
+    'richiesta_gia_decisa' => [
+        'title' => 'Solicitud ya decidida',
+        'detail' => 'La solicitud de cambio ya está decidida o retirada: no se decide otra vez. Vuelve a leerla con project.progetti.richieste.mostra.',
+    ],
+    'richiesta_non_applicabile' => [
+        'title' => 'Solicitud que ya no se puede aplicar',
+        'detail' => 'Un cambio de la solicitud ya no se puede aplicar al plan de hoy: no se ha escrito nada y la solicitud queda como está. pointer dice cuál. Quien gestiona el proyecto la retira y envía otra.',
+    ],
+    'progetto_chiuso' => [
+        'title' => 'Proyecto cerrado',
+        'detail' => 'El proyecto está cerrado: es de solo lectura. Reábrelo con project.progetti.chiusura.conferma.elimina para escribir en él.',
+    ],
+    'chiusura_non_pronta' => [
+        'title' => 'Cierre no preparado',
+        'detail' => 'El proyecto todavía no se puede cerrar: manca dice qué puntos del cierre faltan.',
+    ],
+    'fuori_delega' => [
+        'title' => 'Fuera de la delegación',
+        'detail' => 'El plan está aprobado y este cambio supera la delegación del jefe de proyecto: no se ha escrito nada. motivi, cambi y effetto dicen por qué y cuánto. Para aplicarlo hace falta una solicitud de cambio a quien decide.',
+    ],
+    'piano_senza_date' => [
+        'title' => 'Plan sin fecha de inicio',
+        'detail' => 'Esta puerta aprueba el plan y el proyecto no tiene fecha de inicio: una línea base sin fechas no mide nada. Escribe inizio con project.progetti.modifica.',
     ],
     'approvatore_non_disponibile' => [
         'title' => 'Aprobador no disponible',
@@ -694,7 +864,7 @@ return [
     ],
     'promemoria_gia_presente' => [
         'title' => 'Recordatorio ya existente',
-        'detail' => 'Esta tarea ya tiene un recordatorio con esa antelación: no se crea un segundo. Lo encuentras en board.todo.elementi.promemoria.elenca; para cambiarlo, quítalo con board.todo.elementi.promemoria.elimina. No repitas la solicitud.',
+        'detail' => 'Ya hay un recordatorio con esa antelación en este elemento para quien lo recibe: no se crea un segundo. Los que recibes o has creado los da el método de lista de la misma ruta; para cambiar uno, quítalo con el método de eliminación. No repitas la solicitud.',
     ],
     'lista_gia_esistente' => [
         'title' => 'Lista ya existente',
@@ -702,7 +872,7 @@ return [
     ],
     'collegamento_circolare' => [
         'title' => 'Vínculo circular',
-        'detail' => 'Una tarjeta no puede esperarse a sí misma, ni esperar a una tarjeta que a su vez la espera, directamente o a través de otras: elige otra tarjeta, o quita antes el vínculo que cierra el ciclo.',
+        'detail' => 'Esta escritura cerraría un ciclo: una tarjeta, o una fila de un plan, acabaría esperándose a sí misma, directamente o a través de otras. Elige otro vínculo, o quita antes el que cierra el ciclo.',
     ],
     'catena_troppo_lunga' => [
         'title' => 'Cadena de esperas demasiado larga',
@@ -736,6 +906,34 @@ return [
         'title' => 'Clave de idempotencia reutilizada',
         'detail' => 'Esta Idempotency-Key ya se usó con un cuerpo distinto: para una solicitud nueva usa una clave nueva.',
     ],
+    'chiave_gia_registrata' => [
+        'title' => 'Clave ya registrada',
+        'detail' => 'Esta clave pública ya está registrada, en esta versión o en una anterior: las versiones no cambian. Registra una clave nueva.',
+    ],
+    'proposta_non_valida' => [
+        'title' => 'Propuesta no válida',
+        'detail' => 'La propuesta no se ha aceptado: la firma o los datos no coinciden. No ha cambiado nada.',
+    ],
+    'proposta_scaduta' => [
+        'title' => 'Propuesta caducada',
+        'detail' => 'La propuesta ha caducado y ya no se ejecuta: el asistente puede hacer una nueva. No ha cambiado nada.',
+    ],
+    'proposta_scartata' => [
+        'title' => 'Propuesta descartada',
+        'detail' => 'La propuesta se descartó y no se ejecuta. Si aún hace falta, pídesela de nuevo al asistente.',
+    ],
+    'proposta_gia_decisa' => [
+        'title' => 'Propuesta ya decidida',
+        'detail' => 'La propuesta ya se ejecutó o falló: ya no se puede descartar. No ha cambiado nada.',
+    ],
+    'sospeso_dallo_staff' => [
+        'title' => 'Suspensión del staff',
+        'detail' => 'El asistente fue suspendido por el staff de Zeiras (o por el sistema): solo el staff puede levantar la suspensión. No ha cambiado nada. Los ajustes de Slack se pueden cambiar igualmente.',
+    ],
+    'persona_diversa' => [
+        'title' => 'Propuesta de otra persona',
+        'detail' => 'La propuesta es para otra persona: solo ella puede decir que sí. No ha cambiado nada.',
+    ],
     'troppe_richieste' => [
         'title' => 'Demasiadas solicitudes',
         // Una scelta plurale sui secondi di Retry-After, che RendeProblemi riempie (T7.1, D19).
@@ -745,6 +943,11 @@ return [
         'title' => 'Demasiados códigos de invitación',
         // Retry-After in secondi come troppe_richieste (#4166): il blocco dura 15 minuti dal quinto codice sbagliato.
         'detail' => '{0} Demasiados códigos de invitación incorrectos: inténtalo ahora.|{1} Demasiados códigos de invitación incorrectos para este correo o desde esta red: inténtalo de nuevo en :secondi segundo.|[2,*] Demasiados códigos de invitación incorrectos para este correo o desde esta red: inténtalo de nuevo en :secondi segundos.',
+    ],
+    'troppi_codici_collegamento' => [
+        'title' => 'Demasiados códigos de vinculación',
+        // Retry-After in secondi come troppi_codici_invito (#4288): il blocco dura 15 minuti dal quinto codice sbagliato.
+        'detail' => '{0} Demasiados códigos de vinculación incorrectos: inténtalo ahora.|{1} Demasiados códigos de vinculación incorrectos: inténtalo de nuevo en :secondi segundo.|[2,*] Demasiados códigos de vinculación incorrectos: inténtalo de nuevo en :secondi segundos.',
     ],
     'errore_interno' => [
         'title' => 'Error interno',

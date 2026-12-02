@@ -1,0 +1,2106 @@
+{
+  "modelli": [
+    {
+      "codice": "scheda_avvio",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "avvio",
+      "titolo": {
+        "it": "Scheda di avvio",
+        "en": "Project initiation sheet",
+        "es": "Ficha de inicio"
+      },
+      "titoli_per_metodo": {
+        "uni11648": {
+          "it": "Documento di definizione del progetto",
+          "en": "Project definition document",
+          "es": "Documento de definición del proyecto"
+        },
+        "prince2": {
+          "it": "Project brief",
+          "en": "Project brief",
+          "es": "Resumen del proyecto"
+        }
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per autorizzare il progetto: obiettivo, sponsor, vincoli. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to authorise the project: objective, sponsor, constraints. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para autorizar el proyecto: objetivo, patrocinador, restricciones. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "obiettivo_perche",
+          "genere": "blocco",
+          "fonte": "obiettivo_perche",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Obiettivo e perché",
+            "en": "Objective and rationale",
+            "es": "Objetivo y motivo"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "sponsor_pm_date_budget",
+          "genere": "blocco",
+          "fonte": "sponsor_date_budget_massimo",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Sponsor, project manager, date e budget",
+            "en": "Sponsor, project manager, dates and budget",
+            "es": "Patrocinador, director de proyecto, fechas y presupuesto"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "milestone_principali",
+          "genere": "blocco",
+          "fonte": "milestone_gate",
+          "forma": null,
+          "posizione": 4,
+          "titolo": {
+            "it": "Milestone principali",
+            "en": "Key milestones",
+            "es": "Hitos principales"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "rischi_principali",
+          "genere": "blocco",
+          "fonte": "rischi_alti",
+          "forma": null,
+          "posizione": 5,
+          "titolo": {
+            "it": "Rischi principali",
+            "en": "Main risks",
+            "es": "Riesgos principales"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "stakeholder_principali",
+          "genere": "blocco",
+          "fonte": "stakeholder",
+          "forma": null,
+          "posizione": 6,
+          "titolo": {
+            "it": "Stakeholder principali",
+            "en": "Key stakeholders",
+            "es": "Interesados principales"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "team",
+          "genere": "blocco",
+          "fonte": "risorse",
+          "forma": null,
+          "posizione": 7,
+          "titolo": {
+            "it": "Team",
+            "en": "Team",
+            "es": "Equipo"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "vincoli_assunzioni",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 8,
+          "titolo": {
+            "it": "Vincoli e assunzioni",
+            "en": "Constraints and assumptions",
+            "es": "Restricciones y supuestos"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Scrivi i vincoli e le assunzioni del progetto.",
+            "en": "Write the project’s constraints and assumptions.",
+            "es": "Escribe las restricciones y los supuestos del proyecto."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "elenco_stakeholder",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "avvio",
+      "titolo": {
+        "it": "Elenco degli stakeholder",
+        "en": "Stakeholder list",
+        "es": "Lista de interesados"
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per sapere chi informare e come. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to know whom to inform and how. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para saber a quién informar y cómo. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "stakeholder",
+          "genere": "blocco",
+          "fonte": "stakeholder",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Stakeholder",
+            "en": "Stakeholders",
+            "es": "Interesados"
+          },
+          "testo": null,
+          "indicazione": null
+        }
+      ]
+    },
+    {
+      "codice": "capitolato",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Capitolato di progetto",
+        "en": "Project specification",
+        "es": "Pliego del proyecto"
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi (executive summary)",
+            "en": "Executive summary",
+            "es": "Resumen ejecutivo"
+          },
+          "testo": {
+            "it": "Il progetto «{{progetto}}» ha questo obiettivo: {{obiettivo}}. Parte il {{inizio}} e finisce il {{fine}}, con un budget di {{budget}}. Oggi siamo nella fase «{{fase}}»; il prossimo gate è {{prossimogate}}. Rischi alti aperti: {{rischialti}}.",
+            "en": "The objective of the project “{{progetto}}” is: {{obiettivo}}. It starts on {{inizio}} and finishes on {{fine}}, with a budget of {{budget}}. We are now in the “{{fase}}” phase; the next gate is {{prossimogate}}. Open high risks: {{rischialti}}.",
+            "es": "El objetivo del proyecto «{{progetto}}» es: {{obiettivo}}. Empieza el {{inizio}} y termina el {{fine}}, con un presupuesto de {{budget}}. Hoy estamos en la fase «{{fase}}»; el próximo gate es {{prossimogate}}. Riesgos altos abiertos: {{rischialti}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo: obiettivo, fine prevista, budget, fase in corso e rischi alti. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time: objective, forecast finish, budget, current phase and high risks. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo: objetivo, fin previsto, presupuesto, fase en curso y riesgos altos. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "oggetto",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 2,
+          "titolo": {
+            "it": "Oggetto del capitolato",
+            "en": "Subject of this specification",
+            "es": "Objeto de este pliego"
+          },
+          "testo": {
+            "it": "Il presente capitolato regola il progetto «{{progetto}}» di {{azienda}}, promosso da {{sponsor}} e condotto da {{pm}}, dal {{inizio}} al {{fine}} (fase in corso: {{fase}}), con un budget di {{budget}}.",
+            "en": "This specification governs the project “{{progetto}}” of {{azienda}}, sponsored by {{sponsor}} and led by {{pm}}, from {{inizio}} to {{fine}} (current phase: {{fase}}), with a budget of {{budget}}.",
+            "es": "El presente pliego regula el proyecto «{{progetto}}» de {{azienda}}, promovido por {{sponsor}} y dirigido por {{pm}}, del {{inizio}} al {{fine}} (fase en curso: {{fase}}), con un presupuesto de {{budget}}."
+          },
+          "indicazione": null
+        },
+        {
+          "codice": "contesto_obiettivi",
+          "genere": "blocco",
+          "fonte": "obiettivo_perche",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Contesto e obiettivi",
+            "en": "Context and objectives",
+            "es": "Contexto y objetivos"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "ambito_incluso",
+          "genere": "blocco",
+          "fonte": "deliverable",
+          "forma": null,
+          "posizione": 4,
+          "titolo": {
+            "it": "Ambito: cosa è incluso",
+            "en": "Scope: what is included",
+            "es": "Alcance: qué incluye"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "ambito_escluso",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 5,
+          "titolo": {
+            "it": "Ambito: cosa è escluso",
+            "en": "Scope: what is excluded",
+            "es": "Alcance: qué no incluye"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Scrivi cosa NON fa parte del progetto, per evitare equivoci.",
+            "en": "Write what is NOT part of the project, to avoid misunderstandings.",
+            "es": "Escribe lo que NO forma parte del proyecto, para evitar malentendidos."
+          }
+        },
+        {
+          "codice": "wbs",
+          "genere": "blocco",
+          "fonte": "wbs",
+          "forma": null,
+          "posizione": 6,
+          "titolo": {
+            "it": "Struttura del lavoro (WBS)",
+            "en": "Work breakdown structure (WBS)",
+            "es": "Estructura de desglose del trabajo (EDT)"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "tempi",
+          "genere": "blocco",
+          "fonte": "programma",
+          "forma": null,
+          "posizione": 7,
+          "titolo": {
+            "it": "Tempi",
+            "en": "Schedule",
+            "es": "Plazos"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "milestone_gate",
+          "genere": "blocco",
+          "fonte": "milestone_gate",
+          "forma": null,
+          "posizione": 8,
+          "titolo": {
+            "it": "Milestone e gate",
+            "en": "Milestones and gates",
+            "es": "Hitos y puertas"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "organizzazione_ruoli",
+          "genere": "blocco",
+          "fonte": "organizzazione_ruoli",
+          "forma": null,
+          "posizione": 9,
+          "titolo": {
+            "it": "Organizzazione e ruoli",
+            "en": "Organisation and roles",
+            "es": "Organización y funciones"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "responsabili_pacchetti",
+          "genere": "blocco",
+          "fonte": "responsabili_pacchetti",
+          "forma": null,
+          "posizione": 10,
+          "titolo": {
+            "it": "Responsabilità dei pacchetti",
+            "en": "Work package owners",
+            "es": "Responsables de los paquetes"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "risorse",
+          "genere": "blocco",
+          "fonte": "risorse",
+          "forma": null,
+          "posizione": 11,
+          "titolo": {
+            "it": "Risorse",
+            "en": "Resources",
+            "es": "Recursos"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "costi_budget",
+          "genere": "blocco",
+          "fonte": "budget_per_voce",
+          "forma": null,
+          "posizione": 12,
+          "titolo": {
+            "it": "Costi e budget",
+            "en": "Costs and budget",
+            "es": "Costes y presupuesto"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "rischi_principali",
+          "genere": "blocco",
+          "fonte": "rischi_alti",
+          "forma": null,
+          "posizione": 13,
+          "titolo": {
+            "it": "Rischi principali",
+            "en": "Main risks",
+            "es": "Riesgos principales"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "qualita_accettazione",
+          "genere": "blocco",
+          "fonte": "requisiti_qualita",
+          "forma": null,
+          "posizione": 14,
+          "titolo": {
+            "it": "Qualità e criteri di accettazione",
+            "en": "Quality and acceptance criteria",
+            "es": "Calidad y criterios de aceptación"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "comunicazione",
+          "genere": "blocco",
+          "fonte": "stakeholder",
+          "forma": null,
+          "posizione": 15,
+          "titolo": {
+            "it": "Comunicazione",
+            "en": "Communication",
+            "es": "Comunicación"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "assunzioni_vincoli",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 16,
+          "titolo": {
+            "it": "Assunzioni e vincoli",
+            "en": "Assumptions and constraints",
+            "es": "Supuestos y restricciones"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Scrivi le assunzioni su cui poggia il piano e i vincoli che il progetto non può cambiare.",
+            "en": "Write the assumptions the plan rests on and the constraints the project cannot change.",
+            "es": "Escribe los supuestos en los que se basa el plan y las restricciones que el proyecto no puede cambiar."
+          }
+        },
+        {
+          "codice": "gestione_modifiche",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 17,
+          "titolo": {
+            "it": "Gestione delle modifiche",
+            "en": "Change management",
+            "es": "Gestión de cambios"
+          },
+          "testo": {
+            "it": "Dopo l'approvazione del piano ogni cambiamento di ambito, tempi, costi o obiettivi rientra nella delega del project manager, o nasce come richiesta di modifica. La richiesta è valutata e la autorizza {{autorizza}}; solo dopo l'autorizzazione il piano cambia, e il piano precedente resta nello storico.",
+            "en": "Once the plan is approved, any change to scope, schedule, costs or objectives either falls within the project manager’s delegated authority or is raised as a change request. The request is assessed and authorised by {{autorizza}}; the plan changes only after authorisation, and the previous plan stays in history.",
+            "es": "Tras la aprobación del plan, cualquier cambio de alcance, plazos, costes u objetivos entra en la delegación del director de proyecto o se plantea como solicitud de cambio. La solicitud se evalúa y la autoriza {{autorizza}}; el plan solo cambia tras la autorización, y el plan anterior queda en el historial."
+          },
+          "indicazione": null
+        },
+        {
+          "codice": "condizioni_note",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 18,
+          "titolo": {
+            "it": "Condizioni e note",
+            "en": "Terms and notes",
+            "es": "Condiciones y notas"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Scrivi le condizioni e le note del capitolato.",
+            "en": "Write the terms and notes of the specification.",
+            "es": "Escribe las condiciones y las notas del pliego."
+          }
+        },
+        {
+          "codice": "allegati",
+          "genere": "blocco",
+          "fonte": "documenti_emessi",
+          "forma": null,
+          "posizione": 19,
+          "titolo": {
+            "it": "Allegati",
+            "en": "Annexes",
+            "es": "Anexos"
+          },
+          "testo": null,
+          "indicazione": null
+        }
+      ]
+    },
+    {
+      "codice": "wbs",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "WBS",
+        "en": "WBS",
+        "es": "EDT"
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per fissare l'ambito. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to set the scope. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para fijar el alcance. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "albero_lavoro",
+          "genere": "blocco",
+          "fonte": "wbs",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Albero del lavoro",
+            "en": "Work tree",
+            "es": "Árbol de trabajo"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "note_ambito",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 3,
+          "titolo": {
+            "it": "Note di ambito",
+            "en": "Scope notes",
+            "es": "Notas de alcance"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Cosa è dentro e cosa è fuori dal progetto.",
+            "en": "What is in and what is out of the project.",
+            "es": "Qué está dentro y qué está fuera del proyecto."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "programma_temporale",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Programma temporale",
+        "en": "Project schedule",
+        "es": "Cronograma"
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per fissare fasi, durate, milestone, dipendenze. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to set phases, durations, milestones and dependencies. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para fijar fases, duraciones, hitos y dependencias. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "fasi_durate_milestone",
+          "genere": "blocco",
+          "fonte": "programma",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Fasi, durate e milestone",
+            "en": "Phases, durations and milestones",
+            "es": "Fases, duraciones e hitos"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "assunzioni",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 3,
+          "titolo": {
+            "it": "Assunzioni",
+            "en": "Assumptions",
+            "es": "Supuestos"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Scrivi le assunzioni su cui poggia il piano.",
+            "en": "Write the assumptions the plan rests on.",
+            "es": "Escribe los supuestos en los que se basa el plan."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "piano_costi_risorse",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Piano dei costi e delle risorse",
+        "en": "Cost and resource plan",
+        "es": "Plan de costes y recursos"
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per fissare budget e team. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to set the budget and the team. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para fijar el presupuesto y el equipo. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "team_tariffe",
+          "genere": "blocco",
+          "fonte": "risorse",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Team e tariffe",
+            "en": "Team and rates",
+            "es": "Equipo y tarifas"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "budget_pacchetto",
+          "genere": "blocco",
+          "fonte": "budget_per_voce",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Budget per pacchetto",
+            "en": "Budget by work package",
+            "es": "Presupuesto por paquete"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "ipotesi_costo",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 4,
+          "titolo": {
+            "it": "Ipotesi di costo",
+            "en": "Cost assumptions",
+            "es": "Hipótesis de coste"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Scrivi le ipotesi dietro ai costi.",
+            "en": "Write the assumptions behind the costs.",
+            "es": "Escribe las hipótesis en las que se basan los costes."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "registro_rischi",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Registro dei rischi aggiornato",
+        "en": "Updated risk register",
+        "es": "Registro de riesgos actualizado"
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per mostrare i rischi prima del piano iniziale. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to show the risks before the baseline. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para mostrar los riesgos antes de la línea base. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "rischi",
+          "genere": "blocco",
+          "fonte": "rischi",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Rischi",
+            "en": "Risks",
+            "es": "Riesgos"
+          },
+          "testo": null,
+          "indicazione": null
+        }
+      ]
+    },
+    {
+      "codice": "rapporto_stato",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "ogni_periodo",
+      "titolo": {
+        "it": "Rapporto di stato",
+        "en": "Status report",
+        "es": "Informe de estado"
+      },
+      "titoli_per_metodo": {
+        "prince2": {
+          "it": "Highlight report",
+          "en": "Highlight report",
+          "es": "Highlight report"
+        }
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per dire dove siamo. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to say where we are. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para decir dónde estamos. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "indici_fine_prevista",
+          "genere": "blocco",
+          "fonte": "fine_budget_previsti",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Indici e fine prevista",
+            "en": "Indices and forecast finish",
+            "es": "Índices y fin previsto"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "rischi_alti_questioni",
+          "genere": "blocco",
+          "fonte": "rischi_alti_questioni_aperte",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Rischi alti e questioni aperte",
+            "en": "High risks and open issues",
+            "es": "Riesgos altos e incidencias abiertas"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "lavoro_periodo",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 4,
+          "titolo": {
+            "it": "Lavoro del periodo e periodo seguente",
+            "en": "This period’s work and the next period",
+            "es": "Trabajo del periodo y periodo siguiente"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Cosa è stato fatto nel periodo e cosa si farà nel prossimo.",
+            "en": "What was done in this period and what will be done in the next.",
+            "es": "Qué se ha hecho en el periodo y qué se hará en el siguiente."
+          }
+        },
+        {
+          "codice": "commento_pm",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 5,
+          "titolo": {
+            "it": "Commento del project manager",
+            "en": "Project manager’s comment",
+            "es": "Comentario del director de proyecto"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Cosa conta sapere, in due righe.",
+            "en": "What matters, in two lines.",
+            "es": "Lo que importa saber, en dos líneas."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "verbale_passaggio_gestione",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "chiusura",
+      "titolo": {
+        "it": "Verbale di passaggio alla gestione",
+        "en": "Handover record",
+        "es": "Acta de traspaso a la gestión"
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per consegnare la sede a chi la gestisce. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to hand over the site to those who run it. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para entregar la sede a quien la gestiona. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "deliverable_consegnati",
+          "genere": "blocco",
+          "fonte": "deliverable",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Deliverable consegnati",
+            "en": "Delivered deliverables",
+            "es": "Entregables entregados"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "team",
+          "genere": "blocco",
+          "fonte": "risorse",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Team",
+            "en": "Team",
+            "es": "Equipo"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "firme_riserve",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 4,
+          "titolo": {
+            "it": "Firme e riserve",
+            "en": "Signatures and reservations",
+            "es": "Firmas y reservas"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Firme di chi consegna e di chi riceve; riserve.",
+            "en": "Signatures of those handing over and receiving; reservations.",
+            "es": "Firmas de quien entrega y de quien recibe; reservas."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "rapporto_finale",
+      "metodi": [
+        "piano",
+        "uni11648",
+        "pmp",
+        "prince2"
+      ],
+      "momento": "chiusura",
+      "titolo": {
+        "it": "Rapporto finale e lezioni apprese",
+        "en": "Final report and lessons learned",
+        "es": "Informe final y lecciones aprendidas"
+      },
+      "titoli_per_metodo": {
+        "prince2": {
+          "it": "Rapporto di fine progetto",
+          "en": "End project report",
+          "es": "Informe de fin de proyecto"
+        }
+      },
+      "riferimento": "generale",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per chiudere: scostamenti finali e cosa si è imparato. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to close: final variances and what was learned. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para cerrar: desviaciones finales y lo aprendido. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "fine_budget_finali",
+          "genere": "blocco",
+          "fonte": "fine_budget_previsti",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Fine e budget finali contro il piano iniziale",
+            "en": "Final finish date and budget against the baseline",
+            "es": "Fin y presupuesto finales frente a la línea base"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "benefici_raggiunti",
+          "genere": "blocco",
+          "fonte": "benefici",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Benefici attesi e raggiunti",
+            "en": "Expected and achieved benefits",
+            "es": "Beneficios esperados y logrados"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "rischi_avvenuti",
+          "genere": "blocco",
+          "fonte": "rischi_avvenuti",
+          "forma": null,
+          "posizione": 4,
+          "titolo": {
+            "it": "Rischi avvenuti",
+            "en": "Risks that occurred",
+            "es": "Riesgos materializados"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "lezioni",
+          "genere": "blocco",
+          "fonte": "lezioni",
+          "forma": null,
+          "posizione": 5,
+          "titolo": {
+            "it": "Lezioni apprese",
+            "en": "Lessons learned",
+            "es": "Lecciones aprendidas"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "commento_finale",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 6,
+          "titolo": {
+            "it": "Commento finale",
+            "en": "Closing comment",
+            "es": "Comentario final"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Cosa si porta a casa.",
+            "en": "The takeaways.",
+            "es": "Con qué nos quedamos."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "business_case",
+      "metodi": [
+        "uni11648"
+      ],
+      "momento": "avvio",
+      "titolo": {
+        "it": "Business case",
+        "en": "Business case",
+        "es": "Caso de negocio"
+      },
+      "riferimento": "uni11648",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per giustificare l'investimento. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to justify the investment. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para justificar la inversión. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "problema_opportunita",
+          "genere": "blocco",
+          "fonte": "giustificazione_problema",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Problema o opportunità",
+            "en": "Problem or opportunity",
+            "es": "Problema u oportunidad"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "alternative",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 3,
+          "titolo": {
+            "it": "Alternative considerate",
+            "en": "Options considered",
+            "es": "Alternativas consideradas"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Cosa si è scartato e perché.",
+            "en": "What was ruled out and why.",
+            "es": "Qué se ha descartado y por qué."
+          }
+        },
+        {
+          "codice": "benefici_attesi",
+          "genere": "blocco",
+          "fonte": "giustificazione_benefici",
+          "forma": null,
+          "posizione": 4,
+          "titolo": {
+            "it": "Benefici attesi",
+            "en": "Expected benefits",
+            "es": "Beneficios esperados"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "benefici_tabella",
+          "genere": "blocco",
+          "fonte": "benefici",
+          "forma": null,
+          "posizione": 5,
+          "titolo": {
+            "it": "Tabella dei benefici",
+            "en": "Benefits table",
+            "es": "Tabla de beneficios"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "tempi",
+          "genere": "blocco",
+          "fonte": "milestone_gate",
+          "forma": null,
+          "posizione": 6,
+          "titolo": {
+            "it": "Tempi",
+            "en": "Schedule",
+            "es": "Plazos"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "costo",
+          "genere": "blocco",
+          "fonte": "budget_totale",
+          "forma": null,
+          "posizione": 7,
+          "titolo": {
+            "it": "Costo",
+            "en": "Cost",
+            "es": "Coste"
+          },
+          "testo": null,
+          "indicazione": null
+        }
+      ]
+    },
+    {
+      "codice": "piano_comunicazione",
+      "metodi": [
+        "uni11648"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Piano di comunicazione",
+        "en": "Communication plan",
+        "es": "Plan de comunicación"
+      },
+      "riferimento": "uni11648",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per dire chi riceve cosa e quando. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to say who receives what and when. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para decir quién recibe qué y cuándo. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "chi_riceve_cosa",
+          "genere": "blocco",
+          "fonte": "stakeholder",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Chi riceve cosa",
+            "en": "Who receives what",
+            "es": "Quién recibe qué"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "messaggi_frequenze_canali",
+          "genere": "blocco",
+          "fonte": "comunicazione",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Messaggi, frequenze, canali",
+            "en": "Messages, frequency, channels",
+            "es": "Mensajes, frecuencias, canales"
+          },
+          "testo": null,
+          "indicazione": null
+        }
+      ]
+    },
+    {
+      "codice": "piano_gestione_qualita",
+      "metodi": [
+        "uni11648"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Piano di gestione della qualità",
+        "en": "Quality management plan",
+        "es": "Plan de gestión de la calidad"
+      },
+      "riferimento": "uni11648",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per dire qual è la qualità attesa e come si assicura e si controlla (UNI ISO 21502, 7.11). Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to say what quality is expected and how it is assured and controlled (UNI ISO 21502, 7.11). Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para decir cuál es la calidad esperada y cómo se asegura y se controla (UNI ISO 21502, 7.11). Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "requisiti_qualita",
+          "genere": "blocco",
+          "fonte": "requisiti_qualita",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Requisiti di qualità",
+            "en": "Quality requirements",
+            "es": "Requisitos de calidad"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "assicurazione_controllo",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 3,
+          "titolo": {
+            "it": "Assicurazione e controllo",
+            "en": "Assurance and control",
+            "es": "Aseguramiento y control"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Come si assicura e si controlla la qualità.",
+            "en": "How quality is assured and controlled.",
+            "es": "Cómo se asegura y se controla la calidad."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "giustificazione_gate",
+      "metodi": [
+        "uni11648"
+      ],
+      "momento": "ogni_gate",
+      "titolo": {
+        "it": "Giustificazione aggiornata a ogni gate",
+        "en": "Justification updated at each gate",
+        "es": "Justificación actualizada en cada gate"
+      },
+      "riferimento": "uni11648",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per verificare che il progetto resti giustificato. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to check that the project remains justified. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para comprobar que el proyecto sigue justificado. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "fine_budget_previsti",
+          "genere": "blocco",
+          "fonte": "fine_budget_previsti",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Fine e budget previsti contro il piano iniziale",
+            "en": "Forecast finish and budget against the baseline",
+            "es": "Fin y presupuesto previstos frente a la línea base"
+          },
+          "testo": null,
+          "indicazione": null
+        }
+      ]
+    },
+    {
+      "codice": "registro_modifiche",
+      "metodi": [
+        "uni11648"
+      ],
+      "momento": "ogni_periodo",
+      "titolo": {
+        "it": "Registro delle modifiche",
+        "en": "Change log",
+        "es": "Registro de cambios"
+      },
+      "riferimento": "uni11648",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per registrare le richieste di modifica, la loro valutazione e l'esito (UNI ISO 21502, 7.10.3). Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to record change requests, their assessment and the outcome (UNI ISO 21502, 7.10.3). Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para registrar las solicitudes de cambio, su evaluación y el resultado (UNI ISO 21502, 7.10.3). Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "richieste_modifica",
+          "genere": "blocco",
+          "fonte": "richieste_modifica",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Richieste di modifica",
+            "en": "Change requests",
+            "es": "Solicitudes de cambio"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "piano_riferimento",
+          "genere": "blocco",
+          "fonte": "piano_iniziale",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Piano di riferimento in vigore (piano iniziale)",
+            "en": "Current baseline",
+            "es": "Línea base vigente"
+          },
+          "testo": null,
+          "indicazione": null
+        }
+      ]
+    },
+    {
+      "codice": "piano_gestione_integrato",
+      "metodi": [
+        "pmp"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Piano di gestione integrato del progetto",
+        "en": "Integrated project management plan",
+        "es": "Plan integrado de gestión del proyecto"
+      },
+      "riferimento": "pmp",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per raccogliere i piani in uno, con l'approccio scelto. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to bring the plans together in one, with the chosen approach. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para reunir los planes en uno, con el enfoque elegido. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "approccio_sviluppo",
+          "genere": "blocco",
+          "fonte": "approccio_sviluppo",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Approccio di sviluppo",
+            "en": "Development approach",
+            "es": "Enfoque de desarrollo"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "linee_base",
+          "genere": "blocco",
+          "fonte": "piano_iniziale",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Linee di base (ambito, tempi, costi)",
+            "en": "Baselines (scope, schedule, cost)",
+            "es": "Líneas base (alcance, plazos, costes)"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "indice_passi",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 4,
+          "titolo": {
+            "it": "Indice dei passi 1-5",
+            "en": "Index of steps 1-5",
+            "es": "Índice de los pasos 1-5"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Dove sta ogni piano.",
+            "en": "Where each plan is.",
+            "es": "Dónde está cada plan."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "piano_coinvolgimento_stakeholder",
+      "metodi": [
+        "pmp"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Piano di coinvolgimento degli stakeholder",
+        "en": "Stakeholder engagement plan",
+        "es": "Plan de involucramiento de los interesados"
+      },
+      "riferimento": "pmp",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per dire come si coinvolge ciascuno. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to say how each one is engaged. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para decir cómo se involucra a cada uno. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "registro_stakeholder",
+          "genere": "blocco",
+          "fonte": "stakeholder",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Registro degli stakeholder",
+            "en": "Stakeholder register",
+            "es": "Registro de interesados"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "coinvolgimento",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 3,
+          "titolo": {
+            "it": "Come si coinvolge ciascuno",
+            "en": "How each one is engaged",
+            "es": "Cómo se involucra a cada uno"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Per ogni stakeholder, come lo si coinvolge.",
+            "en": "For each stakeholder, how they are engaged.",
+            "es": "Para cada interesado, cómo se le involucra."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "piano_gestione_rischi",
+      "metodi": [
+        "pmp"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Piano di gestione dei rischi",
+        "en": "Risk management plan",
+        "es": "Plan de gestión de riesgos"
+      },
+      "riferimento": "pmp",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per come si identificano, analizzano, monitorano i rischi. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document covers how risks are identified, analysed and monitored. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento describe cómo se identifican, analizan y supervisan los riesgos. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "registro_rischi",
+          "genere": "blocco",
+          "fonte": "rischi",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Registro dei rischi",
+            "en": "Risk register",
+            "es": "Registro de riesgos"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "gestione_rischi",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 3,
+          "titolo": {
+            "it": "Come si gestiscono i rischi",
+            "en": "How risks are managed",
+            "es": "Cómo se gestionan los riesgos"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Come si identificano, analizzano, monitorano.",
+            "en": "How they are identified, analysed and monitored.",
+            "es": "Cómo se identifican, analizan y supervisan."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "processo_controllo_modifiche",
+      "metodi": [
+        "pmp"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Processo di controllo delle modifiche",
+        "en": "Change control process",
+        "es": "Proceso de control de cambios"
+      },
+      "riferimento": "pmp",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per come si valutano e approvano le modifiche. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document covers how changes are assessed and approved. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento describe cómo se evalúan y aprueban los cambios. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "registro_richieste",
+          "genere": "blocco",
+          "fonte": "richieste_modifica",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Registro delle richieste",
+            "en": "Request log",
+            "es": "Registro de solicitudes"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "processo_controllo",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 3,
+          "titolo": {
+            "it": "Processo di controllo",
+            "en": "Control process",
+            "es": "Proceso de control"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Come si valutano e si approvano le modifiche.",
+            "en": "How changes are assessed and approved.",
+            "es": "Cómo se evalúan y se aprueban los cambios."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "piano_qualita_approvvigionamenti",
+      "metodi": [
+        "pmp"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Piano della qualità e piano degli approvvigionamenti",
+        "en": "Quality plan and procurement plan",
+        "es": "Plan de calidad y plan de adquisiciones"
+      },
+      "riferimento": "pmp",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per qualità dei deliverable e contratti. Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document covers deliverable quality and contracts. Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento trata la calidad de los entregables y los contratos. Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "requisiti_qualita",
+          "genere": "blocco",
+          "fonte": "requisiti_qualita",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Requisiti di qualità",
+            "en": "Quality requirements",
+            "es": "Requisitos de calidad"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "contratti",
+          "genere": "blocco",
+          "fonte": "approvvigionamenti",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Contratti",
+            "en": "Contracts",
+            "es": "Contratos"
+          },
+          "testo": null,
+          "indicazione": null
+        }
+      ]
+    },
+    {
+      "codice": "dip",
+      "metodi": [
+        "prince2"
+      ],
+      "momento": "pianificazione",
+      "titolo": {
+        "it": "Documentazione dell’Inizio del Progetto (DIP)",
+        "en": "Project Initiation Documentation (PID)",
+        "es": "Documentación de Inicio del Proyecto (DIP)"
+      },
+      "riferimento": "prince2",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per dire direzione e ambito del progetto: business case, piano, prodotto, approcci alla gestione, team e ruoli (PRINCE2 7, 4.2.3). Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to set out the project’s direction and scope: business case, plan, product, management approaches, team and roles (PRINCE2 7, 4.2.3). Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para definir la dirección y el alcance del proyecto: caso de negocio, plan, producto, enfoques de gestión, equipo y funciones (PRINCE2 7, 4.2.3). Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "definizione_progetto",
+          "genere": "blocco",
+          "fonte": "obiettivo_perche",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Definizione del progetto",
+            "en": "Project definition",
+            "es": "Definición del proyecto"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "business_case",
+          "genere": "blocco",
+          "fonte": "business_case",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Business case",
+            "en": "Business case",
+            "es": "Caso de negocio"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "piano_progetto",
+          "genere": "blocco",
+          "fonte": "programma",
+          "forma": null,
+          "posizione": 4,
+          "titolo": {
+            "it": "Piano di progetto",
+            "en": "Project plan",
+            "es": "Plan del proyecto"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "descrizione_prodotto",
+          "genere": "blocco",
+          "fonte": "deliverable",
+          "forma": null,
+          "posizione": 5,
+          "titolo": {
+            "it": "Descrizione del prodotto del progetto",
+            "en": "Project product description",
+            "es": "Descripción del producto del proyecto"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "approcci_gestione",
+          "genere": "blocco",
+          "fonte": "approcci_gestione",
+          "forma": null,
+          "posizione": 6,
+          "titolo": {
+            "it": "Approcci alla gestione",
+            "en": "Management approaches",
+            "es": "Enfoques de gestión"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "team_gestione_ruoli",
+          "genere": "blocco",
+          "fonte": "risorse",
+          "forma": null,
+          "posizione": 7,
+          "titolo": {
+            "it": "Struttura del team di gestione e ruoli",
+            "en": "Management team structure and roles",
+            "es": "Estructura del equipo de gestión y funciones"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "controlli_progetto",
+          "genere": "blocco",
+          "fonte": "milestone_gate",
+          "forma": null,
+          "posizione": 8,
+          "titolo": {
+            "it": "Controlli del progetto",
+            "en": "Project controls",
+            "es": "Controles del proyecto"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "aspettative_qualita",
+          "genere": "blocco",
+          "fonte": "requisiti_qualita",
+          "forma": null,
+          "posizione": 9,
+          "titolo": {
+            "it": "Aspettative di qualità",
+            "en": "Quality expectations",
+            "es": "Expectativas de calidad"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "adattamento",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 10,
+          "titolo": {
+            "it": "Adattamento al progetto",
+            "en": "Tailoring to the project",
+            "es": "Adaptación al proyecto"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Cosa del metodo si è adattato a questo progetto, e perché.",
+            "en": "What in the method was tailored to this project, and why.",
+            "es": "Qué se ha adaptado del método a este proyecto, y por qué."
+          }
+        }
+      ]
+    },
+    {
+      "codice": "rapporto_fine_fase",
+      "metodi": [
+        "prince2"
+      ],
+      "momento": "ogni_gate",
+      "titolo": {
+        "it": "Rapporto di fine fase",
+        "en": "End stage report",
+        "es": "Informe de fin de fase"
+      },
+      "riferimento": "prince2",
+      "parti": [
+        {
+          "codice": "sintesi",
+          "genere": "testo",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 1,
+          "titolo": {
+            "it": "Sintesi",
+            "en": "Summary",
+            "es": "Resumen"
+          },
+          "testo": {
+            "it": "Questo documento serve per chiudere la fase e chiedere al comitato di progetto se si procede (PRINCE2 7, 4.7.3). Progetto «{{progetto}}»: fase in corso «{{fase}}», fine prevista {{fine}}, budget {{budget}}.",
+            "en": "This document is used to close the stage and ask the project board whether to proceed (PRINCE2 7, 4.7.3). Project “{{progetto}}”: current phase “{{fase}}”, forecast finish {{fine}}, budget {{budget}}.",
+            "es": "Este documento sirve para cerrar la fase y preguntar a la junta de proyecto si se continúa (PRINCE2 7, 4.7.3). Proyecto «{{progetto}}»: fase en curso «{{fase}}», fin previsto {{fine}}, presupuesto {{budget}}."
+          },
+          "indicazione": {
+            "it": "Il riassunto per chi ha poco tempo. I valori arrivano dal progetto; le parole sono tue.",
+            "en": "The summary for people short of time. The figures come from the project; the words are yours.",
+            "es": "El resumen para quien tiene poco tiempo. Los datos vienen del proyecto; las palabras son tuyas."
+          }
+        },
+        {
+          "codice": "situazione_fase",
+          "genere": "blocco",
+          "fonte": "fine_budget_previsti",
+          "forma": null,
+          "posizione": 2,
+          "titolo": {
+            "it": "Situazione della fase e del progetto",
+            "en": "Stage and project status",
+            "es": "Situación de la fase y del proyecto"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "rischi_alti_questioni",
+          "genere": "blocco",
+          "fonte": "rischi_alti_questioni_aperte",
+          "forma": null,
+          "posizione": 3,
+          "titolo": {
+            "it": "Rischi alti e questioni aperte",
+            "en": "High risks and open issues",
+            "es": "Riesgos altos e incidencias abiertas"
+          },
+          "testo": null,
+          "indicazione": null
+        },
+        {
+          "codice": "richiesta_comitato",
+          "genere": "proprio",
+          "fonte": null,
+          "forma": "paragrafo",
+          "posizione": 4,
+          "titolo": {
+            "it": "Cosa si chiede al comitato di progetto",
+            "en": "What the project board is asked",
+            "es": "Qué se pide a la junta de proyecto"
+          },
+          "testo": null,
+          "indicazione": {
+            "it": "Cosa deve decidere il comitato di progetto: procedere, cambiare, chiudere.",
+            "en": "What the project board has to decide: proceed, change or close.",
+            "es": "Qué debe decidir la junta de proyecto: continuar, cambiar o cerrar."
+          }
+        }
+      ]
+    }
+  ]
+}

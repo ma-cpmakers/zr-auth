@@ -398,6 +398,36 @@ it('condizionale() ha gli errori di get(): 404, 429, 401, 5xx e trasporto', func
     'trasporto' => ['trasporto', BackofficeNonRisponde::class],
 ]);
 
+// #4454 (zr-board #4443): il Retry-After di un 5xx senza JSON non si perde, come quello di ErroreApi::riprovaFra.
+it('un 5xx senza JSON porta il Retry-After in BackofficeNonRisponde::riprovaFra, null se manca o non è un intero', function (array $header, ?int $atteso) {
+    Http::fake(['*' => Http::response('<html>503</html>', 503, ['Content-Type' => 'text/html', ...$header])]);
+    apriSessione();
+
+    try {
+        Api::workspace()->get('/v1/x');
+        $this->fail('nessuna eccezione');
+    } catch (BackofficeNonRisponde $e) {
+        expect($e->riprovaFra)->toBe($atteso);
+    }
+})->with([
+    'secondi' => [['Retry-After' => '60'], 60],
+    'manca' => [[], null],
+    'una data' => [['Retry-After' => 'Wed, 21 Oct 2026 07:28:00 GMT'], null],
+    'non un intero' => [['Retry-After' => 'domani'], null],
+]);
+
+it('un 5xx con JSON resta ErroreApi e le altre cause di BackofficeNonRisponde non portano riprovaFra', function () {
+    Http::fake(['*' => fn () => throw new ConnectionException('cURL error 28: timeout')]);
+    apriSessione();
+
+    try {
+        Api::workspace()->get('/v1/x');
+        $this->fail('nessuna eccezione');
+    } catch (BackofficeNonRisponde $e) {
+        expect($e->riprovaFra)->toBeNull();
+    }
+});
+
 it('condizionale() rifiuta un 3xx diverso dal 304, un 204 e un 200 senza JSON', function (Closure $risposta) {
     Http::fake(['*' => $risposta]);
     apriSessione();

@@ -293,7 +293,7 @@ it('accessi.elenca dà gli accessi aperti della persona, dal più recente, con p
         ->and(array_keys($elenco->json()))->toBe(['data', 'successivo'])
         ->and($elenco->json('successivo'))->toBeNull()
         ->and(array_column($elenco->json('data'), 'id'))->toBe([$secondo['id'], $primo['id']])
-        ->and(array_keys($elenco->json('data.0')))->toBe(['id', 'creato_il', 'provider', 'corrente'])
+        ->and(array_keys($elenco->json('data.0')))->toBe(['id', 'creato_il', 'provider', 'corrente', 'dispositivo', 'luogo', 'ultimo_uso_il'])
         ->and(array_column($elenco->json('data'), 'provider'))->toBe(['password', 'password'])
         ->and(array_column($elenco->json('data'), 'corrente'))->toBe([true, false])
         ->and($elenco->json('data.1.creato_il'))->toBe($primo['creato_il']);

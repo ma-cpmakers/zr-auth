@@ -4,6 +4,8 @@ namespace Zeiras\Auth\Testing\Finto;
 
 use Carbon\CarbonImmutable;
 use Closure;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Http\Client\Request;
 use InvalidArgumentException;
 use LogicException;
@@ -20,6 +22,15 @@ trait Eventi
 {
     /** Per quanti giorni dall'istante dell'evento eventi.elenca lo legge (EventiController::GIORNI). */
     private const EVENTI_GIORNI = 30;
+
+    /** Al più quanti tipi in `tipo` (EventiRequest::TIPI_AL_MASSIMO). */
+    private const EVENTI_TIPI_AL_MASSIMO = 20;
+
+    /** Un tipo di evento (EventiRequest::TIPO): `com.zeiras.` e poi parole minuscole separate da punti. */
+    private const EVENTI_TIPO = '/^(?=.{1,120}\z)com\.zeiras(\.[a-z0-9]+){1,10}\z/';
+
+    /** Gli istanti di `da` e `a` (EventiRequest::ISTANTI): con o senza i millisecondi, sempre in UTC. */
+    private const EVENTI_ISTANTI = ['Y-m-d\TH:i:s\Z', 'Y-m-d\TH:i:s.v\Z'];
 
     /** Le cifre del `sequence` (Evento::CIFRE). */
     private const EVENTI_CIFRE = 12;
@@ -73,6 +84,8 @@ trait Eventi
             'time' => self::iso($istante ?? now()->toImmutable()->startOfMillisecond()),
             'sequence' => str_pad((string) (count($this->eventiDelWorkspace[$workspace] ?? []) + 1), self::EVENTI_CIFRE, '0', STR_PAD_LEFT),
             'autore' => $autore,
+            // Il finto non ha gettoni per esecuzione: come il backoffice per ogni altra scrittura, `null` (#4477).
+            'agente' => null,
             'causa' => $causa,
             'datacontenttype' => 'application/json',
             'data' => (object) $data,
@@ -89,61 +102,175 @@ trait Eventi
      * Il punto di chi chiama vale se l'evento subito dopo è nei 30 giorni o se è l'ultimo; oltre l'ultimo, o con l'evento dopo più
      * vecchio, è 410 `cursore_scaduto`, dopo i 422 sui parametri.
      *
+     * In più, facoltativi (#2731): `tipo` (da uno a 20 tipi separati da virgola), `autore` (un ULID), `da` e `a` (istanti ISO 8601 UTC,
+     * estremi compresi: `a` senza i millisecondi vale fino alla fine di quel secondo) restringono la lista, tutti insieme (AND); `ordine`
+     * (`sequence`, di partenza, o `recenti`) la dà dal più recente, e `recenti` non va con `dopo` (422 `dopo`). Il cursore è legato ai
+     * filtri e all'ordine: uno preso con altri non vale (422 `cursore`).
+     *
      * @return array{int, array<string, mixed>}
      */
     private function elencaEventi(Request $richiesta): array
     {
         $workspace = $this->delWorkspace($richiesta);
+        $query = self::query($richiesta);
+        $lista = $this->listaDegliEventi($query);
 
         return $this->pagina(
-            $richiesta, 'eventi.elenca', 'sequence',
-            fn () => $this->eventiDaLeggere($workspace, self::query($richiesta)),
+            $richiesta, $lista, 'sequence',
+            fn () => $this->eventiDaLeggere($workspace, self::query($richiesta), $lista),
             fn (array $evento) => [$evento['sequence']],
             fn (string $sequence) => [$sequence],
-            regole: ['dopo' => ['sometimes', 'string', function (string $attributo, mixed $valore, Closure $fail) {
+            dalPiuRecente: ($query['ordine'] ?? null) === 'recenti',
+            regole: ['dopo' => ['bail', 'sometimes', 'string', function (string $attributo, mixed $valore, Closure $fail) {
                 // \z e non $: il $ di PCRE accetta anche un a capo in fondo.
                 if (! is_string($valore) || preg_match('/^[0-9]{1,'.self::EVENTI_CIFRE.'}\z/', $valore) !== 1) {
                     $this->testi->dichiara($attributo, 'formato');
                     $fail('regole.sequenza')->translate();
                 }
-            }, 'prohibits:cursore']],
+            }, 'prohibits:cursore', function (string $attributo, mixed $valore, Closure $fail) use ($query) {
+                if (($query['ordine'] ?? null) === 'recenti') {
+                    $this->testi->dichiara($attributo, 'campo_vietato');
+                    $fail('validation.prohibited')->translate(['attribute' => $this->testi->nome($attributo)]);
+                }
+            }],
+                'tipo' => ['bail', 'sometimes', 'string', function (string $attributo, mixed $valore, Closure $fail) {
+                    $tipi = self::tipiDegliEventi($valore);
+
+                    if (count($tipi) > self::EVENTI_TIPI_AL_MASSIMO) {
+                        $this->testi->dichiara($attributo, 'fuori_intervallo');
+                        $fail('validation.max.array')->translate(['attribute' => $this->testi->nome($attributo), 'max' => self::EVENTI_TIPI_AL_MASSIMO]);
+                    } elseif (array_filter($tipi, fn (string $tipo) => preg_match(self::EVENTI_TIPO, $tipo) !== 1) !== []) {
+                        $this->testi->dichiara($attributo, 'formato');
+                        $fail('validation.regex')->translate(['attribute' => $this->testi->nome($attributo)]);
+                    } elseif (count($tipi) !== count(array_unique($tipi))) {
+                        $this->testi->dichiara($attributo, 'duplicato');
+                        $fail('validation.distinct')->translate(['attribute' => $this->testi->nome($attributo)]);
+                    }
+                }],
+                'autore' => ['bail', 'sometimes', 'string', 'ulid'],
+                'da' => ['bail', 'sometimes', 'string', 'date_format:'.implode(',', self::EVENTI_ISTANTI)],
+                'a' => ['bail', 'sometimes', 'string', 'date_format:'.implode(',', self::EVENTI_ISTANTI), function (string $attributo, mixed $valore, Closure $fail) use ($query) {
+                    $inizio = is_string($query['da'] ?? null) ? self::istanteDegliEventi($query['da']) : null;
+                    $fine = is_string($valore) ? self::istanteDegliEventi($valore) : null;
+
+                    if ($inizio !== null && $fine !== null && $fine < $inizio) {
+                        $this->testi->dichiara($attributo, 'fuori_intervallo');
+                        $fail('validation.after_or_equal')->translate(['attribute' => $this->testi->nome($attributo), 'date' => 'da']);
+                    }
+                }],
+                'ordine' => ['bail', 'sometimes', 'string', 'in:sequence,recenti'],
+            ],
         );
     }
 
     /**
-     * Gli eventi da cui parte la pagina, e il 410 se il punto è scaduto. Con un cursore la pagina taglia da sé; con `dopo` qui.
+     * La lista del cursore (EventiRequest::lista): senza filtri e ordine è quella di sempre; con filtri o con `recenti` porta anche la
+     * loro impronta, perché un cursore preso con altri non vale. Gira prima della validazione: un valore che non va non la ferma.
+     *
+     * @param  array<string, mixed>  $query
+     */
+    private function listaDegliEventi(array $query): string
+    {
+        $tipi = self::tipiDegliEventi($query['tipo'] ?? null);
+        sort($tipi);
+        $filtri = [
+            $tipi,
+            is_string($query['autore'] ?? null) ? strtolower($query['autore']) : null,
+            is_string($query['da'] ?? null) ? $query['da'] : null,
+            is_string($query['a'] ?? null) ? $query['a'] : null,
+            ($query['ordine'] ?? null) === 'recenti' ? 'recenti' : null,
+        ];
+
+        return $filtri === [[], null, null, null, null] ? 'eventi.elenca' : 'eventi.elenca:'.substr(hash('sha256', json_encode($filtri, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)), 0, 16);
+    }
+
+    /**
+     * Gli eventi da cui parte la pagina, e il 410 se il punto è scaduto. Con un cursore la pagina taglia da sé; con `dopo` qui. Il punto lo
+     * giudica l'evento subito dopo, con o senza filtri; dal più recente non c'è un punto da giudicare e la lista è quella dei 30 giorni.
      *
      * @param  array<string, mixed>  $query
      * @return list<array<string, mixed>>
      */
-    private function eventiDaLeggere(string $workspace, array $query): array
+    private function eventiDaLeggere(string $workspace, array $query, string $lista): array
     {
         $eventi = $this->eventiDelWorkspace[$workspace] ?? [];
         $soglia = self::iso(now()->toImmutable()->subDays(self::EVENTI_GIORNI));
         // Un parametro vuoto non arriva qui: per la validazione è null, e `dopo=` è 422 come nel backoffice.
         $dopoDato = isset($query['dopo']) ? (int) $query['dopo'] : null;
-        $cursore = isset($query['cursore']) ? (int) $this->leggiCursore('eventi.elenca', 'sequence', $query['cursore']) : null;
+        $cursore = isset($query['cursore']) ? (int) $this->leggiCursore($lista, 'sequence', $query['cursore']) : null;
         $punto = $dopoDato ?? $cursore;
+        $recenti = ($query['ordine'] ?? null) === 'recenti';
+
+        // Dal più vecchio evento dei 30 giorni in poi, anche se uno dopo di lui avesse un istante più vecchio (il numero comanda).
+        $dei30Giorni = [];
+        foreach ($eventi as $indice => $evento) {
+            if ($evento['time'] >= $soglia) {
+                $dei30Giorni = array_slice($eventi, $indice);
+                break;
+            }
+        }
+
+        if ($recenti) {
+            return $this->filtraEventi($dei30Giorni, $query);
+        }
 
         if ($punto === null) {
-            // Dal più vecchio evento dei 30 giorni in poi, anche se uno dopo di lui avesse un istante più vecchio (il numero comanda).
-            foreach ($eventi as $indice => $evento) {
-                if ($evento['time'] >= $soglia) {
-                    return array_slice($eventi, $indice);
-                }
-            }
-
-            return [];
+            return $this->filtraEventi($dei30Giorni, $query);
         }
 
         $dopo = array_values(array_filter($eventi, fn (array $evento) => (int) $evento['sequence'] > $punto));
 
-        // I numeri non hanno buchi: il primo evento dopo il punto, se c'è, è quello subito dopo.
+        // I numeri non hanno buchi: il primo evento dopo il punto, se c'è, è quello subito dopo (senza filtri).
         if ($dopo === [] ? $punto > count($eventi) : $dopo[0]['time'] < $soglia) {
             throw new Problema('cursore_scaduto');
         }
 
-        return $dopoDato !== null ? $dopo : $eventi;
+        return $this->filtraEventi($dopoDato !== null ? $dopo : $eventi, $query);
+    }
+
+    /**
+     * Gli eventi che passano i filtri `tipo`, `autore`, `da` e `a`, tutti insieme.
+     *
+     * @param  list<array<string, mixed>>  $eventi
+     * @param  array<string, mixed>  $query
+     * @return list<array<string, mixed>>
+     */
+    private function filtraEventi(array $eventi, array $query): array
+    {
+        $tipi = self::tipiDegliEventi($query['tipo'] ?? null);
+        $autore = is_string($query['autore'] ?? null) ? strtolower($query['autore']) : null;
+        $da = is_string($query['da'] ?? null) ? self::istanteDegliEventi($query['da']) : null;
+        $a = is_string($query['a'] ?? null) ? self::istanteDegliEventi($query['a']) : null;
+        // Senza i millisecondi `a` vale fino alla fine di quel secondo.
+        $a = $a !== null && ! str_contains((string) $query['a'], '.') ? $a->setMicrosecond(999000) : $a;
+        $da = $da === null ? null : self::iso($da);
+        $a = $a === null ? null : self::iso($a);
+
+        return array_values(array_filter($eventi, fn (array $evento) => ($tipi === [] || in_array($evento['type'], $tipi, true))
+            && ($autore === null || strtolower((string) $evento['autore']) === $autore)
+            && ($da === null || $evento['time'] >= $da)
+            && ($a === null || $evento['time'] <= $a)));
+    }
+
+    /**
+     * @return list<string> i tipi separati da virgola, tali e quali: un elemento vuoto o con uno spazio non è un tipo
+     */
+    private static function tipiDegliEventi(mixed $valore): array
+    {
+        return is_string($valore) && $valore !== '' ? explode(',', $valore) : [];
+    }
+
+    private static function istanteDegliEventi(string $testo): ?CarbonImmutable
+    {
+        foreach (self::EVENTI_ISTANTI as $formato) {
+            $istante = DateTimeImmutable::createFromFormat('!'.$formato, $testo, new DateTimeZone('UTC'));
+
+            if ($istante !== false && $istante->format($formato) === $testo) {
+                return CarbonImmutable::instance($istante);
+            }
+        }
+
+        return null;
     }
 
     /**

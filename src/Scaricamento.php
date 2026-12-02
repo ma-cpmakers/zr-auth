@@ -41,6 +41,12 @@ final class Scaricamento
         'image/png' => 'png', 'image/jpeg' => 'jpg', 'image/gif' => 'gif', 'image/webp' => 'webp', 'application/octet-stream' => 'bin',
     ];
 
+    /**
+     * Le estensioni che un `application/octet-stream` non tiene in coda: quelle che il backoffice rifiuta al caricamento (Allegati::ESTENSIONI_RIFIUTATE, script e collegamenti che Windows esegue
+     * con un doppio clic): la stessa lista. Il nome può nascere dalla pulizia qui sotto o dal taglio, anche se quello caricato era un altro.
+     */
+    private const ESTENSIONI_ESEGUIBILI = ['ps1', 'psm1', 'ps1xml', 'psd1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'wsc', 'sct', 'hta', 'cmd', 'bat', 'lnk', 'url', 'scf', 'inf', 'reg', 'msc', 'scr', 'msi', 'msp', 'mst', 'com', 'cpl', 'chm', 'settingcontent-ms', 'appref-ms'];
+
     /** Le lettere di un nome di file: il resto diventa un trattino. */
     private const NOME_MASSIMO = 100;
 
@@ -68,7 +74,7 @@ final class Scaricamento
 
     /**
      * Il nome del file da `Content-Disposition`, ripulito: senza cartelle, solo lettere, cifre, punto, trattino e trattino basso, mai
-     * più di 100 caratteri, sempre con l'estensione del tipo (`.csv`, `.zip`, `.pdf`). Senza un nome che valga, `$predefinito` (ripulito allo
+     * più di 100 caratteri, sempre con l'estensione del tipo (`.csv`, `.zip`, `.pdf`; non per un `application/octet-stream`, che tiene il nome della persona). Senza un nome che valga, `$predefinito` (ripulito allo
      * stesso modo) o quello predefinito del tipo.
      */
     public static function nomeDi(string $intestazione, string $tipo = 'text/csv', ?string $predefinito = null): string
@@ -99,6 +105,18 @@ final class Scaricamento
 
         if ($nome === '') {
             return '';
+        }
+
+        // Un `application/octet-stream` non promette niente sul contenuto: il nome è quello della persona, con la sua estensione. `.bin` si aggiunge solo nel nome predefinito e a un nome che si
+        // eseguirebbe: Windows ignora i punti in coda, e il taglio a 100 caratteri può lasciarne uno, o lasciare un'estensione che il nome intero non aveva.
+        if ($tipo === 'application/octet-stream') {
+            $nome = rtrim($nome, '.-');
+
+            if (! in_array(strtolower(pathinfo($nome, PATHINFO_EXTENSION)), self::ESTENSIONI_ESEGUIBILI, true)) {
+                return $nome;
+            }
+
+            return substr($nome, 0, self::NOME_MASSIMO - 4).'.bin';
         }
 
         return preg_match('/\.'.$estensione.'$/i', $nome) === 1 ? $nome : $nome.'.'.$estensione;

@@ -133,8 +133,8 @@ it('io.workspace.elenca dà i workspace della persona, col ruolo e lo slug, in o
     $alfaDiBruno = $finto->workspace('alfa', $bruno);
     $finto->membro($alfaDiBruno, $anna, 'membro');
     $finto->workspace('Studio Bruno', $bruno);
-    [$primoAlfa, $secondoAlfa] = perId([...$alfa, 'colore' => 'neutral', 'ruolo' => 'proprietario', 'eliminazione_il' => null], [...$alfaDiBruno, 'colore' => 'neutral', 'ruolo' => 'membro', 'eliminazione_il' => null]);
-    $attese = [[...$albero, 'colore' => 'neutral', 'ruolo' => 'amministratore', 'eliminazione_il' => null], $primoAlfa, $secondoAlfa, [...$beta, 'colore' => 'neutral', 'ruolo' => 'proprietario', 'eliminazione_il' => null]];
+    [$primoAlfa, $secondoAlfa] = perId([...$alfa, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'proprietario', 'eliminazione_il' => null], [...$alfaDiBruno, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'membro', 'eliminazione_il' => null]);
+    $attese = [[...$albero, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'amministratore', 'eliminazione_il' => null], $primoAlfa, $secondoAlfa, [...$beta, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'proprietario', 'eliminazione_il' => null]];
 
     $coiGettoni = array_map(
         fn (string $gettone) => alFinto('GET', '/v1/io/workspace', gettone: $gettone),
@@ -195,6 +195,7 @@ it('app.elenca dà il catalogo delle app in ordine di codice, pm, crm e flow (Fi
         ['codice' => 'crm', 'stato' => 'disponibile', 'nome' => $nome('CRM')],
         ['codice' => 'flow', 'stato' => 'disponibile', 'nome' => ['it' => 'Finanze', 'en' => 'Finance', 'es' => 'Finanzas']],
         ['codice' => 'pm', 'stato' => 'disponibile', 'nome' => $nome('Project Management')],
+        ['codice' => 'project', 'stato' => 'in_arrivo', 'nome' => $nome('Project')],
         ['codice' => 'reports', 'stato' => 'in_arrivo', 'nome' => $nome('Reports')],
     ];
 
@@ -334,7 +335,7 @@ it("io.aziende.elenca dà le aziende dei workspace della persona, una volta sola
     expect(alFinto('PATCH', '/v1/workspace', ['nome' => 'Tutt’altro nome'], gettoneDelFinto('anna@example.com', $beta))->status())->toBe(200);
 
     // Anna è amministratrice sola dell'Àlbero (il proprietario non conta), proprietaria di Alfa e di beta (#2740).
-    $nulla = ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null];
+    $nulla = ['partita_iva' => null, 'settore' => null, 'persone' => null, 'sito' => null, 'paese' => null, 'valuta' => null, 'fuso_orario' => null, 'lingua' => null, 'indirizzo' => null, 'email' => null, 'telefono' => null, 'logo_aggiornato_il' => null];
     $attese = [
         ['id' => $albero['azienda_id'], 'nome' => 'Àlbero', ...$nulla, 'uscita_negata' => 'unico_amministratore', 'uscita_negata_workspace' => [['id' => $albero['id'], 'nome' => 'Àlbero']]],
         ['id' => $alfa['azienda_id'], 'nome' => 'Alfa', ...$nulla, 'uscita_negata' => 'proprieta_da_trasferire', 'uscita_negata_workspace' => [['id' => $alfa['id'], 'nome' => 'Alfa']]],

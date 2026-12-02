@@ -89,9 +89,93 @@ return [
         'title' => 'App coming soon',
         'detail' => 'This app cannot be activated or deactivated yet: only some of the apps are available.',
     ],
+    'riga_derivata' => [
+        'title' => 'Derived row',
+        'detail' => 'This row comes from the project’s appointments or resources: change the name and role there, and the row cannot be deleted. Only its own fields can be written. Nothing was written.',
+    ],
+    'decisione_automatica' => [
+        'title' => 'Automatic decision',
+        'detail' => 'The server wrote this decision together with what caused it: it cannot be changed or deleted. Nothing was written.',
+    ],
+    'stima_mancante' => [
+        'title' => 'Missing estimate',
+        'detail' => 'An item is ready only once it has points. Set the points, even in the same request, and try again.',
+    ],
+    'voce_non_divisibile' => [
+        'title' => 'Item cannot be split',
+        'detail' => 'Only a top-level story or bug in the Product Backlog with 3 points or more can be split in two.',
+    ],
+    'obiettivo_mancante' => [
+        'title' => 'Missing Sprint Goal',
+        'detail' => 'With the rule on, a Sprint cannot start without a goal: write it with `project.progetti.sprint.modifica` and try again.',
+    ],
+    'retrospettiva_non_ammessa' => [
+        'title' => 'Retrospective not allowed',
+        'detail' => 'A Sprint Retrospective is opened and written on an active or closed Sprint, not on a planned or cancelled one. The method wrote nothing.',
+    ],
+    'revisione_non_ammessa' => [
+        'title' => 'No Sprint Review',
+        'detail' => 'The Sprint Review belongs to an active or closed Sprint: a planned or cancelled one has none. The method wrote nothing.',
+    ],
+    'sprint_vuoto' => [
+        'title' => 'Empty Sprint',
+        'detail' => 'A Sprint starts with at least one item: move one in with `project.progetti.voci.spostamenti.crea` and try again.',
+    ],
+    'dod_mancante' => [
+        'title' => 'Definition of Done not met',
+        'detail' => 'An item moves to “done” only with every Definition of Done criterion ticked: send them in `dod_spuntati`, even in the same request. Nothing was written.',
+    ],
+    'voce_finita' => [
+        'title' => 'Finished item',
+        'detail' => 'A “done” item cannot be re-estimated or turned into a type without points: move it to another state first. Nothing was written.',
+    ],
+    'carte_scoperte' => [
+        'title' => 'Cards already revealed',
+        'detail' => 'The cards of this round are revealed: votes can no longer change. Nothing was written.',
+    ],
+    'carte_coperte' => [
+        'title' => 'Cards still hidden',
+        'detail' => 'This step needs the cards revealed: reveal them first. Nothing was written.',
+    ],
+    'nessun_voto' => [
+        'title' => 'No votes',
+        'detail' => 'Nobody has voted in this round: there is nothing to reveal.',
+    ],
+    'voto_gia_aperto' => [
+        'title' => 'Vote already open',
+        'detail' => 'This item already has an open vote: use it, or close it first.',
+    ],
+    'voce_non_stimabile' => [
+        'title' => 'Item cannot be estimated',
+        'detail' => 'Only a Story or a Bug that is not a subtask can be put to an estimate vote.',
+    ],
+    'responsabilita_richiesta' => [
+        'title' => 'Responsibility required',
+        'detail' => 'Only someone with a specific responsibility in the Scrum project can do this: `responsabilita` says which ones, any one of them is enough. The method wrote nothing.',
+    ],
+    'nomina_esistente' => [
+        'title' => 'Appointment already exists',
+        'detail' => 'The role is already taken, or the person you appoint already has it: `nomina_id` says which appointment. To replace the holder of a single role, repeat with `sostituisci` set to true. The method wrote nothing.',
+    ],
+    'responsabile_non_eliminabile' => [
+        'title' => 'Lead project manager cannot be removed',
+        'detail' => 'The lead project manager cannot be removed, neither the appointment nor the resource: a project always has one. To change it, appoint another with `sostituisci` set to true. The method wrote nothing.',
+    ],
+    'risorsa_esistente' => [
+        'title' => 'Resource already there',
+        'detail' => 'This person is already one of the project resources: `risorsa_id` says which one. The method wrote nothing.',
+    ],
+    'risorsa_usata' => [
+        'title' => 'Resource in use',
+        'detail' => 'The resource is already used in the plan, so its type cannot be changed any more. The method wrote nothing.',
+    ],
+    'parte_di_base' => [
+        'title' => 'Base part',
+        'detail' => 'The part belongs to the base template and cannot be deleted: remove it by setting tolta to true. The method wrote nothing.',
+    ],
     'cartella_non_vuota' => [
         'title' => 'Folder not empty',
-        'detail' => 'This folder still has boards, and it can be deleted only when empty: move or remove its boards first.',
+        'detail' => 'This folder still has boards or projects, so it can’t be deleted or moved to the trash: move them to another folder or remove them. The method wrote nothing.',
     ],
     'settore_con_board' => [
         'title' => 'Sector with boards',
@@ -129,6 +213,10 @@ return [
         'title' => 'Nothing to plan',
         'detail' => 'There is nothing to move into the ready list: the board has no `backlog` list and `pronte` list (with the role, not archived), or the threshold of the ready list is 0, or the ready list already has the cards of its threshold, or the backlog has no open cards. Do not repeat the same request.',
     ],
+    'intervento_scaduto' => [
+        'title' => 'Intervention can no longer be edited',
+        'detail' => 'The text of an intervention can be edited for 5 minutes after it was created: this one is older. Do not repeat the same request: write a new message with `assistenti.conversazioni.messaggi.crea`.',
+    ],
     'sprint_non_chiuso' => [
         'title' => 'Sprint not closed',
         'detail' => 'This request is about a closed sprint (the retrospective, the cards left unfinished): this one is still planned or active. Close it with `board.sprint.chiusura.crea`, then repeat the request.',
@@ -143,11 +231,11 @@ return [
     ],
     'retrospettiva_esistente' => [
         'title' => 'Retrospective already open',
-        'detail' => 'This sprint already has its retrospective, only one: the board is in the sprint\'s `retrospettiva_board_id`. Do not repeat the request.',
+        'detail' => 'This sprint already has its retrospective, only one: for a board it is in the sprint\'s `retrospettiva_board_id`, in Project read it with `project.progetti.sprint.retrospettiva.mostra`. Do not repeat the request.',
     ],
     'voto_gia_dato' => [
         'title' => 'Vote already cast',
-        'detail' => 'You already voted this card: one vote per person and card. To change your mind take it off with `board.schede.voti.elimina`. Do not repeat the same request.',
+        'detail' => 'You already voted this card: one vote per person and card. To change your mind take it off: with `board.schede.voti.elimina` on a board, with `project.progetti.sprint.retrospettiva.schede.voti.elimina` in a Project Sprint Retrospective. Do not repeat the same request.',
     ],
     'scheda_non_di_retrospettiva' => [
         'title' => 'Card not in a retrospective',
@@ -187,7 +275,7 @@ return [
     ],
     'modificato_dopo' => [
         'title' => 'Changed afterwards',
-        'detail' => "Someone else changed the same thing after the assistant's action: Undo touched nothing. Read the current state before deciding.",
+        'detail' => 'What the undo would put back has changed since: nothing was touched. Read the current state before deciding.',
     ],
     'non_annullabile' => [
         'title' => 'Nothing to undo',
@@ -206,6 +294,29 @@ return [
             'board_totali' => 'The workspace already has the maximum of :tetto boards, active and closed together. Move a board to the bin and try again.',
             'board_con_cestino' => 'The workspace already has the maximum of :tetto boards in all, counting those in the bin. Wait for a board in the bin to be archived and try again.',
             'cartelle_per_workspace' => 'The workspace already has the maximum of :tetto folders. Archive a folder and try again.',
+            'progetti_per_workspace' => 'The workspace already has the maximum of :tetto projects. Delete a project and try again.',
+            'nomine_per_progetto' => 'The project already has the maximum of :tetto appointments. Delete an appointment and try again.',
+            'criteri_della_dod' => 'The Definition of Done already has the maximum of :tetto criteria. Delete one and try again.',
+            'schede_per_retrospettiva' => 'The retrospective already has the maximum of :tetto entries. Delete one and try again.',
+            'sprint_pianificati_per_progetto' => 'A planned Sprint already exists: there is at most :tetto. Start it before preparing another one.',
+            'sprint_per_progetto' => 'The project already has the maximum of :tetto Sprints, cancelled ones included.',
+            'giri_per_voto' => 'This vote already has the maximum of :tetto rounds. Set the estimate, or close the vote and open it again.',
+            'voci_per_sprint_di_scrum' => 'A Sprint holds at most :tetto first-level items. Remove one and try again.',
+            'voci_per_progetto' => 'The project already has the maximum of :tetto items. Delete one and try again.',
+            'criteri_per_voce' => 'The item already has the maximum of :tetto criteria. Delete one and try again.',
+            'risorse_per_progetto' => 'The project already has the maximum of :tetto resources. Delete a resource and try again.',
+            'parti_per_modello_di_documento' => 'The template already has the maximum of :tetto parts. Delete an added part and try again.',
+            'righe_per_progetto' => 'The plan already has the maximum of :tetto rows. Delete a row and try again.',
+            'richieste_di_modifica_per_progetto' => 'The project already has the maximum of :tetto change requests. No more can be sent.',
+            'righe_per_registro' => 'The log already has the maximum of :tetto rows. Delete a row and try again.',
+            'decisioni_per_gate' => 'The gate already has the maximum of :tetto decisions that do not approve it: it can only be approved.',
+            'parti_dei_prodotti_per_progetto' => 'The project\'s products already have the maximum of :tetto parts. Remove a part and try again.',
+            'righe_per_tabella_del_metodo' => 'The table already has the maximum of :tetto rows. Delete a row and try again.',
+            'predecessori_per_riga' => 'A row has at most :tetto predecessors. Remove some and try again.',
+            'assegnazioni_per_riga' => 'An activity already has the maximum of :tetto assignments. Remove one and try again.',
+            'promemoria_per_riga' => 'You already have :tetto reminders on this row, the maximum. Remove one and try again.',
+            'collegamenti_crm_per_riga' => 'This row already has the maximum of :tetto links to CRM records. Remove one and try again.',
+            'collegamenti_crm_per_voce' => 'This backlog item already has the maximum of :tetto links to CRM records. Remove one and try again.',
             'liste_per_board' => 'This board already has the maximum of :tetto lists. Archive a list and try again.',
             'schede_per_lista' => 'This list already has the maximum of :tetto cards. Archive or move a card and try again.',
             'schede_per_copia_board' => 'This board has more than :tetto unarchived cards and cannot be copied in one go. Archive some cards and try again.',
@@ -277,7 +388,10 @@ return [
             'movimenti_per_vista' => 'You already have the maximum of :tetto transactions in the accounts of this view. Delete some transactions and try again.',
             'collegamenti_bancari_per_persona' => 'You already have the maximum of :tetto active bank connections (across all workspaces). Disconnect a bank and try again.',
             'allegati_per_scheda' => 'This card already has the maximum of :tetto files. Delete a file and try again.',
-            'allegati_quota_per_workspace' => 'The files on the workspace\'s cards already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
+            'allegati_per_riga' => 'This plan row already has the maximum of :tetto files. Delete a file and try again.',
+            'allegati_per_voce' => 'This backlog item already has the maximum of :tetto files. Delete a file and try again.',
+            'registrazioni_per_riga' => 'This plan row already has the maximum of :tetto time entries. Delete one and try again.',
+            'allegati_quota_per_workspace' => 'The files on the workspace\'s cards, plan rows and backlog items already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -310,7 +424,7 @@ return [
     ],
     'annullamento_scaduto' => [
         'title' => 'Undo expired',
-        'detail' => 'This import is more than 24 hours old and can no longer be undone: nothing has changed. The companies or contacts it created can be archived one by one with their update method.',
+        'detail' => 'The time to undo this operation has passed: nothing has changed. The method description says how long it lasts.',
     ],
     'unione_non_valida' => [
         'title' => 'Invalid merge',
@@ -504,6 +618,14 @@ return [
         'title' => 'Account suspended',
         'detail' => 'This person\'s account is suspended by Zeiras: the credentials are right, but access is not allowed. The method wrote nothing.',
     ],
+    'ruolo_insufficiente' => [
+        'title' => 'Insufficient role',
+        'detail' => 'The assistant does not work for this person: they are not a member of the workspace, or their role is below “member”. The method wrote nothing.',
+    ],
+    'chiave_fuori_ambito' => [
+        'title' => 'Key out of scope',
+        'detail' => 'The key does not apply to this workspace: the person who created it is not its owner or an administrator. No token was created.',
+    ],
     'workspace_sospeso' => [
         'title' => 'Workspace suspended',
         'detail' => 'This workspace is suspended by Zeiras: no member can enter while it is, and the token you hold is not valid for now. The method wrote nothing.',
@@ -646,7 +768,7 @@ return [
     ],
     'record_gia_collegato' => [
         'title' => 'Record already linked',
-        'detail' => 'This card is already linked to that CRM record: do not repeat the request. You will find the link in board.schede.crm.elenca.',
+        'detail' => 'That CRM record is already linked here: do not repeat the request. You will find the link with the elenca method of this resource\'s links.',
     ],
     'scheda_non_gate' => [
         'title' => 'The card is not a Gate',
@@ -654,11 +776,15 @@ return [
     ],
     'gate_gia_richiesto' => [
         'title' => 'Gate already awaiting approval',
-        'detail' => 'The Gate is already awaiting approval: do not repeat the request. Wait for the approver\'s decision and record it with board.schede.gate.decisione.crea.',
+        'detail' => 'Approval of this gate has already been requested: do not repeat the request. Wait for the approver to decide; in Board, record the decision with board.schede.gate.decisione.crea.',
+    ],
+    'gate_precedente_non_approvato' => [
+        'title' => 'Previous gate not approved',
+        'detail' => 'A gate can be requested and decided only when the gates of the earlier phases are approved: `gate_id` is the first one missing. The method wrote nothing.',
     ],
     'gate_deciso' => [
         'title' => 'Gate already approved',
-        'detail' => 'The Gate is approved, which is the final state: it cannot be requested again. Create another Gate for a new check.',
+        'detail' => 'The gate is approved, which is its final state: approval cannot be requested again and the gate cannot be reopened; in Project neither the gate nor its phase can be deleted. For a new check, create another gate.',
     ],
     'file_troppo_grande' => [
         'title' => 'File too large',
@@ -672,17 +798,61 @@ return [
         'title' => 'Infected file',
         'detail' => 'The scan found a problem with the file: it cannot be downloaded.',
     ],
+    'non_scansionabile' => [
+        'title' => 'File that cannot be scanned',
+        'detail' => 'The scan could not check the file within the allowed time: it cannot be downloaded.',
+    ],
+    'allegato_non_disponibile' => [
+        'title' => 'File not available',
+        'detail' => 'The file of this attachment is no longer in the store: it cannot be downloaded and retrying will not help. The service has been notified.',
+    ],
     'gate_in_approvazione' => [
         'title' => 'Approval request pending',
         'detail' => 'The Gate is awaiting approval and its approver is available: the approver cannot be changed or removed, nor the card\'s type changed, while the request is open. Record the decision with board.schede.gate.decisione.crea, or cancel the request first.',
     ],
     'gate_senza_approvatore' => [
         'title' => 'Gate without an approver',
-        'detail' => 'The Gate has no available approver: no contact is linked with the approver role, or the contact is archived or anonymised. Link a contact with board.schede.crm.crea (role approvatore), removing the one that is gone first, and request again.',
+        'detail' => 'The gate has nobody to approve it, so the request does not start. In Board, link a contact with the approver role (board.schede.crm.crea), first removing the one that is no longer there; in Project, appoint who decides (project.progetti.nomine.crea). Then send the request again.',
     ],
     'gate_non_richiesto' => [
         'title' => 'Gate not awaiting approval',
         'detail' => 'The Gate is not awaiting approval, so there is no request to decide or to cancel. Request approval with board.schede.gate.richiesta.crea.',
+    ],
+    'versione_superata' => [
+        'title' => 'Plan version outdated',
+        'detail' => 'The plan has changed since it was read: you only approve what you have seen. Read the gate again with project.progetti.gate.mostra and send its versione_piano.',
+    ],
+    'motivo_non_modificabile' => [
+        'title' => 'Reason cannot be changed',
+        'detail' => 'A reason can be added only once, and only to a change made under delegation that has none. Read the entry again with project.progetti.cronologia.elenca.',
+    ],
+    'piano_non_approvato' => [
+        'title' => 'Plan not approved',
+        'detail' => 'The plan is not approved yet: change it directly, without a change request. Requests start after the first baseline (project.progetti.piani-iniziali.elenca).',
+    ],
+    'richiesta_gia_decisa' => [
+        'title' => 'Request already decided',
+        'detail' => 'The change request has already been decided or withdrawn: it cannot be decided again. Read it with project.progetti.richieste.mostra.',
+    ],
+    'richiesta_non_applicabile' => [
+        'title' => 'Request no longer applicable',
+        'detail' => 'A change in the request can no longer be applied to today\'s plan: nothing was written and the request stays as it is. pointer says which one. Whoever manages the project withdraws it and sends a new one.',
+    ],
+    'progetto_chiuso' => [
+        'title' => 'Project closed',
+        'detail' => 'The project is closed: it is read-only. Reopen it with project.progetti.chiusura.conferma.elimina to write to it.',
+    ],
+    'chiusura_non_pronta' => [
+        'title' => 'Not ready to close',
+        'detail' => 'The project cannot be closed yet: manca says which closing items are not done.',
+    ],
+    'fuori_delega' => [
+        'title' => 'Outside the delegation',
+        'detail' => 'The plan is approved and this change goes beyond the project manager\'s delegation: nothing was written. motivi, cambi and effetto say why and by how much. Applying it takes a change request to whoever decides.',
+    ],
+    'piano_senza_date' => [
+        'title' => 'Plan without a start date',
+        'detail' => 'This gate approves the plan, and the project has no start date: a baseline without dates measures nothing. Set inizio with project.progetti.modifica.',
     ],
     'approvatore_non_disponibile' => [
         'title' => 'Approver not available',
@@ -694,7 +864,7 @@ return [
     ],
     'promemoria_gia_presente' => [
         'title' => 'Reminder already set',
-        'detail' => 'This to-do already has a reminder with that lead time: a second one is not created. You will find it in board.todo.elementi.promemoria.elenca; to change it, remove it with board.todo.elementi.promemoria.elimina. Do not repeat the request.',
+        'detail' => 'There is already a reminder with that lead time on this item for its recipient: a second one is not created. The ones you receive or created are returned by the list method on the same path; to change one, remove it with the delete method. Do not repeat the request.',
     ],
     'lista_gia_esistente' => [
         'title' => 'List already exists',
@@ -702,7 +872,7 @@ return [
     ],
     'collegamento_circolare' => [
         'title' => 'Circular link',
-        'detail' => 'A card cannot wait for itself, nor for a card that waits for it in turn, directly or through other cards: choose another card, or first remove the link that closes the loop.',
+        'detail' => 'This write would close a loop: a card, or a row of a plan, would end up waiting for itself, directly or through others. Choose another link, or first remove the one that closes the loop.',
     ],
     'catena_troppo_lunga' => [
         'title' => 'Chain of links too long',
@@ -736,6 +906,34 @@ return [
         'title' => 'Idempotency key reused',
         'detail' => 'This Idempotency-Key was already used with a different body: use a new key for a new request.',
     ],
+    'chiave_gia_registrata' => [
+        'title' => 'Key already registered',
+        'detail' => 'This public key is already registered, in this or an earlier version: versions do not change. Register a new key.',
+    ],
+    'proposta_non_valida' => [
+        'title' => 'Invalid proposal',
+        'detail' => 'The proposal was not accepted: the signature or the data do not match. Nothing has changed.',
+    ],
+    'proposta_scaduta' => [
+        'title' => 'Proposal expired',
+        'detail' => 'The proposal has expired and can no longer be run: the assistant can make a new one. Nothing has changed.',
+    ],
+    'proposta_scartata' => [
+        'title' => 'Proposal discarded',
+        'detail' => 'The proposal was discarded and will not run. If it is still needed, ask the assistant again.',
+    ],
+    'proposta_gia_decisa' => [
+        'title' => 'Proposal already decided',
+        'detail' => 'The proposal has already run or failed: it can no longer be discarded. Nothing has changed.',
+    ],
+    'sospeso_dallo_staff' => [
+        'title' => 'Suspended by staff',
+        'detail' => 'The assistant was suspended by the Zeiras staff (or by the system): only staff can lift it. Nothing has changed. The Slack settings can still be changed.',
+    ],
+    'persona_diversa' => [
+        'title' => 'Proposal for another person',
+        'detail' => 'The proposal is for someone else: only they can say yes. Nothing has changed.',
+    ],
     'troppe_richieste' => [
         'title' => 'Too many requests',
         // Una scelta plurale sui secondi di Retry-After, che RendeProblemi riempie (T7.1, D19).
@@ -745,6 +943,11 @@ return [
         'title' => 'Too many invitation codes',
         // Retry-After in secondi come troppe_richieste (#4166): il blocco dura 15 minuti dal quinto codice sbagliato.
         'detail' => '{0} Too many wrong invitation codes: try again now.|{1} Too many wrong invitation codes for this email or from this network: try again in :secondi second.|[2,*] Too many wrong invitation codes for this email or from this network: try again in :secondi seconds.',
+    ],
+    'troppi_codici_collegamento' => [
+        'title' => 'Too many link codes',
+        // Retry-After in secondi come troppi_codici_invito (#4288): il blocco dura 15 minuti dal quinto codice sbagliato.
+        'detail' => '{0} Too many wrong link codes: try again now.|{1} Too many wrong link codes: try again in :secondi second.|[2,*] Too many wrong link codes: try again in :secondi seconds.',
     ],
     'errore_interno' => [
         'title' => 'Internal error',
