@@ -856,6 +856,10 @@ return [
         'title' => 'Documento no en borrador',
         'detail' => 'El documento no está en borrador o ya tiene una versión emitida: esta escritura no se admite. Vuelve a leerlo con project.progetti.documenti.mostra.',
     ],
+    'documenti_cambiati' => [
+        'title' => 'Documentos cambiados',
+        'detail' => 'Los documentos de la fase no son los que leíste: se ha emitido o reabierto alguno. Vuelve a leer el gate con project.progetti.gate.mostra y decide de nuevo.',
+    ],
     'documento_gia_in_bozza' => [
         'title' => 'Documento ya en borrador',
         'detail' => 'El documento ya está en borrador: escribe en él. Vuelve a leerlo con project.progetti.documenti.mostra.',
