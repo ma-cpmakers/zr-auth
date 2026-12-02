@@ -837,6 +837,26 @@ return [
         'title' => 'Documentos cambiados',
         'detail' => 'Los documentos de la fase no son los que leíste: se ha emitido o reabierto alguno. Vuelve a leer el gate con project.progetti.gate.mostra y decide de nuevo.',
     ],
+    'versione_non_emessa' => [
+        'title' => 'Versión no emitida',
+        'detail' => 'El documento no tiene una versión emitida: un enlace solo comparte lo que está emitido. Emítelo con project.progetti.documenti.versioni.crea y vuelve a intentarlo.',
+    ],
+    'condivisione_non_ammessa' => [
+        'title' => 'Compartir no permitido',
+        'detail' => 'Los ajustes del workspace no admiten este enlace: vuelve a leerlos con project.impostazioni.mostra, o comparte el enlace solo con los miembros.',
+    ],
+    'link_non_valido' => [
+        'title' => 'Enlace no válido',
+        'detail' => 'Este enlace ya no es válido: puede haber caducado o haber sido revocado, o la dirección no es correcta. Pide un enlace nuevo a quien te lo envió.',
+    ],
+    'codice_errato' => [
+        'title' => 'Código incorrecto',
+        'detail' => 'El código no es el correcto. Comprueba las seis cifras que te comunicaron aparte e inténtalo de nuevo.',
+    ],
+    'troppi_tentativi' => [
+        'title' => 'Demasiados intentos',
+        'detail' => '{0} Demasiados códigos incorrectos para este enlace: inténtalo ahora.|{1} Demasiados códigos incorrectos para este enlace: inténtalo de nuevo en :secondi segundo.|[2,*] Demasiados códigos incorrectos para este enlace: inténtalo de nuevo en :secondi segundos.',
+    ],
     'documento_gia_in_bozza' => [
         'title' => 'Documento ya en borrador',
         'detail' => 'El documento ya está en borrador: escribe en él. Vuelve a leerlo con project.progetti.documenti.mostra.',

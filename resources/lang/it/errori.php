@@ -837,6 +837,26 @@ return [
         'title' => 'Documenti cambiati',
         'detail' => 'I documenti della fase non sono quelli che hai letto: ne è stato emesso o riaperto qualcuno. Rileggi il gate con project.progetti.gate.mostra e decidi di nuovo.',
     ],
+    'versione_non_emessa' => [
+        'title' => 'Versione non emessa',
+        'detail' => 'Il documento non ha una versione emessa: un link condivide solo ciò che è emesso. Emettilo con project.progetti.documenti.versioni.crea e riprova.',
+    ],
+    'condivisione_non_ammessa' => [
+        'title' => 'Condivisione non ammessa',
+        'detail' => 'Le scelte del workspace non ammettono questo link: rileggile con project.impostazioni.mostra, o dai il link ai soli membri.',
+    ],
+    'link_non_valido' => [
+        'title' => 'Link non valido',
+        'detail' => 'Questo link non è più valido: potrebbe essere scaduto o revocato, oppure l\'indirizzo non è giusto. Chiedi a chi te lo ha mandato un link nuovo.',
+    ],
+    'codice_errato' => [
+        'title' => 'Codice errato',
+        'detail' => 'Il codice non è quello giusto. Controlla le sei cifre che ti hanno comunicato a parte e riprova.',
+    ],
+    'troppi_tentativi' => [
+        'title' => 'Troppi tentativi',
+        'detail' => '{0} Troppi codici sbagliati per questo link: riprova adesso.|{1} Troppi codici sbagliati per questo link: riprova fra :secondi secondo.|[2,*] Troppi codici sbagliati per questo link: riprova fra :secondi secondi.',
+    ],
     'documento_gia_in_bozza' => [
         'title' => 'Documento già in bozza',
         'detail' => 'Il documento è già in bozza: si scrive su quella. Rileggilo con project.progetti.documenti.mostra.',

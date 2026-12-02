@@ -837,6 +837,26 @@ return [
         'title' => 'Documents changed',
         'detail' => 'The documents of the phase are not the ones you read: one has been issued or reopened since. Read the gate again with project.progetti.gate.mostra and decide again.',
     ],
+    'versione_non_emessa' => [
+        'title' => 'Version not issued',
+        'detail' => 'The document has no issued version: a link only shares what is issued. Issue it with project.progetti.documenti.versioni.crea and try again.',
+    ],
+    'condivisione_non_ammessa' => [
+        'title' => 'Sharing not allowed',
+        'detail' => 'The workspace settings do not allow this link: read them again with project.impostazioni.mostra, or share the link with members only.',
+    ],
+    'link_non_valido' => [
+        'title' => 'Invalid link',
+        'detail' => 'This link is no longer valid: it may have expired or been revoked, or the address is wrong. Ask whoever sent it for a new link.',
+    ],
+    'codice_errato' => [
+        'title' => 'Wrong code',
+        'detail' => 'The code is not the right one. Check the six digits you were given separately and try again.',
+    ],
+    'troppi_tentativi' => [
+        'title' => 'Too many attempts',
+        'detail' => '{0} Too many wrong codes for this link: try again now.|{1} Too many wrong codes for this link: try again in :secondi second.|[2,*] Too many wrong codes for this link: try again in :secondi seconds.',
+    ],
     'documento_gia_in_bozza' => [
         'title' => 'Document already a draft',
         'detail' => 'The document is already a draft: write on that one. Read it again with project.progetti.documenti.mostra.',
