@@ -25,8 +25,11 @@ trait Project
     use ProjectCronologia;
     use ProjectMonitoraggio;
     use ProjectRaci;
+    use ProjectRiepilogo;
     use ProjectRegistrazioni;
     use ProjectScrum;
+    use ProjectDomini;
+    use ProjectTolleranze;
     use ProjectSprint;
     use ProjectRetrospettiva;
     use ProjectRevisione;
@@ -585,7 +588,7 @@ trait Project
             'chiusure.*.nome' => ['bail', 'required', 'string', 'max:100', new NomeScritto],
         ];
         // Di un progetto Scrum si scrivono i soli campi che non sono del piano.
-        $campi = $this->modificaCrm($corpo, $progetto['tipo'] === 'scrum' ? array_intersect_key($regole, array_flip(['nome', 'area_id', 'descrizione'])) : $regole);
+        $campi = $this->modificaCrm($corpo, $progetto['tipo'] === 'scrum' ? array_intersect_key($regole, array_flip(['nome', 'area_id', 'descrizione', 'avvio_chiuso_il'])) : $regole);
         self::pretendiIlPiano($versione, $progetto);
 
         $valuta = $campi['valuta'] ?? $progetto['valuta'];
