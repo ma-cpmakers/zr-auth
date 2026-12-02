@@ -443,6 +443,8 @@ return [
     'prescrizioni_del_solo_esito' => 'prescrizioni solo se envían con el resultado con_prescrizioni.',
     'risolta_il_da_risolta' => 'risolta_il solo se escribe en una cuestión resuelta.',
     'registrazione_non_su_attivita' => 'Las horas se registran solo en una tarea.',
+    'ore_del_giorno' => 'En un día no se registran más de :max horas, sumando todos los proyectos.',
+    'data_registrata' => 'La fecha no puede superar un año desde hoy.',
     'ore_registrate' => 'Las horas son un número mayor que 0, como máximo :max, con dos decimales como máximo.',
     'voce_una_volta' => 'Cada partida se declara una sola vez en una petición.',
     'voce_tua' => 'Esta partida no está entre las tuyas de esta fila.',
