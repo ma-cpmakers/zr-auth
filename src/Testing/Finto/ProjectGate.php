@@ -60,6 +60,7 @@ trait ProjectGate
             'decisioni' => $this->decisioniDelGate($suo, $gate['id']),
             'approva_piano' => array_search($gate['padre_id'], $fasi, true) === 1 && ! isset($this->pianiInizialiDiProject[$suo['id']]),
             'versione_piano' => $suo['versione_piano'],
+            'documenti' => $this->documentiDelGate($suo, $gate),
             // Sul gate di chiusura c'è anche l'accettazione dei deliverable: chi decide non ha la vista «Chiusura».
         ] + (self::gateDiChiusuraDiProject($suo) === $gate['id'] ? ['accettazione' => $this->voceAccettazioneDeiDeliverable($suo, $chi)] : [])]];
     }
@@ -259,6 +260,10 @@ trait ProjectGate
                 'prescrizioni' => ['bail', 'sometimes', 'array', 'list', 'max:'.self::PRESCRIZIONI_DI_UN_GATE],
                 'prescrizioni.*' => ['bail', 'required', 'string', 'max:2000'],
                 'versione_piano' => ['bail', 'required', 'integer:strict', 'min:1'],
+                'documenti_letti' => ['bail', 'sometimes', 'array', 'list', 'max:50'],
+                'documenti_letti.*' => ['bail', 'required', 'array'],
+                'documenti_letti.*.documento_id' => ['bail', 'required', 'string', 'max:26'],
+                'documenti_letti.*.versione' => ['bail', 'required', 'integer:strict', 'min:1', 'max:65535'],
             ]);
 
             if ($dati['esito'] !== 'con_prescrizioni' && ($dati['prescrizioni'] ?? []) !== []) {
@@ -293,6 +298,21 @@ trait ProjectGate
                 throw new Problema('piano_senza_date');
             }
 
+            // Si approva solo ciò che si è visto: i documenti della fase sono quelli letti, o niente è scritto. Conta solo con «approvato».
+            $documenti = $approvato ? $this->documentiDaApprovare($suo, $gate) : [];
+
+            if ($approvato) {
+                $chiave = fn (array $voce) => strtolower($voce['documento_id']).'#'.$voce['versione'];
+                $attese = array_unique(array_map($chiave, $documenti));
+                $viste = array_unique(array_map($chiave, $dati['documenti_letti'] ?? []));
+                sort($attese);
+                sort($viste);
+
+                if ($attese !== $viste) {
+                    throw new Problema('documenti_cambiati');
+                }
+            }
+
             $comitato = $suo['decide'] === 'comitato';
             // Il decisore è chi chiama quando decide lui; altrimenti chi la Governance indica, a nome del quale si registra.
             $nomina = $comitato ? $sua : ($sua ?? $nomine[0]);
@@ -304,7 +324,7 @@ trait ProjectGate
             $oggi = $this->oggiDi($chi['persona']);
             $decisore = $comitato ? null : $nomina['nominativo_id'];
             $this->decisioniDiGate[] = [
-                'progetto' => $suo['id'], 'riga_id' => $gate['id'], 'esito' => $esito, 'motivo' => $dati['motivo'] ?? null,
+                'id' => $idDecisione = self::id(), 'progetto' => $suo['id'], 'riga_id' => $gate['id'], 'esito' => $esito, 'motivo' => $dati['motivo'] ?? null,
                 'prescrizioni' => $prescrizioni, 'decisore_id' => $decisore, 'comitato' => $comitato, 'decisore_gestisce' => $gestisce,
                 'registrata_da' => $comitato || $sua === null ? $chi['persona'] : null, 'creata_il' => $ora,
             ];
@@ -321,6 +341,13 @@ trait ProjectGate
 
             $suo = $this->salvaProgetto($suo, $chi);
             $versione = null;
+
+            // Le versioni emesse passano ad approvate, con la decisione che le ha approvate.
+            foreach ($documenti as $voce) {
+                $uno = $this->suoDocumento($suo['id'], $voce['documento_id']);
+                $uno['versioni'] = array_map(fn (array $v) => $v['numero'] === $voce['versione'] ? [...$v, 'stato' => 'approvato', 'approvata_decisione' => $idDecisione] : $v, $uno['versioni']);
+                $this->documentiDiProject[$suo['id']][$uno['id']] = [...$uno, 'stato' => 'approvato'];
+            }
 
             // Come «Gate» stanno in cronologia la decisione e il piano che nasce.
             $inCronologia = fn (string $tipo, string $id, string $nome, string $dato, mixed $prima, mixed $dopo) => $this->cronologieDiProject[$suo['id']][] = [

@@ -833,6 +833,10 @@ return [
         'title' => 'Documento non in bozza',
         'detail' => 'Il documento non è in bozza o ha già una versione emessa: questa scrittura non si fa. Rileggilo con project.progetti.documenti.mostra.',
     ],
+    'documenti_cambiati' => [
+        'title' => 'Documenti cambiati',
+        'detail' => 'I documenti della fase non sono quelli che hai letto: ne è stato emesso o riaperto qualcuno. Rileggi il gate con project.progetti.gate.mostra e decidi di nuovo.',
+    ],
     'documento_gia_in_bozza' => [
         'title' => 'Documento già in bozza',
         'detail' => 'Il documento è già in bozza: si scrive su quella. Rileggilo con project.progetti.documenti.mostra.',

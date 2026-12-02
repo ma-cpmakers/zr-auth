@@ -833,6 +833,10 @@ return [
         'title' => 'Document not in draft',
         'detail' => 'The document is not a draft or already has an issued version: this write is not allowed. Read it again with project.progetti.documenti.mostra.',
     ],
+    'documenti_cambiati' => [
+        'title' => 'Documents changed',
+        'detail' => 'The documents of the phase are not the ones you read: one has been issued or reopened since. Read the gate again with project.progetti.gate.mostra and decide again.',
+    ],
     'documento_gia_in_bozza' => [
         'title' => 'Document already a draft',
         'detail' => 'The document is already a draft: write on that one. Read it again with project.progetti.documenti.mostra.',

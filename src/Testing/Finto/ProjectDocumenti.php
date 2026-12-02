@@ -362,7 +362,29 @@ trait ProjectDocumenti
             'id' => $versione['id'], 'numero' => $versione['numero'], 'stato' => $versione['stato'],
             'emessa_il' => $versione['emessa_il']->utc()->format('Y-m-d\TH:i:s.v\Z'),
             'emessa_da' => $this->autoreDiDocumento($progetto, $versione['emessa_da']),
-            'approvazione' => null,
+            'approvazione' => $this->approvazioneDellaVersione($progetto, $versione),
+        ];
+    }
+
+    /**
+     * Il gate che ha approvato la versione, chi ha deciso e quando, coi nomi di adesso; null per una versione non approvata.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $versione
+     * @return array{gate: array{riga_id: string, nome: string}, decisore: array{nome: string|null, rimosso: bool}|null, il: string}|null
+     */
+    private function approvazioneDellaVersione(array $progetto, array $versione): ?array
+    {
+        $decisione = collect($this->decisioniDiGate)->firstWhere('id', $versione['approvata_decisione'] ?? null);
+
+        if ($decisione === null) {
+            return null;
+        }
+
+        return [
+            'gate' => ['riga_id' => $decisione['riga_id'], 'nome' => (string) ($progetto['righe'][$decisione['riga_id']]['nome'] ?? '')],
+            'decisore' => ($nome = $this->nomeDelNominativo($decisione['decisore_id'], $progetto['workspace'])) === null ? null : ['nome' => $nome['nome'], 'rimosso' => $nome['rimosso']],
+            'il' => self::iso($decisione['creata_il']),
         ];
     }
 
@@ -834,9 +856,79 @@ trait ProjectDocumenti
             'superato' => false,
             'ultima_modifica' => $autore,
             'emissione' => $corrente === null ? null : ['il' => $corrente['emessa_il'], 'da' => $corrente['emessa_da']],
-            'approvazione' => null,
+            'approvazione' => $corrente['approvazione'] ?? null,
             'parti_dal_progetto' => count(array_filter($parti, fn (array $parte) => $parte['genere'] === 'blocco' && ! $parte['tolta'])),
         ];
+    }
+
+    /**
+     * I modelli dei documenti di questa fase, come App\Project\DocumentiDelGate::momenti: il suo momento (avvio la prima fase, pianificazione la seconda,
+     * chiusura l'ultima) e «ogni gate»; mai «ogni periodo».
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $gate
+     * @return list<string>
+     */
+    private function modelliDelGate(array $progetto, array $gate): array
+    {
+        $fasi = self::fasiDiProject(new AlberoDiProject($progetto['righe']));
+        $posto = array_search($gate['padre_id'], $fasi, true);
+        $momenti = ['ogni_gate'];
+
+        if ($posto === 0) {
+            $momenti[] = 'avvio';
+        }
+
+        if ($posto === 1) {
+            $momenti[] = 'pianificazione';
+        }
+
+        if ($posto !== false && $posto === count($fasi) - 1) {
+            $momenti[] = 'chiusura';
+        }
+
+        return array_values(array_filter(array_map('strval', array_keys(self::modelliDelMetodo($progetto['tipo']))), fn (string $modello) => in_array(self::modelliDiBase()[$modello]['momento'], $momenti, true)));
+    }
+
+    /**
+     * Le voci dei documenti della fase del gate, come `documenti.elenca`: anche quelli da preparare.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $gate
+     * @return list<array<string, mixed>>
+     */
+    private function documentiDelGate(array $progetto, array $gate): array
+    {
+        $lingua = $this->linguaDeiModelli();
+
+        return array_map(fn (string $modello) => $this->voceDiDocumento($progetto, $modello, $lingua), $this->modelliDelGate($progetto, $gate));
+    }
+
+    /**
+     * Le versioni che «approvato» approverebbe adesso: l'ultima emessa dei documenti della fase e quella degli «ogni gate» a posto. Un documento riaperto non c'è.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $gate
+     * @return list<array{documento_id: string, versione: int}>
+     */
+    private function documentiDaApprovare(array $progetto, array $gate): array
+    {
+        $modelli = $this->modelliDelGate($progetto, $gate);
+        $approvabili = [];
+
+        foreach ($this->documentiDiProject[$progetto['id']] ?? [] as $documento) {
+            if (! in_array($documento['modello'], $modelli, true) || $documento['stato'] !== 'emesso') {
+                continue;
+            }
+
+            if (self::modelliDiBase()[$documento['modello']]['momento'] === 'ogni_gate' && ! $this->aPostoIlDocumento($progetto, 'ogni_gate', $documento)) {
+                continue;
+            }
+
+            $approvabili[] = ['documento_id' => $documento['id'], 'versione' => $documento['versione']];
+        }
+
+        return $approvabili;
     }
 
     /** @param array<string, mixed> $progetto */
