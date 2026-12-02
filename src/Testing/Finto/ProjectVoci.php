@@ -166,6 +166,7 @@ trait ProjectVoci
             'dod_spuntati.*' => ['bail', 'required', 'string', 'max:64', 'distinct:ignore_case'],
             'serve_allo_obiettivo' => ['bail', 'filled', 'boolean:strict'],
             'rispetta_dod' => ['bail', 'filled', 'boolean:strict'],
+            'rilascio_id' => ['bail', 'nullable', 'string', 'max:64'],
         ]);
         $sua = self::voceDelProgetto($suo, $voce);
 
@@ -173,13 +174,20 @@ trait ProjectVoci
             throw new Problema('precondizione_fallita');
         }
 
-        // `rispetta_dod`, da solo, si scrive anche sulle voci di uno Sprint chiuso.
-        if (array_keys($campi) !== ['rispetta_dod']) {
+        // Il finto non ha rilasci: `null` non scrive niente e un id non è di questo progetto (di un'epica o di una sottoattività, un valore non ammesso).
+        if (($campi['rilascio_id'] ?? null) !== null) {
+            $primoLivello = $sua['tipo'] !== 'epica' && $sua['padre_id'] === null;
+
+            throw $this->erroreCrm('rilascio_id', $primoLivello ? 'regole.rilascio_del_progetto' : 'regole.rilascio_di_primo_livello', $primoLivello ? 'non_trovato' : 'valore_non_ammesso', ['attribute' => 'rilascio_id']);
+        }
+
+        // `rispetta_dod` e `rilascio_id`, da soli, si scrivono anche sulle voci di uno Sprint chiuso.
+        if (array_diff(array_keys($campi), ['rispetta_dod', 'rilascio_id']) !== []) {
             self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
         }
 
         $this->pretendiScrivibiliNelloSprint($suo, $sua, $campi);
-        $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, array_diff_key($campi, ['stato' => 1, 'dod_spuntati' => 1, 'serve_allo_obiettivo' => 1, 'rispetta_dod' => 1]));
+        $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, array_diff_key($campi, ['stato' => 1, 'dod_spuntati' => 1, 'serve_allo_obiettivo' => 1, 'rispetta_dod' => 1, 'rilascio_id' => 1]));
         $dopo = $this->scrittaNelloSprint($suo, $sua, $dopo, $campi);
 
         if (array_key_exists('rispetta_dod', $campi)) {
