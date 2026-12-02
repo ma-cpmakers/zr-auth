@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 /**
  * I documenti di un progetto nel backoffice finto (#4588, zr-project R-24): `project.progetti.documenti.elenca`, `.crea`, `.mostra`,
  * `.modifica`, `.elimina`, `.parti.crea`, `.parti.modifica`, `.parti.elimina`, `.ripristino.crea`, `.versioni.crea`, `.versioni.elenca`,
- * `.versioni.mostra` e `.bozza.crea`, con le parti materializzate dal modello del workspace e le scadenze calcolate come nel backoffice.
+ * `.versioni.mostra`, `.bozza.crea`, `.parti.file.crea` e `.parti.file.mostra`, con le parti materializzate dal modello del workspace e le scadenze calcolate come nel backoffice.
  */
 trait ProjectDocumenti
 {
@@ -20,6 +20,10 @@ trait ProjectDocumenti
     private const PARTI_PER_DOCUMENTO = 100;
 
     private const VERSIONI_PER_DOCUMENTO = 200;
+
+    private const FILE_DI_PARTE_BYTE = 25 * 1024 * 1024;
+
+    private const IMMAGINI_DI_PARTE = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
     private const FORME_DELLE_PARTI = [
         'testo' => ['paragrafo', 'titolo', 'elenco', 'tabella', 'nota'],
@@ -782,7 +786,7 @@ trait ProjectDocumenti
     {
         $dati = array_replace(array_fill_keys(self::CAMPI_DI_UNA_PARTE_DI_DOCUMENTO, null), $parte['per_lingua'][$lingua], ['id' => $parte['id'], 'tolta' => $parte['tolta']]);
 
-        return [...$dati, 'titolo' => $parte['titolo'] ?? $dati['titolo'], 'testo' => $parte['testo'] ?? $dati['testo'], 'riservata' => false];
+        return [...$dati, 'titolo' => $parte['titolo'] ?? $dati['titolo'], 'testo' => $parte['testo'] ?? $dati['testo'], 'riservata' => false, 'file' => $parte['file'] ?? null];
     }
 
     /** @return array<string, mixed> */
@@ -855,5 +859,131 @@ trait ProjectDocumenti
         $data = $voce['gate']['data'] ?? null;
 
         return $data === null ? null : (new CalendarioDiProject($this->paeseDiProject($progetto), $progetto['chiusure']))->prima($data, 3);
+    }
+
+    /**
+     * Il file di una parte `allegato`, o `proprio` di forma `immagine` con un'immagine (DocumentiFileController::crea): `multipart/form-data` col solo campo `file`, solo chi gestisce e solo in
+     * bozza. Un secondo file sostituisce il primo, che il finto tiene (`file_depositati`) perché una versione emessa lo ricorda. Niente Annulla, niente scrittura del piano: il documento dice
+     * solo chi l'ha cambiato. Il finto non ha antivirus (ogni file è `non_scansionato`), non rifiuta eseguibili e non conta la quota del workspace.
+     *
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaFileDiParte(Request $richiesta, string $progetto, string $documento, string $parte): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $this->soloChiGestisceIlProgetto($suo, $chi);
+        $this->parteVivaInBozza($this->suoDocumento($suo['id'], $documento), $parte);
+        [$nome, $contenuto] = $this->fileDiUnaParteDalForm($richiesta);
+        $tipo = (new \finfo(FILEINFO_MIME_TYPE))->buffer($contenuto);
+        $tipo = is_string($tipo) && $tipo !== '' ? strtolower($tipo) : 'application/octet-stream';
+        $impronta = ['corpo' => ['file' => hash('sha256', $contenuto)], 'percorso' => ['progetto' => $progetto, 'documento' => $documento, 'parte' => $parte]];
+
+        return $this->conIdempotenza($richiesta, 'project.progetti.documenti.parti.file.crea', $chi, $impronta, function () use ($chi, $progetto, $documento, $parte, $nome, $contenuto, $tipo) {
+            $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+            $uno = $this->suoDocumento($suo['id'], $documento);
+            $indice = $this->parteVivaInBozza($uno, $parte);
+            $sua = $uno['parti'][$indice];
+            $delModello = $sua['per_lingua'][$uno['lingua']];
+
+            if (! ($delModello['genere'] === 'allegato' || ($delModello['genere'] === 'proprio' && $delModello['forma'] === 'immagine' && in_array($tipo, self::IMMAGINI_DI_PARTE, true)))) {
+                throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.in', ['attribute' => $this->testi->nome('file')]), 'regola' => 'valore_non_ammesso', 'pointer' => '#/file']]);
+            }
+
+            $id = self::id();
+            $voce = ['id' => $id, 'nome' => $nome, 'dimensione' => strlen($contenuto), 'mime' => $tipo, 'stato' => 'non_scansionato', 'creato_il' => self::iso(now()->toImmutable()->startOfMillisecond())];
+            $uno['parti'][$indice]['file'] = $voce;
+            $uno['file_depositati'][$id] = [...$voce, 'contenuto' => $contenuto];
+            $this->documentiDiProject[$suo['id']][$uno['id']] = [...$uno, 'modificato_il' => now()->toImmutable()->startOfMillisecond(), 'modificato_da' => $chi['persona']];
+
+            return [201, ['data' => $voce], ['Location' => "/v1/project/progetti/{$suo['id']}/documenti/{$uno['id']}/parti/{$sua['id']}/file"]];
+        });
+    }
+
+    /**
+     * Il contenuto del file della parte (DocumentiFileController::mostra): con `versione` quello che la versione emessa ricorda, anche se la bozza dopo l'ha sostituito. Una parte senza file o
+     * di un altro documento è 404.
+     *
+     * @return array{int, string, array<string, string>}
+     */
+    private function mostraFileDiParte(Request $richiesta, string $progetto, string $documento, string $parte): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $campi = $this->testi->validaQuery(self::query($richiesta), ['versione' => ['sometimes', 'bail', 'integer', 'min:1', 'max:65535']]);
+        $uno = $this->suoDocumento($suo['id'], $documento);
+        $numero = isset($campi['versione']) ? (int) $campi['versione'] : null;
+
+        if ($numero === null || ($numero === $uno['versione'] && $uno['stato'] === 'bozza')) {
+            $sua = $uno['parti'][$this->indiceDellaParte($uno['parti'], $parte)];
+            $voluto = $sua['file']['id'] ?? null;
+        } else {
+            $copia = collect($this->suaVersione($uno, $numero)['parti'])->firstWhere('id', strtolower($parte));
+            $voluto = $copia['file']['id'] ?? null;
+        }
+
+        $file = $voluto === null ? throw new Problema('non_trovato') : ($uno['file_depositati'][$voluto] ?? throw new Problema('non_trovato'));
+
+        return [200, $file['contenuto'], [
+            'Content-Type' => 'application/octet-stream', 'Content-Length' => (string) strlen($file['contenuto']),
+            'Content-Disposition' => 'attachment; filename="'.str_replace(['"', '\\'], '_', $file['nome']).'"',
+            'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
+        ]];
+    }
+
+    /**
+     * Il documento dev'essere in bozza (409 `documento_non_in_bozza`) e la parte viva (404).
+     *
+     * @param  array<string, mixed>  $documento
+     */
+    private function parteVivaInBozza(array $documento, string $parte): int
+    {
+        if ($documento['stato'] !== 'bozza') {
+            throw new Problema('documento_non_in_bozza');
+        }
+
+        $indice = $this->indiceDellaParte($documento['parti'], $parte);
+
+        return $documento['parti'][$indice]['tolta'] ? throw new Problema('non_trovato') : $indice;
+    }
+
+    /** @return array{string, string} il nome e i byte del solo campo `file` del multipart; ogni altro campo è `campo_estraneo` */
+    private function fileDiUnaParteDalForm(Request $richiesta): array
+    {
+        $file = null;
+        $errori = [];
+        $lette = $richiesta->method() === 'POST' && $richiesta->isMultipart() ? $richiesta->data() : [];
+
+        foreach ($lette as $pezzo) {
+            if (! is_array($pezzo) || ! isset($pezzo['name']) || $pezzo['name'] === '_method') {
+                continue;
+            }
+
+            $contenuto = $pezzo['contents'] ?? '';
+            $contenuto = is_resource($contenuto) ? (string) stream_get_contents($contenuto) : (string) $contenuto;
+
+            if ($pezzo['name'] === 'file' && isset($pezzo['filename'])) {
+                $nome = trim(mb_substr(basename(str_replace('\\', '/', (string) $pezzo['filename'])), 0, 255));
+                $file = [$nome === '' ? 'file' : $nome, $contenuto];
+
+                continue;
+            }
+
+            $errori[] = ['detail' => $this->testi->testo('validation.prohibited', ['attribute' => $this->testi->nome((string) $pezzo['name'])]), 'regola' => 'campo_estraneo', 'pointer' => '#/'.$pezzo['name']];
+        }
+
+        if ($file !== null && strlen($file[1]) > self::FILE_DI_PARTE_BYTE) {
+            throw new Problema('file_troppo_grande');
+        }
+
+        if ($file === null) {
+            $errori[] = ['detail' => $this->testi->testo('validation.required', ['attribute' => $this->testi->nome('file')]), 'regola' => 'obbligatorio', 'pointer' => '#/file'];
+        }
+
+        if ($errori !== [] || $file === null) {
+            throw new Problema('dati_non_validi', $errori);
+        }
+
+        return $file;
     }
 }
