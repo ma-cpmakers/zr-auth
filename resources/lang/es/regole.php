@@ -360,6 +360,8 @@ return [
     'product_goal_nuovo_in_corso' => 'Un Product Goal nuevo empieza en curso: el estado se cambia después.',
     'nome_della_sola_scala_propria' => 'El nombre va solo con la escala propia.',
     'criterio_del_progetto' => 'El criterio no forma parte de la Definition of Done de este proyecto.',
+    'rilascio_di_primo_livello' => 'Solo un elemento de primer nivel, no una épica, tiene lanzamiento: una subtarea tiene el de su elemento principal.',
+    'rilascio_del_progetto' => 'El lanzamiento no es de este proyecto.',
     'voce_del_progetto' => 'El elemento no forma parte de este proyecto.',
     'voce_del_backlog' => 'El elemento no está en el Product Backlog de este proyecto.',
     'epica_del_progetto' => 'La épica no forma parte de este proyecto.',

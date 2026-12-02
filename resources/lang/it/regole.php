@@ -361,6 +361,8 @@ return [
     'product_goal_nuovo_in_corso' => 'Un Product Goal nuovo parte in corso: lo stato si cambia dopo.',
     'nome_della_sola_scala_propria' => 'Il nome si scrive solo con la scala propria.',
     'criterio_del_progetto' => 'Il criterio non è fra quelli della Definition of Done di questo progetto.',
+    'rilascio_di_primo_livello' => 'Solo una voce di primo livello, non un’epica, ha un rilascio: una sottoattività ha quello della voce madre.',
+    'rilascio_del_progetto' => 'Il rilascio non è fra quelli di questo progetto.',
     'voce_del_progetto' => 'La voce non è fra quelle di questo progetto.',
     'voce_del_backlog' => 'La voce non è nel Product Backlog di questo progetto.',
     'epica_del_progetto' => 'L’epica non è fra quelle di questo progetto.',

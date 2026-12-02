@@ -129,6 +129,22 @@ return [
         'title' => 'Voce finita',
         'detail' => 'Una voce «fatto» non si ristima e non passa a un tipo senza punti: prima rimettila in un altro stato. Il metodo non ha scritto niente.',
     ],
+    'rilascio_uscito' => [
+        'title' => 'Rilascio già uscito',
+        'detail' => 'Un rilascio uscito non cambia data e non riceve voci: nome e note si cambiano ancora. Il metodo non ha scritto niente.',
+    ],
+    'voce_rilasciata' => [
+        'title' => 'Voce rilasciata',
+        'detail' => 'Una voce di un rilascio uscito resta «fatto» e nel suo rilascio: non cambia rilascio, non esce da «fatto», non rientra dalla Review, non esce dallo Sprint e non si elimina. Il metodo non ha scritto niente.',
+    ],
+    'senza_voci' => [
+        'title' => 'Rilascio senza voci',
+        'detail' => 'Un rilascio esce con almeno una voce: collegane una con `project.progetti.voci.modifica` e ripeti.',
+    ],
+    'voci_non_finite' => [
+        'title' => 'Voci non finite',
+        'detail' => 'Un rilascio esce solo con tutte le voci in «fatto»: finiscile o scollegale e ripeti. Il metodo non ha scritto niente.',
+    ],
     'carte_scoperte' => [
         'title' => 'Carte già scoperte',
         'detail' => 'Le carte di questo giro sono scoperte: il voto non si cambia più. Il metodo non ha scritto niente.',
@@ -301,6 +317,7 @@ return [
             'sprint_pianificati_per_progetto' => 'Lo Sprint pianificato c’è già: ce n’è al più :tetto. Avvialo prima di prepararne un altro.',
             'sprint_per_progetto' => 'Il progetto ha già il massimo di :tetto Sprint, annullati compresi.',
             'giri_per_voto' => 'Il voto ha già il massimo di :tetto giri. Fissa la stima, o chiudi il voto e riaprilo.',
+            'rilasci_per_progetto' => 'Il progetto ha già il massimo di :tetto rilasci. Non si eliminano: tienili per la cronologia.',
             'voci_per_sprint_di_scrum' => 'Uno Sprint ha al più :tetto voci di primo livello. Togline una e ripeti.',
             'voci_per_progetto' => 'Il progetto ha già il massimo di :tetto voci. Eliminane una e ripeti.',
             'criteri_per_voce' => 'La voce ha già il massimo di :tetto criteri. Eliminane uno e ripeti.',

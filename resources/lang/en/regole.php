@@ -360,6 +360,8 @@ return [
     'product_goal_nuovo_in_corso' => 'A new Product Goal starts in progress: change its status afterwards.',
     'nome_della_sola_scala_propria' => 'The name goes only with a custom scale.',
     'criterio_del_progetto' => 'This criterion is not part of the Definition of Done of this project.',
+    'rilascio_di_primo_livello' => 'Only a first-level item, not an epic, has a release: a subtask has the release of its parent item.',
+    'rilascio_del_progetto' => 'This release is not part of this project.',
     'voce_del_progetto' => 'This item is not part of this project.',
     'voce_del_backlog' => 'This item is not in the Product Backlog of this project.',
     'epica_del_progetto' => 'This epic is not part of this project.',

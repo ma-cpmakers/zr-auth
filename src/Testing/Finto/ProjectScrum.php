@@ -304,7 +304,7 @@ trait ProjectScrum
         return [
             'consegnato' => [
                 'sprint_chiusi' => count($nellUnita), 'completate' => (int) array_sum(array_column($nellUnita, 'completate')),
-                'unita' => $ultimo['velocita_unita'] ?? null,
+                'unita' => $ultimo['velocita_unita'] ?? null, 'rilasci_usciti' => 0, 'prossimo_rilascio' => null,
             ],
             'backlog' => [
                 'voci' => count($backlog), 'punti' => $punti($backlog), 'pronte' => count($pronte), 'punti_pronte' => $punti($pronte),

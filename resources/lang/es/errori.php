@@ -129,6 +129,22 @@ return [
         'title' => 'Elemento terminado',
         'detail' => 'Un elemento «terminado» no se vuelve a estimar ni pasa a un tipo sin puntos: ponlo antes en otro estado. No se ha escrito nada.',
     ],
+    'rilascio_uscito' => [
+        'title' => 'Lanzamiento ya realizado',
+        'detail' => 'Un lanzamiento realizado ya no cambia de fecha ni recibe elementos: el nombre y las notas aún se pueden cambiar. No se ha escrito nada.',
+    ],
+    'voce_rilasciata' => [
+        'title' => 'Elemento lanzado',
+        'detail' => 'Un elemento de un lanzamiento realizado sigue «terminado» y en su lanzamiento: no cambia de lanzamiento, no sale de «terminado», no vuelve de la Review, no sale de su Sprint ni se elimina. No se ha escrito nada.',
+    ],
+    'senza_voci' => [
+        'title' => 'Lanzamiento sin elementos',
+        'detail' => 'Un lanzamiento sale con al menos un elemento: vincula uno con `project.progetti.voci.modifica` y repite.',
+    ],
+    'voci_non_finite' => [
+        'title' => 'Elementos sin terminar',
+        'detail' => 'Un lanzamiento sale solo con todos los elementos «terminados»: termínalos o desvincúlalos y repite. No se ha escrito nada.',
+    ],
     'carte_scoperte' => [
         'title' => 'Cartas ya descubiertas',
         'detail' => 'Las cartas de esta ronda están descubiertas: el voto ya no se cambia. No se ha escrito nada.',
@@ -301,6 +317,7 @@ return [
             'sprint_pianificati_per_progetto' => 'Ya hay un Sprint planificado: como máximo :tetto. Inícialo antes de preparar otro.',
             'sprint_per_progetto' => 'El proyecto ya tiene el máximo de :tetto Sprints, incluidos los cancelados.',
             'giri_per_voto' => 'Esta votación ya tiene el máximo de :tetto rondas. Fija la estimación, o cierra la votación y vuelve a abrirla.',
+            'rilasci_per_progetto' => 'El proyecto ya tiene el máximo de :tetto lanzamientos.',
             'voci_per_sprint_di_scrum' => 'Un Sprint tiene como máximo :tetto elementos de primer nivel. Quita uno y repite.',
             'voci_per_progetto' => 'El proyecto ya tiene el máximo de :tetto elementos. Elimina uno y repite.',
             'criteri_per_voce' => 'El elemento ya tiene el máximo de :tetto criterios. Elimina uno y repite.',

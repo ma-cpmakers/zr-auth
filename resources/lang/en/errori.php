@@ -129,6 +129,22 @@ return [
         'title' => 'Finished item',
         'detail' => 'A “done” item cannot be re-estimated or turned into a type without points: move it to another state first. Nothing was written.',
     ],
+    'rilascio_uscito' => [
+        'title' => 'Release already out',
+        'detail' => 'A released release no longer changes its date or takes items: name and notes can still change. Nothing was written.',
+    ],
+    'voce_rilasciata' => [
+        'title' => 'Released item',
+        'detail' => 'An item of a released release stays “done” and in its release: it cannot change release, leave “done”, come back from the Review, leave its Sprint or be deleted. Nothing was written.',
+    ],
+    'senza_voci' => [
+        'title' => 'Release without items',
+        'detail' => 'A release goes out with at least one item: link one with `project.progetti.voci.modifica` and try again.',
+    ],
+    'voci_non_finite' => [
+        'title' => 'Items not done',
+        'detail' => 'A release goes out only with all items “done”: finish them or unlink them and try again. Nothing was written.',
+    ],
     'carte_scoperte' => [
         'title' => 'Cards already revealed',
         'detail' => 'The cards of this round are revealed: votes can no longer change. Nothing was written.',
@@ -301,6 +317,7 @@ return [
             'sprint_pianificati_per_progetto' => 'A planned Sprint already exists: there is at most :tetto. Start it before preparing another one.',
             'sprint_per_progetto' => 'The project already has the maximum of :tetto Sprints, cancelled ones included.',
             'giri_per_voto' => 'This vote already has the maximum of :tetto rounds. Set the estimate, or close the vote and open it again.',
+            'rilasci_per_progetto' => 'The project already has the maximum of :tetto releases.',
             'voci_per_sprint_di_scrum' => 'A Sprint holds at most :tetto first-level items. Remove one and try again.',
             'voci_per_progetto' => 'The project already has the maximum of :tetto items. Delete one and try again.',
             'criteri_per_voce' => 'The item already has the maximum of :tetto criteria. Delete one and try again.',
