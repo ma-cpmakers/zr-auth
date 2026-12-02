@@ -145,6 +145,7 @@ final class BackofficeFinto
     use \Zeiras\Auth\Testing\Finto\AziendeLogo;
     use \Zeiras\Auth\Testing\Finto\Project;
     use \Zeiras\Auth\Testing\Finto\ProjectDelega;
+    use \Zeiras\Auth\Testing\Finto\ProjectLink;
     use \Zeiras\Auth\Testing\Finto\ProjectAnteprime;
     use \Zeiras\Auth\Testing\Finto\ProjectRichieste;
     use \Zeiras\Auth\Testing\Finto\ProjectGate;
@@ -546,6 +547,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.crea'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.elimina'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/delega$#', 'project.progetti.delega.modifica'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/link/([^/]+)$#', 'project.progetti.link.modifica'],
         ['POST', '#^/v1/project/progetti/([^/]+)/piano/anteprime$#', 'project.progetti.piano.anteprime.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.crea'],
@@ -2052,6 +2054,7 @@ final class BackofficeFinto
                 'project.progetti.chiusura.conferma.crea' => $this->chiudiProgetto($richiesta, $corpo, $parametri[0]),
                 'project.progetti.chiusura.conferma.elimina' => $this->riapriProgetto($richiesta, $parametri[0]),
                 'project.progetti.delega.modifica' => $this->modificaDelegaDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.link.modifica' => $this->modificaLinkDiProject($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.piano.anteprime.crea' => $this->provaUnAnteprima($richiesta, $corpo, $parametri[0]),
                 'project.progetti.richieste.elenca' => $this->elencaRichiesteDiProject($richiesta, $parametri[0]),
                 'project.progetti.richieste.crea' => $this->creaRichiestaDiProject($richiesta, $corpo, $parametri[0]),
