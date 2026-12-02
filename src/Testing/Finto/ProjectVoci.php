@@ -1146,6 +1146,7 @@ trait ProjectVoci
             'numero_commenti' => count(self::commentiDellaRigaDelPiano($progetto, $voce['id'], 'voci')),
             'n_allegati' => count(array_filter(self::allegatiDellaRigaDelPiano($progetto, $voce['id'], 'voci'), fn (array $allegato) => $this->vedeAllegato($allegato, $chi))),
             'n_collegamenti_crm' => count(self::collegamentiDellaRiga($progetto, $voce['id'], 'voci')),
+            'da_scheda_id' => $voce['da_scheda_id'] ?? null,
             'creata_il' => self::iso($voce['creata_il']),
             'aggiornata_il' => self::iso($voce['aggiornata_il']),
         ];
@@ -1161,7 +1162,7 @@ trait ProjectVoci
     private function rispostaDellaVoce(array $progetto, string $id, array $chi): array
     {
         $forma = $this->formaDellaVoceScrum($progetto, $progetto['voci'][$id], self::postiDelBacklog($progetto), $chi);
-        $fuori = ['posizione' => true, 'ferma_da_giorni' => true, 'numero_commenti' => true, 'n_allegati' => true, 'n_collegamenti_crm' => true];
+        $fuori = ['posizione' => true, 'ferma_da_giorni' => true, 'numero_commenti' => true, 'n_allegati' => true, 'n_collegamenti_crm' => true, 'da_scheda_id' => true];
 
         return [200, ['data' => $forma], ['ETag' => '"'.hash('xxh128', (string) json_encode(array_diff_key($forma, $fuori))).'"']];
     }
