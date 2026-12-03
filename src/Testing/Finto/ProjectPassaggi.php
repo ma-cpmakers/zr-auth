@@ -120,7 +120,7 @@ trait ProjectPassaggi
             $this->passaggiDiProject[$id] = [
                 'id' => $id, 'workspace' => $chi['workspace'], 'board_id' => $piano['board']['id'], 'progetto_id' => $progetto['id'], 'tipo' => 'scrum', 'fatto_da' => $chi['persona'],
                 'creata_il' => $ora, 'annullato_il' => null, 'board_chiuse' => [['board_id' => $piano['board']['id'], 'stato_di_prima' => 'attiva']], 'sprint' => [],
-                'riepilogo' => [...$anteprima['si_porta'], 'inizio' => $anteprima['resta']['inizio']],
+                'riepilogo' => [...$anteprima['si_porta'], 'inizio' => $anteprima['resta']['inizio'], 'resta' => $anteprima['resta']],
             ];
             $this->boards[$piano['board']['id']]['stato'] = 'chiusa';
             $this->boards[$piano['board']['id']]['chiusa_il'] = $ora;
@@ -585,7 +585,7 @@ trait ProjectPassaggi
             'id' => $id, 'workspace' => $chi['workspace'], 'nomine' => $nomine, 'risorse' => [], 'scrum' => null, 'goal_precedenti' => [], 'dod' => [], 'voci' => $voci, 'sprint' => [], 'raci' => [], 'nomine_tolte' => [],
             'nome' => $piano['board']['nome'], 'tipo' => 'scrum', 'area_id' => $cartella['id'] ?? $piano['board']['cartella'], 'descrizione' => null,
             'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
-            'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => 'nessuno_sprint', 'chiusure' => [], 'versione_piano' => 1, 'indici_accesi' => false, 'righe' => [],
+            'decide' => 'sponsor', 'avvio_chiuso_il' => $ora, 'stato' => 'nessuno_sprint', 'chiusure' => [], 'versione_piano' => 1, 'indici_accesi' => false, 'righe' => [],
             'creato_il' => $ora, 'aggiornato_il' => $ora,
         ];
     }
@@ -679,7 +679,28 @@ trait ProjectPassaggi
             'progetto_id' => $passaggio['progetto_id'], 'tipo' => $passaggio['tipo'], 'fatto_da' => $this->personaDelPassaggio($passaggio['fatto_da']),
             'fatto_il' => self::iso($passaggio['creata_il']), 'annullabile' => $passaggio['annullato_il'] === null && ! $this->scrittoDopoIlPassaggio($passaggio),
             'annullato_il' => $passaggio['annullato_il'] === null ? null : self::iso($passaggio['annullato_il']),
-            'board_chiuse' => array_column($passaggio['board_chiuse'], 'board_id'), 'sprint' => $passaggio['sprint'], 'riepilogo' => $passaggio['riepilogo'],
+            'board_chiuse' => array_column($passaggio['board_chiuse'], 'board_id'), 'sprint' => $passaggio['sprint'], 'riepilogo' => array_diff_key($passaggio['riepilogo'], ['resta' => 1]),
         ];
+    }
+
+    /**
+     * Il passaggio come lo porta il progetto che ne è nato (R-40, PassaggioDelProgetto): `resta` com'era al momento del passaggio. Il progetto di un passaggio annullato non c'è più.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @return array<string, mixed>|null
+     */
+    private function passaggioDelProgetto(array $progetto): ?array
+    {
+        foreach ($this->passaggiDiProject as $passaggio) {
+            if ($passaggio['progetto_id'] === $progetto['id'] && $passaggio['annullato_il'] === null) {
+                return [
+                    'id' => $passaggio['id'], 'board_id' => $passaggio['board_id'], 'board_nome' => $this->boards[$passaggio['board_id']]['nome'] ?? null,
+                    'il' => self::iso($passaggio['creata_il']), 'da' => $this->personaDelPassaggio($passaggio['fatto_da']),
+                    'annullabile' => ! $this->scrittoDopoIlPassaggio($passaggio), 'resta' => $passaggio['riepilogo']['resta'],
+                ];
+            }
+        }
+
+        return null;
     }
 }

@@ -1340,6 +1340,8 @@ trait Project
             'richieste_da_decidere' => $this->richiesteDaDecidere($progetto, $chi['persona']),
             'delega' => $this->voceDelega($progetto, $accesso),
             'paese' => $paese,
+            // Solo per chi nasce da un passaggio non annullato (R-40): assente per gli altri.
+            ...(($passaggio = $this->passaggioDelProgetto($progetto)) === null ? [] : ['passaggio' => $passaggio]),
             'creato_il' => self::iso($progetto['creato_il']), 'aggiornato_il' => self::iso($progetto['aggiornato_il']),
             ...self::sprintSulProgettoDiScrum($progetto),
         ];
