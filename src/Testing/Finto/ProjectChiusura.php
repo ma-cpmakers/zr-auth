@@ -10,9 +10,13 @@ use Illuminate\Http\Client\Request;
  */
 trait ProjectChiusura
 {
-    /** Ciò che si scrive anche a progetto chiuso: eliminarlo, riaprirlo, e la ricerca delle voci, che legge. */
+    /**
+     * Ciò che si scrive anche a progetto chiuso: eliminarlo, riaprirlo, e la ricerca delle voci, che legge; revocare un link, e crearne uno (che a
+     * progetto chiuso è ammesso solo su un documento emesso: lo guarda `creaLinkDiProject`, dopo il corpo, come il backoffice).
+     */
     private const SCRIVONO_ANCHE_A_PROGETTO_CHIUSO = [
         'project.progetti.elimina', 'project.progetti.chiusura.conferma.elimina', 'project.progetti.voci.ricerca.crea',
+        'project.progetti.link.crea', 'project.progetti.link.elimina',
     ];
 
     /**

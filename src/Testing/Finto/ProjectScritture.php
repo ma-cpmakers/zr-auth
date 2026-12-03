@@ -13,7 +13,7 @@ trait ProjectScritture
     private const MINUTI_PER_ANNULLARE_DI_PROJECT = 15;
 
     /** Le scritture che non cambiano il piano: la versione resta, la risposta non ha l'ETag. */
-    private const SCRITTURE_FUORI_DAL_PIANO = ['registro', 'gate', 'rapporto', 'metodo', 'documento'];
+    private const SCRITTURE_FUORI_DAL_PIANO = ['registro', 'gate', 'rapporto', 'metodo', 'documento', 'link'];
 
     /** I dati di una riga che un annullamento rimette (Scritture::CAMPI). */
     private const CAMPI_ANNULLABILI_DI_PROJECT = [
@@ -106,7 +106,10 @@ trait ProjectScritture
                 // Un registro non è il piano: li scrive chi gestisce, e la versione del piano resta.
                 $cosa = $sua['cambi'][0]['cosa'];
                 // Nemmeno la richiesta di un gate è il piano, e la annulla chi gestisce.
-                in_array($cosa, self::SCRITTURE_FUORI_DAL_PIANO, true) ? $this->soloChiGestisceIlProgetto($suo, $chi) : $this->puoAncoraScrivereInProject($suo, $chi, $sua);
+                // Il permesso di un link lo guarda la sua annullazione: chi gestisce, o il membro per un link suo.
+                if ($cosa !== 'link') {
+                    in_array($cosa, self::SCRITTURE_FUORI_DAL_PIANO, true) ? $this->soloChiGestisceIlProgetto($suo, $chi) : $this->puoAncoraScrivereInProject($suo, $chi, $sua);
+                }
 
                 if ($sua['creata_il']->addMinutes(self::MINUTI_PER_ANNULLARE_DI_PROJECT)->lt(now())) {
                     throw new Problema('annullamento_scaduto');
@@ -114,6 +117,8 @@ trait ProjectScritture
 
                 if ($cosa === 'registro') {
                     $this->annullaScritturaDiRegistro($suo, $sua);
+                } elseif ($cosa === 'link') {
+                    $this->annullaScritturaDiLinkDiProject($suo, $sua, $chi);
                 } elseif ($cosa === 'documento') {
                     $this->annullaScritturaDiDocumento($suo, $sua, $chi);
                 } elseif ($cosa === 'rapporto') {
