@@ -474,17 +474,9 @@ return [
         'title' => 'Code already in use',
         'detail' => 'This code already belongs to another catalogue item, live or archived: the code of an archived item stays reserved. Choose another code, or use the item that already has it. Nothing has changed.',
     ],
-    'valore_in_uso' => [
-        'title' => 'Value already in use',
-        'detail' => 'This field is unique and already has this value on another record in the workspace. Use another value, or find the record that has it. Nothing has changed.',
-    ],
     'elemento_di_estensione' => [
         'title' => 'Element of an extension',
         'detail' => 'This element (a field, an option, a status) is declared by an installed extension and cannot be removed from here: it goes away only with the extension. If you do not need it, hide it. Nothing has changed.',
-    ],
-    'ha_collegamenti' => [
-        'title' => 'Record has links',
-        'detail' => 'This record is pointed to by a link field of another record that does not allow it to be archived: remove the link first, then try again. Nothing has changed.',
     ],
     'pipeline_di_percorso' => [
         'title' => 'Pipeline of type path',

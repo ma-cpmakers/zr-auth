@@ -474,17 +474,9 @@ return [
         'title' => 'Código ya en uso',
         'detail' => 'Este código ya es de otro elemento del catálogo, vivo o archivado: el código de un elemento archivado queda reservado. Elige otro código, o usa el elemento que ya lo tiene. No ha cambiado nada.',
     ],
-    'valore_in_uso' => [
-        'title' => 'Valor ya en uso',
-        'detail' => 'Este campo es único y ya tiene este valor en otro registro del workspace. Usa otro valor, o busca el registro que ya lo tiene. No ha cambiado nada.',
-    ],
     'elemento_di_estensione' => [
         'title' => 'Elemento de una extensión',
         'detail' => 'Este elemento (un campo, una opción, un estado) lo declara una extensión instalada y no se quita desde aquí: desaparece solo con la extensión. Si no lo necesitas, ocúltalo. No ha cambiado nada.',
-    ],
-    'ha_collegamenti' => [
-        'title' => 'El registro tiene vínculos',
-        'detail' => 'Este registro lo apunta un campo de vínculo de otro registro que no admite su archivado: quita primero el vínculo y vuelve a intentarlo. No ha cambiado nada.',
     ],
     'pipeline_di_percorso' => [
         'title' => 'Pipeline de recorrido',

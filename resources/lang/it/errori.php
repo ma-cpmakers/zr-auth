@@ -474,17 +474,9 @@ return [
         'title' => 'Codice già in uso',
         'detail' => "Questo codice è già di un'altra voce del catalogo, viva o archiviata: un codice di una voce archiviata resta riservato. Scegli un altro codice, oppure usa la voce che lo ha già. Niente è cambiato.",
     ],
-    'valore_in_uso' => [
-        'title' => 'Valore già in uso',
-        'detail' => 'Questo campo è unico e ha già questo valore su un altro record del workspace. Usa un altro valore, o trova il record che lo ha già. Niente è cambiato.',
-    ],
     'elemento_di_estensione' => [
         'title' => "Elemento di un'estensione",
         'detail' => "Questo elemento (un campo, un'opzione, uno stato) è dichiarato da un'estensione installata e non si toglie da qui: sparisce solo con l'estensione. Se non ti serve, nascondilo. Niente è cambiato.",
-    ],
-    'ha_collegamenti' => [
-        'title' => 'Il record ha collegamenti',
-        'detail' => "Questo record è puntato da un campo di collegamento di un altro record che non ne ammette l'archiviazione: togli prima il collegamento, poi ripeti. Niente è cambiato.",
     ],
     'pipeline_di_percorso' => [
         'title' => 'Pipeline di percorso',

@@ -184,6 +184,7 @@ trait CrmElenchi
             'archiviato_il' => self::isoCrm($riga['archiviata_il']),
             'creato_il' => self::iso($riga['creato_il']),
             'aggiornato_il' => self::iso($riga['aggiornato_il']),
+            'estensione' => null,
         ];
     }
 
