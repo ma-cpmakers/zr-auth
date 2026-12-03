@@ -548,7 +548,13 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.crea'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.elimina'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/delega$#', 'project.progetti.delega.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/link$#', 'project.progetti.link.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/link$#', 'project.progetti.link.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/link/([^/]+)$#', 'project.progetti.link.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/link/([^/]+)/anteprima$#', 'project.progetti.link.anteprima.mostra'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/link/([^/]+)$#', 'project.progetti.link.elimina'],
+        ['POST', '#^/v1/project/pubblico/link/lettura$#', 'project.pubblico.link.lettura.crea'],
+        ['POST', '#^/v1/project/pubblico/link/file/lettura$#', 'project.pubblico.link.file.lettura.crea'],
         ['POST', '#^/v1/project/progetti/([^/]+)/piano/anteprime$#', 'project.progetti.piano.anteprime.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.crea'],
@@ -1833,7 +1839,7 @@ final class BackofficeFinto
     /** I metodi che chi non ha accettato i documenti legali può chiamare (Accettazione::ESENTI del backoffice, #1699). */
     private const APERTI_SENZA_ACCETTAZIONE = ['legale.documenti.elenca', 'legale.accettazioni.crea', 'io.mostra', 'accessi.corrente.elimina', 'accessi.elimina'];
 
-    private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
+    private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'project.pubblico.link.lettura.crea', 'project.pubblico.link.file.lettura.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
 
     /**
      * Come Cliente::riconosci del backoffice: una firma che non torna (client sconosciuto, IP che non è un IP, istante lontano più di 30
@@ -2056,7 +2062,13 @@ final class BackofficeFinto
                 'project.progetti.chiusura.conferma.crea' => $this->chiudiProgetto($richiesta, $corpo, $parametri[0]),
                 'project.progetti.chiusura.conferma.elimina' => $this->riapriProgetto($richiesta, $parametri[0]),
                 'project.progetti.delega.modifica' => $this->modificaDelegaDiProject($richiesta, $corpo, $parametri[0]),
-                'project.progetti.link.modifica' => $this->modificaLinkDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.link.elenca' => $this->elencaLinkDiProject($richiesta, $parametri[0]),
+                'project.progetti.link.crea' => $this->creaLinkDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.link.modifica' => $this->modificaLinkDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.link.anteprima.mostra' => $this->mostraAnteprimaDelLinkDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.link.elimina' => $this->eliminaLinkDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.pubblico.link.lettura.crea' => $this->leggiIlLinkDiProject($corpo),
+                'project.pubblico.link.file.lettura.crea' => $this->leggiIlFileDelLinkDiProject($corpo),
                 'project.progetti.piano.anteprime.crea' => $this->provaUnAnteprima($richiesta, $corpo, $parametri[0]),
                 'project.progetti.richieste.elenca' => $this->elencaRichiesteDiProject($richiesta, $parametri[0]),
                 'project.progetti.richieste.crea' => $this->creaRichiestaDiProject($richiesta, $corpo, $parametri[0]),
