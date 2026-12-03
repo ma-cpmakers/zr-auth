@@ -392,6 +392,7 @@ return [
             'campi_in_elenco_per_oggetto' => 'Questo oggetto ha già il massimo di :tetto campi mostrati nell\'elenco. Togli `in_elenco` a un campo e ripeti.',
             'opzioni_per_campo' => 'Questo campo ha già il massimo di :tetto opzioni. Archivia un\'opzione e ripeti.',
             'opzioni_totali_per_campo' => 'Questo campo ha già il massimo di :tetto opzioni, contando anche quelle archiviate. Non se ne possono aggiungere altre.',
+            'stati_per_oggetto' => 'Questo oggetto ha già il massimo di :tetto stati, contando anche quelli archiviati. Non se ne possono creare altri.',
             'sezioni_per_oggetto' => 'Questo oggetto ha già il massimo di :tetto sezioni. Elimina una sezione e ripeti.',
             'voci_catalogo_per_workspace' => 'Il catalogo del workspace ha già il massimo di :tetto voci, contando anche quelle archiviate. Non se ne possono creare altre.',
             'esiti_per_tipo' => 'Questo tipo di attività ha già il massimo di :tetto esiti, contando anche quelli archiviati. Non se ne possono creare altri.',
@@ -468,6 +469,26 @@ return [
     'pipeline_non_vuota' => [
         'title' => 'Pipeline non vuota',
         'detail' => 'Questa pipeline ha ancora trattative aperte e si archivia solo senza: chiudi o sposta prima le sue trattative, poi ripeti.',
+    ],
+    'codice_in_uso' => [
+        'title' => 'Codice già in uso',
+        'detail' => "Questo codice è già di un'altra voce del catalogo, viva o archiviata: un codice di una voce archiviata resta riservato. Scegli un altro codice, oppure usa la voce che lo ha già. Niente è cambiato.",
+    ],
+    'valore_in_uso' => [
+        'title' => 'Valore già in uso',
+        'detail' => 'Questo campo è unico e ha già questo valore su un altro record del workspace. Usa un altro valore, o trova il record che lo ha già. Niente è cambiato.',
+    ],
+    'elemento_di_estensione' => [
+        'title' => "Elemento di un'estensione",
+        'detail' => "Questo elemento (un campo, un'opzione, uno stato) è dichiarato da un'estensione installata e non si toglie da qui: sparisce solo con l'estensione. Se non ti serve, nascondilo. Niente è cambiato.",
+    ],
+    'ha_collegamenti' => [
+        'title' => 'Il record ha collegamenti',
+        'detail' => "Questo record è puntato da un campo di collegamento di un altro record che non ne ammette l'archiviazione: togli prima il collegamento, poi ripeti. Niente è cambiato.",
+    ],
+    'pipeline_di_percorso' => [
+        'title' => 'Pipeline di percorso',
+        'detail' => 'Il riepilogo somma i numeri di vendita e questa pipeline è di tipo percorso: uno zero passerebbe per un dato vero. Per contare le sue trattative usa i conteggi per fase. Niente è cambiato.',
     ],
     'fase_non_vuota' => [
         'title' => 'Fase non vuota',

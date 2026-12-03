@@ -392,6 +392,7 @@ return [
             'campi_in_elenco_per_oggetto' => 'Este objeto ya tiene el máximo de :tetto campos mostrados en la lista. Quita `in_elenco` de un campo y repite.',
             'opzioni_per_campo' => 'Este campo ya tiene el máximo de :tetto opciones. Archiva una opción y repite.',
             'opzioni_totali_per_campo' => 'Este campo ya tiene el máximo de :tetto opciones, contando también las archivadas. No se pueden añadir más.',
+            'stati_per_oggetto' => 'Este objeto ya tiene el máximo de :tetto estados, contando también los archivados. No se pueden crear más.',
             'sezioni_per_oggetto' => 'Este objeto ya tiene el máximo de :tetto secciones. Elimina una sección y repite.',
             'voci_catalogo_per_workspace' => 'El catálogo del workspace ya tiene el máximo de :tetto elementos, contando también los archivados. No se pueden crear más.',
             'esiti_per_tipo' => 'Este tipo de actividad ya tiene el máximo de :tetto resultados, contando también los archivados. No se pueden crear más.',
@@ -468,6 +469,26 @@ return [
     'pipeline_non_vuota' => [
         'title' => 'Pipeline no vacío',
         'detail' => 'Este pipeline aún tiene negociaciones abiertas y solo se archiva sin ellas: cierra o mueve antes sus negociaciones y vuelve a intentarlo.',
+    ],
+    'codice_in_uso' => [
+        'title' => 'Código ya en uso',
+        'detail' => 'Este código ya es de otro elemento del catálogo, vivo o archivado: el código de un elemento archivado queda reservado. Elige otro código, o usa el elemento que ya lo tiene. No ha cambiado nada.',
+    ],
+    'valore_in_uso' => [
+        'title' => 'Valor ya en uso',
+        'detail' => 'Este campo es único y ya tiene este valor en otro registro del workspace. Usa otro valor, o busca el registro que ya lo tiene. No ha cambiado nada.',
+    ],
+    'elemento_di_estensione' => [
+        'title' => 'Elemento de una extensión',
+        'detail' => 'Este elemento (un campo, una opción, un estado) lo declara una extensión instalada y no se quita desde aquí: desaparece solo con la extensión. Si no lo necesitas, ocúltalo. No ha cambiado nada.',
+    ],
+    'ha_collegamenti' => [
+        'title' => 'El registro tiene vínculos',
+        'detail' => 'Este registro lo apunta un campo de vínculo de otro registro que no admite su archivado: quita primero el vínculo y vuelve a intentarlo. No ha cambiado nada.',
+    ],
+    'pipeline_di_percorso' => [
+        'title' => 'Pipeline de recorrido',
+        'detail' => 'El resumen suma las cifras de venta y este pipeline es de tipo recorrido (percorso): un cero pasaría por un dato real. Para contar sus negociaciones usa los recuentos por fase. No ha cambiado nada.',
     ],
     'fase_non_vuota' => [
         'title' => 'Fase no vacía',

@@ -1623,6 +1623,7 @@ trait Crm
             'creata_il' => self::iso($riga['creata_il']),
             'aggiornata_il' => self::iso($riga['aggiornata_il']),
             'creata_da' => $riga['creata_da'],
+            'stato_dettaglio' => $riga['stato_dettaglio'] ?? null,
             ...($intera ? ['campi' => $this->valoriDiCrm($riga['workspace'], 'organizzazione', $riga['id'])] : ($inElenco ? ['campi' => $this->valoriInElencoCrm($riga['workspace'], 'organizzazione', $riga['id'])] : [])),
         ];
     }
@@ -1807,7 +1808,7 @@ trait Crm
             'stato' => $campi['stato'] ?? self::CRM_STATI[0],
             'responsabile_id' => isset($campi['responsabile_id']) ? strtolower($campi['responsabile_id']) : $chi['persona'],
             'numero_contatti' => 0, 'ultima_attivita_il' => null, 'trattative_aperte' => 0, 'valore_aperto' => 0, 'trattative_aperte_senza_valore' => 0,
-            'archiviata_il' => null, 'creata_il' => $ora, 'aggiornata_il' => $ora, 'creata_da' => $chi['persona'],
+            'archiviata_il' => null, 'creata_il' => $ora, 'aggiornata_il' => $ora, 'creata_da' => $chi['persona'], 'stato_dettaglio' => null,
         ];
         $this->cambioCrm('organizzazioni', $id, $chi['persona'], 'creata', [], $importazione);
 
@@ -1979,6 +1980,7 @@ trait Crm
             'creato_il' => self::iso($riga['creato_il']),
             'aggiornato_il' => self::iso($riga['aggiornato_il']),
             'creato_da' => $riga['creato_da'],
+            'stato_dettaglio' => $riga['stato_dettaglio'] ?? null,
             ...($intera ? ['campi' => $this->valoriDiCrm($riga['workspace'], 'persona', $riga['id']), 'avvisi' => $this->avvisiDiCrm($riga['workspace'], $riga['id'])] : ($inElenco ? ['campi' => $this->valoriInElencoCrm($riga['workspace'], 'persona', $riga['id']), 'avvisi' => $this->avvisiDiCrm($riga['workspace'], $riga['id'])] : [])),
             ...($inRiga ? ['abbonamento' => $this->abbonamentoDelContattoCrm($riga)] : []),
         ];
@@ -2209,7 +2211,7 @@ trait Crm
         $id = self::id();
         $ora = self::adessoCrm();
         $this->crm['persone'][$id] = [
-            'id' => $id, 'workspace' => $chi['workspace'], ...$campi,
+            'id' => $id, 'workspace' => $chi['workspace'], 'stato_dettaglio' => null, ...$campi,
             'consenso_marketing_il' => $campi['consenso_marketing'] ? $ora : null, 'spazio_cliente' => true,
             'ultima_attivita_il' => null, 'prossima_scadenza' => null, 'trattative_aperte' => 0, 'valore_aperto' => 0, 'trattative_aperte_senza_valore' => 0,
             'archiviata_il' => null, 'anonimizzata_il' => null, 'creato_il' => $ora, 'aggiornato_il' => $ora, 'creato_da' => $chi['persona'],
@@ -3122,6 +3124,7 @@ trait Crm
             'creata_il' => self::iso($riga['creata_il']),
             'aggiornata_il' => self::iso($riga['aggiornata_il']),
             'creata_da' => $riga['creata_da'],
+            'tipo' => $riga['tipo'] ?? 'vendita',
         ];
     }
 
@@ -3254,6 +3257,7 @@ trait Crm
     {
         return [
             'nome' => ['bail', 'required', 'string', 'max:60', new NomeScritto],
+            'tipo' => ['filled', 'string', Rule::in(['vendita', 'percorso'])],
             'fasi' => ['bail', 'required', 'array', 'list', 'min:1', 'max:20'],
             'fasi.*' => ['array'],
             'fasi.*.nome' => ['bail', 'required', 'string', 'max:40', new NomeScritto],
@@ -3310,7 +3314,7 @@ trait Crm
 
         $id = self::id();
         $ora = self::adessoCrm();
-        $this->crm['pipeline'][$id] = ['id' => $id, 'workspace' => $chi['workspace'], 'nome' => $campi['nome'], 'archiviata_il' => null, 'creata_il' => $ora, 'aggiornata_il' => $ora, 'creata_da' => $chi['persona'], 'di_partenza' => $diPartenza];
+        $this->crm['pipeline'][$id] = ['id' => $id, 'workspace' => $chi['workspace'], 'nome' => $campi['nome'], 'archiviata_il' => null, 'creata_il' => $ora, 'aggiornata_il' => $ora, 'creata_da' => $chi['persona'], 'di_partenza' => $diPartenza, 'tipo' => $campi['tipo'] ?? 'vendita'];
 
         foreach (array_values($campi['fasi']) as $i => $fase) {
             $this->nasceFaseCrm($chi['workspace'], $id, $fase, self::CRM_PASSO * ($i + 1));
@@ -3338,11 +3342,21 @@ trait Crm
         $campi = $this->modificaCrm($corpo, [
             'nome' => ['bail', 'filled', 'string', 'max:60', new NomeScritto],
             'archiviata' => ['filled', 'boolean:strict'],
+            'tipo' => ['filled', 'string', Rule::in(['vendita', 'percorso'])],
         ]);
         $nuovi = [];
 
         if (array_key_exists('nome', $campi) && $campi['nome'] !== $riga['nome']) {
             $nuovi['nome'] = $campi['nome'];
+        }
+
+        // Il tipo cambia solo se la pipeline non ha trattative di nessuno stato, archiviate comprese (Pipelines::modifica, #4686).
+        if (array_key_exists('tipo', $campi) && $campi['tipo'] !== ($riga['tipo'] ?? 'vendita')) {
+            if (array_filter($this->crm['trattative'], fn (array $trattativa) => $trattativa['pipeline_id'] === $riga['id']) !== []) {
+                throw $this->erroreCrm('tipo', 'regole.pipeline_tipo_con_trattative', Regola::CAMPO_VIETATO);
+            }
+
+            $nuovi['tipo'] = $campi['tipo'];
         }
 
         if (array_key_exists('archiviata', $campi) && $campi['archiviata'] !== ($riga['archiviata_il'] !== null)) {
@@ -3372,7 +3386,7 @@ trait Crm
         $righe = array_values(array_filter($this->righeCrm('pipeline', $chi['workspace']), fn (array $riga) => ($riga['archiviata_il'] !== null) === $archiviate));
 
         return $this->paginaCrm($richiesta, 'crm.pipeline.elenca'.($archiviate ? ':archiviate' : ''), $righe, fn (array $una, array $altra) => strcmp($una['id'], $altra['id']), fn (array $riga) => [
-            'id' => $riga['id'], 'nome' => $riga['nome'], 'archiviata_il' => self::isoCrm($riga['archiviata_il']), 'creata_il' => self::iso($riga['creata_il']),
+            'id' => $riga['id'], 'nome' => $riga['nome'], 'archiviata_il' => self::isoCrm($riga['archiviata_il']), 'creata_il' => self::iso($riga['creata_il']), 'tipo' => $riga['tipo'] ?? 'vendita',
         ]);
     }
 
