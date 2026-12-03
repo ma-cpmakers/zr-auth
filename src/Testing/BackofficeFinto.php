@@ -320,6 +320,10 @@ final class BackofficeFinto
         ['GET', '#^/v1/project/riepilogo$#', 'project.riepilogo.mostra'],
         ['GET', '#^/v1/project/progetti/([^/]+)/riepilogo$#', 'project.progetti.riepilogo.mostra'],
         ['GET', '#^/v1/project/passaggi/board$#', 'project.passaggi.board.elenca'],
+        ['POST', '#^/v1/project/passaggi/anteprima$#', 'project.passaggi.anteprima.crea'],
+        ['POST', '#^/v1/project/passaggi$#', 'project.passaggi.crea'],
+        ['GET', '#^/v1/project/passaggi/([^/]+)$#', 'project.passaggi.mostra'],
+        ['POST', '#^/v1/project/passaggi/([^/]+)/annullamento$#', 'project.passaggi.annullamento.crea'],
         ['GET', '#^/v1/project/progetti$#', 'project.progetti.elenca'],
         ['POST', '#^/v1/project/progetti$#', 'project.progetti.crea'],
         ['POST', '#^/v1/project/progetti/ricerca$#', 'project.progetti.ricerca.crea'],
@@ -507,6 +511,10 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima/giri$#', 'project.progetti.voci.stima.giri.crea'],
         ['POST', '#^/v1/project/progetti/([^/]+)/voci/([^/]+)/stima/fissazione$#', 'project.progetti.voci.stima.fissazione.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/previsione$#', 'project.progetti.previsione.mostra'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/rilasci$#', 'project.progetti.rilasci.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/rilasci$#', 'project.progetti.rilasci.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/rilasci/([^/]+)$#', 'project.progetti.rilasci.modifica'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/rilasci/([^/]+)/uscita$#', 'project.progetti.rilasci.uscita.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)$#', 'project.progetti.sprint.modifica'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/disponibilita$#', 'project.progetti.sprint.disponibilita.modifica'],
         ['POST', '#^/v1/project/progetti/([^/]+)/sprint/([^/]+)/avvio$#', 'project.progetti.sprint.avvio.crea'],
@@ -557,6 +565,7 @@ final class BackofficeFinto
         ['DELETE', '#^/v1/project/progetti/([^/]+)/link/([^/]+)$#', 'project.progetti.link.elimina'],
         ['POST', '#^/v1/project/pubblico/link/lettura$#', 'project.pubblico.link.lettura.crea'],
         ['POST', '#^/v1/project/pubblico/link/file/lettura$#', 'project.pubblico.link.file.lettura.crea'],
+        ['POST', '#^/v1/project/pubblico/link/logo/lettura$#', 'project.pubblico.link.logo.lettura.crea'],
         ['POST', '#^/v1/project/progetti/([^/]+)/piano/anteprime$#', 'project.progetti.piano.anteprime.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.crea'],
@@ -1841,7 +1850,7 @@ final class BackofficeFinto
     /** I metodi che chi non ha accettato i documenti legali può chiamare (Accettazione::ESENTI del backoffice, #1699). */
     private const APERTI_SENZA_ACCETTAZIONE = ['legale.documenti.elenca', 'legale.accettazioni.crea', 'io.mostra', 'accessi.corrente.elimina', 'accessi.elimina'];
 
-    private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'project.pubblico.link.lettura.crea', 'project.pubblico.link.file.lettura.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
+    private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'project.pubblico.link.lettura.crea', 'project.pubblico.link.file.lettura.crea', 'project.pubblico.link.logo.lettura.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
 
     /**
      * Come Cliente::riconosci del backoffice: una firma che non torna (client sconosciuto, IP che non è un IP, istante lontano più di 30
@@ -2048,6 +2057,10 @@ final class BackofficeFinto
                 'project.riepilogo.mostra' => $this->mostraIlRiepilogoDiProject($richiesta),
                 'project.progetti.riepilogo.mostra' => $this->mostraLeCarteDelProgetto($richiesta, $parametri[0]),
                 'project.passaggi.board.elenca' => $this->elencaBoardPortabili($richiesta),
+                'project.passaggi.anteprima.crea' => $this->anteprimaDelPassaggio($richiesta, $corpo),
+                'project.passaggi.crea' => $this->creaPassaggio($richiesta, $corpo),
+                'project.passaggi.mostra' => $this->mostraPassaggio($richiesta, $parametri[0]),
+                'project.passaggi.annullamento.crea' => $this->annullaPassaggio($richiesta, $corpo, $parametri[0]),
                 'project.progetti.elenca' => $this->elencaProgetti($richiesta),
                 'project.progetti.crea' => $this->creaProgetto($richiesta, $corpo),
                 'project.progetti.ricerca.crea' => $this->cercaProgetti($richiesta, $corpo),
@@ -2071,6 +2084,7 @@ final class BackofficeFinto
                 'project.progetti.link.elimina' => $this->eliminaLinkDiProject($richiesta, $parametri[0], $parametri[1]),
                 'project.pubblico.link.lettura.crea' => $this->leggiIlLinkDiProject($corpo),
                 'project.pubblico.link.file.lettura.crea' => $this->leggiIlFileDelLinkDiProject($corpo),
+                'project.pubblico.link.logo.lettura.crea' => $this->leggiIlLogoDelLinkDiProject($corpo),
                 'project.progetti.piano.anteprime.crea' => $this->provaUnAnteprima($richiesta, $corpo, $parametri[0]),
                 'project.progetti.richieste.elenca' => $this->elencaRichiesteDiProject($richiesta, $parametri[0]),
                 'project.progetti.richieste.crea' => $this->creaRichiestaDiProject($richiesta, $corpo, $parametri[0]),
@@ -2258,6 +2272,10 @@ final class BackofficeFinto
                 'project.progetti.voci.stima.giri.crea' => $this->nuovoGiroDiStima($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.voci.stima.fissazione.crea' => $this->fissaStima($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.previsione.mostra' => $this->mostraPrevisioneDiScrum($richiesta, $parametri[0]),
+                'project.progetti.rilasci.elenca' => $this->elencaRilasciDiScrum($richiesta, $parametri[0]),
+                'project.progetti.rilasci.crea' => $this->creaRilascioDiScrum($richiesta, $corpo, $parametri[0]),
+                'project.progetti.rilasci.modifica' => $this->modificaRilascioDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.rilasci.uscita.crea' => $this->uscitaDelRilascioDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.sprint.modifica' => $this->modificaSprintDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.sprint.disponibilita.modifica' => $this->modificaDisponibilitaDelloSprintDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.sprint.avvio.crea' => $this->avviaSprintDiScrum($richiesta, $corpo, $parametri[0], $parametri[1]),
@@ -2646,7 +2664,7 @@ final class BackofficeFinto
             'creata_il' => self::iso($scheda['creata_il']),
             'aggiornata_il' => self::iso($scheda['aggiornata_il']),
             'etag' => '"'.hash('xxh128', implode('|', [$scheda['id'], self::iso($scheda['aggiornata_il']), 8])).'"',
-            // «Porta in Project» (#4611): null finché il finto non ha project.passaggi.*.
+            // «Porta in Project» (#4611): il finto non lo modella, resta null anche dopo project.passaggi.crea.
             'portata_in_progetto' => null,
         ];
     }

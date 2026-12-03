@@ -249,6 +249,46 @@ trait ProjectLink
     }
 
     /**
+     * `project.pubblico.link.logo.lettura.crea`: il logo dell'azienda del workspace del progetto, per l'intestazione della pagina. Si apre come la lettura (stessi
+     * errori, freno per gettone a parte); un'azienda senza logo è 404 `non_trovato`. WebP, mai in cache.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, string, array<string, string>}
+     */
+    private function leggiIlLogoDelLinkDiProject(array $corpo): array
+    {
+        $dati = $this->testi->validaStretta($corpo, [
+            'gettone' => ['bail', 'required', 'string', 'max:512'],
+            'codice' => ['bail', 'sometimes', 'nullable', 'string', 'max:64'],
+        ]);
+        [, $progetto] = $this->apriIlLinkDiProject($dati, 'logo', self::LINK_FILE_PER_GETTONE);
+        $azienda = $this->workspace[$progetto['workspace']]['azienda_id'];
+
+        if (! isset($this->loghiDelleAziende[$azienda])) {
+            throw new Problema('non_trovato');
+        }
+
+        $byte = base64_decode('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', true) ?: '';
+
+        return [200, $byte, [
+            'Content-Type' => 'image/webp', 'Content-Length' => (string) strlen($byte), 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
+        ]];
+    }
+
+    /**
+     * L'intestazione della pagina: la carta intestata dell'azienda del workspace (ContenutoDelLink::azienda), solo ciò che l'azienda mostra di sé.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @return array<string, mixed>
+     */
+    private function aziendaDelLinkDiProject(array $progetto): array
+    {
+        $voce = $this->voceAzienda($this->workspace[$progetto['workspace']]['azienda_id']);
+
+        return array_intersect_key($voce, array_flip(['nome', 'partita_iva', 'sito', 'indirizzo', 'email', 'telefono', 'logo_aggiornato_il']));
+    }
+
+    /**
      * Il link che il gettone apre, col suo progetto: lo stesso 404 `link_non_valido` per ogni caso che non apre, il freno per gettone prima di
      * cercarlo e il codice, se il link lo vuole.
      *
@@ -533,6 +573,7 @@ trait ProjectLink
             'cosa' => $link['cosa'],
             'titolo' => $link['titolo'] ?? $progetto['nome'],
             'condiviso_da' => $this->autoreDiDocumento($progetto, $link['creato_da'])['nome'],
+            'azienda' => $this->aziendaDelLinkDiProject($progetto),
             'scade_il' => $link['scade_il'] === null ? null : self::iso($link['scade_il']),
             'contenuto' => $contenuto,
         ];
