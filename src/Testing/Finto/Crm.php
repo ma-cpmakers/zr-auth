@@ -47,6 +47,10 @@ trait Crm
         ['GET', '#^/v1/crm/importazioni$#', 'crm.importazioni.elenca'],
         ['GET', '#^/v1/crm/importazioni/([^/]+)$#', 'crm.importazioni.mostra'],
         ['POST', '#^/v1/crm/importazioni/([^/]+)/annullamento$#', 'crm.importazioni.annullamento.crea'],
+        ['GET', '#^/v1/crm/stati$#', 'crm.stati.elenca'],
+        ['POST', '#^/v1/crm/stati$#', 'crm.stati.crea'],
+        ['PATCH', '#^/v1/crm/stati/([^/]+)$#', 'crm.stati.modifica'],
+        ['DELETE', '#^/v1/crm/stati/([^/]+)$#', 'crm.stati.elimina'],
         ['GET', '#^/v1/crm/motivi$#', 'crm.motivi.elenca'],
         ['POST', '#^/v1/crm/motivi$#', 'crm.motivi.crea'],
         ['PATCH', '#^/v1/crm/motivi/([^/]+)$#', 'crm.motivi.modifica'],
@@ -297,7 +301,7 @@ trait Crm
      *
      * @var array{organizzazioni: array<string, array<string, mixed>>, persone: array<string, array<string, mixed>>, trattative: array<string, array<string, mixed>>, pipeline: array<string, array<string, mixed>>, motivi: array<string, array<string, mixed>>, esiti: array<string, array<string, mixed>>, elenchi: array<string, array<string, mixed>>, catalogo: array<string, array<string, mixed>>, acquisti: array<string, array<string, mixed>>, consumi: array<string, array<string, mixed>>, fasi: array<string, array<string, mixed>>, attivita: array<string, array<string, mixed>>, note: array<string, array<string, mixed>>, cambi: list<array<string, mixed>>, valute: array<string, string>, importazioni: array<string, array<string, mixed>>, valori: array<string, array<string, array<string, mixed>>>}
      */
-    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'esiti' => [], 'elenchi' => [], 'catalogo' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => []];
+    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'elenchi' => [], 'catalogo' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => []];
 
     /**
      * Esegue un metodo `crm.*`.
@@ -335,6 +339,10 @@ trait Crm
             'crm.importazioni.elenca' => $this->elencaImportazioniCrm($richiesta),
             'crm.importazioni.mostra' => [200, ['data' => $this->voceImportazioneCrm($this->importazioneCrm($this->conCrm($richiesta, ['proprietario', 'amministratore'])['workspace'], $parametri[0]))]],
             'crm.importazioni.annullamento.crea' => $this->annullaImportazioneCrm($richiesta, $corpo, $parametri[0]),
+            'crm.stati.elenca' => $this->elencaStatiCrm($richiesta),
+            'crm.stati.crea' => $this->creaStatoCrm($richiesta, $corpo),
+            'crm.stati.modifica' => $this->modificaStatoCrm($richiesta, $corpo, $parametri[0]),
+            'crm.stati.elimina' => $this->eliminaStatoCrm($richiesta, $parametri[0]),
             'crm.motivi.elenca' => $this->elencaMotiviCrm($richiesta),
             'crm.motivi.crea' => $this->creaMotivoCrm($richiesta, $corpo),
             'crm.motivi.modifica' => $this->modificaMotivoCrm($richiesta, $corpo, $parametri[0]),
@@ -598,7 +606,7 @@ trait Crm
         }
 
         if ($cambiata) {
-            $colonna = in_array($tipo, ['persone', 'motivi', 'esiti', 'elenchi', 'acquisti', 'rate', 'pagamenti', 'preventivi', 'scadenzeTipi', 'profili', 'indirizzi'], true) ? 'aggiornato_il' : 'aggiornata_il';
+            $colonna = in_array($tipo, ['persone', 'motivi', 'stati', 'esiti', 'elenchi', 'acquisti', 'rate', 'pagamenti', 'preventivi', 'scadenzeTipi', 'profili', 'indirizzi'], true) ? 'aggiornato_il' : 'aggiornata_il';
             $riga[$colonna] = self::dopoCrm($riga[$colonna]);
             $this->crm[$tipo][$id] = $riga;
         }
