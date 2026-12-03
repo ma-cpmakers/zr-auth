@@ -398,6 +398,7 @@ return [
             'esiti_per_tipo' => 'Questo tipo di attività ha già il massimo di :tetto esiti, contando anche quelli archiviati. Non se ne possono creare altri.',
             'note_per_workspace' => 'Il workspace ha già il massimo di :tetto note (di contatti, aziende e trattative insieme). Non se ne possono scrivere altre.',
             'aziende_per_workspace' => 'Il workspace ha già il massimo di :tetto aziende, contando anche quelle archiviate. Non se ne possono creare altre.',
+            'gruppi_per_conteggio' => 'Il conteggio ha più di :tetto gruppi: filtra di più o scegli un altro campo.',
             'contatti_per_workspace' => 'Il workspace ha già il massimo di :tetto contatti, contando anche quelli archiviati. Non se ne possono creare altri.',
             'fasi_per_pipeline' => 'Questa pipeline ha già il massimo di :tetto fasi. Elimina una fase e ripeti.',
             'pipeline_per_workspace' => 'Il workspace ha già il massimo di :tetto pipeline, contando anche quelle archiviate. Non se ne possono creare altre.',

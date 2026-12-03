@@ -25,6 +25,7 @@ trait Crm
     private const METODI_CRM = [
         ['GET', '#^/v1/crm/persone$#', 'crm.persone.elenca'],
         ['POST', '#^/v1/crm/persone/ricerca$#', 'crm.persone.ricerca.crea'],
+        ['POST', '#^/v1/crm/persone/conteggi$#', 'crm.persone.conteggi.crea'],
         ['POST', '#^/v1/crm/persone/importazioni$#', 'crm.persone.importazioni.crea'],
         ['GET', '#^/v1/crm/persone/doppioni$#', 'crm.persone.doppioni.elenca'],
         ['POST', '#^/v1/crm/persone/unioni$#', 'crm.persone.unioni.crea'],
@@ -38,6 +39,7 @@ trait Crm
         ['POST', '#^/v1/crm/persone/([^/]+)/anonimizzazione$#', 'crm.persone.anonimizzazione.crea'],
         ['GET', '#^/v1/crm/organizzazioni$#', 'crm.organizzazioni.elenca'],
         ['POST', '#^/v1/crm/organizzazioni/ricerca$#', 'crm.organizzazioni.ricerca.crea'],
+        ['POST', '#^/v1/crm/organizzazioni/conteggi$#', 'crm.organizzazioni.conteggi.crea'],
         ['POST', '#^/v1/crm/organizzazioni/importazioni$#', 'crm.organizzazioni.importazioni.crea'],
         ['GET', '#^/v1/crm/organizzazioni/esportazione$#', 'crm.organizzazioni.esportazione.mostra'],
         ['POST', '#^/v1/crm/organizzazioni$#', 'crm.organizzazioni.crea'],
@@ -64,6 +66,7 @@ trait Crm
         ['GET', '#^/v1/crm/catalogo$#', 'crm.catalogo.elenca'],
         ['POST', '#^/v1/crm/catalogo$#', 'crm.catalogo.crea'],
         ['POST', '#^/v1/crm/catalogo/ricerca$#', 'crm.catalogo.ricerca.crea'],
+        ['POST', '#^/v1/crm/catalogo/conteggi$#', 'crm.catalogo.conteggi.crea'],
         ['GET', '#^/v1/crm/catalogo/tipi-scheda$#', 'crm.catalogo.tipi-scheda.elenca'],
         ['GET', '#^/v1/crm/catalogo/categorie$#', 'crm.catalogo.categorie.elenca'],
         ['GET', '#^/v1/crm/catalogo/([^/]+)$#', 'crm.catalogo.mostra'],
@@ -149,6 +152,7 @@ trait Crm
         ['DELETE', '#^/v1/crm/fasi/([^/]+)$#', 'crm.fasi.elimina'],
         ['GET', '#^/v1/crm/trattative$#', 'crm.trattative.elenca'],
         ['POST', '#^/v1/crm/trattative/ricerca$#', 'crm.trattative.ricerca.crea'],
+        ['POST', '#^/v1/crm/trattative/conteggi$#', 'crm.trattative.conteggi.crea'],
         ['GET', '#^/v1/crm/trattative/riepilogo$#', 'crm.trattative.riepilogo.mostra'],
         ['POST', '#^/v1/crm/trattative$#', 'crm.trattative.crea'],
         ['GET', '#^/v1/crm/trattative/([^/]+)$#', 'crm.trattative.mostra'],
@@ -321,6 +325,7 @@ trait Crm
             'crm.organizzazioni.elenca' => $this->elencaCrm($richiesta, 'organizzazioni', $operazione),
             'crm.organizzazioni.esportazione.mostra' => $this->esportaCrm($richiesta, 'organizzazioni', $operazione),
             'crm.organizzazioni.ricerca.crea' => $this->ricercaCrm($richiesta, $corpo, 'organizzazioni', $operazione),
+            'crm.organizzazioni.conteggi.crea' => $this->conteggiCrm($richiesta, $corpo, 'organizzazioni'),
             'crm.organizzazioni.importazioni.crea' => $this->importaCrm($richiesta, $corpo, 'organizzazioni', $operazione),
             'crm.organizzazioni.cronologia.elenca' => $this->cronologiaCrm($richiesta, 'organizzazioni', $parametri[0], $operazione),
             'crm.persone.crea' => $this->creaPersonaCrm($richiesta, $corpo),
@@ -329,6 +334,7 @@ trait Crm
             'crm.persone.elenca' => $this->elencaCrm($richiesta, 'persone', $operazione),
             'crm.persone.esportazione.mostra' => $this->esportaCrm($richiesta, 'persone', $operazione),
             'crm.persone.ricerca.crea' => $this->ricercaCrm($richiesta, $corpo, 'persone', $operazione),
+            'crm.persone.conteggi.crea' => $this->conteggiCrm($richiesta, $corpo, 'persone'),
             'crm.persone.importazioni.crea' => $this->importaCrm($richiesta, $corpo, 'persone', $operazione),
             'crm.persone.cronologia.elenca' => $this->cronologiaCrm($richiesta, 'persone', $parametri[0], $operazione),
             'crm.persone.anonimizzazione.crea' => $this->anonimizzaCrm($richiesta, $parametri[0]),
@@ -365,6 +371,7 @@ trait Crm
             'crm.elenchi.modifica' => $this->modificaElencoCrm($richiesta, $corpo, $parametri[0]),
             'crm.catalogo.elenca' => $this->elencaCatalogoCrm($richiesta),
             'crm.catalogo.ricerca.crea' => $this->ricercaCatalogoCrm($richiesta, $corpo),
+            'crm.catalogo.conteggi.crea' => $this->conteggiCrm($richiesta, $corpo, 'catalogo'),
             'crm.catalogo.crea' => $this->creaVoceCatalogoCrm($richiesta, $corpo),
             'crm.catalogo.categorie.elenca' => $this->elencaCategorieCatalogoCrm($richiesta),
             'crm.catalogo.tipi-scheda.elenca' => $this->elencaTipiSchedaCrm($richiesta),
@@ -445,6 +452,7 @@ trait Crm
             'crm.trattative.spostamento.crea' => $this->spostaTrattativaCrm($richiesta, $corpo, $parametri[0]),
             'crm.trattative.elenca' => $this->elencaCrm($richiesta, 'trattative', $operazione),
             'crm.trattative.ricerca.crea' => $this->ricercaCrm($richiesta, $corpo, 'trattative', $operazione),
+            'crm.trattative.conteggi.crea' => $this->conteggiCrm($richiesta, $corpo, 'trattative'),
             'crm.trattative.riepilogo.mostra' => $this->riepilogoTrattativeCrm($richiesta),
             'crm.trattative.cronologia.elenca' => $this->cronologiaCrm($richiesta, 'trattative', $parametri[0], $operazione),
             'crm.attivita.crea' => $this->creaAttivitaCrm($richiesta, $corpo),
@@ -1102,8 +1110,13 @@ trait Crm
             'limite' => ['nullable', 'integer:strict', 'between:1,'.self::LIMITE_MASSIMO],
             'cursore' => ['nullable', 'string'],
             'totale' => ['nullable', 'boolean:strict'],
+            // I filtri per campo e l'ordine per un campo (#4680, «Valori» 3): li controllano filtriPerCampoCrm e ordinePerCampoCrm.
+            'filtri' => ['nullable', 'array', 'list', 'max:'.self::CRM_FILTRI_MASSIMO],
+            'ordina_campo' => ['nullable', 'array'],
         ];
         $campi = $this->testi->validaCorpo($corpo, $regole);
+        $oggetto = self::CRM_OGGETTO_DELLA_LISTA[$tipo];
+        $ordinaCampo = $this->ordinePerCampoCrm($chi['workspace'], $oggetto, $campi['ordina_campo'] ?? null, isset($campi['ordina']));
         $testo = fn (string $campo) => isset($campi[$campo]) && $campi[$campo] !== '' ? (string) $campi[$campo] : null;
         $ricerca = $testo('q') === null ? null : mb_strtolower((string) $testo('q'));
         $filtri = match ($tipo) {
@@ -1124,11 +1137,12 @@ trait Crm
             ],
         };
         $chiesta = [
-            'ordina' => $campi['ordina'] ?? (string) array_key_first(self::CRM_ORDINI[$tipo]),
+            'ordina' => $ordinaCampo['ordine'] ?? $campi['ordina'] ?? (string) array_key_first(self::CRM_ORDINI[$tipo]),
+            'ordina_campo' => $ordinaCampo,
             'limite' => $campi['limite'] ?? self::LIMITE_PREDEFINITO,
             'totale' => $campi['totale'] ?? false,
             'cursore' => $campi['cursore'] ?? null,
-            'filtri' => $filtri,
+            'filtri' => [...$filtri, ...($campi['filtri'] ?? []) === [] ? [] : ['per_campo' => $this->filtriPerCampoCrm($chi['workspace'], $oggetto, $campi['filtri'])]],
         ];
 
         if ($chiesta['cursore'] !== null && $this->posizioneCrm($lista, $chiesta) === null) {
@@ -1148,8 +1162,18 @@ trait Crm
     private function paginaFiltrataCrm(string $workspace, string $tipo, string $lista, array $chiesta, bool $conCampi = false): array
     {
         $righe = array_values(array_filter($this->righeCrm($tipo, $workspace), fn (array $riga) => $this->tieneCrm($tipo, $workspace, $chiesta['filtri'], $riga)));
-        $campo = self::CRM_ORDINI[$tipo][ltrim($chiesta['ordina'], '-')];
-        $discendente = str_starts_with($chiesta['ordina'], '-');
+        $ordinaCampo = $chiesta['ordina_campo'] ?? null;
+
+        if ($ordinaCampo === null) {
+            $campo = self::CRM_ORDINI[$tipo][ltrim($chiesta['ordina'], '-')];
+            $discendente = str_starts_with($chiesta['ordina'], '-');
+        } else {
+            // `ordina_campo` (#4680): il valore del campo di ogni riga, nell'ordine di sempre (chi ha il valore prima, a parità l'id crescente).
+            $campo = '__ordina_campo';
+            $discendente = $ordinaCampo['discendente'];
+            $righe = array_map(fn (array $riga) => [...$riga, $campo => $this->valoreDOrdineCrm($ordinaCampo, $riga)], $righe);
+        }
+
         $posizione = $chiesta['cursore'] === null ? null : $this->posizioneCrm($lista, $chiesta);
         usort($righe, self::ordineCrm($campo, $discendente));
 
@@ -1268,6 +1292,11 @@ trait Crm
         $parole = preg_split('/\s+/u', trim((string) ($filtri['ricerca'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $contiene = fn (mixed $testo, string $parola) => is_string($testo) && str_contains(mb_strtolower($testo), $parola);
         $comuni = ($filtri['id'] ?? []) === [] || in_array($riga['id'], $filtri['id'], true);
+
+        // I filtri per campo (#4680): in AND con gli altri, sul valore vivo del campo di questo record.
+        if (($filtri['per_campo'] ?? []) !== []) {
+            $comuni = $comuni && $this->filtriPerCampoTengonoCrm(self::CRM_OGGETTO_DELLA_LISTA[$tipo], $filtri['per_campo'], $riga);
+        }
 
         if ($tipo !== 'attivita') {
             $comuni = $comuni && ($riga['archiviata_il'] !== null) === $filtri['archiviate']

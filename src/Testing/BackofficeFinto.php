@@ -45,6 +45,7 @@ use Zeiras\Auth\Testing\Finto\CrmProfili;
 use Zeiras\Auth\Testing\Finto\CrmScadenze;
 use Zeiras\Auth\Testing\Finto\CrmUnioni;
 use Zeiras\Auth\Testing\Finto\CrmValori;
+use Zeiras\Auth\Testing\Finto\CrmValoriFiltri;
 use Zeiras\Auth\Testing\Finto\Eventi;
 use Zeiras\Auth\Testing\Finto\Gate;
 use Zeiras\Auth\Testing\Finto\NomeScritto;
@@ -139,6 +140,7 @@ final class BackofficeFinto
     use CrmScadenze;
     use CrmUnioni;
     use CrmValori;
+    use CrmValoriFiltri;
     use Eventi;
     use UscitaAzienda;
     use Todo;

@@ -398,6 +398,7 @@ return [
             'esiti_per_tipo' => 'This activity type already has the maximum of :tetto outcomes, counting archived ones too. No more can be created.',
             'note_per_workspace' => 'The workspace already has the maximum of :tetto notes (of contacts, companies and opportunities together). No more can be written.',
             'aziende_per_workspace' => 'The workspace already has the maximum of :tetto companies, counting archived ones too. No more can be created.',
+            'gruppi_per_conteggio' => 'The count has more than :tetto groups: filter more or choose another field.',
             'contatti_per_workspace' => 'The workspace already has the maximum of :tetto contacts, counting archived ones too. No more can be created.',
             'fasi_per_pipeline' => 'This pipeline already has the maximum of :tetto stages. Delete a stage and try again.',
             'pipeline_per_workspace' => 'The workspace already has the maximum of :tetto pipelines, counting archived ones too. No more can be created.',
