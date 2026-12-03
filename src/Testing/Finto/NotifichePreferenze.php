@@ -64,8 +64,14 @@ trait NotifichePreferenze
         'crm.attivita.assegnata' => 'crm',
         'board.scheda.assegnata' => 'board',
         'board.commento.menzione' => 'board',
-        'project.commento.menzione' => 'project',
+        'project.gate.richiesto' => 'project',
+        'project.gate.deciso' => 'project',
+        'project.richiesta.da_decidere' => 'project',
+        'project.richiesta.decisa' => 'project',
+        'project.decisione.registrata_a_nome' => 'project',
+        'project.nomina.sostituita' => 'project',
         'project.promemoria' => 'project',
+        'project.commento.menzione' => 'project',
         'crm.acquisto.scoperto' => 'crm',
         'crm.scadenza.in_preavviso' => 'crm',
         'crm.scadenze.riepilogo_del_giorno' => 'crm',
@@ -85,7 +91,10 @@ trait NotifichePreferenze
     ];
 
     /** I tipi che hanno anche il canale `email` (Notifica::ASSEGNATE). */
-    private const NOTIFICHE_CON_EMAIL = ['crm.persona.assegnata', 'crm.organizzazione.assegnata', 'crm.trattativa.assegnata', 'crm.attivita.assegnata', 'board.scheda.assegnata', 'board.commento.menzione', 'project.commento.menzione'];
+    private const NOTIFICHE_CON_EMAIL = ['crm.persona.assegnata', 'crm.organizzazione.assegnata', 'crm.trattativa.assegnata', 'crm.attivita.assegnata', 'board.scheda.assegnata', 'board.commento.menzione'];
+
+    /** Gli otto tipi di Project che stanno solo nella campanella. */
+    private const AVVISI_DI_PROJECT = ['project.gate.richiesto', 'project.gate.deciso', 'project.richiesta.da_decidere', 'project.richiesta.decisa', 'project.decisione.registrata_a_nome', 'project.nomina.sostituita', 'project.promemoria', 'project.commento.menzione'];
 
     private const NOTIFICHE_CANALI = ['app', 'email', 'riepilogo', 'spenta'];
 
@@ -294,7 +303,8 @@ trait NotifichePreferenze
     private static function canaliDiNotifica(string $tipo): array
     {
         // Il segnale dei codici d'invito sbagliati sta solo nella campanella: niente riepilogo per email (#4435 L6).
-        if (in_array($tipo, ['io.invito.codici_sbagliati', 'project.promemoria'], true)) {
+        // E gli otto di Project (#4577, R-43): l'avviso nell'app è di Project, email e canali sono Plus.
+        if (in_array($tipo, ['io.invito.codici_sbagliati', ...self::AVVISI_DI_PROJECT], true)) {
             return ['app', 'spenta'];
         }
 

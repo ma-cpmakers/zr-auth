@@ -24,6 +24,7 @@ trait Project
     use ProjectCosti;
     use ProjectCronologia;
     use ProjectMonitoraggio;
+    use ProjectPassaggi;
     use ProjectRaci;
     use ProjectRiepilogo;
     use ProjectRegistrazioni;
@@ -45,6 +46,11 @@ trait Project
         'paese' => 'IT',
         'promemoria_di_partenza' => 1440,
         'giorni_attivita_ferma' => 5,
+        'link_chi_crea' => 'gestisce',
+        'link_apertura' => 'membri',
+        'link_scadenza_giorni' => 30,
+        'link_codice' => true,
+        'link_importi' => false,
     ];
 
     private const TIPI_DI_PROGETTO = ['piano', 'uni11648', 'pmp', 'prince2', 'scrum'];
@@ -155,6 +161,11 @@ trait Project
             'paese' => ['bail', 'filled', 'string', Rule::in(['IT'])],
             'promemoria_di_partenza' => ['bail', 'nullable', 'integer:strict', Rule::in([0, 60, 1440])],
             'giorni_attivita_ferma' => ['bail', 'filled', 'integer:strict', Rule::in([3, 5, 7, 10])],
+            'link_chi_crea' => ['bail', 'filled', 'string', Rule::in(['gestisce', 'membri'])],
+            'link_apertura' => ['bail', 'filled', 'string', Rule::in(['membri', 'chiunque'])],
+            'link_scadenza_giorni' => ['bail', 'nullable', 'integer:strict', Rule::in([7, 30, 90])],
+            'link_codice' => ['filled', 'boolean:strict'],
+            'link_importi' => ['filled', 'boolean:strict'],
         ]);
 
         $scelte = [...($this->impostazioniDiProject[$chi['workspace']] ?? self::IMPOSTAZIONI_DI_PROJECT), ...$campi];

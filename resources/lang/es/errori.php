@@ -129,6 +129,22 @@ return [
         'title' => 'Elemento terminado',
         'detail' => 'Un elemento «terminado» no se vuelve a estimar ni pasa a un tipo sin puntos: ponlo antes en otro estado. No se ha escrito nada.',
     ],
+    'rilascio_uscito' => [
+        'title' => 'Lanzamiento ya realizado',
+        'detail' => 'Un lanzamiento realizado ya no cambia de fecha ni recibe elementos: el nombre y las notas aún se pueden cambiar. No se ha escrito nada.',
+    ],
+    'voce_rilasciata' => [
+        'title' => 'Elemento lanzado',
+        'detail' => 'Un elemento de un lanzamiento realizado sigue «terminado» y en su lanzamiento: no cambia de lanzamiento, no sale de «terminado», no vuelve de la Review, no sale de su Sprint ni se elimina. No se ha escrito nada.',
+    ],
+    'senza_voci' => [
+        'title' => 'Lanzamiento sin elementos',
+        'detail' => 'Un lanzamiento sale con al menos un elemento: vincula uno con `project.progetti.voci.modifica` y repite.',
+    ],
+    'voci_non_finite' => [
+        'title' => 'Elementos sin terminar',
+        'detail' => 'Un lanzamiento sale solo con todos los elementos «terminados»: termínalos o desvincúlalos y repite. No se ha escrito nada.',
+    ],
     'carte_scoperte' => [
         'title' => 'Cartas ya descubiertas',
         'detail' => 'Las cartas de esta ronda están descubiertas: el voto ya no se cambia. No se ha escrito nada.',
@@ -169,9 +185,13 @@ return [
         'title' => 'Recurso en uso',
         'detail' => 'El recurso ya se usa en el plan y su tipo ya no se puede cambiar. El método no ha escrito nada.',
     ],
+    'parte_del_progetto' => [
+        'title' => 'Bloque del proyecto',
+        'detail' => 'Un bloque del proyecto se compone con los datos del proyecto: su texto y su indicación no se escriben. No se ha escrito nada.',
+    ],
     'parte_di_base' => [
         'title' => 'Parte de base',
-        'detail' => 'La parte es de la plantilla de base y no se elimina: se quita con tolta a true. El método no ha escrito nada.',
+        'detail' => 'La sección viene de la plantilla y no se elimina: se quita con tolta a true. No se ha escrito nada.',
     ],
     'cartella_non_vuota' => [
         'title' => 'Carpeta no vacía',
@@ -301,10 +321,13 @@ return [
             'sprint_pianificati_per_progetto' => 'Ya hay un Sprint planificado: como máximo :tetto. Inícialo antes de preparar otro.',
             'sprint_per_progetto' => 'El proyecto ya tiene el máximo de :tetto Sprints, incluidos los cancelados.',
             'giri_per_voto' => 'Esta votación ya tiene el máximo de :tetto rondas. Fija la estimación, o cierra la votación y vuelve a abrirla.',
+            'rilasci_per_progetto' => 'El proyecto ya tiene el máximo de :tetto lanzamientos.',
             'voci_per_sprint_di_scrum' => 'Un Sprint tiene como máximo :tetto elementos de primer nivel. Quita uno y repite.',
             'voci_per_progetto' => 'El proyecto ya tiene el máximo de :tetto elementos. Elimina uno y repite.',
             'criteri_per_voce' => 'El elemento ya tiene el máximo de :tetto criterios. Elimina uno y repite.',
             'risorse_per_progetto' => 'El proyecto ya tiene el máximo de :tetto recursos. Elimina un recurso y repite.',
+            'parti_per_documento' => 'El documento ya tiene el máximo de :tetto partes. Elimina una sección añadida y repite.',
+            'versioni_per_documento' => 'El documento ya tiene el máximo de :tetto versiones: no se puede abrir una nueva.',
             'parti_per_modello_di_documento' => 'La plantilla ya tiene el máximo de :tetto partes. Elimina una parte añadida y repite.',
             'righe_per_progetto' => 'El plan ya tiene el máximo de :tetto filas. Elimina una fila y repite.',
             'richieste_di_modifica_per_progetto' => 'El proyecto ya tiene el máximo de :tetto solicitudes de cambio. No se pueden enviar más.',
@@ -841,6 +864,62 @@ return [
     'progetto_chiuso' => [
         'title' => 'Proyecto cerrado',
         'detail' => 'El proyecto está cerrado: es de solo lectura. Reábrelo con project.progetti.chiusura.conferma.elimina para escribir en él.',
+    ],
+    'board_non_portabile' => [
+        'title' => 'Tablero no transferible',
+        'detail' => 'Este tablero no se puede llevar a Project: está en un área de Construcción o en la papelera. project.passaggi.board.elenca da el motivo de cada tablero. No repitas la misma solicitud.',
+    ],
+    'board_gia_portata' => [
+        'title' => 'Tablero ya transferido',
+        'detail' => 'Este tablero ya se llevó a Project y su proyecto sigue existiendo: ábrelo, o elimínalo y reabre el tablero antes de llevarlo de nuevo.',
+    ],
+    'board_cambiata' => [
+        'title' => 'Tablero cambiado',
+        'detail' => 'El tablero cambió después de la vista previa: vuelve a leer project.passaggi.anteprima.crea, revisa lo que se lleva y repite la petición con la nueva versione_board. No se escribió nada.',
+    ],
+    'progetto_modificato' => [
+        'title' => 'Proyecto modificado',
+        'detail' => 'Después del traspaso alguien escribió en el proyecto (incluso un comentario, un archivo o un enlace al CRM): el traspaso ya no se puede deshacer y no se escribió nada. Para quitarlo, elimina el proyecto.',
+    ],
+    'passaggio_annullato' => [
+        'title' => 'Traspaso ya deshecho',
+        'detail' => 'Este traspaso ya se deshizo: el proyecto ya no existe y el tablero volvió a estar como antes. No se escribió nada.',
+    ],
+    'documento_gia_creato' => [
+        'title' => 'Documento ya creado',
+        'detail' => 'Esta plantilla ya tiene su documento en el proyecto: vuelve a leer la lista con project.progetti.documenti.elenca y abre el que existe.',
+    ],
+    'documento_non_in_bozza' => [
+        'title' => 'Documento no en borrador',
+        'detail' => 'El documento no está en borrador o ya tiene una versión emitida: esta escritura no se admite. Vuelve a leerlo con project.progetti.documenti.mostra.',
+    ],
+    'documenti_cambiati' => [
+        'title' => 'Documentos cambiados',
+        'detail' => 'Los documentos de la fase no son los que leíste: se ha emitido o reabierto alguno. Vuelve a leer el gate con project.progetti.gate.mostra y decide de nuevo.',
+    ],
+    'versione_non_emessa' => [
+        'title' => 'Versión no emitida',
+        'detail' => 'El documento no tiene una versión emitida: un enlace solo comparte lo que está emitido. Emítelo con project.progetti.documenti.versioni.crea y vuelve a intentarlo.',
+    ],
+    'condivisione_non_ammessa' => [
+        'title' => 'Compartir no permitido',
+        'detail' => 'Los ajustes del workspace no admiten este enlace: vuelve a leerlos con project.impostazioni.mostra, o comparte el enlace solo con los miembros.',
+    ],
+    'link_non_valido' => [
+        'title' => 'Enlace no válido',
+        'detail' => 'Este enlace ya no es válido: puede haber caducado o haber sido revocado, o la dirección no es correcta. Pide un enlace nuevo a quien te lo envió.',
+    ],
+    'codice_errato' => [
+        'title' => 'Código incorrecto',
+        'detail' => 'El código no es el correcto. Comprueba las seis cifras que te comunicaron aparte e inténtalo de nuevo.',
+    ],
+    'troppi_tentativi' => [
+        'title' => 'Demasiados intentos',
+        'detail' => '{0} Demasiados códigos incorrectos para este enlace: inténtalo ahora.|{1} Demasiados códigos incorrectos para este enlace: inténtalo de nuevo en :secondi segundo.|[2,*] Demasiados códigos incorrectos para este enlace: inténtalo de nuevo en :secondi segundos.',
+    ],
+    'documento_gia_in_bozza' => [
+        'title' => 'Documento ya en borrador',
+        'detail' => 'El documento ya está en borrador: escribe en él. Vuelve a leerlo con project.progetti.documenti.mostra.',
     ],
     'chiusura_non_pronta' => [
         'title' => 'Cierre no preparado',

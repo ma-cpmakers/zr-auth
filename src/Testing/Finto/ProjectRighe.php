@@ -523,6 +523,7 @@ trait ProjectRighe
                 'n_collegamenti_crm' => count(self::collegamentiDellaRiga($progetto, $id)),
                 'numero_commenti' => count(self::commentiDellaRigaDelPiano($progetto, $id)),
                 'n_allegati' => count(array_filter(self::allegatiDellaRigaDelPiano($progetto, $id), fn (array $allegato) => $this->vedeAllegato($allegato, $chi))),
+                'da_scheda_id' => $riga['da_scheda_id'] ?? null,
                 'creata_il' => self::iso($riga['creata_il']), 'aggiornata_il' => self::iso($riga['aggiornata_il']),
                 ...($accesso === 'gestisce' ? self::costiDellaVoce($progetto, $albero, $riga, $assenti) : array_fill_keys(self::COSTI_NASCOSTI_DELLA_RIGA, null)),
             ];

@@ -81,7 +81,7 @@ trait ProjectRegistrazioni
 
             $risorsa = self::risorsaSullAttivita($suo, $albero, $sua, $chi['persona']) ?? throw new Problema('permesso_negato');
             $campi = $this->testi->validaCorpo($corpo, [
-                'data' => ['bail', 'required', 'string', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
+                'data' => ['bail', 'required', 'string', 'date_format:Y-m-d', 'after_or_equal:2000-01-01'],
                 'ore' => ['bail', 'required'],
                 'nota' => ['bail', 'nullable', 'string', 'max:500'],
             ]);
@@ -93,6 +93,25 @@ trait ProjectRegistrazioni
 
             if (count(array_filter($suo['registrazioni'] ?? [], fn (array $r) => $r['riga_id'] === $sua['id'])) >= self::REGISTRAZIONI_PER_RIGA) {
                 throw new Problema('limite_raggiunto', estensioni: ['limite' => self::REGISTRAZIONI_PER_RIGA], limite: 'registrazioni_per_riga');
+            }
+
+            // Il tetto (#4665): non oltre oggi più un anno, e 24 ore al giorno per persona in tutti i progetti del workspace.
+            if ($campi['data'] > now()->utc()->addYear()->toDateString()) {
+                throw $this->erroreCrm('data', 'regole.data_registrata', 'fuori_intervallo', ['attribute' => 'data']);
+            }
+
+            $gia = 0;
+
+            foreach ($this->progettiDiProject as $altro) {
+                if ($altro['workspace'] === $chi['workspace']) {
+                    foreach ($altro['registrazioni'] ?? [] as $r) {
+                        $gia += $r['autore'] === $chi['persona'] && $r['data'] === $campi['data'] ? $r['ore'] : 0;
+                    }
+                }
+            }
+
+            if ($gia + (int) round($ore * 100) > 2400) {
+                throw $this->erroreCrm('ore', 'regole.ore_del_giorno', 'fuori_intervallo', ['attribute' => 'ore', 'max' => 24]);
             }
 
             $id = self::id();

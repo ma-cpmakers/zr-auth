@@ -166,6 +166,7 @@ trait ProjectVoci
             'dod_spuntati.*' => ['bail', 'required', 'string', 'max:64', 'distinct:ignore_case'],
             'serve_allo_obiettivo' => ['bail', 'filled', 'boolean:strict'],
             'rispetta_dod' => ['bail', 'filled', 'boolean:strict'],
+            'rilascio_id' => ['bail', 'nullable', 'string', 'max:64'],
         ]);
         $sua = self::voceDelProgetto($suo, $voce);
 
@@ -173,13 +174,20 @@ trait ProjectVoci
             throw new Problema('precondizione_fallita');
         }
 
-        // `rispetta_dod`, da solo, si scrive anche sulle voci di uno Sprint chiuso.
-        if (array_keys($campi) !== ['rispetta_dod']) {
+        // Il finto non ha rilasci: `null` non scrive niente e un id non è di questo progetto (di un'epica o di una sottoattività, un valore non ammesso).
+        if (($campi['rilascio_id'] ?? null) !== null) {
+            $primoLivello = $sua['tipo'] !== 'epica' && $sua['padre_id'] === null;
+
+            throw $this->erroreCrm('rilascio_id', $primoLivello ? 'regole.rilascio_del_progetto' : 'regole.rilascio_di_primo_livello', $primoLivello ? 'non_trovato' : 'valore_non_ammesso', ['attribute' => 'rilascio_id']);
+        }
+
+        // `rispetta_dod` e `rilascio_id`, da soli, si scrivono anche sulle voci di uno Sprint chiuso.
+        if (array_diff(array_keys($campi), ['rispetta_dod', 'rilascio_id']) !== []) {
             self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
         }
 
         $this->pretendiScrivibiliNelloSprint($suo, $sua, $campi);
-        $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, array_diff_key($campi, ['stato' => 1, 'dod_spuntati' => 1, 'serve_allo_obiettivo' => 1, 'rispetta_dod' => 1]));
+        $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, array_diff_key($campi, ['stato' => 1, 'dod_spuntati' => 1, 'serve_allo_obiettivo' => 1, 'rispetta_dod' => 1, 'rilascio_id' => 1]));
         $dopo = $this->scrittaNelloSprint($suo, $sua, $dopo, $campi);
 
         if (array_key_exists('rispetta_dod', $campi)) {
@@ -694,7 +702,7 @@ trait ProjectVoci
             'id' => self::id(), 'numero' => 0, 'tipo' => $tipo, 'titolo' => '', 'descrizione' => null, 'punti' => null, 'pronta' => false,
             'epica_id' => null, 'padre_id' => null, 'sprint_id' => null, 'stato' => null, 'ordine' => 0, 'etichette' => [], 'assegnatari' => [],
             'scadenza' => null, 'aspetta_voce_id' => null, 'dod_spuntati' => null, 'serve_allo_obiettivo' => false, 'entrata_dopo_avvio_il' => null,
-            'completata_il' => null, 'stato_cambiato_il' => null, 'rispetta_dod' => null, 'tornata_da_sprint_id' => null, 'retrospettiva_sprint_id' => null, 'criteri' => [], 'creata_il' => $ora, 'aggiornata_il' => $ora, 'eliminata' => false,
+            'completata_il' => null, 'stato_cambiato_il' => null, 'rispetta_dod' => null, 'tornata_da_sprint_id' => null, 'retrospettiva_sprint_id' => null, 'rilascio_id' => null, 'criteri' => [], 'creata_il' => $ora, 'aggiornata_il' => $ora, 'eliminata' => false,
         ];
     }
 
@@ -1132,6 +1140,8 @@ trait ProjectVoci
             'rispetta_dod' => self::rispettaLaDodDellaVoce($voce),
             'tornata_da_sprint_id' => $voce['tornata_da_sprint_id'] ?? null,
             'retrospettiva_sprint_id' => $voce['retrospettiva_sprint_id'] ?? null,
+            // La sottoattività legge il rilascio della madre; l'epica non ne ha.
+            'rilascio_id' => $voce['padre_id'] === null ? ($voce['rilascio_id'] ?? null) : ($vive[$voce['padre_id']]['rilascio_id'] ?? null),
             'entrata_dopo_avvio_il' => $voce['entrata_dopo_avvio_il'] === null ? null : self::iso($voce['entrata_dopo_avvio_il']),
             'completata_il' => $voce['completata_il'] === null ? null : self::iso($voce['completata_il']),
             'ferma_da_giorni' => self::fermaDaGiorni($progetto, $voce),
@@ -1146,6 +1156,7 @@ trait ProjectVoci
             'numero_commenti' => count(self::commentiDellaRigaDelPiano($progetto, $voce['id'], 'voci')),
             'n_allegati' => count(array_filter(self::allegatiDellaRigaDelPiano($progetto, $voce['id'], 'voci'), fn (array $allegato) => $this->vedeAllegato($allegato, $chi))),
             'n_collegamenti_crm' => count(self::collegamentiDellaRiga($progetto, $voce['id'], 'voci')),
+            'da_scheda_id' => $voce['da_scheda_id'] ?? null,
             'creata_il' => self::iso($voce['creata_il']),
             'aggiornata_il' => self::iso($voce['aggiornata_il']),
         ];
@@ -1161,7 +1172,7 @@ trait ProjectVoci
     private function rispostaDellaVoce(array $progetto, string $id, array $chi): array
     {
         $forma = $this->formaDellaVoceScrum($progetto, $progetto['voci'][$id], self::postiDelBacklog($progetto), $chi);
-        $fuori = ['posizione' => true, 'ferma_da_giorni' => true, 'numero_commenti' => true, 'n_allegati' => true, 'n_collegamenti_crm' => true];
+        $fuori = ['posizione' => true, 'ferma_da_giorni' => true, 'numero_commenti' => true, 'n_allegati' => true, 'n_collegamenti_crm' => true, 'da_scheda_id' => true];
 
         return [200, ['data' => $forma], ['ETag' => '"'.hash('xxh128', (string) json_encode(array_diff_key($forma, $fuori))).'"']];
     }

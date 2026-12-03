@@ -145,11 +145,13 @@ final class BackofficeFinto
     use \Zeiras\Auth\Testing\Finto\AziendeLogo;
     use \Zeiras\Auth\Testing\Finto\Project;
     use \Zeiras\Auth\Testing\Finto\ProjectDelega;
+    use \Zeiras\Auth\Testing\Finto\ProjectLink;
     use \Zeiras\Auth\Testing\Finto\ProjectAnteprime;
     use \Zeiras\Auth\Testing\Finto\ProjectRichieste;
     use \Zeiras\Auth\Testing\Finto\ProjectGate;
     use \Zeiras\Auth\Testing\Finto\ProjectMetodo;
     use \Zeiras\Auth\Testing\Finto\ProjectProdotti;
+    use \Zeiras\Auth\Testing\Finto\ProjectDocumenti;
     use \Zeiras\Auth\Testing\Finto\ProjectModelli;
     use \Zeiras\Auth\Testing\Finto\ProjectRegistri;
     use \Zeiras\Auth\Testing\Finto\ProjectRighe;
@@ -306,6 +308,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/ricerca$#', 'ricerca.crea'],
         ['GET', '#^/v1/board/cartelle$#', 'board.cartelle.elenca'],
         ['GET', '#^/v1/project/modelli-documento$#', 'project.modelli-documento.elenca'],
+        ['GET', '#^/v1/project/modelli-documento/([^/]+)/anteprima$#', 'project.modelli-documento.anteprima.mostra'],
         ['GET', '#^/v1/project/modelli-documento/([^/]+)$#', 'project.modelli-documento.mostra'],
         ['POST', '#^/v1/project/modelli-documento/([^/]+)/parti$#', 'project.modelli-documento.parti.crea'],
         ['PATCH', '#^/v1/project/modelli-documento/([^/]+)/parti/([^/]+)$#', 'project.modelli-documento.parti.modifica'],
@@ -316,6 +319,7 @@ final class BackofficeFinto
         ['GET', '#^/v1/project/attivita$#', 'project.attivita.elenca'],
         ['GET', '#^/v1/project/riepilogo$#', 'project.riepilogo.mostra'],
         ['GET', '#^/v1/project/progetti/([^/]+)/riepilogo$#', 'project.progetti.riepilogo.mostra'],
+        ['GET', '#^/v1/project/passaggi/board$#', 'project.passaggi.board.elenca'],
         ['GET', '#^/v1/project/progetti$#', 'project.progetti.elenca'],
         ['POST', '#^/v1/project/progetti$#', 'project.progetti.crea'],
         ['POST', '#^/v1/project/progetti/ricerca$#', 'project.progetti.ricerca.crea'],
@@ -364,6 +368,21 @@ final class BackofficeFinto
         ['GET', '#^/v1/project/progetti/([^/]+)/costi$#', 'project.progetti.costi.mostra'],
         ['GET', '#^/v1/project/progetti/([^/]+)/indici$#', 'project.progetti.indici.mostra'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/indici$#', 'project.progetti.indici.modifica'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/documenti$#', 'project.progetti.documenti.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/documenti$#', 'project.progetti.documenti.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)$#', 'project.progetti.documenti.mostra'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)$#', 'project.progetti.documenti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)$#', 'project.progetti.documenti.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/parti$#', 'project.progetti.documenti.parti.crea'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/parti/([^/]+)$#', 'project.progetti.documenti.parti.modifica'],
+        ['DELETE', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/parti/([^/]+)$#', 'project.progetti.documenti.parti.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/ripristino$#', 'project.progetti.documenti.ripristino.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/versioni$#', 'project.progetti.documenti.versioni.elenca'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/versioni$#', 'project.progetti.documenti.versioni.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/versioni/([^/]+)$#', 'project.progetti.documenti.versioni.mostra'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/bozza$#', 'project.progetti.documenti.bozza.crea'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/parti/([^/]+)/file$#', 'project.progetti.documenti.parti.file.crea'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/documenti/([^/]+)/parti/([^/]+)/file$#', 'project.progetti.documenti.parti.file.mostra'],
         ['GET', '#^/v1/project/progetti/([^/]+)/rapporti$#', 'project.progetti.rapporti.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/rapporti$#', 'project.progetti.rapporti.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/rapporti/([^/]+)$#', 'project.progetti.rapporti.modifica'],
@@ -529,6 +548,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.crea'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/chiusura/conferma$#', 'project.progetti.chiusura.conferma.elimina'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/delega$#', 'project.progetti.delega.modifica'],
+        ['PATCH', '#^/v1/project/progetti/([^/]+)/link/([^/]+)$#', 'project.progetti.link.modifica'],
         ['POST', '#^/v1/project/progetti/([^/]+)/piano/anteprime$#', 'project.progetti.piano.anteprime.crea'],
         ['GET', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/richieste$#', 'project.progetti.richieste.crea'],
@@ -1443,7 +1463,7 @@ final class BackofficeFinto
      * @param  array<string, mixed>|null  $autore  la persona che ha fatto, di persona(): `autore` dice il suo nome di oggi finché è membra del workspace, poi `null`; senza, `null` (lo ha fatto il sistema)
      * @param  string|null  $risorsaNome  il nome della cosa a cui si riferisce il soggetto; senza, `risorsa_nome` è `null`
      * @param  array{id: string, nome: string}|null  $board  la board di ciò che sta dentro una board (scheda, lista, etichetta, vista); senza, `null`
-     * @return array{id: string, workspace_id: string, tipo: string, app: ?string, soggetto: string, dati: array<string, mixed>, letta_il: ?string, creata_il: string, quando: null, ultima_azione_il: string, azioni: int, autore: ?array{nome: string}, persona: ?array{id: string, nome: ?string}, risorsa_nome: ?string, workspace_nome: ?string, board: ?array{id: string, nome: string}, per_me: null, spazio_cliente: ?bool}
+     * @return array{id: string, workspace_id: string, tipo: string, app: ?string, soggetto: string, dati: array<string, mixed>, letta_il: ?string, creata_il: string, quando: null, ultima_azione_il: string, azioni: int, autore: ?array{nome: string}, persona: ?array{id: string, nome: ?string}, risorsa_nome: ?string, workspace_nome: ?string, board: ?array{id: string, nome: string}, progetto: null, decisore: null, per_me: null, spazio_cliente: ?bool}
      */
     public function notifica(array $workspace, array $persona, string $tipo, ?string $app = null, ?CarbonInterface $creataIl = null, ?CarbonInterface $lettaIl = null, array $dati = [], ?string $soggetto = null, ?array $autore = null, ?string $risorsaNome = null, ?array $board = null, int $azioni = 1, ?CarbonInterface $ultimaAzioneIl = null): array
     {
@@ -2009,6 +2029,7 @@ final class BackofficeFinto
                 'board.cartelle.elenca' => $this->elencaCartelle($richiesta),
                 'project.modelli-documento.elenca' => $this->elencaModelli($richiesta),
                 'project.modelli-documento.mostra' => $this->mostraModello($richiesta, $parametri[0]),
+                'project.modelli-documento.anteprima.mostra' => $this->anteprimaDelModello($richiesta, $parametri[0]),
                 'project.modelli-documento.parti.crea' => $this->creaParteDiModello($richiesta, $corpo, $parametri[0]),
                 'project.modelli-documento.parti.modifica' => $this->modificaParteDiModello($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.modelli-documento.parti.elimina' => $this->eliminaParteDiModello($richiesta, $parametri[0], $parametri[1]),
@@ -2018,6 +2039,7 @@ final class BackofficeFinto
                 'project.attivita.elenca' => $this->elencaLeMieAttivita($richiesta),
                 'project.riepilogo.mostra' => $this->mostraIlRiepilogoDiProject($richiesta),
                 'project.progetti.riepilogo.mostra' => $this->mostraLeCarteDelProgetto($richiesta, $parametri[0]),
+                'project.passaggi.board.elenca' => $this->elencaBoardPortabili($richiesta),
                 'project.progetti.elenca' => $this->elencaProgetti($richiesta),
                 'project.progetti.crea' => $this->creaProgetto($richiesta, $corpo),
                 'project.progetti.ricerca.crea' => $this->cercaProgetti($richiesta, $corpo),
@@ -2034,6 +2056,7 @@ final class BackofficeFinto
                 'project.progetti.chiusura.conferma.crea' => $this->chiudiProgetto($richiesta, $corpo, $parametri[0]),
                 'project.progetti.chiusura.conferma.elimina' => $this->riapriProgetto($richiesta, $parametri[0]),
                 'project.progetti.delega.modifica' => $this->modificaDelegaDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.link.modifica' => $this->modificaLinkDiProject($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.piano.anteprime.crea' => $this->provaUnAnteprima($richiesta, $corpo, $parametri[0]),
                 'project.progetti.richieste.elenca' => $this->elencaRichiesteDiProject($richiesta, $parametri[0]),
                 'project.progetti.richieste.crea' => $this->creaRichiestaDiProject($richiesta, $corpo, $parametri[0]),
@@ -2082,6 +2105,21 @@ final class BackofficeFinto
                 'project.progetti.costi.mostra' => $this->mostraCostiDiProject($richiesta, $parametri[0]),
                 'project.progetti.indici.mostra' => $this->mostraIndiciDiProject($richiesta, $parametri[0]),
                 'project.progetti.indici.modifica' => $this->modificaIndiciDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.documenti.elenca' => $this->elencaDocumentiDiProject($richiesta, $parametri[0]),
+                'project.progetti.documenti.crea' => $this->creaDocumentoDiProject($richiesta, $corpo, $parametri[0]),
+                'project.progetti.documenti.mostra' => $this->mostraDocumentoDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.modifica' => $this->modificaDocumentoDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.elimina' => $this->eliminaDocumentoDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.parti.crea' => $this->creaParteDiDocumento($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.parti.modifica' => $this->modificaParteDiDocumento($richiesta, $corpo, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.documenti.parti.elimina' => $this->eliminaParteDiDocumento($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.documenti.ripristino.crea' => $this->ripristinaDocumentoDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.versioni.elenca' => $this->elencaVersioniDiDocumento($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.versioni.crea' => $this->creaVersioneDiDocumento($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.versioni.mostra' => $this->mostraVersioneDiDocumento($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.documenti.bozza.crea' => $this->creaBozzaDiDocumento($richiesta, $corpo, $parametri[0], $parametri[1]),
+                'project.progetti.documenti.parti.file.crea' => $this->creaFileDiParte($richiesta, $parametri[0], $parametri[1], $parametri[2]),
+                'project.progetti.documenti.parti.file.mostra' => $this->mostraFileDiParte($richiesta, $parametri[0], $parametri[1], $parametri[2]),
                 'project.progetti.rapporti.elenca' => $this->elencaRapportiDiProject($richiesta, $parametri[0]),
                 'project.progetti.rapporti.crea' => $this->creaRapportoDiProject($richiesta, $corpo, $parametri[0]),
                 'project.progetti.rapporti.modifica' => $this->modificaRapportoDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
@@ -5424,6 +5462,9 @@ final class BackofficeFinto
             // Il nome di oggi dell'azienda che scrive alla persona, solo per una notifica da cliente (#3399); le altre null.
             'workspace_nome' => $daCliente ? ($this->workspace[$notifica['workspace']]['nome'] ?? null) : null,
             'board' => $notifica['board'],
+            // Gli avvisi di Project (R-43) il finto non li emette: progetto e decisore sempre null.
+            'progetto' => null,
+            'decisore' => null,
             'per_me' => null,
             // Una notifica da cliente dice se la persona ha uno spazio da aprire: cliente del workspace con lo spazio acceso e non nascosto (#3323); le altre null.
             'spazio_cliente' => $daCliente ? (isset($this->fornitoriDellaPersona($notifica['persona'])[$notifica['workspace']]) && ! isset($this->fornitoriNascosti[$notifica['persona']][$notifica['workspace']])) : null,
