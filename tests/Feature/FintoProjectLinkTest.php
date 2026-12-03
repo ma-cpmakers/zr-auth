@@ -72,7 +72,7 @@ it('un link per chiunque dà il gettone di 43 caratteri e il codice di 6 cifre s
         ->and(array_keys($elenco->json()))->toBe(['data', 'successivo', 'scelte'])
         ->and(array_keys($elenco->json('scelte')))->toBe(['puo_creare', 'cosa', 'importi', 'scadenza_giorni', 'apertura', 'codice', 'documenti'])
         ->and($elenco->getBody()->getContents())->not->toContain($nato->json('data.gettone'))
-        ->and(array_keys($anteprima->json('data')))->toBe(['cosa', 'titolo', 'condiviso_da', 'scade_il', 'contenuto'])
+        ->and(array_keys($anteprima->json('data')))->toBe(['cosa', 'titolo', 'condiviso_da', 'azienda', 'scade_il', 'contenuto'])
         ->and($anteprima->json('data.condiviso_da'))->toBe('Anna Bianchi');
 
     $perMembri = alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'gantt', 'per' => 'membri'], $anna);
@@ -420,4 +420,41 @@ it('link.modifica con scade_il: null la toglie a un link per chiunque, una data 
     }
 
     expect($modifica($perMembri['id'], [])->json('errors.0.pointer'))->toBe('#');
+});
+
+it('la pagina del link ha l’intestazione dell’azienda del workspace, e il logo si legge senza gettone di accesso: 404 senza logo, WebP mai in cache con il logo, gli errori del link come nella lettura', function () {
+    [$finto, $studio, $progetto, $anna] = conUnProgettoPerILink();
+    $tienilo = fn (Closure $fai) => Closure::bind($fai, $finto, $finto::class)();
+    $azienda = $tienilo(fn () => $this->workspace[$studio['id']]['azienda_id']);
+    $link = alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'wbs', 'per' => 'chiunque', 'con_codice' => false], $anna)->json('data');
+    $logo = fn (array $corpo) => alFinto('POST', '/v1/project/pubblico/link/logo/lettura', $corpo);
+
+    // Solo il nome: il resto è null, e senza logo il logo è 404.
+    $vuota = apriUnLinkDiProject(['gettone' => $link['gettone']])->json('data.azienda');
+    expect(array_keys($vuota))->toBe(['nome', 'partita_iva', 'sito', 'indirizzo', 'email', 'telefono', 'logo_aggiornato_il'])
+        ->and([$vuota['partita_iva'], $vuota['sito'], $vuota['indirizzo'], $vuota['email'], $vuota['telefono'], $vuota['logo_aggiornato_il']])->toBe([null, null, null, null, null, null])
+        ->and([$logo(['gettone' => $link['gettone']])->status(), $logo(['gettone' => $link['gettone']])->json('codice')])->toBe([404, 'non_trovato']);
+
+    // Con i dati dell'azienda e il logo.
+    $tienilo(function () use ($azienda) {
+        $this->datiAziende[$azienda] = [...$this->datiAziende[$azienda], 'partita_iva' => 'IT01234567890', 'email' => 'info@example.com', 'telefono' => '+39 02 1234567',
+            'indirizzo' => ['via' => 'Via Roma', 'civico' => '12', 'cap' => '20121', 'citta' => 'Milano', 'provincia' => 'MI', 'paese' => 'IT'], 'logo_aggiornato_il' => '2027-01-05T09:30:00.000Z'];
+        $this->loghiDelleAziende[$azienda] = 'v1';
+    });
+    $piena = apriUnLinkDiProject(['gettone' => $link['gettone']])->json('data.azienda');
+    $conLogo = $logo(['gettone' => $link['gettone']]);
+
+    expect($piena['partita_iva'])->toBe('IT01234567890')
+        ->and($piena['indirizzo']['citta'])->toBe('Milano')
+        ->and($piena['logo_aggiornato_il'])->toBe('2027-01-05T09:30:00.000Z')
+        ->and(array_keys($piena))->not->toContain('id')
+        ->and($conLogo->status())->toBe(200)
+        ->and($conLogo->header('Content-Type'))->toBe('image/webp')
+        ->and($conLogo->header('Cache-Control'))->toContain('no-store')
+        ->and(alFinto('GET', "/v1/project/progetti/{$progetto}/link/{$link['id']}/anteprima", null, $anna)->json('data.azienda'))->toBe($piena);
+
+    // Gli errori sono quelli del link: sconosciuto, corpo che non va.
+    $sconosciuto = $logo(['gettone' => str_repeat('d', 43)]);
+    expect([$sconosciuto->status(), $sconosciuto->json('codice')])->toBe([404, 'link_non_valido'])
+        ->and($logo([])->status())->toBe(422);
 });
