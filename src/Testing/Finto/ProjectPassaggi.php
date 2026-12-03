@@ -298,7 +298,7 @@ trait ProjectPassaggi
             throw $this->erroreCrm('scelte.product_owner', 'validation.in', 'valore_non_ammesso', ['attribute' => 'product_owner']);
         }
 
-        $productOwner = $proposto === null ? $piano['chi']['persona'] : strtolower($proposto);
+        $productOwner = $this->poDelPassaggio($piano, $proposto === null ? null : strtolower($proposto));
         $developer = $this->developerDelPassaggio($piano, $productOwner);
 
         foreach (array_values($scelte['non_developer'] ?? []) as $posizione => $utente) {
@@ -319,6 +319,56 @@ trait ProjectPassaggi
         ];
     }
 
+    /**
+     * Il Product Owner e lo Scrum Master della board, per id di persona (BoardRuoliEpiche).
+     *
+     * @param  array<string, mixed>  $board
+     * @return array{product_owner_id: string|null, scrum_master_id: string|null}
+     */
+    private function ruoliDelPassaggio(array $board): array
+    {
+        $ruoli = $this->ruoliDelleBoard[$board['id']] ?? [];
+
+        return [
+            'product_owner_id' => isset($ruoli['product_owner_id']) ? strtolower($ruoli['product_owner_id']) : null,
+            'scrum_master_id' => isset($ruoli['scrum_master_id']) ? strtolower($ruoli['scrum_master_id']) : null,
+        ];
+    }
+
+    /**
+     * Il Product Owner della board, se è una persona che può esserlo (Anteprima::poDaScegliere): senza, il passaggio lo fa scegliere.
+     *
+     * @param  array<string, mixed>  $piano
+     */
+    private function poDellaBoardCheRegge(array $piano): ?string
+    {
+        $dellaBoard = $this->ruoliDelPassaggio($piano['board'])['product_owner_id'];
+
+        return $dellaBoard !== null && in_array($dellaBoard, $this->candidatiDelPassaggio($piano['board']['workspace']), true) ? $dellaBoard : null;
+    }
+
+    /**
+     * Il Product Owner del progetto: quello della board se regge, altrimenti la scelta, altrimenti chi porta (Anteprima::productOwner).
+     *
+     * @param  array<string, mixed>  $piano
+     */
+    private function poDelPassaggio(array $piano, ?string $scelto): string
+    {
+        return $this->poDellaBoardCheRegge($piano) ?? $scelto ?? $piano['chi']['persona'];
+    }
+
+    /**
+     * Lo Scrum Master della board, se è una persona che può esserlo (Anteprima::chi); come membro dello Scrum Team, se non è anche il Product Owner (Anteprima::team).
+     *
+     * @param  array<string, mixed>  $piano
+     */
+    private function scrumMasterDelPassaggio(array $piano): ?string
+    {
+        $sm = $this->ruoliDelPassaggio($piano['board'])['scrum_master_id'];
+
+        return $sm !== null && in_array($sm, $this->candidatiDelPassaggio($piano['board']['workspace']), true) ? $sm : null;
+    }
+
     /** @return list<string> chi può essere Product Owner: i membri del workspace che non sono ospiti */
     private function candidatiDelPassaggio(string $workspace): array
     {
@@ -326,7 +376,7 @@ trait ProjectPassaggi
     }
 
     /**
-     * Chi diventerebbe Developer: gli assegnatari delle voci che non sono ospiti né il Product Owner.
+     * Chi diventerebbe Developer: gli assegnatari delle voci che non sono ospiti né il Product Owner né lo Scrum Master della board.
      *
      * @param  array<string, mixed>  $piano
      * @return list<string>
@@ -334,11 +384,12 @@ trait ProjectPassaggi
     private function developerDelPassaggio(array $piano, string $productOwner): array
     {
         $candidati = $this->candidatiDelPassaggio($piano['board']['workspace']);
+        $scrumMaster = $this->ruoliDelPassaggio($piano['board'])['scrum_master_id'];
         $assegnatari = [];
 
         foreach ($piano['voci'] as $scheda) {
             foreach ($scheda['assegnatari'] as $utente) {
-                if (in_array($utente, $candidati, true) && $utente !== $productOwner) {
+                if (in_array($utente, $candidati, true) && $utente !== $productOwner && $utente !== $scrumMaster) {
                     $assegnatari[$utente] = $utente;
                 }
             }
@@ -385,11 +436,45 @@ trait ProjectPassaggi
         }
 
         $developer = array_values(array_diff($this->developerDelPassaggio($piano, $scelte['product_owner']), $scelte['non_developer']));
+        $scrumMaster = $this->scrumMasterDelPassaggio($piano);
         $gestiscono = [];
 
         foreach ($this->membri[$ws] as $utente => $ruolo) {
-            if (in_array($ruolo, ['proprietario', 'amministratore'], true) || $utente === $scelte['product_owner'] || in_array($utente, $developer, true)) {
+            if (in_array($ruolo, ['proprietario', 'amministratore'], true) || $utente === $scelte['product_owner'] || $utente === $scrumMaster || in_array($utente, $developer, true)) {
                 $gestiscono[] = $utente;
+            }
+        }
+
+        // Chi lavora sulla board: gli assegnatari di ogni sua scheda, poi il Product Owner e lo Scrum Master (Piano::chiLavora). Chi non gestisce il progetto potrà solo
+        // leggere, e un ospite non lo vedrà (Anteprima::chi).
+        $lavorano = [];
+
+        foreach ($this->schede as $scheda) {
+            if ($scheda['board'] === $piano['board']['id']) {
+                foreach ($scheda['assegnatari'] as $utente) {
+                    $lavorano[$utente] = true;
+                }
+            }
+        }
+
+        foreach ($this->ruoliDelPassaggio($piano['board']) as $ruolo) {
+            if ($ruolo !== null) {
+                $lavorano[$ruolo] = true;
+            }
+        }
+
+        $soloLettura = [];
+        $nonVedranno = [];
+
+        foreach (array_keys($lavorano) as $utente) {
+            if (! isset($this->membri[$ws][$utente]) || in_array($utente, $gestiscono, true)) {
+                continue;
+            }
+
+            if ($this->membri[$ws][$utente] === 'ospite') {
+                $nonVedranno[] = $this->personaDelPassaggio($utente);
+            } else {
+                $soloLettura[] = $this->personaDelPassaggio($utente);
             }
         }
 
@@ -416,13 +501,13 @@ trait ProjectPassaggi
                 'schede' => array_map($inBreve, $piano['restano']), 'legami' => [], 'inizio' => 0, 'checklist_aperte' => 0,
             ],
             'chi_vede' => [
-                'solo_lettura' => [], 'non_vedranno' => [], 'gestiranno' => array_map($this->personaDelPassaggio(...), $gestiscono),
+                'solo_lettura' => $soloLettura, 'non_vedranno' => $nonVedranno, 'gestiranno' => array_map($this->personaDelPassaggio(...), $gestiscono),
                 'tu_non_modifichi' => ! in_array($piano['chi']['persona'], $gestiscono, true),
             ],
             'scelte' => $scelte,
             'richieste' => [
                 'liste_come' => false,
-                'product_owner' => array_map($this->personaDelPassaggio(...), $this->candidatiDelPassaggio($ws)),
+                'product_owner' => $this->poDellaBoardCheRegge($piano) !== null ? null : array_map($this->personaDelPassaggio(...), $this->candidatiDelPassaggio($ws)),
                 'developer' => array_map($this->personaDelPassaggio(...), $this->developerDelPassaggio($piano, $scelte['product_owner'])),
                 'liste_retrospettiva' => [], 'liste_stati' => [],
             ],
@@ -464,7 +549,8 @@ trait ProjectPassaggi
     {
         $scelte = $piano['scelte'];
         $nomine = [];
-        $team = [['product_owner', $scelte['product_owner']], ...array_map(fn (string $utente) => ['developer', $utente], array_values(array_diff($this->developerDelPassaggio($piano, $scelte['product_owner']), $scelte['non_developer'])))];
+        $scrumMaster = $this->scrumMasterDelPassaggio($piano);
+        $team = [['product_owner', $scelte['product_owner']], ...($scrumMaster !== null && $scrumMaster !== $scelte['product_owner'] ? [['scrum_master', $scrumMaster]] : []), ...array_map(fn (string $utente) => ['developer', $utente], array_values(array_diff($this->developerDelPassaggio($piano, $scelte['product_owner']), $scelte['non_developer'])))];
 
         foreach ($team as [$funzione, $utente]) {
             $id = self::id();
@@ -477,10 +563,12 @@ trait ProjectPassaggi
 
         foreach ($piano['voci'] as $numero => $scheda) {
             $voce = self::voceNuova(self::tipoDellaVoceDelPassaggio($scheda));
-            $voce['numero'] = $numero + 1;
+            // Il numero è quello della scheda (Esecuzione::voci); i punti e «pronta» sono delle storie e dei bug, coi valori della scala (Voce::PUNTI).
+            $conPunti = in_array($voce['tipo'], ['storia', 'bug'], true);
+            $voce['numero'] = $scheda['numero'];
             $voce['titolo'] = mb_substr($scheda['titolo'], 0, 300);
-            $voce['punti'] = $scheda['punti'] ?? null;
-            $voce['pronta'] = (bool) ($scheda['pronta'] ?? false);
+            $voce['punti'] = $conPunti && in_array($scheda['punti'] ?? null, [1, 2, 3, 5, 8, 13], true) ? $scheda['punti'] : null;
+            $voce['pronta'] = $conPunti && ($scheda['pronta'] ?? false);
             $voce['scadenza'] = $scheda['scadenza'] ?? null;
             $voce['assegnatari'] = array_values(array_intersect($scheda['assegnatari'], $nelTeam));
             $voce['ordine'] = self::PASSO_DEL_BACKLOG * ++$ordine;
@@ -536,7 +624,7 @@ trait ProjectPassaggi
     }
 
     /**
-     * Qualcuno ha scritto nel progetto dopo il passaggio (DopoIlPassaggio::scritto), o il progetto è stato eliminato. Il finto guarda il progetto e le sue voci.
+     * Qualcuno ha scritto nel progetto dopo il passaggio (DopoIlPassaggio::scritto), o il progetto è stato eliminato: una scrittura su una qualunque delle sue parti.
      *
      * @param  array<string, mixed>  $passaggio
      */
@@ -548,9 +636,34 @@ trait ProjectPassaggi
             return true;
         }
 
-        $dopo = fn (CarbonImmutable $istante): bool => $istante->format('Y-m-d H:i:s.v') > $passaggio['creata_il']->format('Y-m-d H:i:s.v');
+        return self::scrittoDopo($progetto, $passaggio['creata_il']->format('Y-m-d H:i:s.v'));
+    }
 
-        return $dopo($progetto['aggiornato_il']) || array_filter($progetto['voci'], fn (array $voce) => $dopo($voce['creata_il']) || $dopo($voce['aggiornata_il'])) !== [];
+    /** @var list<string> le chiavi che dicono quando una parte del progetto è stata scritta: nata, cambiata, annullata o archiviata */
+    private const ISTANTI_DI_SCRITTURA = [
+        'creata_il', 'creato_il', 'aggiornata_il', 'aggiornato_il', 'modificato_il', 'archiviata_il', 'annullata_il', 'annullato_il', 'eliminata_il', 'eliminato_il',
+    ];
+
+    /**
+     * Una parte del progetto, a qualunque livello (voci, rilasci, Sprint, stime, retrospettive, cronologia), con un istante di scrittura dopo `$soglia`.
+     */
+    private static function scrittoDopo(mixed $dati, string $soglia): bool
+    {
+        if (! is_array($dati)) {
+            return false;
+        }
+
+        foreach ($dati as $chiave => $valore) {
+            if ($valore instanceof CarbonImmutable && in_array($chiave, self::ISTANTI_DI_SCRITTURA, true) && $valore->format('Y-m-d H:i:s.v') > $soglia) {
+                return true;
+            }
+
+            if (self::scrittoDopo($valore, $soglia)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
