@@ -35,7 +35,8 @@ trait ProjectSprint
         return match (true) {
             in_array('attivo', $stati, true) => 'sprint_in_corso',
             in_array('pianificato', $stati, true) => 'sprint_in_preparazione',
-            in_array('chiuso', $stati, true) && in_array($progetto['scrum']['goal_stato'] ?? null, ['raggiunto', 'abbandonato'], true) => 'in_chiusura',
+            // In chiusura porta anche un rilascio uscito senza uno pianificato (#4619).
+            (in_array('chiuso', $stati, true) && in_array($progetto['scrum']['goal_stato'] ?? null, ['raggiunto', 'abbandonato'], true)) || self::rilascioFinaleDiScrum($progetto) => 'in_chiusura',
             default => 'nessuno_sprint',
         };
     }
@@ -333,6 +334,8 @@ trait ProjectSprint
             $this->testi->validaCorpo($corpo, []);
             self::pretendiLaResponsabilitaDiScrum($suo, $chi, ['product_owner']);
             $uno = self::sprintAttivoDiScrum($suo, $sprint);
+            // Le voci di un rilascio uscito restano finite nel loro Sprint: annullarlo le toglierebbe da «fatto».
+            self::pretendiNonRilasciateDiScrum($suo, self::vociDelloSprintDiScrum($suo, $uno['id']));
             $disponibilita = self::giorniDelloSprintDiScrum($suo, $uno);
             $suo = self::vociFuoriDalloSprint($suo, array_values(self::vociDelloSprintDiScrum($suo, $uno['id'])), null);
 

@@ -202,18 +202,36 @@ trait ProjectSprintLetture
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
+        $query = $this->testi->validaQuery(self::query($richiesta), ['rilascio_id' => ['sometimes', 'string', 'max:64']]);
+        $rilascio = isset($query['rilascio_id']) ? $this->rilascioDelProgettoDiScrum($suo, $query['rilascio_id'], true) : null;
+
+        return [200, ['data' => self::previsioneDelBacklogDiScrum($suo, $rilascio)]];
+    }
+
+    /**
+     * La previsione del Product Backlog (Previsione::di). Con un rilascio la lista degli Sprint si ferma all'ultimo che ha una sua voce e
+     * `voci` tiene solo le sue; `carico` resta intero, `senza_stima` conta le sole sue.
+     *
+     * @param  array<string, mixed>  $suo
+     * @param  array<string, mixed>|null  $rilascio
+     * @return array<string, mixed>
+     */
+    private static function previsioneDelBacklogDiScrum(array $suo, ?array $rilascio = null): array
+    {
         $media = self::velocitaMediaDelProgettoDiScrum($suo);
         $inVoci = ($media['unita'] ?? null) === 'voci';
         $backlog = self::backlogDelProgetto($suo);
         $stimabili = array_filter($backlog, fn (array $v) => in_array($v['tipo'], ['storia', 'bug'], true));
+        // Le voci di primo livello del rilascio, per id.
+        $suoi = $rilascio === null ? null : array_filter(self::vociVive($suo), fn (array $v) => $v['padre_id'] === null && ($v['rilascio_id'] ?? null) === $rilascio['id']);
         $risposta = [
             'velocita_media' => $media, 'sprint' => [],
-            'senza_stima' => $inVoci ? 0 : count(array_filter($stimabili, fn (array $v) => $v['punti'] === null)),
+            'senza_stima' => $inVoci ? 0 : count(array_filter($stimabili, fn (array $v) => $v['punti'] === null && ($suoi === null || isset($suoi[$v['id']])))),
             'migliore' => null, 'peggiore' => null,
         ];
 
         if ($media === null || $media['valore'] === 0) {
-            return [200, ['data' => $risposta]];
+            return $risposta;
         }
 
         $valori = [];
@@ -260,10 +278,40 @@ trait ProjectSprintLetture
         }
 
         if ($sprint === []) {
-            return [200, ['data' => $risposta]];
+            return $risposta;
         }
 
         $totale = (int) array_sum($valori) + $caricoDelPianificato;
+
+        if ($suoi !== null) {
+            // Gli Sprint fino all'ultimo che ha una voce del rilascio, con le sole sue voci; il totale va fino all'ultima voce del rilascio nel
+            // Product Backlog, più il carico del pianificato.
+            $ids = array_map('strval', array_keys($valori));
+            $ultima = null;
+
+            foreach ($ids as $i => $id) {
+                if (isset($suoi[$id])) {
+                    $ultima = $i;
+                }
+            }
+
+            $totale = ($ultima === null ? 0 : (int) array_sum(array_slice($valori, 0, $ultima + 1))) + $caricoDelPianificato;
+            $nelPianificato = $pianificato !== null && array_filter($suoi, fn (array $v) => $v['sprint_id'] === $pianificato['id']) !== [];
+            $fino = -1;
+
+            foreach ($sprint as $k => $uno) {
+                if (array_intersect($uno['voci'], array_keys($suoi)) !== [] || ($nelPianificato && $uno['sprint_id'] === $pianificato['id'])) {
+                    $fino = $k;
+                }
+            }
+
+            $sprint = array_map(fn (array $uno) => [...$uno, 'voci' => array_values(array_filter($uno['voci'], fn (string $id) => isset($suoi[$id])))], array_slice($sprint, 0, $fino + 1));
+
+            if ($sprint === []) {
+                return $risposta;
+            }
+        }
+
         $ultimeVelocita = self::ultimeVelocitaDiScrum($suo)[0];
         $finisce = function (int $velocita) use ($sprint, $totale, $durata): ?array {
             if ($velocita === 0 || $totale === 0) {
@@ -275,6 +323,6 @@ trait ProjectSprintLetture
             return ['numero' => $sprint[0]['numero'] + $dopo, 'fine' => CarbonImmutable::parse($sprint[0]['fine'])->addWeeks($dopo * $durata)->toDateString()];
         };
 
-        return [200, ['data' => [...$risposta, 'sprint' => $sprint, 'migliore' => $finisce((int) max($ultimeVelocita)), 'peggiore' => $finisce((int) min($ultimeVelocita))]]];
+        return [...$risposta, 'sprint' => $sprint, 'migliore' => $finisce((int) max($ultimeVelocita)), 'peggiore' => $finisce((int) min($ultimeVelocita))];
     }
 }
