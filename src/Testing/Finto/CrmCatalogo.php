@@ -77,6 +77,12 @@ trait CrmCatalogo
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
         $riga = $this->rigaCrm('catalogo', $chi['workspace'], $id);
         $this->pretendiLaVersioneCrm($richiesta, $this->voceCatalogoCrm($riga));
+
+        // Il tipo di scheda si sceglie alla creazione e non cambia: nel corpo di una modifica non c'è posto, nemmeno col valore che la voce ha già.
+        if (array_key_exists('tipo_scheda', $corpo)) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.prohibited', ['attribute' => 'tipo_scheda']), 'regola' => Regola::CAMPO_VIETATO, 'pointer' => '#/tipo_scheda']]);
+        }
+
         $campi = $this->modificaCrm($corpo, $this->regoleDellaVoceCrm($chi['workspace'], false));
         $prima = $this->valoriDellaVoceCrm($riga);
         $dopo = $this->completaLaVoceCrm($campi, $riga);
@@ -318,7 +324,26 @@ trait CrmCatalogo
             'creata_il' => self::iso($riga['creata_il']),
             'aggiornata_il' => self::iso($riga['aggiornata_il']),
             'creata_da' => $riga['creata_da'],
+            'tipo_scheda' => null,
+            'campi' => (object) [],
         ];
+    }
+
+    /**
+     * crm.catalogo.tipi-scheda.elenca (CatalogoController::tipiSchedaElenca): i tipi di scheda che le estensioni installate dichiarano. Il finto non
+     * ha estensioni, e risponde `data: []` con `limite`, `cursore` e `archiviati` validati come nel backoffice.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaTipiSchedaCrm(Request $richiesta): array
+    {
+        $this->conCrm($richiesta);
+        $this->testi->validaQuery(self::query($richiesta), [
+            'limite' => ['sometimes', 'integer', 'between:1,100'],
+            'archiviati' => ['sometimes', 'string', Rule::in(['true', 'false'])],
+        ]);
+
+        return [200, ['data' => [], 'successivo' => null]];
     }
 
     /**
@@ -331,7 +356,10 @@ trait CrmCatalogo
     {
         $presenza = $nuova ? 'required' : 'filled';
 
-        return [
+        return ($nuova ? ['tipo_scheda' => ['bail', 'sometimes', 'nullable', 'string', 'max:80', function (string $campo, mixed $id, Closure $fail) {
+            // Il finto non ha tipi di scheda: ogni id è un tipo che non c'è (422 `non_trovato`, come nel backoffice).
+            $this->rifiutaCrm($fail, $campo, Regola::NON_TROVATO, 'validation.exists', ['attribute' => $campo]);
+        }]] : []) + ['campi' => ['sometimes', 'array'], 'campi.-' => ['prohibited']] + [
             'tipo' => ['bail', $presenza, 'string', Rule::in(self::CRM_CATALOGO_TIPI)],
             'nome' => ['bail', $presenza, 'string', 'max:160', new NomeScritto],
             'descrizione' => ['bail', 'sometimes', 'nullable', 'string', 'max:2000'],
