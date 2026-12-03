@@ -237,9 +237,12 @@ trait ProjectLink
         // La versione emessa ricorda il suo file: sostituito dopo, resta nel deposito, e per questo link resta quello.
         $file = $voluto === null ? throw new Problema('non_trovato') : ($this->documentiDiProject[$progetto['id']][$link['documento_id']]['file_depositati'][$voluto] ?? throw new Problema('non_trovato'));
 
+        // Come ConFileAllegato::flusso: in linea, col suo tipo, solo un'immagine pulita; il finto non scansiona, e un file che non è `pulito` esce sempre come allegato.
+        $inLinea = ($file['stato'] ?? null) === 'pulito' && in_array($file['mime'] ?? null, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true);
+
         return [200, $file['contenuto'], [
-            'Content-Type' => 'application/octet-stream', 'Content-Length' => (string) strlen($file['contenuto']),
-            'Content-Disposition' => 'attachment; filename="'.str_replace(['"', '\\'], '_', $file['nome']).'"',
+            'Content-Type' => $inLinea ? $file['mime'] : 'application/octet-stream', 'Content-Length' => (string) strlen($file['contenuto']),
+            'Content-Disposition' => ($inLinea ? 'inline' : 'attachment').'; filename="'.str_replace(['"', '\\'], '_', $file['nome']).'"',
             'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
         ]];
     }
@@ -540,6 +543,62 @@ trait ProjectLink
         return $link['importi'] && ($this->impostazioniDiProject[$link['workspace']] ?? self::IMPOSTAZIONI_DI_PROJECT)['link_importi'];
     }
 
+    /** Chi vede ogni classe di ciò che un documento ripete, fra gli accessi dei link (FontiDeiDocumenti::VEDE): il piano e i testi propri tutti, il resto no. */
+    private const CLASSI_VISTE_DAI_LINK = [
+        'piano' => ['link_lettura', 'link', 'link_importi'],
+        'obiettivo' => ['link', 'link_importi'],
+        'budget_massimo' => ['link_importi'],
+        'riservata_ai_link' => [],
+    ];
+
+    /** La classe di un blocco intero (FontiDeiDocumenti::CLASSE_DELLA_FONTE); le altre fonti sono del piano. */
+    private const CLASSE_DEI_BLOCCHI_PER_I_LINK = [
+        'obiettivo_perche' => 'obiettivo', 'business_case' => 'obiettivo', 'giustificazione_problema' => 'obiettivo', 'giustificazione_benefici' => 'obiettivo',
+        'sponsor_date_budget_massimo' => 'budget_massimo', 'budget_totale' => 'budget_massimo',
+        'budget_per_voce' => 'riservata_ai_link', 'stakeholder' => 'riservata_ai_link', 'rischi' => 'riservata_ai_link', 'rischi_alti' => 'riservata_ai_link',
+        'rischi_avvenuti' => 'riservata_ai_link', 'rischi_alti_questioni_aperte' => 'riservata_ai_link', 'lezioni' => 'riservata_ai_link', 'richieste_modifica' => 'riservata_ai_link',
+    ];
+
+    /** La classe di ogni segnaposto dei testi (FontiDeiDocumenti::segnaposto): gli altri sono del piano. */
+    private const CLASSE_DEI_SEGNAPOSTO_PER_I_LINK = ['budget' => 'budget_massimo', 'obiettivo' => 'obiettivo', 'rischialti' => 'riservata_ai_link'];
+
+    /**
+     * L'accesso che il documento filtra (ContenutoDelLink::accessoEsterno): quello di chi ha creato il link, ristretto a ciò che esce.
+     *
+     * @param  array<string, mixed>  $link
+     */
+    private function accessoEsternoDelLinkDiProject(array $link): string
+    {
+        return match (true) {
+            $link['accesso_creatore'] === 'lettura' => 'link_lettura',
+            $this->ilLinkDaGliImporti($link) && in_array($link['accesso_creatore'], ['gestisce', 'sponsor'], true) => 'link_importi',
+            default => 'link',
+        };
+    }
+
+    /**
+     * Una parte emessa come la vede chi apre il link (Documenti::rese): un blocco di una classe che non vede è riservato e senza dati, una cella che non vede è `null`.
+     *
+     * @param  array<string, mixed>  $parte
+     * @return array<string, mixed>
+     */
+    private function parteVistaDaUnLinkDiProject(array $parte, string $accesso): array
+    {
+        $vede = fn (string $classe) => in_array($accesso, self::CLASSI_VISTE_DAI_LINK[$classe], true);
+
+        if ($parte['genere'] === 'blocco' && ! $vede(self::CLASSE_DEI_BLOCCHI_PER_I_LINK[$parte['fonte']] ?? 'piano')) {
+            return [...$parte, 'riservata' => true, 'testo' => null, 'valori' => null, 'dati' => null];
+        }
+
+        foreach ($parte['valori'] ?? [] as $nome => $cella) {
+            if (! $vede(self::CLASSE_DEI_SEGNAPOSTO_PER_I_LINK[$nome] ?? 'piano')) {
+                $parte['valori'][$nome] = null;
+            }
+        }
+
+        return $parte;
+    }
+
     /**
      * @param  array<string, mixed>  $link
      * @param  array<string, mixed>  $progetto
@@ -549,15 +608,19 @@ trait ProjectLink
     {
         $documento = $this->documentiDiProject[$progetto['id']][$link['documento_id']] ?? throw new Problema('non_trovato');
         $versione = collect($documento['versioni'])->firstWhere('numero', $link['versione']) ?? throw new Problema('non_trovato');
-        $conImporti = $this->ilLinkDaGliImporti($link);
-        $parti = array_filter($versione['parti'], fn (array $parte) => ! ($parte['riservata'] ?? false) && ! $parte['tolta']);
+        $accesso = $this->accessoEsternoDelLinkDiProject($link);
+        // Le parti sono quelle emesse da chi gestisce, con ogni cella: il link ne dà ciò che il suo accesso vede (FontiDeiDocumenti::vede).
+        $parti = array_filter(
+            array_map(fn (array $parte) => $this->parteVistaDaUnLinkDiProject($parte, $accesso), $versione['parti']),
+            fn (array $parte) => ! $parte['riservata'] && ! $parte['tolta'],
+        );
 
         return [
             'modello' => $documento['modello'], 'lingua' => $documento['lingua'], 'versione' => $versione['numero'], 'emessa_il' => self::iso($versione['emessa_il']),
             'parti' => array_values(array_map(fn (array $parte) => [
                 'id' => $parte['id'], 'codice' => $parte['codice'], 'genere' => $parte['genere'], 'forma' => $parte['forma'], 'titolo' => $parte['titolo'],
                 'testo' => $parte['testo'],
-                'valori' => $parte['valori'] === null ? null : array_map(fn (?array $cella) => ($cella['tipo'] ?? null) === 'importo' && ! $conImporti ? null : $cella, $parte['valori']),
+                'valori' => $parte['valori'],
                 'dati' => $parte['dati'],
                 'file' => isset($parte['file']) ? array_intersect_key($parte['file'], array_flip(['id', 'nome', 'dimensione', 'mime'])) : null,
             ], $parti)),

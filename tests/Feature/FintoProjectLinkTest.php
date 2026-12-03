@@ -318,3 +318,74 @@ it('un link per chiunque vale finché chi l’ha creato potrebbe crearlo oggi co
     });
     expect(senzaIstanzaDelLink(apriUnLinkDiProject(['gettone' => $nato['gettone']])))->toBe(senzaIstanzaDelLink($sconosciuto));
 });
+
+it('un documento letto da un link dà ciò che l’accesso del link vede: senza importi mai il budget massimo, mai stakeholder, rischi e budget per voce, e le celle che non vede sono null', function () {
+    [, , $progetto, $anna] = conUnProgettoPerILink();
+    $modelli = array_column(alFinto('GET', "/v1/project/progetti/{$progetto}/documenti", null, $anna)->json('data'), 'modello');
+    $fontiDeiBlocchi = [];
+    $documenti = [];
+
+    foreach ($modelli as $modello) {
+        $id = alFinto('POST', "/v1/project/progetti/{$progetto}/documenti", ['modello' => $modello], $anna, intestazioni: chiaveDeiLink('doc-'.$modello))->json('data.id');
+        expect(alFinto('POST', "/v1/project/progetti/{$progetto}/documenti/{$id}/versioni", [], $anna, intestazioni: chiaveDeiLink('emissione-'.$modello))->status())->toBe(201);
+        $documenti[$id] = $modello;
+
+        foreach (alFinto('GET', "/v1/project/progetti/{$progetto}/documenti/{$id}", null, $anna)->json('data.parti') as $parte) {
+            $fontiDeiBlocchi[$parte['id']] = $parte['fonte'];
+        }
+    }
+
+    $obiettivo = ['obiettivo_perche', 'business_case', 'giustificazione_problema', 'giustificazione_benefici'];
+    $budgetMassimo = ['sponsor_date_budget_massimo', 'budget_totale'];
+    $riservate = ['budget_per_voce', 'stakeholder', 'rischi', 'rischi_alti', 'rischi_avvenuti', 'rischi_alti_questioni_aperte', 'lezioni', 'richieste_modifica'];
+    // Gli importi di un link li dà il workspace alla sua nascita (`importi` non è un campo del corpo).
+    $crea = fn () => array_map(
+        fn (string $id) => alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'documento', 'per' => 'chiunque', 'documento_id' => $id, 'con_codice' => false], $anna)->json('data.gettone'),
+        array_keys($documenti),
+    );
+    $letto = function (array $gettoni) {
+        $parti = [];
+        $valori = [];
+
+        foreach ($gettoni as $gettone) {
+            $letto = apriUnLinkDiProject(['gettone' => $gettone]);
+            expect($letto->status())->toBe(200);
+
+            foreach ($letto->json('data.contenuto.parti') as $parte) {
+                $parti[$parte['id']] = $parte;
+
+                foreach ($parte['valori'] ?? [] as $nome => $cella) {
+                    $valori[$nome][] = $cella;
+                }
+            }
+        }
+
+        return [$parti, $valori];
+    };
+    $fonti = fn (array $parti) => array_values(array_unique(array_filter(array_map(fn (string $id) => $fontiDeiBlocchi[$id] ?? null, array_keys($parti)))));
+
+    // Senza importi: l'accesso `link`. L'obiettivo c'è, il budget massimo, gli stakeholder e i rischi no.
+    [$parti, $valori] = $letto($crea());
+    expect($fonti($parti))->toContain(...array_intersect($obiettivo, array_values($fontiDeiBlocchi)))
+        ->and(array_values(array_intersect($fonti($parti), [...$budgetMassimo, ...$riservate])))->toBe([])
+        ->and(array_values(array_intersect($budgetMassimo, array_values($fontiDeiBlocchi))))->not->toBe([])
+        ->and($valori['obiettivo'] ?? [])->not->toBe([])
+        ->and(array_filter($valori['budget'] ?? []))->toBe([])
+        ->and(array_filter($valori['rischialti'] ?? []))->toBe([])
+        ->and(array_filter($valori['obiettivo'] ?? []))->not->toBe([]);
+
+    // Con gli importi (e il workspace che li ammette): `link_importi` vede anche il budget massimo e il budget del progetto, mai gli stakeholder, i rischi e il budget per voce.
+    expect(alFinto('PATCH', '/v1/project/impostazioni', ['link_importi' => true], $anna)->status())->toBe(200);
+    $conImporti = $crea();
+    [$parti, $valori] = $letto($conImporti);
+    expect($fonti($parti))->toContain(...array_intersect([...$obiettivo, ...$budgetMassimo], array_values($fontiDeiBlocchi)))
+        ->and(array_values(array_intersect($fonti($parti), $riservate)))->toBe([])
+        ->and(array_filter($valori['budget'] ?? []))->not->toBe([])
+        ->and(array_filter($valori['rischialti'] ?? []))->toBe([]);
+
+    // Spegnere gli importi nel workspace vale subito: di nuovo l'accesso `link`.
+    alFinto('PATCH', '/v1/project/impostazioni', ['link_importi' => false], $anna);
+    [$parti, $valori] = $letto($conImporti);
+    expect(array_values(array_intersect($fonti($parti), [...$budgetMassimo, ...$riservate])))->toBe([])
+        ->and(array_filter($valori['budget'] ?? []))->toBe([]);
+});
