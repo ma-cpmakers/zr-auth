@@ -320,6 +320,10 @@ final class BackofficeFinto
         ['GET', '#^/v1/project/riepilogo$#', 'project.riepilogo.mostra'],
         ['GET', '#^/v1/project/progetti/([^/]+)/riepilogo$#', 'project.progetti.riepilogo.mostra'],
         ['GET', '#^/v1/project/passaggi/board$#', 'project.passaggi.board.elenca'],
+        ['POST', '#^/v1/project/passaggi/anteprima$#', 'project.passaggi.anteprima.crea'],
+        ['POST', '#^/v1/project/passaggi$#', 'project.passaggi.crea'],
+        ['GET', '#^/v1/project/passaggi/([^/]+)$#', 'project.passaggi.mostra'],
+        ['POST', '#^/v1/project/passaggi/([^/]+)/annullamento$#', 'project.passaggi.annullamento.crea'],
         ['GET', '#^/v1/project/progetti$#', 'project.progetti.elenca'],
         ['POST', '#^/v1/project/progetti$#', 'project.progetti.crea'],
         ['POST', '#^/v1/project/progetti/ricerca$#', 'project.progetti.ricerca.crea'],
@@ -2044,6 +2048,10 @@ final class BackofficeFinto
                 'project.riepilogo.mostra' => $this->mostraIlRiepilogoDiProject($richiesta),
                 'project.progetti.riepilogo.mostra' => $this->mostraLeCarteDelProgetto($richiesta, $parametri[0]),
                 'project.passaggi.board.elenca' => $this->elencaBoardPortabili($richiesta),
+                'project.passaggi.anteprima.crea' => $this->anteprimaDelPassaggio($richiesta, $corpo),
+                'project.passaggi.crea' => $this->creaPassaggio($richiesta, $corpo),
+                'project.passaggi.mostra' => $this->mostraPassaggio($richiesta, $parametri[0]),
+                'project.passaggi.annullamento.crea' => $this->annullaPassaggio($richiesta, $corpo, $parametri[0]),
                 'project.progetti.elenca' => $this->elencaProgetti($richiesta),
                 'project.progetti.crea' => $this->creaProgetto($richiesta, $corpo),
                 'project.progetti.ricerca.crea' => $this->cercaProgetti($richiesta, $corpo),
@@ -2638,7 +2646,7 @@ final class BackofficeFinto
             'creata_il' => self::iso($scheda['creata_il']),
             'aggiornata_il' => self::iso($scheda['aggiornata_il']),
             'etag' => '"'.hash('xxh128', implode('|', [$scheda['id'], self::iso($scheda['aggiornata_il']), 8])).'"',
-            // «Porta in Project» (#4611): null finché il finto non ha project.passaggi.*.
+            // «Porta in Project» (#4611): il finto non lo modella, resta null anche dopo project.passaggi.crea.
             'portata_in_progetto' => null,
         ];
     }
