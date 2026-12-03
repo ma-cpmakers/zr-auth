@@ -153,12 +153,13 @@ trait ProjectLink
             $uno['versione'] = self::ultimaVersioneEmessaDiProject($this->documentiDiProject[$suo['id']][$uno['documento_id']]) ?? $uno['versione'];
         }
 
+        // Un link per membri non ha scadenza (vale finché vale l'accesso): qualunque `scade_il`, anche null, è 422. Per chiunque, null la toglie.
         if (array_key_exists('scade_il', $campi)) {
-            if ($uno['per'] !== 'chiunque' && $campi['scade_il'] !== null) {
+            if ($uno['per'] !== 'chiunque') {
                 throw $this->erroreCrm('scade_il', 'validation.in', 'valore_non_ammesso', ['attribute' => 'scade_il']);
             }
 
-            $uno['scade_il'] = $uno['per'] === 'chiunque' && $campi['scade_il'] !== null ? CarbonImmutable::parse($campi['scade_il'], 'UTC')->endOfDay() : $uno['scade_il'];
+            $uno['scade_il'] = $campi['scade_il'] === null ? null : CarbonImmutable::parse($campi['scade_il'], 'UTC')->endOfDay();
         }
 
         $this->linkDiProject[$suo['id']][$uno['id']] = $uno;

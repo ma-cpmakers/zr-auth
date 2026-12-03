@@ -389,3 +389,35 @@ it('un documento letto da un link dà ciò che l’accesso del link vede: senza 
     expect(array_values(array_intersect($fonti($parti), [...$budgetMassimo, ...$riservate])))->toBe([])
         ->and(array_filter($valori['budget'] ?? []))->toBe([]);
 });
+
+it('link.modifica con scade_il: null la toglie a un link per chiunque, una data valida la cambia, e su un link per membri qualunque scade_il, anche null, è 422 dati_non_validi su #/scade_il', function () {
+    [, , $progetto, $anna] = conUnProgettoPerILink();
+    $modifica = fn (string $id, array $corpo) => alFinto('PATCH', "/v1/project/progetti/{$progetto}/link/{$id}", $corpo, $anna);
+    $perChiunque = alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'gantt', 'per' => 'chiunque', 'con_codice' => false], $anna)->json('data');
+    $perMembri = alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'gantt', 'per' => 'membri'], $anna)->json('data');
+
+    expect($perChiunque['scade_il'])->toBeString();
+
+    // Una data valida resta com'è: la fine di quel giorno.
+    $dopo = $modifica($perChiunque['id'], ['scade_il' => now()->addDays(5)->format('Y-m-d')]);
+    expect([$dopo->status(), $dopo->json('data.scade_il')])->toBe([200, now()->addDays(5)->format('Y-m-d').'T23:59:59.999Z']);
+
+    // Il corpo vuoto resta com'è: 422 su `#` (almeno un campo), e la scadenza non cambia.
+    $vuoto = $modifica($perChiunque['id'], []);
+    expect([$vuoto->status(), $vuoto->json('errors.0.pointer')])->toBe([422, '#'])
+        ->and(apriUnLinkDiProject(['gettone' => $perChiunque['gettone']])->json('data.scade_il'))->toBe($dopo->json('data.scade_il'));
+
+    // null la toglie.
+    $tolta = $modifica($perChiunque['id'], ['scade_il' => null]);
+    expect([$tolta->status(), $tolta->json('data.scade_il'), $tolta->json('data.stato')])->toBe([200, null, 'attivo'])
+        ->and(apriUnLinkDiProject(['gettone' => $perChiunque['gettone']])->json('data.scade_il'))->toBeNull();
+
+    // Un link per membri non ha scadenza: ogni valore, anche null, è 422.
+    foreach ([null, now()->addDays(5)->format('Y-m-d')] as $valore) {
+        $no = $modifica($perMembri['id'], ['scade_il' => $valore]);
+
+        expect([$no->status(), $no->json('codice'), $no->json('errors.0.pointer')])->toBe([422, 'dati_non_validi', '#/scade_il']);
+    }
+
+    expect($modifica($perMembri['id'], [])->json('errors.0.pointer'))->toBe('#');
+});
