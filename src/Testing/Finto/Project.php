@@ -31,6 +31,7 @@ trait Project
     use ProjectScrum;
     use ProjectDomini;
     use ProjectTolleranze;
+    use ProjectRilasci;
     use ProjectSprint;
     use ProjectRetrospettiva;
     use ProjectRevisione;

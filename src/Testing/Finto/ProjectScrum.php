@@ -300,11 +300,13 @@ trait ProjectScrum
         $punti = fn (array $voci) => (int) array_sum(array_column($voci, 'punti'));
         $pronte = array_filter($backlog, fn (array $v) => $v['pronta']);
         $senzaEpica = array_filter($backlog, fn (array $v) => $v['epica_id'] === null);
+        $usciti = array_filter($progetto['rilasci'] ?? [], fn (array $r) => self::rilascioEUscitoDiScrum($r));
+        $prossimo = array_values(array_filter(self::rilasciInOrdineDiScrum($progetto), fn (array $r) => ! self::rilascioEUscitoDiScrum($r)))[0] ?? null;
 
         return [
             'consegnato' => [
                 'sprint_chiusi' => count($nellUnita), 'completate' => (int) array_sum(array_column($nellUnita, 'completate')),
-                'unita' => $ultimo['velocita_unita'] ?? null, 'rilasci_usciti' => 0, 'prossimo_rilascio' => null,
+                'unita' => $ultimo['velocita_unita'] ?? null, 'rilasci_usciti' => count($usciti), 'prossimo_rilascio' => $prossimo === null ? null : self::prossimoRilascioDiScrum($progetto, $prossimo),
             ],
             'backlog' => [
                 'voci' => count($backlog), 'punti' => $punti($backlog), 'pronte' => count($pronte), 'punti_pronte' => $punti($pronte),
@@ -315,9 +317,21 @@ trait ProjectScrum
             'chiusura' => [
                 'ultimo_sprint' => $ultimo === null ? null
                     : ['id' => $ultimo['id'], 'numero' => $ultimo['numero'], 'nome' => $ultimo['nome'], 'chiuso_il' => self::iso($ultimo['chiuso_il'])],
-                'revisione_fatta' => $ultimo !== null && ($progetto['revisioni'][$ultimo['id']]['verbale'] ?? null) !== null, 'retrospettiva_fatta' => $ultimo !== null && ($progetto['retrospettive'][$ultimo['id']]['schede'] ?? []) !== [], 'rilascio_finale' => false,
+                'revisione_fatta' => $ultimo !== null && ($progetto['revisioni'][$ultimo['id']]['verbale'] ?? null) !== null, 'retrospettiva_fatta' => $ultimo !== null && ($progetto['retrospettive'][$ultimo['id']]['schede'] ?? []) !== [], 'rilascio_finale' => $usciti !== [] && $prossimo === null,
             ],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progetto
+     * @param  array<string, mixed>  $rilascio
+     * @return array{id: string, nome: string, data: string|null, previsione: array<string, mixed>|null}
+     */
+    private static function prossimoRilascioDiScrum(array $progetto, array $rilascio): array
+    {
+        $forma = self::formaDelRilascioDiScrum($progetto, $rilascio);
+
+        return ['id' => $forma['id'], 'nome' => $forma['nome'], 'data' => $forma['data'], 'previsione' => $forma['previsione']];
     }
 
     /** @param array<string, mixed> $forma */

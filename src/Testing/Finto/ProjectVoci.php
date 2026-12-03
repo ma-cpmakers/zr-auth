@@ -42,9 +42,9 @@ trait ProjectVoci
         $backlog = ($query['backlog'] ?? null) === 'true';
         $filtri = [];
 
-        foreach (['tipo', 'epica_id', 'padre_id', 'assegnatario_id', 'backlog', 'sprint_id', 'pronta', 'senza_stima'] as $campo) {
+        foreach (['tipo', 'epica_id', 'padre_id', 'assegnatario_id', 'backlog', 'sprint_id', 'pronta', 'senza_stima', 'rilascio_id', 'senza_rilascio'] as $campo) {
             if (is_string($query[$campo] ?? null)) {
-                $filtri[$campo] = in_array($campo, ['backlog', 'pronta', 'senza_stima'], true) ? $query[$campo] === 'true' : $query[$campo];
+                $filtri[$campo] = in_array($campo, ['backlog', 'pronta', 'senza_stima', 'senza_rilascio'], true) ? $query[$campo] === 'true' : $query[$campo];
             }
         }
 
@@ -60,6 +60,8 @@ trait ProjectVoci
             'sprint_id' => ['sometimes', 'string', 'max:64', 'prohibits:backlog'],
             'pronta' => $siNo,
             'senza_stima' => $siNo,
+            'rilascio_id' => ['sometimes', 'string', 'max:64', 'prohibits:senza_rilascio'],
+            'senza_rilascio' => $siNo,
         ]);
     }
 
@@ -81,6 +83,8 @@ trait ProjectVoci
             'backlog' => ['bail', 'filled', 'boolean:strict', 'in:1'],
             'pronta' => ['bail', 'filled', 'boolean:strict'],
             'senza_stima' => ['bail', 'filled', 'boolean:strict'],
+            'rilascio_id' => ['bail', 'filled', 'string', 'max:64', 'prohibits:senza_rilascio'],
+            'senza_rilascio' => ['bail', 'filled', 'boolean:strict'],
         ]), []);
     }
 
@@ -117,6 +121,8 @@ trait ProjectVoci
 
             if (($campi['padre_id'] ?? null) !== null) {
                 $voce = $this->sottoLaMadre($tutte, $voce, $campi['padre_id']);
+                // Sotto una voce di un rilascio uscito non nascono sottoattività: la madre resta com'è.
+                self::pretendiNonRilasciateDiScrum($suo, [$voce]);
             }
 
             // In una creazione `null` vale come un campo che non c'è.
@@ -174,12 +180,8 @@ trait ProjectVoci
             throw new Problema('precondizione_fallita');
         }
 
-        // Il finto non ha rilasci: `null` non scrive niente e un id non è di questo progetto (di un'epica o di una sottoattività, un valore non ammesso).
-        if (($campi['rilascio_id'] ?? null) !== null) {
-            $primoLivello = $sua['tipo'] !== 'epica' && $sua['padre_id'] === null;
-
-            throw $this->erroreCrm('rilascio_id', $primoLivello ? 'regole.rilascio_del_progetto' : 'regole.rilascio_di_primo_livello', $primoLivello ? 'non_trovato' : 'valore_non_ammesso', ['attribute' => 'rilascio_id']);
-        }
+        // Una voce di un rilascio uscito, in uno Sprint chiuso, dà `voce_rilasciata` e non `sprint_chiuso`: prima il rilascio.
+        self::pretendiCheRestiFinitaDiScrum($suo, $sua, $campi);
 
         // `rispetta_dod` e `rilascio_id`, da soli, si scrivono anche sulle voci di uno Sprint chiuso.
         if (array_diff(array_keys($campi), ['rispetta_dod', 'rilascio_id']) !== []) {
@@ -189,6 +191,10 @@ trait ProjectVoci
         $this->pretendiScrivibiliNelloSprint($suo, $sua, $campi);
         $dopo = $this->conICampi($suo, $chi, self::vociVive($suo), $sua, array_diff_key($campi, ['stato' => 1, 'dod_spuntati' => 1, 'serve_allo_obiettivo' => 1, 'rispetta_dod' => 1, 'rilascio_id' => 1]));
         $dopo = $this->scrittaNelloSprint($suo, $sua, $dopo, $campi);
+
+        if (array_key_exists('rilascio_id', $campi)) {
+            $dopo = $this->collegaLaVoceAlRilascioDiScrum($suo, $dopo, $campi['rilascio_id']);
+        }
 
         if (array_key_exists('rispetta_dod', $campi)) {
             if (self::rispettaLaDodDellaVoce($dopo) === null) {
@@ -214,6 +220,7 @@ trait ProjectVoci
         $suo = $this->progettoScrum($chi['workspace'], $progetto);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $sua = self::voceDelProgetto($suo, $voce);
+        self::pretendiNonRilasciateDiScrum($suo, [$sua]);
         self::pretendiFuoriDagliSprintFiniti($suo, [$sua]);
         $this->salvaProgetto(self::senzaLeVoci($suo, [$sua['id']]), $chi);
 
@@ -251,7 +258,7 @@ trait ProjectVoci
                 $nate[] = array_replace(self::voceNuova($sua['tipo']), [
                     'numero' => $numero + $i, 'titolo' => $titolo, 'descrizione' => $sua['descrizione'], 'epica_id' => $sua['epica_id'],
                     'assegnatari' => $sua['assegnatari'], 'aspetta_voce_id' => $i === 0 ? $sua['aspetta_voce_id'] : null,
-                    'retrospettiva_sprint_id' => $sua['retrospettiva_sprint_id'] ?? null,
+                    'retrospettiva_sprint_id' => $sua['retrospettiva_sprint_id'] ?? null, 'rilascio_id' => $sua['rilascio_id'] ?? null,
                 ]);
             }
 
@@ -350,6 +357,8 @@ trait ProjectVoci
             $primoLivello = array_filter($tutte, fn (array $v) => $v['padre_id'] === null && $v['tipo'] !== 'epica');
             $scelte = $this->vociScelte($primoLivello, $campi['voci'], 'regole.voce_da_spostare');
 
+            // Prima il rilascio: una voce rilasciata di uno Sprint chiuso è `voce_rilasciata`, non `sprint_chiuso`.
+            self::pretendiNonRilasciateDiScrum($suo, array_filter($scelte, fn (array $v) => $v['sprint_id'] !== $arrivoId));
             self::pretendiFuoriDagliSprintFiniti($suo, $scelte);
         }
 
@@ -484,6 +493,7 @@ trait ProjectVoci
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $campi = $this->testi->validaCorpo($corpo, self::regoleDelleVociScelte());
         $scelte = $this->vociScelte(self::vociVive($suo), $campi['voci']);
+        self::pretendiNonRilasciateDiScrum($suo, $scelte);
         self::pretendiFuoriDagliSprintFiniti($suo, $scelte);
         $this->salvaProgetto(self::senzaLeVoci($suo, array_column($scelte, 'id')), $chi);
 
@@ -600,7 +610,7 @@ trait ProjectVoci
     {
         $scelti = [];
 
-        foreach (['q', 'tipo', 'epica_id', 'padre_id', 'assegnatario_id', 'backlog', 'sprint_id', 'pronta', 'senza_stima'] as $campo) {
+        foreach (['q', 'tipo', 'epica_id', 'padre_id', 'assegnatario_id', 'backlog', 'sprint_id', 'pronta', 'senza_stima', 'rilascio_id', 'senza_rilascio'] as $campo) {
             if (isset($parametri[$campo])) {
                 $scelti[$campo] = $parametri[$campo];
             }
@@ -618,8 +628,13 @@ trait ProjectVoci
         };
 
         [$stato, $dati] = $this->pagina($richiesta, $metodo.':'.$progetto['id'].':'.json_encode($scelti, JSON_INVALID_UTF8_SUBSTITUTE), 'segnaposto',
-            function () use ($chi, $filtri, $progetto, $inOrdine, $lista) {
+            function () use ($chi, $filtri, $progetto, $inOrdine, $lista, $metodo) {
                 $letti = $filtri();
+
+                // Un rilascio che non c'è è 422 su chi lo nomina, non una lista vuota.
+                if (isset($letti['rilascio_id'])) {
+                    $this->rilascioDelProgettoDiScrum($progetto, $letti['rilascio_id'], $metodo === 'project.progetti.voci.elenca');
+                }
                 $posti = self::postiDelBacklog($progetto);
 
                 return array_values(array_map(
@@ -681,6 +696,17 @@ trait ProjectVoci
         if (isset($filtri['senza_stima']) && ($filtri['senza_stima']
             ? ! ($voce['punti'] === null && self::haIPunti($voce))
             : $voce['punti'] === null)) {
+            return false;
+        }
+
+        // Le sottoattività seguono la madre; un'epica non ha un rilascio e non è «senza rilascio».
+        $delRilascio = $voce['padre_id'] === null ? ($voce['rilascio_id'] ?? null) : ($progetto['voci'][$voce['padre_id']]['rilascio_id'] ?? null);
+
+        if (isset($filtri['rilascio_id']) && $delRilascio !== strtolower($filtri['rilascio_id'])) {
+            return false;
+        }
+
+        if (isset($filtri['senza_rilascio']) && ($filtri['senza_rilascio'] ? ($voce['tipo'] === 'epica' || $delRilascio !== null) : $delRilascio === null)) {
             return false;
         }
 

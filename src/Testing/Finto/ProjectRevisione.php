@@ -108,6 +108,7 @@ trait ProjectRevisione
             throw $this->erroreCrm('voce_id', 'regole.voce_finita_dello_sprint', 'non_trovato', ['attribute' => 'voce_id']);
         }
 
+        self::pretendiNonRilasciateDiScrum($suo, [$voce]);
         $suo = self::vociFuoriDalloSprint($suo, [[...$voce, 'tornata_da_sprint_id' => $uno['id']]], null);
 
         if ($uno['stato'] === 'chiuso') {
