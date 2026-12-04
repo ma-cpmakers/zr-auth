@@ -426,6 +426,7 @@ return [
             'allegati_per_voce' => 'Questa voce ha già il massimo di :tetto file. Elimina un file e ripeti.',
             'registrazioni_per_riga' => 'Questa riga ha già il massimo di :tetto registrazioni di ore. Eliminane una e ripeti.',
             'allegati_quota_per_workspace' => 'I file di schede, righe del piano e voci di Scrum del workspace occupano già il massimo di :tetto MB. Anche i file eliminati occupano ancora spazio: per liberarne o per alzare il limite scrivi all\'assistenza di Zeiras.',
+            'chiavi_per_workspace' => 'Il workspace ha già il massimo di :tetto chiavi di servizio attive. Revoca una chiave che non usi più e ripeti.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -1118,5 +1119,17 @@ return [
     'nessun_destinatario' => [
         'title' => 'Nessun destinatario',
         'detail' => "In questo slot non c'è nessuna prenotazione confermata: non c'è nessuno a cui scrivere. Il metodo non ha scritto niente e l'invio non conta nel tetto giornaliero.",
+    ],
+    'api_non_attiva' => [
+        'title' => 'API non aperta',
+        'detail' => "L'API di Zeiras non è aperta in questo workspace: non si possono creare chiavi di servizio. L'apertura la dà lo staff di Zeiras, non il workspace. Il metodo non ha scritto niente.",
+    ],
+    'ambito_non_consentito' => [
+        'title' => 'Ambito non consentito',
+        'detail' => 'Questa chiave di servizio non può chiamare questo metodo: apre solo le letture dei moduli dei suoi ambiti. Il metodo non ha scritto niente.',
+    ],
+    'chiave_gia_in_rotazione' => [
+        'title' => 'Chiave già in rotazione',
+        'detail' => 'Questa chiave è già stata ruotata: la nuova è in uso e la vecchia vale solo fino alla sua scadenza. Il metodo non ha scritto niente.',
     ],
 ];
