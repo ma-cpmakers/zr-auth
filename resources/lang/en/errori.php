@@ -415,6 +415,7 @@ return [
             'allegati_per_voce' => 'This backlog item already has the maximum of :tetto files. Delete a file and try again.',
             'registrazioni_per_riga' => 'This plan row already has the maximum of :tetto time entries. Delete one and try again.',
             'allegati_quota_per_workspace' => 'The files on the workspace\'s cards, plan rows and backlog items already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
+            'chiavi_per_workspace' => 'The workspace already has the maximum of :tetto active service keys. Revoke a key you no longer use and try again.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -1083,5 +1084,17 @@ return [
     'nessun_destinatario' => [
         'title' => 'No recipients',
         'detail' => 'This slot has no confirmed booking: there is nobody to write to. The method wrote nothing and the send does not count towards the daily limit.',
+    ],
+    'api_non_attiva' => [
+        'title' => 'API not open',
+        'detail' => "Zeiras' API is not open in this workspace: service keys cannot be created. Zeiras staff opens it, not the workspace. The method wrote nothing.",
+    ],
+    'ambito_non_consentito' => [
+        'title' => 'Scope not allowed',
+        'detail' => 'This service key cannot call this method: it only opens the read methods of the modules in its scopes. The method wrote nothing.',
+    ],
+    'chiave_gia_in_rotazione' => [
+        'title' => 'Key already rotating',
+        'detail' => 'This key has already been rotated: the new one is in use and the old one is valid only until it expires. The method wrote nothing.',
     ],
 ];
