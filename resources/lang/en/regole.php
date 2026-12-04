@@ -487,4 +487,6 @@ return [
     'conteggio_campo' => 'This field is not one you can count by.',
     'conteggio_tipo' => 'A field of this type cannot be counted.',
     'conteggio_non_attivo' => 'Counting by field is not active in this workspace yet.',
+    'tema_contrasto' => 'The theme is hard to read: the contrast between background and main colour is :rapporto and the minimum is :minimo.',
+    'tema_colori_su_tema_pronto' => 'Colours belong to a custom theme: a ready-made theme does not carry them. Remove sfondo and principale, or send the name personalizzato.',
 ];

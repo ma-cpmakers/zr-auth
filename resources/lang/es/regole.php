@@ -487,4 +487,6 @@ return [
     'conteggio_campo' => 'Este campo no está entre los que se pueden contar.',
     'conteggio_tipo' => 'Un campo de este tipo no se cuenta.',
     'conteggio_non_attivo' => 'El conteo por campo aún no está activo en este espacio.',
+    'tema_contrasto' => 'El tema no se lee bien: el contraste entre el fondo y el color principal es :rapporto y el mínimo es :minimo.',
+    'tema_colori_su_tema_pronto' => 'Los colores son de un tema personalizado: un tema listo no los lleva. Quita sfondo y principale, o envía el nombre personalizzato.',
 ];

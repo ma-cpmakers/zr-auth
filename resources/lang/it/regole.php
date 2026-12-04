@@ -488,4 +488,6 @@ return [
     'conteggio_campo' => 'Questo campo non c\'è fra quelli che si possono contare.',
     'conteggio_tipo' => 'Un campo di questo tipo non si conta.',
     'conteggio_non_attivo' => 'Il conteggio per campo non è ancora attivo in questo workspace.',
+    'tema_contrasto' => 'Il tema non si legge bene: il contrasto fra sfondo e colore principale è :rapporto e il minimo è :minimo.',
+    'tema_colori_su_tema_pronto' => 'I colori sono di un tema personalizzato: un tema pronto non li porta. Togli sfondo e principale, o manda nome personalizzato.',
 ];

@@ -1030,6 +1030,9 @@ final class BackofficeFinto
     /** @var array<string, array{tema: string, sfondo: ?string, principale: ?string}> l'aspetto delle pagine pubbliche scelto per workspace (#4211): senza una riga è `null`, quello di partenza */
     private array $aspetti = [];
 
+    /** @var array<string, array{nome: string, sfondo: string|null, principale: string|null}> il tema del portale di ogni workspace (#4699): oggetto intero, mai a pezzi */
+    private array $temi = [];
+
     /** @var array<string, CarbonImmutable> quando si archivia ogni workspace di cui il proprietario ha chiesto l'eliminazione, per id: il finto non archivia alla scadenza */
     private array $eliminazioni = [];
 
@@ -7072,6 +7075,7 @@ final class BackofficeFinto
             'aspetto_pubblico.sfondo' => ['nullable', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'aspetto_pubblico.principale' => ['nullable', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
         ];
+        $regole += $this->regoleDelTema($corpo['tema'] ?? null);
         $campi = $this->testi->validaCorpo($corpo, $regole);
 
         if ($campi === []) {
@@ -7110,7 +7114,67 @@ final class BackofficeFinto
             }
         }
 
+        // Il tema del portale (#4699): un oggetto intero che sostituisce il vecchio, `null` lo toglie; i colori si salvano minuscoli e un tema pronto non li porta.
+        if (array_key_exists('tema', $campi)) {
+            if ($campi['tema'] === null) {
+                unset($this->temi[$workspace]);
+            } else {
+                $personalizzato = $campi['tema']['nome'] === 'personalizzato';
+                $this->temi[$workspace] = [
+                    'nome' => (string) $campi['tema']['nome'],
+                    'sfondo' => $personalizzato ? strtolower((string) $campi['tema']['sfondo']) : null,
+                    'principale' => $personalizzato ? strtolower((string) $campi['tema']['principale']) : null,
+                ];
+            }
+        }
+
         return [200, ['data' => $this->conRuolo($workspace, $this->membri[$workspace][$chi['persona']], $chi['persona'])]];
+    }
+
+    /**
+     * Le regole di `tema` come TemaDelWorkspace::regole del backoffice: `personalizzato` (il solo nome nel finto, non ha temi pronti) vuole i due colori
+     * `#rrggbb`; un nome che non c'è dà il solo errore del nome; un contrasto WCAG 2.2 sotto 4,5 è 422 `non_valida` su `#/tema`, col rapporto e il minimo nel testo.
+     *
+     * @return array<string, mixed>
+     */
+    private function regoleDelTema(mixed $tema): array
+    {
+        $oggetto = is_array($tema) && $tema !== [];
+        $nome = $oggetto && is_string($tema['nome'] ?? null) ? $tema['nome'] : null;
+        $colore = $nome === 'personalizzato' ? ['required', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'] : ['nullable'];
+
+        return [
+            'tema' => ['nullable', 'bail', 'array', 'min:1', function (string $attributo, mixed $valore, Closure $rifiuta) {
+                if (! is_array($valore) || ($valore['nome'] ?? null) !== 'personalizzato') {
+                    return;
+                }
+
+                foreach ([$valore['sfondo'] ?? null, $valore['principale'] ?? null] as $colore) {
+                    if (! is_string($colore) || preg_match('/^#[0-9a-fA-F]{6}$/D', $colore) !== 1) {
+                        return;
+                    }
+                }
+
+                $luminanze = array_map(function (string $colore): float {
+                    $canali = array_map(function (string $esadecimale): float {
+                        $valore = hexdec($esadecimale) / 255;
+
+                        return $valore <= 0.03928 ? $valore / 12.92 : (($valore + 0.055) / 1.055) ** 2.4;
+                    }, str_split(ltrim($colore, '#'), 2));
+
+                    return 0.2126 * $canali[0] + 0.7152 * $canali[1] + 0.0722 * $canali[2];
+                }, [(string) $valore['sfondo'], (string) $valore['principale']]);
+                $rapporto = (max($luminanze) + 0.05) / (min($luminanze) + 0.05);
+                $numero = fn (float $n): string => rtrim(rtrim(number_format($n, 2, ',', ''), '0'), ',');
+
+                if ($rapporto < 4.5) {
+                    $rifiuta('regole.tema_contrasto')->translate(['rapporto' => $numero($rapporto), 'minimo' => $numero(4.5)]);
+                }
+            }],
+            'tema.nome' => $oggetto ? ['required', 'bail', 'string', Rule::in(['personalizzato'])] : ['nullable'],
+            'tema.sfondo' => $colore,
+            'tema.principale' => $colore,
+        ];
     }
 
     /** workspace.mostra (WorkspaceController::mostra): il workspace del gettone, a ogni ruolo, nella forma di un elemento di io.workspace.elenca. */
@@ -7133,6 +7197,7 @@ final class BackofficeFinto
             ...$this->workspace[$workspace],
             'colore' => $this->colori[$workspace] ?? 'neutral',
             'aspetto_pubblico' => $this->aspetti[$workspace] ?? null,
+            'tema' => $this->temi[$workspace] ?? null,
             'ruolo' => $ruolo,
             'eliminazione_il' => $inEliminazione ? self::iso($this->eliminazioni[$workspace]) : null,
             'eliminato_da' => $inEliminazione ? ($this->eliminatiDa[$workspace] ?? null) : null,
