@@ -30,6 +30,8 @@ trait CrmValoriFiltri
         'elenco' => ['uno_di', 'vuoto'],
         'scelta_multipla' => ['uno_di', 'vuoto'],
         'membro' => ['uno_di', 'vuoto'],
+        // Un collegamento «molti» ha una riga per voce: `uguale` è «contiene», `uno_di` è «contiene uno di».
+        'collegamento' => ['uguale', 'uno_di', 'vuoto'],
     ];
 
     /** Le proprietà che una ricerca nomina e che si filtrano con `uno_di`: oggetto → nome → colonna della riga (FiltriPerCampo::PROPRIETA). */
@@ -230,6 +232,9 @@ trait CrmValoriFiltri
             'data' => is_string($valore) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $valore) === 1 && CarbonImmutable::createFromFormat('!Y-m-d', $valore) !== false && CarbonImmutable::createFromFormat('!Y-m-d', $valore)->format('Y-m-d') === $valore
                 ? $valore : throw $this->rifiutaIlFiltroCrm($dove, 'filtro_data', Regola::FORMATO),
             'data_ora' => $this->unIstanteDiFiltroCrm($dove, $valore),
+            // L'id di un record, come sta nella riga (minuscolo): uno che non c'è non dà nessuno, mai un errore (il filtro non fa da spia).
+            'collegamento' => is_string($valore) && $valore !== '' && mb_strlen($valore) <= 40 && ! str_contains($valore, "\0")
+                ? strtolower($valore) : throw $this->rifiutaIlFiltroCrm($dove, 'filtro_testo', Regola::TIPO, ['max' => 40]),
             default => is_string($valore) && $valore !== '' && mb_strlen($valore) <= ($tipo === 'url' ? self::CRM_VALORE_URL : self::CRM_VALORE_TESTO) && ! str_contains($valore, "\0")
                 ? $valore : throw $this->rifiutaIlFiltroCrm($dove, 'filtro_testo', Regola::TIPO, ['max' => $tipo === 'url' ? self::CRM_VALORE_URL : self::CRM_VALORE_TESTO]),
         };

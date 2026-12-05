@@ -479,6 +479,14 @@ return [
         'title' => 'Elemento de una extensión',
         'detail' => 'Este elemento (un campo, una opción, un estado) lo declara una extensión instalada y no se quita desde aquí: desaparece solo con la extensión. Si no lo necesitas, ocúltalo. No ha cambiado nada.',
     ],
+    'valore_in_uso' => [
+        'title' => 'Valor ya en uso',
+        'detail' => 'Otro registro vivo de este objeto ya tiene este valor en un campo que debe ser único. Elige otro valor: no se ha escrito nada.',
+    ],
+    'ha_collegamenti' => [
+        'title' => 'El registro está vinculado',
+        'detail' => 'Este registro lo apunta un campo de vínculo que no permite archivarlo mientras lo use un registro vivo. Quita antes el vínculo: no se ha escrito nada.',
+    ],
     'pipeline_di_percorso' => [
         'title' => 'Pipeline de recorrido',
         'detail' => 'El resumen suma las cifras de venta y este pipeline es de tipo recorrido (percorso): un cero pasaría por un dato real. Para contar sus negociaciones usa los recuentos por fase. No ha cambiado nada.',
