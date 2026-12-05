@@ -191,6 +191,9 @@ trait ProjectChiusura
                         $suo['righe'][$id] = [...$riga, ...self::CAMPI_DEL_GATE, 'aggiornata_il' => $ora];
                     }
                 }
+            } elseif (array_filter($suo['sprint'] ?? [], fn (array $s) => $s['stato'] === 'attivo') !== []) {
+                // Uno Sprint attivo si chiude prima (#4718): il progetto resta aperto e non si scrive niente.
+                throw new Problema('sprint_attivo');
             }
 
             // I voti sulla stima ancora aperti si chiudono senza stima: la riapertura non li riporta.
