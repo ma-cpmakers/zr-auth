@@ -77,6 +77,12 @@ trait CrmCatalogo
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
         $riga = $this->rigaCrm('catalogo', $chi['workspace'], $id);
         $this->pretendiLaVersioneCrm($richiesta, $this->voceCatalogoCrm($riga));
+
+        // Il tipo di scheda si sceglie alla creazione e non cambia: nel corpo di una modifica non c'è posto, nemmeno col valore che la voce ha già.
+        if (array_key_exists('tipo_scheda', $corpo)) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.prohibited', ['attribute' => 'tipo_scheda']), 'regola' => Regola::CAMPO_VIETATO, 'pointer' => '#/tipo_scheda']]);
+        }
+
         $campi = $this->modificaCrm($corpo, $this->regoleDellaVoceCrm($chi['workspace'], false));
         $prima = $this->valoriDellaVoceCrm($riga);
         $dopo = $this->completaLaVoceCrm($campi, $riga);
@@ -177,7 +183,11 @@ trait CrmCatalogo
             'limite' => ['nullable', 'integer:strict', 'between:1,'.self::LIMITE_MASSIMO],
             'cursore' => ['nullable', 'string'],
             'totale' => ['nullable', 'boolean:strict'],
+            // I filtri per campo e l'ordine per un campo (#4680, «Valori» 3).
+            'filtri' => ['nullable', 'array', 'list', 'max:'.self::CRM_FILTRI_MASSIMO],
+            'ordina_campo' => ['nullable', 'array'],
         ]);
+        $ordinaCampo = $this->ordinePerCampoCrm($chi['workspace'], 'catalogo', $campi['ordina_campo'] ?? null, isset($campi['ordina']));
         $categoria = isset($campi['categoria']) && trim((string) $campi['categoria']) !== '' ? self::chiaveCrm($campi['categoria']) : null;
         $ricerca = isset($campi['q']) ? self::chiaveCrm($campi['q']) : null;
         $tipi = array_values(array_unique($campi['tipo'] ?? []));
@@ -187,7 +197,9 @@ trait CrmCatalogo
         $ordina = (string) ($campi['ordina'] ?? 'nome');
         $limite = $campi['limite'] ?? self::LIMITE_PREDEFINITO;
 
-        return $this->paginaCatalogoCrm(null, $chi['workspace'], 'crm.catalogo.ricerca.crea', $tipi, $stati, $categoria, $ricerca, $ordina, $campi['totale'] ?? false, $campi['limite'] ?? self::LIMITE_PREDEFINITO, $campi['cursore'] ?? null);
+        $perCampo = $this->filtriPerCampoCrm($chi['workspace'], 'catalogo', $campi['filtri'] ?? null);
+
+        return $this->paginaCatalogoCrm(null, $chi['workspace'], 'crm.catalogo.ricerca.crea', $tipi, $stati, $categoria, $ricerca, $ordina, $campi['totale'] ?? false, $campi['limite'] ?? self::LIMITE_PREDEFINITO, $campi['cursore'] ?? null, [], $perCampo, $ordinaCampo);
     }
 
     /**
@@ -199,7 +211,7 @@ trait CrmCatalogo
      * @param  list<string>  $id  gli id chiesti (filtro `id` di elenca), già in minuscolo e in ordine; vuota = nessun filtro
      * @return array{int, array<string, mixed>}
      */
-    private function paginaCatalogoCrm(?Request $richiesta, string $workspace, string $metodo, array $tipi, array $stati, ?string $categoria, ?string $ricerca, string $ordina, bool $totale, int $limite, ?string $cursore, array $id = []): array
+    private function paginaCatalogoCrm(?Request $richiesta, string $workspace, string $metodo, array $tipi, array $stati, ?string $categoria, ?string $ricerca, string $ordina, bool $totale, int $limite, ?string $cursore, array $id = [], array $perCampo = [], ?array $ordinaCampo = null): array
     {
         sort($tipi);
         sort($stati);
@@ -209,12 +221,20 @@ trait CrmCatalogo
             fn (array $riga) => in_array($riga['stato'], $stati, true) && ($tipi === [] || in_array($riga['tipo'], $tipi, true))
                 && ($id === [] || in_array(strtolower((string) $riga['id']), $id, true))
                 && ($categoria === null || ($riga['categoria'] !== null && self::chiaveCrm($riga['categoria']) === $categoria))
-                && array_reduce($parole, fn (bool $tutte, string $parola) => $tutte && str_contains((string) self::chiaveCrm($riga['nome']), $parola), true),
+                && array_reduce($parole, fn (bool $tutte, string $parola) => $tutte && str_contains((string) self::chiaveCrm($riga['nome']), $parola), true)
+                && $this->filtriPerCampoTengonoCrm('catalogo', $perCampo, $riga),
         ));
-        $lista = $metodo.':'.substr(hash('sha256', json_encode([$ordina, $tipi, $stati, $categoria, $ricerca, $id], JSON_THROW_ON_ERROR)), 0, 16);
-        $campo = ['nome' => 'nome', 'aggiornata_il' => 'aggiornata_il', 'prezzo' => 'prezzo_importo'][ltrim($ordina, '-')];
-        $discendente = str_starts_with($ordina, '-');
-        $ordine = function (array $una, array $altra) use ($campo, $discendente): int {
+        $lista = $metodo.':'.substr(hash('sha256', json_encode([$ordinaCampo['ordine'] ?? $ordina, $tipi, $stati, $categoria, $ricerca, $id, ...($perCampo === [] ? [] : [['per_campo' => $perCampo]])], JSON_THROW_ON_ERROR)), 0, 16);
+
+        // Per un campo (`ordina_campo`, #4680) il valore d'ordine è quello del campo e a parità l'id cresce nei due versi; altrimenti la colonna di `ordina`.
+        if ($ordinaCampo !== null) {
+            $righe = array_map(fn (array $riga) => [...$riga, '__ordina_campo' => $this->valoreDOrdineCrm($ordinaCampo, $riga)], $righe);
+        }
+
+        $campo = $ordinaCampo !== null ? '__ordina_campo' : ['nome' => 'nome', 'aggiornata_il' => 'aggiornata_il', 'prezzo' => 'prezzo_importo'][ltrim($ordina, '-')];
+        $discendente = $ordinaCampo !== null ? $ordinaCampo['discendente'] : str_starts_with($ordina, '-');
+        $parita = $ordinaCampo !== null ? 1 : ($discendente ? -1 : 1);
+        $ordine = function (array $una, array $altra) use ($campo, $discendente, $parita): int {
             $a = self::chiaveCrm($una[$campo] ?? null);
             $b = self::chiaveCrm($altra[$campo] ?? null);
 
@@ -225,7 +245,7 @@ trait CrmCatalogo
             $verso = $discendente ? -1 : 1;
             $ordine = $a === null ? 0 : $verso * self::confrontaCrm($a, $b);
 
-            return $ordine !== 0 ? $ordine : $verso * (strcmp($una['id'], $altra['id']) <=> 0);
+            return $ordine !== 0 ? $ordine : $parita * (strcmp($una['id'], $altra['id']) <=> 0);
         };
         $voce = fn (array $riga) => $this->voceCatalogoCrm($riga);
 
@@ -318,7 +338,26 @@ trait CrmCatalogo
             'creata_il' => self::iso($riga['creata_il']),
             'aggiornata_il' => self::iso($riga['aggiornata_il']),
             'creata_da' => $riga['creata_da'],
+            'tipo_scheda' => null,
+            'campi' => (object) [],
         ];
+    }
+
+    /**
+     * crm.catalogo.tipi-scheda.elenca (CatalogoController::tipiSchedaElenca): i tipi di scheda che le estensioni installate dichiarano. Il finto non
+     * ha estensioni, e risponde `data: []` con `limite`, `cursore` e `archiviati` validati come nel backoffice.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaTipiSchedaCrm(Request $richiesta): array
+    {
+        $this->conCrm($richiesta);
+        $this->testi->validaQuery(self::query($richiesta), [
+            'limite' => ['sometimes', 'integer', 'between:1,100'],
+            'archiviati' => ['sometimes', 'string', Rule::in(['true', 'false'])],
+        ]);
+
+        return [200, ['data' => [], 'successivo' => null]];
     }
 
     /**
@@ -331,7 +370,10 @@ trait CrmCatalogo
     {
         $presenza = $nuova ? 'required' : 'filled';
 
-        return [
+        return ($nuova ? ['tipo_scheda' => ['bail', 'sometimes', 'nullable', 'string', 'max:80', function (string $campo, mixed $id, Closure $fail) {
+            // Il finto non ha tipi di scheda: ogni id è un tipo che non c'è (422 `non_trovato`, come nel backoffice).
+            $this->rifiutaCrm($fail, $campo, Regola::NON_TROVATO, 'validation.exists', ['attribute' => $campo]);
+        }]] : []) + ['campi' => ['sometimes', 'array'], 'campi.-' => ['prohibited']] + [
             'tipo' => ['bail', $presenza, 'string', Rule::in(self::CRM_CATALOGO_TIPI)],
             'nome' => ['bail', $presenza, 'string', 'max:160', new NomeScritto],
             'descrizione' => ['bail', 'sometimes', 'nullable', 'string', 'max:2000'],

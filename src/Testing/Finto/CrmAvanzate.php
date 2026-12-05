@@ -12,7 +12,7 @@ use Closure;
  */
 trait CrmAvanzate
 {
-    private const CRM_AVANZATE = ['aiuto', 'predefinito', 'limiti', 'in_elenco', 'nel_crea', 'sensibile', 'genera_scadenza', 'avvisa'];
+    private const CRM_AVANZATE = ['aiuto', 'predefinito', 'limiti', 'in_elenco', 'nel_crea', 'sensibile', 'genera_scadenza', 'avvisa', 'personale'];
 
     private const CRM_AIUTO_MASSIMO = 200;
 
@@ -52,6 +52,7 @@ trait CrmAvanzate
             'genera_scadenza' => ['sometimes', 'nullable', 'array', 'required_array_keys:tipo_id'],
             'genera_scadenza.tipo_id' => ['string', 'max:26'],
             'avvisa' => ['filled', 'boolean:strict'],
+            'personale' => ['filled', 'boolean:strict'],
         ];
     }
 
@@ -100,7 +101,7 @@ trait CrmAvanzate
             throw $this->erroreCrm('avvisa', 'regole.campo_avvisa_non_data', Regola::CAMPO_VIETATO);
         }
 
-        foreach (['in_elenco', 'nel_crea', 'sensibile', 'avvisa'] as $chiave) {
+        foreach (['in_elenco', 'nel_crea', 'sensibile', 'avvisa', 'personale'] as $chiave) {
             if (array_key_exists($chiave, $campi)) {
                 $nuove[$chiave] = $campi[$chiave];
             }

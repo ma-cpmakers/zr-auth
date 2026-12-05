@@ -36,7 +36,7 @@ it('un elenco nasce con 201, Location ed ETag; i valori hanno posizione da 1, co
     expect($creato->status())->toBe(201)
         ->and($creato->header('Location'))->toBe("/v1/crm/elenchi/{$elenco['id']}")
         ->and($creato->header('ETag'))->toStartWith('"')
-        ->and(array_keys($elenco))->toBe(['id', 'nome', 'valori', 'archiviato_il', 'creato_il', 'aggiornato_il'])
+        ->and(array_keys($elenco))->toBe(['id', 'nome', 'valori', 'archiviato_il', 'creato_il', 'aggiornato_il', 'estensione'])
         ->and($elenco['nome'])->toBe(['it' => 'Livelli', 'en' => 'Levels', 'es' => null])
         ->and(array_keys($elenco['valori'][0]))->toBe(['id', 'chiave', 'nome', 'colore', 'posizione', 'archiviato_il'])
         ->and($elenco['valori'][0]['colore'])->toBe('#a1b2c3')

@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 trait CrmCampi
 {
     /** Gli oggetti del CRM che hanno campi (Catalogo::OGGETTI). */
-    private const CRM_OGGETTI_DEI_CAMPI = ['persona', 'organizzazione', 'trattativa', 'fatturazione', 'spedizione'];
+    private const CRM_OGGETTI_DEI_CAMPI = ['persona', 'organizzazione', 'trattativa', 'catalogo', 'fatturazione', 'spedizione'];
 
     /** Le sezioni vive di un oggetto, al più (Catalogo::TETTO_SEZIONI). */
     private const CRM_TETTO_DELLE_SEZIONI = 50;
@@ -75,6 +75,9 @@ trait CrmCampi
         'trattativa' => [
             ['codice' => 'principali', 'nome' => ['it' => 'Principali', 'en' => 'Main', 'es' => 'Principales'], 'fissa' => true],
             ['codice' => 'dettagli', 'nome' => ['it' => 'Dettagli', 'en' => 'Details', 'es' => 'Detalles'], 'fissa' => false],
+        ],
+        'catalogo' => [
+            ['codice' => 'principali', 'nome' => ['it' => 'Principali', 'en' => 'Main', 'es' => 'Principales'], 'fissa' => true],
         ],
         'fatturazione' => [
             ['codice' => 'principali', 'nome' => ['it' => 'Principali', 'en' => 'Main', 'es' => 'Principales'], 'fissa' => true],
@@ -148,6 +151,7 @@ trait CrmCampi
             ['codice' => 'concorrente', 'tipo' => 'testo', 'sistema' => null, 'nome' => ['it' => 'Concorrente', 'en' => 'Competitor', 'es' => 'Competidor'], 'sezione' => 'dettagli', 'visibilita' => 'nascosto', 'indispensabile' => false, 'in_campi' => true],
             ['codice' => 'prossimo_passo', 'tipo' => 'testo', 'sistema' => null, 'nome' => ['it' => 'Prossimo passo', 'en' => 'Next step', 'es' => 'Próximo paso'], 'sezione' => 'dettagli', 'visibilita' => 'nascosto', 'indispensabile' => false, 'in_campi' => true],
         ],
+        'catalogo' => [],
         'fatturazione' => [],
         'spedizione' => [],
     ];
@@ -350,7 +354,16 @@ trait CrmCampi
                 'sezione_id' => ['filled', 'string', 'max:40'],
                 'visibilita' => ['filled', 'string', Rule::in(['visibile', 'nascosto'])],
                 'obbligatorio' => ['filled', 'boolean:strict'],
+                'tipo_scheda' => ['filled', 'string', 'max:80'],
             ] + $this->regoleDelleOpzioniCrm($corpo) + $this->regoleDelleAvanzateCrm());
+
+            // Il tipo di scheda è dei soli campi del catalogo; il finto non ha tipi di scheda: ogni id è un tipo che non c'è.
+            if (array_key_exists('tipo_scheda', $campi)) {
+                throw $campi['oggetto'] === 'catalogo'
+                    ? $this->erroreCrm('tipo_scheda', 'validation.exists', Regola::NON_TROVATO, ['attribute' => 'tipo_scheda'])
+                    : $this->erroreCrm('tipo_scheda', 'validation.prohibited', Regola::CAMPO_VIETATO, ['attribute' => 'tipo_scheda']);
+            }
+
             $elencoId = $this->elencoDelCampoCrm($campi);
             $opzioni = $elencoId === null ? $this->opzioniDelCampoCrm($campi) : null;
             $avanzate = $this->avanzateCrm($chi['workspace'], $campi, $campi['tipo'], $opzioni, null);
@@ -390,6 +403,7 @@ trait CrmCampi
                 'aiuto' => $avanzate['aiuto'] ?? null, 'predefinito' => $avanzate['predefinito'] ?? null, 'limiti' => $avanzate['limiti'] ?? null,
                 'in_elenco' => $avanzate['in_elenco'] ?? false, 'nel_crea' => $avanzate['nel_crea'] ?? false,
                 'sensibile' => $avanzate['sensibile'] ?? false, 'genera_scadenza' => $avanzate['genera_scadenza'] ?? null, 'avvisa' => $avanzate['avvisa'] ?? false,
+                'personale' => $avanzate['personale'] ?? null, 'tipo_scheda' => null,
                 'catalogo' => ['nome' => []], 'scritti' => array_filter($campi['nome'], fn ($nome) => is_string($nome) && $nome !== ''),
                 'visibilita' => $campi['visibilita'] ?? 'visibile', 'sezione_id' => $sezione,
                 'ord' => ($ordini === [] ? 0 : max($ordini)) + self::CRM_PASSO, 'indispensabile' => false, 'in_campi' => true,
@@ -1190,6 +1204,7 @@ trait CrmCampi
             'fissa' => $riga['fissa'],
             'creato_il' => self::iso($riga['creato_il']),
             'aggiornato_il' => self::iso($riga['aggiornato_il']),
+            'estensione' => null,
         ];
     }
 
@@ -1225,6 +1240,14 @@ trait CrmCampi
             'aggiornato_il' => self::iso($campo['aggiornato_il']),
             'archiviato_il' => isset($campo['eliminato_il']) ? self::iso($campo['eliminato_il']) : null,
             'ripristinabile_fino' => isset($campo['eliminato_il']) ? self::iso($campo['eliminato_il']->addDays(self::CRM_GIORNI_PER_RIPRISTINARE)) : null,
+            // Il finto non ha estensioni né campi di collegamento: come il backoffice, `personale` è quello di partenza del tipo e il resto è spento.
+            'estensione' => null,
+            'personale' => $campo['personale'] ?? in_array($campo['tipo'], ['testo', 'testo_lungo', 'data', 'data_ora', 'numero', 'valuta', 'membro', 'url'], true),
+            'unico' => false,
+            'verso' => null,
+            'molteplicita' => null,
+            'se_archiviato' => null,
+            'tipo_scheda' => $campo['tipo_scheda'] ?? null,
         ];
     }
 

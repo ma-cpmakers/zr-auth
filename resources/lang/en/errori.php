@@ -392,11 +392,13 @@ return [
             'campi_in_elenco_per_oggetto' => 'This object already has the maximum of :tetto fields shown in the list. Turn off `in_elenco` on a field and try again.',
             'opzioni_per_campo' => 'This field already has the maximum of :tetto options. Archive an option and try again.',
             'opzioni_totali_per_campo' => 'This field already has the maximum of :tetto options, counting archived ones too. No more can be added.',
+            'stati_per_oggetto' => 'This object already has the maximum of :tetto statuses, counting archived ones too. No more can be created.',
             'sezioni_per_oggetto' => 'This object already has the maximum of :tetto sections. Delete a section and try again.',
             'voci_catalogo_per_workspace' => 'The catalog of the workspace already has the maximum of :tetto items, counting archived ones too. No more can be created.',
             'esiti_per_tipo' => 'This activity type already has the maximum of :tetto outcomes, counting archived ones too. No more can be created.',
             'note_per_workspace' => 'The workspace already has the maximum of :tetto notes (of contacts, companies and opportunities together). No more can be written.',
             'aziende_per_workspace' => 'The workspace already has the maximum of :tetto companies, counting archived ones too. No more can be created.',
+            'gruppi_per_conteggio' => 'The count has more than :tetto groups: filter more or choose another field.',
             'contatti_per_workspace' => 'The workspace already has the maximum of :tetto contacts, counting archived ones too. No more can be created.',
             'fasi_per_pipeline' => 'This pipeline already has the maximum of :tetto stages. Delete a stage and try again.',
             'pipeline_per_workspace' => 'The workspace already has the maximum of :tetto pipelines, counting archived ones too. No more can be created.',
@@ -468,6 +470,18 @@ return [
     'pipeline_non_vuota' => [
         'title' => 'Pipeline not empty',
         'detail' => 'This pipeline still has open deals and can only be archived without them: close or move its deals first, then try again.',
+    ],
+    'codice_in_uso' => [
+        'title' => 'Code already in use',
+        'detail' => 'This code already belongs to another catalogue item, live or archived: the code of an archived item stays reserved. Choose another code, or use the item that already has it. Nothing has changed.',
+    ],
+    'elemento_di_estensione' => [
+        'title' => 'Element of an extension',
+        'detail' => 'This element (a field, an option, a status) is declared by an installed extension and cannot be removed from here: it goes away only with the extension. If you do not need it, hide it. Nothing has changed.',
+    ],
+    'pipeline_di_percorso' => [
+        'title' => 'Pipeline of type path',
+        'detail' => 'The summary adds up sales figures and this pipeline is of type path (percorso): a zero would pass for real data. To count its deals use the counts by stage. Nothing has changed.',
     ],
     'fase_non_vuota' => [
         'title' => 'Stage not empty',

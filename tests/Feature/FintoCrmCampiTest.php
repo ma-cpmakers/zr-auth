@@ -58,6 +58,7 @@ it('crm.campi.elenca e crm.sezioni.elenca danno il catalogo degli standard: pers
             'posizione' => 1, 'obbligatorio' => false, 'aiuto' => null, 'predefinito' => null, 'limiti' => null, 'in_elenco' => false, 'nel_crea' => false,
             'sensibile' => false, 'genera_scadenza' => null, 'avvisa' => false, 'indispensabile' => true, 'in_campi' => false,
             'creato_il' => '2026-10-13T00:00:00.000Z', 'aggiornato_il' => '2026-10-13T00:00:00.000Z', 'archiviato_il' => null, 'ripristinabile_fino' => null,
+            'estensione' => null, 'personale' => true, 'unico' => false, 'verso' => null, 'molteplicita' => null, 'se_archiviato' => null, 'tipo_scheda' => null,
         ])
         ->and($persona['organizzazione_id']['sistema'])->toBe('organizzazione')
         ->and($persona['ruolo'])->not->toHaveKey('sistema')
@@ -113,7 +114,7 @@ it('crm.sezioni.crea: in fondo all\'elenco, con Location e il nome nelle lingue 
         ->and($nuova->header('Location'))->toBe("/v1/crm/sezioni/{$id}")
         ->and($nuova->json('data'))->toBe([
             'id' => $id, 'oggetto' => 'persona', 'nome' => ['it' => 'Famiglia', 'en' => 'Family', 'es' => null], 'posizione' => 7, 'fissa' => false,
-            'creato_il' => iso(now()->toImmutable()->startOfMillisecond()), 'aggiornato_il' => iso(now()->toImmutable()->startOfMillisecond()),
+            'creato_il' => iso(now()->toImmutable()->startOfMillisecond()), 'aggiornato_il' => iso(now()->toImmutable()->startOfMillisecond()), 'estensione' => null,
         ])
         ->and(array_keys(sezioniDelFinto($gettoni['anna'], 'persona')))->toBe(['persona.principali', 'persona.lavoro', 'persona.dati_personali', 'persona.recapiti', 'persona.consensi', 'persona.altro', $id])
         ->and(sezioniDelFinto($gettoni['anna'], 'organizzazione'))->not->toHaveKey($id);
