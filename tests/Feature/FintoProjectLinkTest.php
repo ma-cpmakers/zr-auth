@@ -60,7 +60,7 @@ it('un link per chiunque dà il gettone di 43 caratteri e il codice di 6 cifre s
 
     expect($nato->status())->toBe(201)
         ->and($nato->header('Cache-Control'))->toContain('no-store')
-        ->and(array_keys($nato->json('data')))->toBe(['id', 'cosa', 'documento_id', 'versione', 'titolo', 'per', 'scade_il', 'con_codice', 'scarica_pdf', 'importi', 'stato', 'creato_da', 'creato_il', 'mio', 'gettone', 'codice'])
+        ->and(array_keys($nato->json('data')))->toBe(['id', 'cosa', 'documento_id', 'versione', 'titolo', 'per', 'scade_il', 'con_codice', 'scarica_pdf', 'importi', 'stato', 'revocato_il', 'creato_da', 'creato_il', 'mio', 'gettone', 'codice'])
         ->and(strlen($nato->json('data.gettone')))->toBe(43)
         ->and($nato->json('data.codice'))->toMatch('/^[0-9]{6}$/')
         ->and([$nato->json('data.stato'), $nato->json('data.mio'), $nato->json('data.creato_da')])->toBe(['attivo', true, ['nome' => 'Anna Bianchi', 'rimosso' => false]]);
@@ -457,4 +457,27 @@ it('la pagina del link ha l’intestazione dell’azienda del workspace, e il lo
     $sconosciuto = $logo(['gettone' => str_repeat('d', 43)]);
     expect([$sconosciuto->status(), $sconosciuto->json('codice')])->toBe([404, 'link_non_valido'])
         ->and($logo([])->status())->toBe(422);
+});
+
+it('link.revoca.crea tiene il link nell’elenco con stato revocato e revocato_il, la pagina pubblica non lo apre più, la seconda revoca dà lo stesso istante, e un altro è 404 (#4717)', function () {
+    [, , $progetto, $anna, $bruno] = conUnProgettoPerILink();
+    $perChiunque = alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'gantt', 'per' => 'chiunque', 'con_codice' => false], $anna)->json('data');
+    $revoca = fn (string $id, string $gettone) => alFinto('POST', "/v1/project/progetti/{$progetto}/link/{$id}/revoca", [], $gettone);
+
+    expect($perChiunque['revocato_il'])->toBeNull()
+        ->and(apriUnLinkDiProject(['gettone' => $perChiunque['gettone']])->status())->toBe(200)
+        ->and($revoca($perChiunque['id'], $bruno)->status())->toBe(404);
+
+    $prima = $revoca($perChiunque['id'], $anna);
+    expect([$prima->status(), $prima->json('data.stato')])->toBe([200, 'revocato'])
+        ->and($prima->json('data.revocato_il'))->toBeString();
+
+    $seconda = $revoca($perChiunque['id'], $anna);
+    expect($seconda->json('data.revocato_il'))->toBe($prima->json('data.revocato_il'));
+
+    $aperto = apriUnLinkDiProject(['gettone' => $perChiunque['gettone']]);
+    $nellElenco = collect(alFinto('GET', "/v1/project/progetti/{$progetto}/link", [], $anna)->json('data'))->firstWhere('id', $perChiunque['id']);
+
+    expect([$aperto->status(), $aperto->json('codice')])->toBe([404, 'link_non_valido'])
+        ->and($nellElenco['stato'])->toBe('revocato');
 });

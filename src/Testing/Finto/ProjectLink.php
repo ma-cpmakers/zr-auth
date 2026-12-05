@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * I link di condivisione di un progetto (#4590, zr-project R-26, spec 05 §7): `project.progetti.link.elenca`, `.crea`, `.modifica`,
- * `.anteprima.mostra` ed `.elimina`, e la lettura senza gettone di accesso, `project.pubblico.link.lettura.crea` e `.file.lettura.crea`. Il link dà
+ * `.anteprima.mostra`, `.elimina` e `.revoca.crea` (#4717), e la lettura senza gettone di accesso, `project.pubblico.link.lettura.crea` e `.file.lettura.crea`. Il link dà
  * in sola lettura un documento emesso, il Gantt, la WBS, le risorse o i costi, e non dà mai più di ciò che vede chi lo crea. Il finto tiene del
  * gettone e del codice solo l'impronta (SHA-256), come il backoffice (HMAC); li dà una volta sola, nella risposta di `crea`.
  *
@@ -184,6 +184,24 @@ trait ProjectLink
     }
 
     /**
+     * Revocare un link senza toglierlo dall'elenco: stato «revocato» e `revocato_il`, la pagina pubblica non lo apre più; ripetuto dà lo stesso
+     * istante. Non si annulla. @return array{int, array<string, mixed>}
+     */
+    private function revocaLinkDiProject(Request $richiesta, string $progetto, string $link): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $uno = $this->linkDelChiDiProject($suo, $chi, $link);
+
+        if (($uno['revocato_il'] ?? null) === null) {
+            $uno['revocato_il'] = now()->toImmutable()->startOfMillisecond();
+            $this->linkDiProject[$suo['id']][$uno['id']] = $uno;
+        }
+
+        return [200, ['data' => $this->voceDiLinkDiProject($uno, $suo, $chi['persona'])]];
+    }
+
+    /**
      * Ciò che vede chi riceve il link, come lo vedrà: chi gestisce il progetto, o chi l'ha creato. Anche se il link è scaduto.
      *
      * @return array{int, array<string, mixed>}
@@ -302,7 +320,7 @@ trait ProjectLink
         $dove = $this->gettoniDeiLink[hash('sha256', $dati['gettone'])] ?? null;
         $link = $dove === null ? null : $this->linkDiProject[$dove['progetto']][$dove['id']];
 
-        if ($link === null || $link['archiviato'] || ($link['scade_il'] !== null && $link['scade_il']->lte(now()))
+        if ($link === null || $link['archiviato'] || ($link['revocato_il'] ?? null) !== null || ($link['scade_il'] !== null && $link['scade_il']->lte(now()))
             || ! $this->appAttiva($link['workspace'], 'project')) {
             throw new Problema('link_non_valido');
         }
@@ -516,7 +534,8 @@ trait ProjectLink
             'id' => $link['id'], 'cosa' => $link['cosa'], 'documento_id' => $link['documento_id'], 'versione' => $link['versione'], 'titolo' => $link['titolo'],
             'per' => $link['per'], 'scade_il' => $link['scade_il'] === null ? null : self::iso($link['scade_il']), 'con_codice' => $link['con_codice'],
             'scarica_pdf' => $link['scarica_pdf'], 'importi' => $link['importi'],
-            'stato' => $link['scade_il'] !== null && $link['scade_il']->lte(now()) ? 'scaduto' : 'attivo',
+            'stato' => ($link['revocato_il'] ?? null) !== null ? 'revocato' : ($link['scade_il'] !== null && $link['scade_il']->lte(now()) ? 'scaduto' : 'attivo'),
+            'revocato_il' => ($link['revocato_il'] ?? null) === null ? null : self::iso($link['revocato_il']),
             'creato_da' => $this->autoreDiDocumento($progetto, $link['creato_da']), 'creato_il' => self::iso($link['creato_il']), 'mio' => $link['creato_da'] === $chi,
         ];
     }
