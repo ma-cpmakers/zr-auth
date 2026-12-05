@@ -479,6 +479,14 @@ return [
         'title' => 'Element of an extension',
         'detail' => 'This element (a field, an option, a status) is declared by an installed extension and cannot be removed from here: it goes away only with the extension. If you do not need it, hide it. Nothing has changed.',
     ],
+    'valore_in_uso' => [
+        'title' => 'Value already in use',
+        'detail' => 'Another live record of this object already has this value in a field that must be unique. Choose another value: nothing has been written.',
+    ],
+    'ha_collegamenti' => [
+        'title' => 'The record is linked',
+        'detail' => 'This record is pointed to by a link field that does not allow it to be archived while a live record uses it. Remove the link first: nothing has been written.',
+    ],
     'pipeline_di_percorso' => [
         'title' => 'Pipeline of type path',
         'detail' => 'The summary adds up sales figures and this pipeline is of type path (percorso): a zero would pass for real data. To count its deals use the counts by stage. Nothing has changed.',
