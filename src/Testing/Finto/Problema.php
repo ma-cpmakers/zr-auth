@@ -200,6 +200,8 @@ final class Problema extends RuntimeException
         'verifica_non_riuscita' => 422,
         'email_del_provider_non_verificata' => 422,
         'turnstile_non_valido' => 422,
+        'sfida_non_valida' => 422,
+        'sfida_scaduta' => 422,
         'cursore_scaduto' => 410,
         'troppe_richieste' => 429,
         'troppi_codici_invito' => 429,
