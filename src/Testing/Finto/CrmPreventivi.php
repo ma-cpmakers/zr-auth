@@ -253,6 +253,42 @@ trait CrmPreventivi
     }
 
     /**
+     * crm.preventivi.link.crea (PreventiviController::linkCrea): emette il link di sola lettura senza mandare email, e risponde 201 con `token`
+     * (in chiaro solo qui), `scade_il` (sempre null) e `creato_il`. Corpo vuoto: un campo è 422 `campo_estraneo`. Un solo link vivo: quelli di
+     * prima si spengono e il loro token è 404. Ammessi inviato, visto e accettato; scaduto 409 `preventivo_scaduto`; bozza, rifiutato e
+     * sostituito 409 `preventivo_stato_non_ammesso`. Non cambia il preventivo (stato, `inviato_il`, ETag) e non scrive nessuna email. Lo
+     * creano chi ha creato il preventivo, il proprietario e l'amministratore (gli altri 403 `permesso_negato`). Il finto non ha i freni.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaLinkDelPreventivoCrm(Request $richiesta, array $corpo, string $id): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $riga = $this->rigaCrm('preventivi', $chi['workspace'], $id);
+
+        if ($riga['creato_da'] !== $chi['persona'] && ! in_array($this->membri[$chi['workspace']][$chi['persona']], ['proprietario', 'amministratore'], true)) {
+            throw new Problema('permesso_negato');
+        }
+
+        $this->testi->validaCorpo($corpo, []);
+        $stato = self::statoDelPreventivoCrm($riga);
+
+        if ($stato === 'scaduto') {
+            throw new Problema('preventivo_scaduto');
+        }
+
+        if (! in_array($stato, ['inviato', 'visto', 'accettato'], true)) {
+            throw new Problema('preventivo_stato_non_ammesso');
+        }
+
+        $this->crm['link_preventivi'] = array_filter($this->crm['link_preventivi'] ?? [], fn (string $preventivo) => $preventivo !== strtolower($riga['id']));
+        $token = $this->emettiLinkDelPreventivo($riga['id']);
+
+        return [201, ['data' => ['token' => $token, 'scade_il' => null, 'creato_il' => self::iso(self::adessoCrm())]], ['Cache-Control' => 'no-store, private']];
+    }
+
+    /**
      * crm.preventivi.link.elimina (PreventiviController::linkElimina): revoca tutti i link vivi del preventivo, che da lì rispondono `404`
      * `non_trovato` come un token che non c'è. La revoca chi l'ha creato, il proprietario e l'amministratore (gli altri 403 `permesso_negato`).
      * Un preventivo senza link vivi, o una bozza, risponde 204 lo stesso; non cambia il preventivo né il suo ETag.
