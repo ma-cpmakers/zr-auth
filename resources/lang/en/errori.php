@@ -81,6 +81,14 @@ return [
         'title' => 'Turnstile check failed',
         'detail' => 'The Turnstile check did not pass: have the person do it again and retry with the new response.',
     ],
+    'sfida_non_valida' => [
+        'title' => 'Challenge not passed',
+        'detail' => 'The answer to the challenge is wrong: show the question to the person and try again with the same challenge, or ask for a new one. After three wrong answers the challenge is no longer valid.',
+    ],
+    'sfida_scaduta' => [
+        'title' => 'Challenge expired',
+        'detail' => 'The challenge has expired, was already used or does not exist: ask for a new one with sfide.crea and try again.',
+    ],
     'richiesta_in_corso' => [
         'title' => 'Request in progress',
         'detail' => 'A request with the same Idempotency-Key is still in progress: wait a few seconds and repeat it unchanged.',

@@ -81,6 +81,14 @@ return [
         'title' => 'Controllo Turnstile non superato',
         'detail' => 'Il controllo Turnstile non è superato: fallo rifare alla persona e riprova con la risposta nuova.',
     ],
+    'sfida_non_valida' => [
+        'title' => 'Sfida non superata',
+        'detail' => 'La risposta alla sfida non è giusta: mostra la domanda alla persona e riprova con la stessa sfida, o chiedine una nuova. Dopo tre risposte sbagliate la sfida non vale più.',
+    ],
+    'sfida_scaduta' => [
+        'title' => 'Sfida scaduta',
+        'detail' => 'La sfida è scaduta, è già stata usata o non esiste: chiedine una nuova con sfide.crea e riprova.',
+    ],
     'richiesta_in_corso' => [
         'title' => 'Richiesta in corso',
         'detail' => 'Una richiesta con la stessa Idempotency-Key è ancora in corso: aspetta qualche secondo e ripetila uguale.',

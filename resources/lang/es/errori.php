@@ -81,6 +81,14 @@ return [
         'title' => 'Comprobación de Turnstile no superada',
         'detail' => 'La comprobación de Turnstile no se ha superado: pide a la persona que la repita y vuelve a intentarlo con la respuesta nueva.',
     ],
+    'sfida_non_valida' => [
+        'title' => 'Desafío no superado',
+        'detail' => 'La respuesta al desafío no es correcta: muestra la pregunta a la persona e inténtalo de nuevo con el mismo desafío, o pide uno nuevo. Tras tres respuestas incorrectas el desafío deja de valer.',
+    ],
+    'sfida_scaduta' => [
+        'title' => 'Desafío caducado',
+        'detail' => 'El desafío ha caducado, ya se ha usado o no existe: pide uno nuevo con sfide.crea e inténtalo de nuevo.',
+    ],
     'richiesta_in_corso' => [
         'title' => 'Solicitud en curso',
         'detail' => 'Una solicitud con la misma Idempotency-Key sigue en curso: espera unos segundos y repítela igual.',
