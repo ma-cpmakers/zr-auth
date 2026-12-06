@@ -7038,6 +7038,12 @@ final class BackofficeFinto
     private function elencaMembri(Request $richiesta): array
     {
         $workspace = $this->delWorkspace($richiesta);
+
+        // #4784: `workspace_id` è del solo bearer di regia (`zp_`, che il finto non ha): col gettone, che il workspace lo porta già, è 422 sul parametro, dopo la guardia.
+        if (array_key_exists('workspace_id', self::query($richiesta))) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.prohibited', ['attribute' => 'workspace_id']), 'regola' => Regola::CAMPO_VIETATO, 'parameter' => 'workspace_id']]);
+        }
+
         $voci = [];
 
         foreach (array_keys($this->membri[$workspace]) as $persona) {
