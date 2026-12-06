@@ -28,6 +28,7 @@ use Zeiras\Auth\Testing\Finto\Provenienza;
 use Zeiras\Auth\Testing\Finto\CrmAcquisti;
 use Zeiras\Auth\Testing\Finto\CrmAvanzate;
 use Zeiras\Auth\Testing\Finto\CrmCampi;
+use Zeiras\Auth\Testing\Finto\CrmEsportazioni;
 use Zeiras\Auth\Testing\Finto\CrmCatalogo;
 use Zeiras\Auth\Testing\Finto\CrmElenchi;
 use Zeiras\Auth\Testing\Finto\CrmFatture;
