@@ -646,6 +646,7 @@ final class BackofficeFinto
         ['DELETE', '#^/v1/io/provider/([^/]+)$#', 'io.provider.elimina'],
         ['GET', '#^/v1/app$#', 'app.elenca'],
         ['PATCH', '#^/v1/app/([^/]+)$#', 'app.modifica'],
+        ['GET', '#^/v1/assistenti/attivazioni$#', 'assistenti.attivazioni.elenca'],
         ['POST', '#^/v1/gettoni$#', 'gettoni.crea'],
         ['POST', '#^/v1/ingressi$#', 'ingressi.crea'],
         ['POST', '#^/v1/ingressi/clienti$#', 'ingressi.clienti.crea'],
@@ -779,6 +780,9 @@ final class BackofficeFinto
      * Il catalogo delle app (config/catalogo.php del backoffice, D15): lo stato di ogni app, per codice. `crm` è disponibile per
      * ogni workspace, come in produzione dal 12/10 (l'anteprima aperta a tutti, #1856); `flow` (Finanze) lo è senza anteprima (#3550, zr-pm-07 09/11).
      */
+    /** Gli assistenti AI del catalogo, nell'ordine del catalogo (assistenti.attivazioni.elenca, #4289): `agente` è uno di questi codici. */
+    private const ASSISTENTI = ['zed', 'kai', 'ivy', 'dex', 'rio'];
+
     private const CATALOGO = [
         'automations' => 'in_arrivo',
         'bookings' => 'in_arrivo',
@@ -2377,6 +2381,7 @@ final class BackofficeFinto
                 'board.board.viste.elimina' => $this->eliminaVista($richiesta, $parametri[0], $parametri[1]),
                 'app.elenca' => $this->elencaApp($richiesta),
                 'app.modifica' => $this->modificaApp($richiesta, $corpo, $parametri[0]),
+                'assistenti.attivazioni.elenca' => $this->elencaAttivazioniDegliAssistenti($richiesta),
                 'gettoni.crea' => $this->creaGettone($richiesta, $corpo),
                 'ingressi.crea' => $this->creaIngresso($richiesta, $corpo),
                 'ingressi.clienti.crea' => $this->creaIngressoCliente($richiesta, $corpo),
@@ -6642,6 +6647,35 @@ final class BackofficeFinto
         }
 
         return $inviti;
+    }
+
+    /**
+     * assistenti.attivazioni.elenca (AttivazioniController::elenca, #4289): gli assistenti AI del catalogo nell'ordine del catalogo, ognuno nel workspace
+     * del gettone. Il finto non ha né le accensioni né le chiavi degli assistenti: ognuno è `spento`, senza messaggi diretti, senza canali e senza una
+     * chiave valida (`nessuna_chiave`), come un assistente che nessuno ha mai acceso. Il filtro `agente` restringe a un assistente, e un codice fuori
+     * dal catalogo è 422 sul parametro. Lo leggono i tre ruoli; l'ospite no (403, dalla guardia del workspace).
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaAttivazioniDegliAssistenti(Request $richiesta): array
+    {
+        $this->delWorkspace($richiesta);
+        $posizione = fn (string $agente) => [sprintf('%02d', (int) array_search($agente, self::ASSISTENTI, true))];
+
+        return $this->pagina($richiesta, 'assistenti.attivazioni.elenca', 'agente',
+            function () use ($richiesta): array {
+                $filtro = self::query($richiesta)['agente'] ?? null;
+
+                return array_map(fn (string $agente) => [
+                    'agente' => $agente,
+                    'stato' => 'spento',
+                    'slack' => ['messaggi_diretti' => false, 'canali_permessi' => []],
+                    'chiave' => ['valida' => false, 'motivo' => 'nessuna_chiave'],
+                ], $filtro === null ? self::ASSISTENTI : [$filtro]);
+            },
+            fn (array $voce) => $posizione($voce['agente']),
+            fn (string $agente) => in_array($agente, self::ASSISTENTI, true) ? $posizione($agente) : null,
+            regole: ['agente' => ['sometimes', 'string', 'max:40', Rule::in(self::ASSISTENTI)]]);
     }
 
     /**
