@@ -213,7 +213,7 @@ trait ProjectDocumenti
             'inizio' => $cella('data', $progetto['inizio']),
             'fine' => $cella('data', $riassunti['fine_prevista']),
             'budget' => $cella('importo', ['importo' => self::bacDiProject($progetto), 'valuta' => $progetto['valuta']], in_array($accesso, ['gestisce', 'sponsor'], true)),
-            'obiettivo' => $cella('testo', $progetto['obiettivo'] ?? null, in_array($accesso, ['gestisce', 'sponsor', 'membro'], true)),
+            'obiettivo' => $cella('html', self::inHtml($progetto['obiettivo'] ?? null), in_array($accesso, ['gestisce', 'sponsor', 'membro'], true)),
             'prossimogate' => $cella('data', null),
             'rischialti' => $cella('numero', 0, in_array($accesso, ['gestisce', 'sponsor'], true)),
             'sponsor' => $cella('persona', null),
@@ -1077,5 +1077,26 @@ trait ProjectDocumenti
         }
 
         return $file;
+    }
+
+    /**
+     * Il valore di una cella `html` è HTML chiuso (#4781): un testo vecchio senza tag diventa paragrafi (escape, riga vuota = paragrafo,
+     * a capo = `br`). Un testo che ha già dei tag resta com'è: il finto non lo ripulisce, lo fa il backoffice.
+     */
+    private static function inHtml(?string $testo): ?string
+    {
+        if ($testo === null || preg_match('/<\/?[a-zA-Z][^>]*>/', $testo) === 1) {
+            return $testo;
+        }
+
+        $html = '';
+
+        foreach (preg_split('/\n[ \t]*\n+/', trim(str_replace("\r\n", "\n", $testo))) ?: [] as $paragrafo) {
+            if (trim($paragrafo) !== '') {
+                $html .= '<p>'.str_replace("\n", '<br>', str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], trim($paragrafo))).'</p>';
+            }
+        }
+
+        return $html;
     }
 }
