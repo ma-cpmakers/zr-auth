@@ -106,6 +106,7 @@ final class BackofficeFinto
     use PrivacyCancellazioni;
     use NotifichePreferenze;
     use Crm;
+    use CrmEsportazioni;
     use Flow;
     use Fornitori;
     use CrmAcquisti;
