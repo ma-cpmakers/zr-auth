@@ -179,7 +179,7 @@ final class BackofficeFinto
     private const CLIENT_DI_SISTEMA = ['monitor', 'uat'];
 
     /** Le app in cui si entra anche spente, per la vetrina (`zeiras.ingressi_a_modulo_spento` del backoffice, #4859). */
-    private const APP_CON_VETRINA = ['project', 'crm'];
+    private const APP_CON_VETRINA = ['project', 'crm', 'bookings'];
 
     /** Il solo client che scambia il codice di `ingressi.staff.crea` (#3445): nemmeno un client di sistema. */
     private const CLIENT_DELLO_STAFF = 'superadmin';
