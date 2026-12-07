@@ -650,6 +650,58 @@ trait CrmPreventivi
     }
 
     /**
+     * crm.preventivi.versioni.elenca (PreventiviController::versioniElenca, #4803): la catena delle revisioni a cui appartiene il preventivo (lui, i
+     * predecessori per `revisione_di`, i successori che lo hanno per `revisione_di`), dalla più recente (`creato_il`, poi `id`, decrescenti), a
+     * cursore. Di ogni versione solo `id`, `numero`, `revisione_di`, `stato`, `inviato_il`, `visto_il` e `creato_il`: niente importi né dati del
+     * cliente. Un cursore che non è di questa catena è 422 su `cursore`.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaVersioniPreventivoCrm(Request $richiesta, string $id): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $riga = $this->rigaCrm('preventivi', $chi['workspace'], $id);
+        $ids = [$riga['id']];
+        $corrente = $riga;
+
+        for ($giri = 0; $giri < 200 && ($corrente['revisione_di'] ?? null) !== null && isset($this->crm['preventivi'][$corrente['revisione_di']]); $giri++) {
+            $corrente = $this->crm['preventivi'][$corrente['revisione_di']];
+
+            if (in_array($corrente['id'], $ids, true)) {
+                break;
+            }
+
+            $ids[] = $corrente['id'];
+        }
+
+        for ($giri = 0, $ultimo = $riga['id']; $giri < 200; $giri++) {
+            $prossimo = array_values(array_filter($this->crm['preventivi'], fn (array $una) => ($una['revisione_di'] ?? null) === $ultimo));
+
+            if ($prossimo === [] || in_array($prossimo[0]['id'], $ids, true)) {
+                break;
+            }
+
+            $ids[] = $ultimo = $prossimo[0]['id'];
+        }
+
+        return $this->paginaCrm(
+            $richiesta,
+            "crm.preventivi.versioni.elenca:{$riga['id']}",
+            array_map(fn (string $uno) => $this->crm['preventivi'][$uno], $ids),
+            fn (array $uno, array $altro) => [self::iso($altro['creato_il']), $altro['id']] <=> [self::iso($uno['creato_il']), $uno['id']],
+            fn (array $voce) => [
+                'id' => $voce['id'],
+                'numero' => self::numeroPreventivoCrm($voce),
+                'revisione_di' => $voce['revisione_di'] ?? null,
+                'stato' => self::statoDelPreventivoCrm($voce),
+                'inviato_il' => ($voce['inviato_il'] ?? null) === null ? null : self::iso($voce['inviato_il']),
+                'visto_il' => ($voce['visto_il'] ?? null) === null ? null : self::iso($voce['visto_il']),
+                'creato_il' => self::iso($voce['creato_il']),
+            ],
+        );
+    }
+
+    /**
      * crm.preventivi.revisione.crea (PreventiviController::revisione, Preventivi::rivedi): nessun campo nel corpo (uno è 422 `campo_estraneo`).
      * Da `inviato`, `visto`, `rifiutato` o `scaduto` nasce una bozza con lo stesso numero e il suffisso successivo (`P-2026-001/2`), `revisione_di`,
      * le stesse righe (con id nuovi), lo stesso piano e gli stessi testi, la validità di oggi più 30 giorni e la valuta del preventivo di prima, che
