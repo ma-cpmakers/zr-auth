@@ -359,6 +359,7 @@ return [
             'attese_in_entrata_per_scheda' => 'Esta tarjeta ya es esperada por el máximo de :tetto tarjetas, contando también las completadas o archivadas. Quita una espera y repite.',
             'collegamenti_crm_per_scheda' => 'Esta tarjeta ya tiene el máximo de :tetto vínculos a registros del CRM. Quita uno y repite.',
             'viste_per_board' => 'Este tablero ya tiene el máximo de :tetto vistas de este ámbito (`ambito` dice cuál: personales por persona, compartidas por tablero). Elimina una vista y repite.',
+            'viste_per_pagina' => 'Esta página ya tiene el máximo de :tetto vistas de este ámbito (`ambito` dice cuál: personales por persona, compartidas por página). Elimina una vista y repite.',
             'sprint_pianificati_per_board' => 'Este tablero ya tiene el máximo de :tetto sprint planificado: inícialo o elimínalo antes de planificar otro.',
             'todo_aperti_per_lista' => 'Esta lista de tareas ya tiene el máximo de :tetto tareas abiertas. Completa o archiva una tarea, o usa otra lista, y repite.',
             'todo_liste_personali_per_persona' => 'Ya tienes el máximo de :tetto listas de tareas personales. Archiva una lista y repite.',

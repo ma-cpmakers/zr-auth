@@ -359,6 +359,7 @@ return [
             'attese_in_entrata_per_scheda' => 'This card is already waited for by the maximum of :tetto cards, counting completed or archived ones too. Remove a wait and try again.',
             'collegamenti_crm_per_scheda' => 'This card already has the maximum of :tetto links to CRM records. Remove one and try again.',
             'viste_per_board' => 'This board already has the maximum of :tetto views of this scope (`ambito` says which: personal per person, shared per board). Delete a view and try again.',
+            'viste_per_pagina' => 'This page already has the maximum of :tetto views of this scope (`ambito` says which: personal per person, shared per page). Delete a view and try again.',
             'sprint_pianificati_per_board' => 'This board already has the maximum of :tetto planned sprint: start it or delete it before planning another.',
             'todo_aperti_per_lista' => 'This to-do list already has the maximum of :tetto open to-dos. Complete or archive a to-do, or use another list, and try again.',
             'todo_liste_personali_per_persona' => 'You already have the maximum of :tetto personal to-do lists. Archive a list and try again.',

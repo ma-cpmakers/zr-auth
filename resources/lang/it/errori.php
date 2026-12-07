@@ -359,6 +359,7 @@ return [
             'attese_in_entrata_per_scheda' => 'Questa scheda è già aspettata dal massimo di :tetto schede, contando anche quelle completate o archiviate. Togli un\'attesa e ripeti.',
             'collegamenti_crm_per_scheda' => 'Questa scheda ha già il massimo di :tetto collegamenti a record del CRM. Togline uno e ripeti.',
             'viste_per_board' => 'Questa board ha già il massimo di :tetto viste di questo ambito (`ambito` dice quale: personali per persona, condivise per board). Elimina una vista e ripeti.',
+            'viste_per_pagina' => 'Questa pagina ha già il massimo di :tetto viste di questo ambito (`ambito` dice quale: personali per persona, condivise per pagina). Elimina una vista e ripeti.',
             'sprint_pianificati_per_board' => 'Questa board ha già il massimo di :tetto sprint pianificato: avvialo o eliminalo prima di pianificarne un altro.',
             'todo_aperti_per_lista' => 'Questa lista di to-do ha già il massimo di :tetto to-do aperti. Completa o archivia un to-do, o usa un\'altra lista, e ripeti.',
             'todo_liste_personali_per_persona' => 'Hai già il massimo di :tetto liste di to-do personali. Archivia una lista e ripeti.',
