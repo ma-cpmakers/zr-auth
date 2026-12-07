@@ -29,6 +29,7 @@ use Zeiras\Auth\Testing\Finto\CrmAcquisti;
 use Zeiras\Auth\Testing\Finto\CrmAvanzate;
 use Zeiras\Auth\Testing\Finto\CrmCampi;
 use Zeiras\Auth\Testing\Finto\CrmEsportazioni;
+use Zeiras\Auth\Testing\Finto\CrmViste;
 use Zeiras\Auth\Testing\Finto\CrmCatalogo;
 use Zeiras\Auth\Testing\Finto\CrmElenchi;
 use Zeiras\Auth\Testing\Finto\CrmFatture;
@@ -108,6 +109,7 @@ final class BackofficeFinto
     use NotifichePreferenze;
     use Crm;
     use CrmEsportazioni;
+    use CrmViste;
     use Flow;
     use Fornitori;
     use CrmAcquisti;
@@ -635,6 +637,10 @@ final class BackofficeFinto
         ['GET', '#^/v1/board/todo/tag$#', 'board.todo.tag.elenca'],
         ['GET', '#^/v1/board/board/([^/]+)/ruoli$#', 'board.board.ruoli.elenca'],
         ['PATCH', '#^/v1/board/board/([^/]+)/ruoli$#', 'board.board.ruoli.modifica'],
+        ['GET', '#^/v1/viste$#', 'viste.elenca'],
+        ['POST', '#^/v1/viste$#', 'viste.crea'],
+        ['PATCH', '#^/v1/viste/([^/]+)$#', 'viste.modifica'],
+        ['DELETE', '#^/v1/viste/([^/]+)$#', 'viste.elimina'],
         ['GET', '#^/v1/board/board/([^/]+)/viste$#', 'board.board.viste.elenca'],
         ['POST', '#^/v1/board/board/([^/]+)/viste$#', 'board.board.viste.crea'],
         ['PATCH', '#^/v1/board/board/([^/]+)/viste/([^/]+)$#', 'board.board.viste.modifica'],
@@ -2378,6 +2384,10 @@ final class BackofficeFinto
                 'board.todo.elementi.promemoria.elimina' => $this->eliminaPromemoriaTodo($richiesta, $parametri[0], $parametri[1]),
                 'board.todo.riepilogo.mostra' => $this->riepilogoTodo($richiesta),
                 'board.todo.tag.elenca' => $this->tagTodo($richiesta),
+                'viste.elenca' => $this->elencaVisteDeiModuli($richiesta),
+                'viste.crea' => $this->creaVistaDelModulo($richiesta, $corpo),
+                'viste.modifica' => $this->modificaVistaDelModulo($richiesta, $corpo, $parametri[0]),
+                'viste.elimina' => $this->eliminaVistaDelModulo($richiesta, $parametri[0]),
                 'board.board.viste.elenca' => $this->elencaViste($richiesta, $parametri[0]),
                 'board.board.viste.crea' => $this->creaVista($richiesta, $corpo, $parametri[0]),
                 'board.board.viste.modifica' => $this->modificaVista($richiesta, $corpo, $parametri[0], $parametri[1]),
