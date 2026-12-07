@@ -102,12 +102,12 @@ trait ProjectScritture
                 throw new Problema('non_trovato');
             }
 
-            if ($sua['annullata_il'] === null) {
-                // A progetto chiuso si annulla solo la verifica di un beneficio (#4863).
-                if (($suo['chiuso_il'] ?? null) !== null && ! self::diSoleVerificheDiProject($sua)) {
-                    throw new Problema('progetto_chiuso');
-                }
+            // A progetto chiuso si annulla solo la verifica di un beneficio (#4863), anche ripetendo un annullamento.
+            if (($suo['chiuso_il'] ?? null) !== null && ! self::diSoleVerificheDiProject($sua)) {
+                throw new Problema('progetto_chiuso');
+            }
 
+            if ($sua['annullata_il'] === null) {
                 // Un registro non è il piano: li scrive chi gestisce, e la versione del piano resta.
                 $cosa = $sua['cambi'][0]['cosa'];
                 // Nemmeno la richiesta di un gate è il piano, e la annulla chi gestisce.
