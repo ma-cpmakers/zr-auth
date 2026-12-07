@@ -46,6 +46,7 @@ trait CrmEsportazioni
                 ...array_fill_keys(self::CRM_VIETATI['attivita'], ['prohibited']),
             ],
             'preventivi' => [
+                ...self::regoleDelPeriodoDiInvioCrm($query),
                 'persona_id' => ['bail', 'sometimes', 'string', 'ulid'],
                 'organizzazione_id' => ['bail', 'sometimes', 'string', 'ulid'],
                 'trattativa_id' => ['bail', 'sometimes', 'string', 'ulid'],
@@ -108,7 +109,7 @@ trait CrmEsportazioni
                 $this->righeCrm('preventivi', $chi['workspace']),
                 fn (array $riga) => ($persona === null || $riga['persona_id'] === $persona) && ($organizzazione === null || $riga['organizzazione_id'] === $organizzazione)
                     && ($trattativa === null || $riga['trattativa_id'] === $trattativa) && ($stati === [] || in_array(self::statoDelPreventivoCrm($riga), $stati, true))
-                    && ($numero === null || self::numeroPreventivoCrm($riga) === $numero),
+                    && ($numero === null || self::numeroPreventivoCrm($riga) === $numero) && self::inviatoNelPeriodoCrm($riga, $query),
             ));
             $verso = str_starts_with($ordina, '-') ? -1 : 1;
             usort($righe, fn (array $una, array $altra): int => $verso * ([self::iso($una['creato_il']), $una['id']] <=> [self::iso($altra['creato_il']), $altra['id']]));

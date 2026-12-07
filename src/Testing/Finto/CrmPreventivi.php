@@ -45,7 +45,7 @@ trait CrmPreventivi
 
     /**
      * crm.preventivi.elenca (PreventiviController::elenca): i preventivi a cursore, nella forma di `mostra`. Filtri `persona_id`,
-     * `organizzazione_id`, `trattativa_id`, `stato` (a virgole), `numero` (esatto); `ordina` `-creato_il` (di partenza) o `creato_il`, a parità
+     * `organizzazione_id`, `trattativa_id`, il periodo di invio `inviato_dal`/`inviato_al` nel `fuso` dato (#4822), `stato` (a virgole), `numero` (esatto); `ordina` `-creato_il` (di partenza) o `creato_il`, a parità
      * l'id nello stesso verso; al più 50 per pagina. `q` è vietato: un nome non sta nell'URL. Con `totale=true` anche quanti sono, fino a 10.000.
      *
      * @return array{int, array<string, mixed>}
@@ -53,7 +53,8 @@ trait CrmPreventivi
     private function elencaPreventiviCrm(Request $richiesta): array
     {
         $chi = $this->conCrm($richiesta);
-        $query = $this->testi->validaQuery(self::query($richiesta), [
+        $chiesti = self::query($richiesta);
+        $query = $this->testi->validaQuery($chiesti, self::regoleDelPeriodoDiInvioCrm($chiesti) + [
             'limite' => ['sometimes', 'integer', 'between:1,'.self::CRM_PREVENTIVI_PAGINA_MASSIMA],
             'persona_id' => ['bail', 'sometimes', 'string', 'ulid'],
             'organizzazione_id' => ['bail', 'sometimes', 'string', 'ulid'],
@@ -74,10 +75,10 @@ trait CrmPreventivi
             $this->righeCrm('preventivi', $chi['workspace']),
             fn (array $riga) => ($persona === null || $riga['persona_id'] === $persona) && ($organizzazione === null || $riga['organizzazione_id'] === $organizzazione)
                 && ($trattativa === null || $riga['trattativa_id'] === $trattativa) && ($stati === [] || in_array(self::statoDelPreventivoCrm($riga), $stati, true))
-                && ($numero === null || self::numeroPreventivoCrm($riga) === $numero),
+                && ($numero === null || self::numeroPreventivoCrm($riga) === $numero) && self::inviatoNelPeriodoCrm($riga, $query),
         ));
         $verso = str_starts_with($ordina, '-') ? -1 : 1;
-        $lista = 'crm.preventivi.elenca:'.substr(hash('sha256', json_encode([$ordina, $persona, $organizzazione, $trattativa, $stati, $numero], JSON_THROW_ON_ERROR)), 0, 16);
+        $lista = 'crm.preventivi.elenca:'.substr(hash('sha256', json_encode([$ordina, $persona, $organizzazione, $trattativa, $stati, $numero, $query['inviato_dal'] ?? null, $query['inviato_al'] ?? null, $query['fuso'] ?? null], JSON_THROW_ON_ERROR)), 0, 16);
         $ordine = fn (array $una, array $altra): int => $verso * ([self::iso($una['creato_il']), $una['id']] <=> [self::iso($altra['creato_il']), $altra['id']]);
         $risposta = $this->paginaCrm($richiesta, $lista, $righe, $ordine, fn (array $riga) => $this->vocePreventivoCrm($riga));
 
@@ -90,6 +91,34 @@ trait CrmPreventivi
         }
 
         return $risposta;
+    }
+
+    /** Le regole di `inviato_dal`, `inviato_al` e `fuso` (PeriodoNelFuso del backoffice), per l'elenco e l'esportazione. */
+    private static function regoleDelPeriodoDiInvioCrm(array $query): array
+    {
+        return [
+            'inviato_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'inviato_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['inviato_dal']) ? ['after_or_equal:inviato_dal'] : [])],
+            'fuso' => ['bail', 'sometimes', 'string', 'timezone:all'],
+        ];
+    }
+
+    /** Se il preventivo è partito nel periodo chiesto, giorni interi nel fuso dato; una bozza non è mai partita. */
+    private static function inviatoNelPeriodoCrm(array $riga, array $query): bool
+    {
+        if (! isset($query['inviato_dal']) && ! isset($query['inviato_al'])) {
+            return true;
+        }
+
+        if (($riga['inviato_il'] ?? null) === null) {
+            return false;
+        }
+
+        $quando = CarbonImmutable::parse(self::iso($riga['inviato_il']));
+        $fuso = $query['fuso'] ?? 'UTC';
+
+        return (! isset($query['inviato_dal']) || $quando >= CarbonImmutable::parse($query['inviato_dal'], $fuso)->startOfDay())
+            && (! isset($query['inviato_al']) || $quando < CarbonImmutable::parse($query['inviato_al'], $fuso)->addDay()->startOfDay());
     }
 
     /**
