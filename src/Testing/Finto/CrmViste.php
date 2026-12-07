@@ -67,7 +67,7 @@ trait CrmViste
         return match ($modulo.'/'.$pagina) {
             'crm/contatti' => $con(['nome', 'creato_il', 'aggiornato_il', 'ultima_attivita_il', 'prossima_scadenza']),
             'crm/organizzazioni' => $con(['nome', 'creata_il', 'aggiornata_il', 'ultima_attivita_il']),
-            'crm/trattative' => $con(['posizione', 'titolo', 'valore', 'chiusura_prevista', 'creata_il']),
+            'crm/trattative' => $con(['posizione', 'titolo', 'valore', 'chiusura_prevista', 'creata_il', 'chiusa_il']),
             'crm/preventivi' => $con(['creato_il']),
             'crm/attivita' => $con(['scadenza', 'creata_il', 'svolta_il']),
             'crm/catalogo' => $con(['nome', 'aggiornata_il', 'prezzo']),

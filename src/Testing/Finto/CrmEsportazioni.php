@@ -32,7 +32,7 @@ trait CrmEsportazioni
         $voci = fn (string $parametro, array $ammesse) => $this->regolaDelleVociCrm($parametro, $ammesse);
         $regole = match ($tipo) {
             'trattative' => [
-                ...$this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), 'archiviate' => $siONo,
+                ...$this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), ...self::regoleDelPeriodoDiChiusuraCrm($query), 'archiviate' => $siONo,
                 'ordina' => ['sometimes', 'string', Rule::in(self::ordiniAmmessiCrm('trattative'))],
                 ...array_fill_keys(self::CRM_VIETATI['trattative'], ['prohibited']),
             ],
@@ -72,7 +72,7 @@ trait CrmEsportazioni
         $this->frenaLeEsportazioniCrm($chi);
 
         if ($tipo === 'trattative') {
-            return $this->fileDelleTrattativeCrm($chi['workspace'], [...self::filtriDelleTrattativeCrm($query), 'archiviate' => $tri('archiviate') === true], $testo('ordina'));
+            return $this->fileDelleTrattativeCrm($chi['workspace'], [...self::filtriDelleTrattativeCrm($query), ...self::periodoDiChiusuraCrm($query), 'archiviate' => $tri('archiviate') === true], $testo('ordina'));
         }
 
         if ($tipo === 'attivita') {

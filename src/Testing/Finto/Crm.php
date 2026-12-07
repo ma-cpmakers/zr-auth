@@ -256,7 +256,7 @@ trait Crm
     private const CRM_ORDINI = [
         'persone' => ['nome' => 'nome', 'creato_il' => 'creato_il', 'aggiornato_il' => 'aggiornato_il', 'ultima_attivita_il' => 'ultima_attivita_il', 'prossima_scadenza' => 'prossima_scadenza'],
         'organizzazioni' => ['nome' => 'nome', 'creata_il' => 'creata_il', 'aggiornata_il' => 'aggiornata_il', 'ultima_attivita_il' => 'ultima_attivita_il'],
-        'trattative' => ['posizione' => 'posizione', 'titolo' => 'titolo', 'valore' => 'importo', 'chiusura_prevista' => 'chiusura_prevista', 'creata_il' => 'creata_il'],
+        'trattative' => ['posizione' => 'posizione', 'titolo' => 'titolo', 'valore' => 'importo', 'chiusura_prevista' => 'chiusura_prevista', 'creata_il' => 'creata_il', 'chiusa_il' => 'chiusa_il'],
         'attivita' => ['scadenza' => 'scadenza', 'creata_il' => 'creata_il', 'svolta_il' => 'svolta_il'],
     ];
 
@@ -925,7 +925,7 @@ trait Crm
                 'stati' => self::vociCrm($testo('stato')), 'responsabile' => self::idCrm($testo('responsabile_id')), 'archiviate' => $vero('archiviate') === true,
                 'ricerca' => null, 'id' => self::idDelFiltroCrm($testo('id')),
             ],
-            'trattative' => [...self::filtriDelleTrattativeCrm($query), 'archiviate' => $vero('archiviate') === true],
+            'trattative' => [...self::filtriDelleTrattativeCrm($query), ...self::periodoDiChiusuraCrm($query), 'archiviate' => $vero('archiviate') === true],
             default => [
                 'responsabile' => self::idCrm($testo('responsabile_id')), 'persona' => self::idCrm($testo('persona_id')),
                 'organizzazione' => self::idCrm($testo('organizzazione_id')), 'trattativa' => self::idCrm($testo('trattativa_id')), 'fatta' => $vero('fatta'),
@@ -966,7 +966,7 @@ trait Crm
                     'id' => $this->regolaDelFiltroPerId(), 'stato' => $voci('stato', self::CRM_STATI),
                     'responsabile_id' => ['sometimes', 'nullable', 'string', 'max:64'], 'archiviate' => $siONo,
                 ],
-                'trattative' => [...$this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), 'archiviate' => $siONo],
+                'trattative' => [...$this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), ...self::regoleDelPeriodoDiChiusuraCrm($query), 'archiviate' => $siONo],
                 default => [
                     'tipo' => $voci('tipo', self::CRM_TIPI_ATTIVITA),
                     ...array_map(fn (array $regole) => ['sometimes', ...$regole], $this->regoleDegliIdDelleAttivita($chi['workspace'])),
@@ -999,6 +999,40 @@ trait Crm
             'organizzazione' => self::idCrm($testo('organizzazione_id')), 'chiusa_dal' => $testo('chiusa_dal'),
             'ricerca' => null, 'id' => self::idDelFiltroCrm($testo('id')),
         ];
+    }
+
+    /** `chiusa_al` e `fuso` (#4825): li leggono `elenca` e l'esportazione, non il riepilogo. @return array{chiusa_al: ?string, fuso: ?string} */
+    private static function periodoDiChiusuraCrm(array $query): array
+    {
+        $testo = fn (string $parametro) => isset($query[$parametro]) && is_string($query[$parametro]) && $query[$parametro] !== '' ? $query[$parametro] : null;
+
+        return ['chiusa_al' => $testo('chiusa_al'), 'fuso' => $testo('fuso')];
+    }
+
+    /** Le regole del periodo di chiusura (PeriodoNelFuso del backoffice). */
+    private static function regoleDelPeriodoDiChiusuraCrm(array $query): array
+    {
+        return [
+            'chiusa_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'chiusa_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['chiusa_dal']) ? ['after_or_equal:chiusa_dal'] : [])],
+            'fuso' => ['bail', 'sometimes', 'string', 'timezone:all'],
+        ];
+    }
+
+    /** Se la chiusura sta fra i due giorni, interi e compresi, del `fuso` (di serie `UTC`); chi non è chiusa esce appena c'è un estremo. */
+    private static function chiusaNelPeriodoCrm(mixed $chiusa, array $filtri): bool
+    {
+        $dal = $filtri['chiusa_dal'] ?? null;
+        $al = $filtri['chiusa_al'] ?? null;
+        $fuso = $filtri['fuso'] ?? 'UTC';
+
+        if ($dal === null && $al === null) {
+            return true;
+        }
+
+        return $chiusa !== null
+            && ($dal === null || $chiusa->greaterThanOrEqualTo(CarbonImmutable::parse($dal, $fuso)))
+            && ($al === null || $chiusa->lessThan(CarbonImmutable::parse($al, $fuso)->addDay()->startOfDay()));
     }
 
     /**
@@ -1375,7 +1409,7 @@ trait Crm
             'organizzazioni' => array_filter($parole, fn (string $parola) => ! $contiene($riga['nome'], $parola)
                 && array_filter(self::formeDelTermineCrm($parola), fn (string $forma) => $contiene($riga['partita_iva'] ?? null, $forma) || $contiene($riga['dominio'] ?? null, $forma)) === []) === [],
             'trattative' => $uguale('pipeline', 'pipeline_id') && $uguale('fase', 'fase_id') && $uguale('persona', 'persona_id') && $uguale('organizzazione', 'organizzazione_id')
-                && ($filtri['chiusa_dal'] === null || ($riga['chiusa_il'] !== null && $riga['chiusa_il']->greaterThanOrEqualTo(CarbonImmutable::parse($filtri['chiusa_dal'].' 00:00:00', 'UTC'))))
+                && self::chiusaNelPeriodoCrm($riga['chiusa_il'], $filtri)
                 && self::coloreTieneCrm($filtri['colori'] ?? [], $riga['colore'] ?? null)
                 && array_filter($parole, fn (string $parola) => ! $contiene($riga['titolo'], $parola)) === [],
             default => $uguale('responsabile', 'responsabile_id') && $uguale('persona', 'persona_id') && $uguale('organizzazione', 'organizzazione_id')
