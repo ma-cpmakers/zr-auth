@@ -178,6 +178,9 @@ final class BackofficeFinto
 
     private const CLIENT_DI_SISTEMA = ['monitor', 'uat'];
 
+    /** Le app in cui si entra anche spente, per la vetrina (`zeiras.ingressi_a_modulo_spento` del backoffice, #4859). */
+    private const APP_CON_VETRINA = ['project', 'crm'];
+
     /** Il solo client che scambia il codice di `ingressi.staff.crea` (#3445): nemmeno un client di sistema. */
     private const CLIENT_DELLO_STAFF = 'superadmin';
 
@@ -6753,7 +6756,7 @@ final class BackofficeFinto
         ]);
         $app = (string) $campi['app'];
 
-        if (! $this->appAttiva($workspace, $app)) {
+        if (! $this->siEntra($workspace, $app)) {
             throw new Problema('app_non_attiva');
         }
 
@@ -6853,7 +6856,7 @@ final class BackofficeFinto
         }
 
         if ($accesso === null || $accesso['chiuso'] || ! $this->scadenza($accesso)->gt(now())
-            || ! isset($this->membri[$ingresso['workspace']][$accesso['utente']]) || ! $this->appAttiva($ingresso['workspace'], $ingresso['app'])
+            || ! isset($this->membri[$ingresso['workspace']][$accesso['utente']]) || ! $this->siEntra($ingresso['workspace'], $ingresso['app'])
             // Come gettoni.crea, lo scambio non riapre un workspace con l'eliminazione programmata (#2682): il codice è già consumato.
             || isset($this->eliminazioni[$ingresso['workspace']])) {
             throw new Problema('verifica_non_riuscita', verifica: 'ingresso');
@@ -7016,6 +7019,14 @@ final class BackofficeFinto
     private function appAttiva(string $workspace, string $app): bool
     {
         return ((self::CATALOGO[$app] ?? null) === 'disponibile' || isset($this->anteprime[$workspace][$app])) && isset($this->attive[$workspace][$app]);
+    }
+
+    /** Se si può entrare nell'app (AppNelWorkspace::siEntraNel): attiva, o spenta ma disponibile e con una vetrina (#4859). */
+    private function siEntra(string $workspace, string $app): bool
+    {
+        return in_array($app, self::APP_CON_VETRINA, true)
+            ? (self::CATALOGO[$app] === 'disponibile' || isset($this->anteprime[$workspace][$app]))
+            : $this->appAttiva($workspace, $app);
     }
 
     /** @return array{codice: string, stato: string, nome: array<string, string>} un'app come la dà il backoffice (Forme::app) */
