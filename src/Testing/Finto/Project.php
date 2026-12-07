@@ -754,7 +754,7 @@ trait Project
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $sua = $suo['nomine'][strtolower($nomina)] ?? throw new Problema('non_trovato');
 
-        if ($sua['funzione'] === 'pm_responsabile') {
+        if (in_array($sua['funzione'], ['pm_responsabile', 'product_owner'], true)) {
             throw new Problema('responsabile_non_eliminabile');
         }
 
