@@ -482,3 +482,18 @@ it('link.revoca.crea tiene il link nell’elenco con stato revocato e revocato_i
     expect([$aperto->status(), $aperto->json('codice')])->toBe([404, 'link_non_valido'])
         ->and($nellElenco['stato'])->toBe('revocato');
 });
+
+it('il finto legge la scadenza e «oggi» nel fuso dell’azienda, non in Europe/Rome (#4897)', function () {
+    [, $studio, $progetto, $anna] = conUnProgettoPerILink();
+    expect(alFinto('PATCH', "/v1/aziende/{$studio['azienda_id']}", ['fuso_orario' => 'America/New_York'], $anna)->status())->toBe(200);
+    // A New York è ancora il 7, in UTC e a Roma già l'8.
+    $this->travelTo(Carbon::parse('2027-01-08 02:00:00', 'UTC'));
+    $gettone = alFinto('POST', '/v1/gettoni', ['workspace_id' => $studio['id']], entraNelFinto('anna@example.com')['gettone']['gettone'])->json('data.gettone');
+    $crea = fn (string $giorno) => alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'gantt', 'per' => 'chiunque', 'scade_il' => $giorno], $gettone);
+
+    expect($crea('2027-01-07')->status())->toBe(422);
+    $nato = $crea('2027-01-08');
+
+    expect($nato->json('data.scade_il'))->toBe('2027-01-09T04:59:59.999Z')
+        ->and(alFinto('GET', "/v1/project/progetti/{$progetto}/link/{$nato->json('data.id')}/anteprima", null, $gettone)->json('data.fuso_orario'))->toBe('America/New_York');
+});

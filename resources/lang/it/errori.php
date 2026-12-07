@@ -175,7 +175,7 @@ return [
     ],
     'responsabile_non_eliminabile' => [
         'title' => 'Responsabile non eliminabile',
-        'detail' => 'Il project manager responsabile non si elimina, né la sua nomina né la sua risorsa: un progetto ne ha sempre uno. Per cambiarlo, nominane un altro con `sostituisci` a true. Il metodo non ha scritto niente.',
+        'detail' => 'Il responsabile del progetto non si elimina, si sostituisce: il project manager responsabile (né la sua nomina né la sua risorsa) e, in un progetto Scrum, il Product Owner. Per cambiarlo, nominane un altro con `sostituisci` a true. Il metodo non ha scritto niente.',
     ],
     'risorsa_esistente' => [
         'title' => 'Risorsa esistente',

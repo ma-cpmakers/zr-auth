@@ -175,7 +175,7 @@ return [
     ],
     'responsabile_non_eliminabile' => [
         'title' => 'Responsable no eliminable',
-        'detail' => 'El director de proyecto responsable no se elimina, ni su nombramiento ni su recurso: un proyecto siempre tiene uno. Para cambiarlo, nombra a otro con `sostituisci` en true. El método no ha escrito nada.',
+        'detail' => 'El responsable del proyecto no se elimina, se sustituye: el director de proyecto responsable (ni su nombramiento ni su recurso) y, en un proyecto Scrum, el Product Owner. Para cambiarlo, nombra a otro con `sostituisci` en true. El método no ha escrito nada.',
     ],
     'risorsa_esistente' => [
         'title' => 'Recurso ya existente',

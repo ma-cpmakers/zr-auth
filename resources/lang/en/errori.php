@@ -174,8 +174,8 @@ return [
         'detail' => 'The role is already taken, or the person you appoint already has it: `nomina_id` says which appointment. To replace the holder of a single role, repeat with `sostituisci` set to true. The method wrote nothing.',
     ],
     'responsabile_non_eliminabile' => [
-        'title' => 'Lead project manager cannot be removed',
-        'detail' => 'The lead project manager cannot be removed, neither the appointment nor the resource: a project always has one. To change it, appoint another with `sostituisci` set to true. The method wrote nothing.',
+        'title' => 'Person in charge cannot be removed',
+        'detail' => 'The person in charge of the project cannot be removed, only replaced: the lead project manager (neither the appointment nor the resource) and, in a Scrum project, the Product Owner. To change it, appoint another with `sostituisci` set to true. The method wrote nothing.',
     ],
     'risorsa_esistente' => [
         'title' => 'Resource already there',
