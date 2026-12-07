@@ -1352,9 +1352,10 @@ trait Project
             default => [],
         };
 
-        // La descrizione di un progetto Scrum la legge ogni accesso.
+        // La descrizione di un progetto Scrum la legge ogni accesso, e così `attivita_totali`: le voci di primo livello non epiche.
         if ($scrum) {
-            $nascosti = array_diff([...$nascosti, ...self::CAMPI_DEL_PIANO], ['descrizione']);
+            $nascosti = array_diff([...$nascosti, ...self::CAMPI_DEL_PIANO], ['descrizione', 'attivita_totali']);
+            $voce['attivita_totali'] = count(array_filter($progetto['voci'] ?? [], fn (array $v) => ! $v['eliminata'] && $v['padre_id'] === null && $v['tipo'] !== 'epica'));
         }
 
         return array_merge($voce, array_fill_keys($nascosti, null));
