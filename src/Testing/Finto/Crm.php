@@ -163,6 +163,7 @@ trait Crm
         ['POST', '#^/v1/crm/trattative/ricerca$#', 'crm.trattative.ricerca.crea'],
         ['POST', '#^/v1/crm/trattative/conteggi$#', 'crm.trattative.conteggi.crea'],
         ['GET', '#^/v1/crm/trattative/riepilogo$#', 'crm.trattative.riepilogo.mostra'],
+        ['GET', '#^/v1/crm/trattative/vinte/riepilogo$#', 'crm.trattative.vinte.riepilogo.mostra'],
         ['POST', '#^/v1/crm/trattative$#', 'crm.trattative.crea'],
         ['GET', '#^/v1/crm/trattative/([^/]+)$#', 'crm.trattative.mostra'],
         ['PATCH', '#^/v1/crm/trattative/([^/]+)$#', 'crm.trattative.modifica'],
@@ -472,6 +473,7 @@ trait Crm
             'crm.catalogo.esportazione.mostra' => $this->esportaElencoCrm($richiesta, 'catalogo'),
             'crm.trattative.conteggi.crea' => $this->conteggiCrm($richiesta, $corpo, 'trattative'),
             'crm.trattative.riepilogo.mostra' => $this->riepilogoTrattativeCrm($richiesta),
+            'crm.trattative.vinte.riepilogo.mostra' => $this->riepilogoVinteCrm($richiesta),
             'crm.trattative.cronologia.elenca' => $this->cronologiaCrm($richiesta, 'trattative', $parametri[0], $operazione),
             'crm.attivita.crea' => $this->creaAttivitaCrm($richiesta, $corpo),
             'crm.attivita.mostra' => $this->mostraCrm($richiesta, 'attivita', $parametri[0]),
@@ -1026,6 +1028,47 @@ trait Crm
                 $this->rifiutaCrm($fail, $campo, Regola::DUPLICATO, 'validation.distinct', ['attribute' => $parametro]);
             }
         }];
+    }
+
+    /**
+     * crm.trattative.vinte.riepilogo.mostra (#4821): le vinte non archiviate nel periodo `vinta_dal`/`vinta_al`, estremi compresi, nel
+     * `fuso` dato (di serie UTC): quante, quante senza valore e la somma. Un parametro che non è un filtro è 422 `campo_estraneo`.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function riepilogoVinteCrm(Request $richiesta): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $query = self::query($richiesta);
+        $ammessi = ['pipeline_id', 'responsabile_id', 'persona_id', 'organizzazione_id', 'q', 'titolo', 'nome', 'cognome', 'email', 'telefono', 'motivo_perdita', 'testo'];
+        $regole = array_intersect_key($this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), array_flip($ammessi)) + [
+            'vinta_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'vinta_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['vinta_dal']) ? ['after_or_equal:vinta_dal'] : [])],
+            'fuso' => ['bail', 'sometimes', 'string', 'timezone:all'],
+        ];
+        $estranei = array_diff(array_map('strval', array_keys($query)), array_keys($regole));
+        $this->testi->validaQuery($query, $regole + array_fill_keys($estranei, [function (string $campo, mixed $valore, Closure $fail) {
+            $this->rifiutaCrm($fail, $campo, Regola::CAMPO_ESTRANEO, 'validation.prohibited', ['attribute' => $campo]);
+        }]));
+
+        $filtri = [...self::filtriDelleTrattativeCrm($query), 'archiviate' => false];
+        $fuso = $query['fuso'] ?? 'UTC';
+        $da = isset($query['vinta_dal']) ? CarbonImmutable::parse($query['vinta_dal'], $fuso)->startOfDay() : null;
+        $primaDi = isset($query['vinta_al']) ? CarbonImmutable::parse($query['vinta_al'], $fuso)->addDay()->startOfDay() : null;
+        $numero = $senzaValore = $importo = 0;
+
+        foreach ($this->righeCrm('trattative', $chi['workspace']) as $riga) {
+            if ($riga['stato'] !== 'vinta' || ! $this->tieneCrm('trattative', $chi['workspace'], $filtri, $riga)
+                || ($da !== null && $riga['chiusa_il']->lessThan($da)) || ($primaDi !== null && $riga['chiusa_il']->greaterThanOrEqualTo($primaDi))) {
+                continue;
+            }
+
+            $numero++;
+            $senzaValore += $riga['importo'] === null ? 1 : 0;
+            $importo += $riga['importo'] ?? 0;
+        }
+
+        return [200, ['data' => ['numero' => $numero, 'senza_valore' => $senzaValore, 'valore' => ['importo' => $importo, 'valuta' => $this->valutaCrm($chi['workspace'])]]]];
     }
 
     /**
