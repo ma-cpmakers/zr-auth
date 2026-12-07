@@ -72,7 +72,8 @@ it('un link per chiunque dà il gettone di 43 caratteri e il codice di 6 cifre s
         ->and(array_keys($elenco->json()))->toBe(['data', 'successivo', 'scelte'])
         ->and(array_keys($elenco->json('scelte')))->toBe(['puo_creare', 'cosa', 'importi', 'scadenza_giorni', 'apertura', 'codice', 'documenti'])
         ->and($elenco->getBody()->getContents())->not->toContain($nato->json('data.gettone'))
-        ->and(array_keys($anteprima->json('data')))->toBe(['cosa', 'titolo', 'condiviso_da', 'azienda', 'scade_il', 'contenuto'])
+        ->and(array_keys($anteprima->json('data')))->toBe(['cosa', 'titolo', 'condiviso_da', 'azienda', 'scade_il', 'fuso_orario', 'contenuto'])
+        ->and($anteprima->json('data.fuso_orario'))->toBe('Europe/Rome')
         ->and($anteprima->json('data.condiviso_da'))->toBe('Anna Bianchi');
 
     $perMembri = alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'gantt', 'per' => 'membri'], $anna);
@@ -90,7 +91,7 @@ it('le scelte del workspace valgono per la scadenza e il codice; i corpi che non
     expect($predefinito->json('data.con_codice'))->toBeTrue()
         ->and($trentaGiorni)->toBeGreaterThan(29)->toBeLessThan(31)
         ->and($crea(['cosa' => 'gantt', 'per' => 'chiunque', 'scadenza_giorni' => null])->json('data.scade_il'))->toBeNull()
-        ->and($crea(['cosa' => 'gantt', 'per' => 'chiunque', 'scade_il' => now()->addDays(3)->format('Y-m-d')])->json('data.scade_il'))->toEndWith('T23:59:59.999Z');
+        ->and($crea(['cosa' => 'gantt', 'per' => 'chiunque', 'scade_il' => now()->addDays(3)->format('Y-m-d')])->json('data.scade_il'))->toBe(Carbon::parse(now()->addDays(3)->format('Y-m-d'), 'Europe/Rome')->endOfDay()->utc()->format('Y-m-d\TH:i:s.v\Z'));
 
     foreach ([
         [['cosa' => 'documento', 'per' => 'chiunque'], '#/documento_id'],
@@ -398,9 +399,9 @@ it('link.modifica con scade_il: null la toglie a un link per chiunque, una data 
 
     expect($perChiunque['scade_il'])->toBeString();
 
-    // Una data valida resta com'è: la fine di quel giorno.
+    // Una data valida resta com'è: la fine di quel giorno nel fuso dell’azienda (#4897).
     $dopo = $modifica($perChiunque['id'], ['scade_il' => now()->addDays(5)->format('Y-m-d')]);
-    expect([$dopo->status(), $dopo->json('data.scade_il')])->toBe([200, now()->addDays(5)->format('Y-m-d').'T23:59:59.999Z']);
+    expect([$dopo->status(), $dopo->json('data.scade_il')])->toBe([200, Carbon::parse(now()->addDays(5)->format('Y-m-d'), 'Europe/Rome')->endOfDay()->utc()->format('Y-m-d\TH:i:s.v\Z')]);
 
     // Il corpo vuoto resta com'è: 422 su `#` (almeno un campo), e la scadenza non cambia.
     $vuoto = $modifica($perChiunque['id'], []);
