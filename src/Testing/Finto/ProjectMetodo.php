@@ -150,6 +150,11 @@ trait ProjectMetodo
     private function modificaRigaDelMetodo(Request $richiesta, array $corpo, string $progetto, string $id, string $tabella): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        // A progetto chiuso un beneficio si verifica ancora, e solo quello (#4863): prima di ogni altro controllo.
+        if ($tabella === 'benefici' && ($this->progettoDelWorkspace($chi['workspace'], $progetto)['chiuso_il'] ?? null) !== null && array_keys($corpo) !== ['verificato']) {
+            throw new Problema('progetto_chiuso');
+        }
+
         $suo = $this->progettoConLaTabella($chi['workspace'], $progetto, $tabella);
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $campi = $this->modificaCrm($corpo, self::regoleDellaRigaDelMetodo($corpo, $tabella, $suo['tipo'], false));

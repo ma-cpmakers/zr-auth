@@ -103,6 +103,11 @@ trait ProjectScritture
             }
 
             if ($sua['annullata_il'] === null) {
+                // A progetto chiuso si annulla solo la verifica di un beneficio (#4863).
+                if (($suo['chiuso_il'] ?? null) !== null && ! self::diSoleVerificheDiProject($sua)) {
+                    throw new Problema('progetto_chiuso');
+                }
+
                 // Un registro non è il piano: li scrive chi gestisce, e la versione del piano resta.
                 $cosa = $sua['cambi'][0]['cosa'];
                 // Nemmeno la richiesta di un gate è il piano, e la annulla chi gestisce.
@@ -137,6 +142,19 @@ trait ProjectScritture
             return [200, ['data' => ['scrittura_id' => $sua['id'], 'annullata_il' => self::iso($sua['annullata_il'])], 'versione_piano' => $suo['versione_piano']],
                 in_array($sua['cambi'][0]['cosa'], self::SCRITTURE_FUORI_DAL_PIANO, true) ? [] : ['ETag' => self::etagDelPiano($suo)]];
         });
+    }
+
+    /** @param array<string, mixed> $scrittura */
+    private static function diSoleVerificheDiProject(array $scrittura): bool
+    {
+        foreach ($scrittura['cambi'] as $cambio) {
+            if ($cambio['cosa'] !== 'metodo' || $cambio['azione'] !== 'cambiata'
+                || array_diff(array_keys($cambio['campi']), ['dati.verificato', 'dati.verificato_da', 'dati.verificato_il']) !== []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
