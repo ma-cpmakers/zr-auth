@@ -311,6 +311,8 @@ it('rifiuta un limite fuori da 1-100 e un cursore che non è un successivo di qu
     'limite zero' => ['/v1/workspace/membri', fn () => 'limite=0', ['detail' => 'Il campo limite deve essere fra 1 e 100.', 'regola' => 'fuori_intervallo', 'parameter' => 'limite']],
     'limite oltre 100' => ['/v1/io/workspace', fn () => 'limite=101', ['detail' => 'Il campo limite deve essere fra 1 e 100.', 'regola' => 'fuori_intervallo', 'parameter' => 'limite']],
     'limite che non è un numero' => ['/v1/app', fn () => 'limite=due', ['detail' => 'Il campo limite deve essere un numero intero.', 'regola' => 'tipo', 'parameter' => 'limite']],
+    // #4784: `workspace_id` è del solo bearer di regia: col gettone è 422 sul parametro.
+    'workspace_id col gettone' => ['/v1/workspace/membri', fn () => 'workspace_id=01k6r2x5b1d5f9h3k7n1q5t9w3', ['detail' => 'Il campo workspace_id non è ammesso.', 'regola' => 'campo_vietato', 'parameter' => 'workspace_id']],
     'cursore inventato' => ['/v1/io/workspace', fn () => 'cursore=inventato', ['detail' => TESTO_DEL_CURSORE, 'regola' => 'formato', 'parameter' => 'cursore']],
     "cursore di un'altra lista" => ['/v1/io/workspace', fn (string $gettone) => 'cursore='.alFinto('GET', '/v1/app?limite=1', gettone: $gettone)->json('successivo'), ['detail' => TESTO_DEL_CURSORE, 'regola' => 'formato', 'parameter' => 'cursore']],
     'cursore ritoccato' => ['/v1/io/workspace', fn (string $gettone) => 'cursore=x'.alFinto('GET', '/v1/io/workspace?limite=1', gettone: $gettone)->json('successivo'), ['detail' => TESTO_DEL_CURSORE, 'regola' => 'formato', 'parameter' => 'cursore']],
