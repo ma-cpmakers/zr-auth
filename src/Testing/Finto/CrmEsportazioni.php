@@ -138,6 +138,52 @@ trait CrmEsportazioni
                 && ($id === [] || in_array(strtolower((string) $riga['id']), $id, true))
                 && ($categoria === null || ($riga['categoria'] !== null && self::chiaveCrm($riga['categoria']) === $categoria)),
         ));
+        return $this->fileDelCatalogoCrm($righe, $ordina);
+    }
+
+    /**
+     * crm.catalogo.esportazione.ricerca.crea: le voci per nome, con `q` e i filtri della ricerca nel corpo, senza limite, cursore, totale né ordine per campo.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @return array{int, string, array<string, string>}
+     */
+    private function esportaRicercaCatalogoCrm(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
+        $this->testi->validaQuery(self::query($richiesta), ['q' => ['prohibited']]);
+        $campi = $this->testi->validaCorpo($corpo, [
+            'q' => ['sometimes', 'required', 'string', 'max:100'],
+            'tipo' => ['nullable', 'array', 'list', 'max:'.count(self::CRM_CATALOGO_TIPI)],
+            'tipo.*' => ['bail', 'string', Rule::in(self::CRM_CATALOGO_TIPI)],
+            'stato' => ['nullable', 'array', 'list', 'max:'.count(self::CRM_CATALOGO_STATI)],
+            'stato.*' => ['bail', 'string', Rule::in(self::CRM_CATALOGO_STATI)],
+            'categoria' => ['nullable', 'string', 'max:60'],
+            'ordina' => ['nullable', 'string', Rule::in(self::CRM_CATALOGO_ORDINI)],
+            'filtri' => ['nullable', 'array', 'list', 'max:'.self::CRM_FILTRI_MASSIMO],
+        ]);
+        $categoria = isset($campi['categoria']) && trim((string) $campi['categoria']) !== '' ? self::chiaveCrm($campi['categoria']) : null;
+        $parole = isset($campi['q']) ? (preg_split('/\s+/u', (string) self::chiaveCrm($campi['q']), -1, PREG_SPLIT_NO_EMPTY) ?: []) : [];
+        $tipi = $campi['tipo'] ?? [];
+        $stati = ($campi['stato'] ?? []) ?: ['bozza', 'attiva'];
+        $perCampo = $this->filtriPerCampoCrm($chi['workspace'], 'catalogo', $campi['filtri'] ?? null);
+        $righe = array_values(array_filter(
+            $this->righeCrm('catalogo', $chi['workspace']),
+            fn (array $riga) => in_array($riga['stato'], $stati, true) && ($tipi === [] || in_array($riga['tipo'], $tipi, true))
+                && ($categoria === null || ($riga['categoria'] !== null && self::chiaveCrm($riga['categoria']) === $categoria))
+                && array_reduce($parole, fn (bool $tutte, string $parola) => $tutte && str_contains((string) self::chiaveCrm($riga['nome']), $parola), true)
+                && $this->filtriPerCampoTengonoCrm('catalogo', $perCampo, $riga),
+        ));
+        $this->frenaLeEsportazioniCrm($chi);
+
+        return $this->fileDelCatalogoCrm($righe, (string) ($campi['ordina'] ?? 'nome'));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $righe
+     * @return array{int, string, array<string, string>}
+     */
+    private function fileDelCatalogoCrm(array $righe, string $ordina): array
+    {
         usort($righe, self::ordineCrm(['nome' => 'nome', 'aggiornata_il' => 'aggiornata_il', 'prezzo' => 'prezzo_importo'][ltrim($ordina, '-')], str_starts_with($ordina, '-')));
         $celle = [];
 
