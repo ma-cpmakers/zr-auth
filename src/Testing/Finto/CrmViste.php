@@ -19,7 +19,14 @@ trait CrmViste
     /** @var array<string, array<string, mixed>> */
     private array $visteModuli = [];
 
-    private const VISTE_MODULI = ['crm' => ['contatti', 'organizzazioni', 'trattative', 'preventivi', 'attivita', 'catalogo']];
+    private const VISTE_MODULI = ['crm' => ['contatti', 'organizzazioni', 'trattative', 'preventivi', 'attivita', 'catalogo'], 'project' => ['wbs', 'risorse']];
+
+    private const VISTE_SOTTOVISTE = ['wbs' => ['tutti', 'fasi', '2', '3'], 'risorse' => ['elenco', 'assegnazioni', 'uso-nel-tempo']];
+
+    private const VISTE_COLONNE_DI_PROJECT = [
+        'wbs' => ['tipo', 'deliverable', 'responsabile', 'definizione', 'qualita', 'dizionario'],
+        'risorse' => ['tipo', 'nome', 'ruolo', 'disponibilita', 'prezzo', 'competenze', 'note'],
+    ];
 
     private const VISTE_VIETATI = ['q', 'email', 'telefono', 'nome'];
 
@@ -51,6 +58,7 @@ trait CrmViste
             'crm/preventivi' => ['persona_id' => 'id', 'organizzazione_id' => 'id', 'trattativa_id' => 'id', 'stato' => ['bozza', 'inviato', 'visto', 'rifiutato', 'accettato', 'sostituito', 'scaduto'], 'numero' => 'testo'],
             'crm/attivita' => ['responsabile_id' => 'id', 'persona_id' => 'id', 'organizzazione_id' => 'id', 'trattativa_id' => 'id', 'fatta' => 'bool', 'senza_scadenza' => 'bool', 'tipo' => ['chiamata', 'riunione', 'email', 'compito', 'messaggio'], 'scadenza_dal' => 'data', 'scadenza_al' => 'data', 'svolta_dal' => 'data', 'svolta_fino' => 'data'],
             'crm/catalogo' => ['tipo' => ['servizio', 'prodotto', 'abbonamento', 'pacchetto'], 'stato' => ['bozza', 'attiva', 'archiviata'], 'categoria' => 'testo'],
+            'project/wbs', 'project/risorse' => ['sottovista' => self::VISTE_SOTTOVISTE[$pagina]],
             default => [],
         };
     }
@@ -71,6 +79,7 @@ trait CrmViste
             'crm/preventivi' => $con(['creato_il']),
             'crm/attivita' => $con(['scadenza', 'creata_il', 'svolta_il']),
             'crm/catalogo' => $con(['nome', 'aggiornata_il', 'prezzo']),
+            'project/risorse' => $con(['tipo', 'nome', 'ruolo', 'disponibilita', 'prezzo']),
             default => [],
         };
     }
@@ -88,7 +97,7 @@ trait CrmViste
             'condivisa' => ['boolean:strict'],
             'ordine' => ['bail', 'nullable', Rule::in(self::ordiniDellaPaginaDelModulo($modulo, $pagina)), 'string'],
             'colonne' => ['bail', 'nullable', 'array', 'list', 'max:'.self::VISTE_COLONNE],
-            'colonne.*' => ['bail', 'string', 'max:'.self::VISTE_COLONNE, 'distinct'],
+            'colonne.*' => ['bail', 'string', 'max:'.self::VISTE_COLONNE, 'distinct', ...($modulo === 'project' && isset(self::VISTE_COLONNE_DI_PROJECT[$pagina]) ? [Rule::in(self::VISTE_COLONNE_DI_PROJECT[$pagina])] : [])],
             'filtri' => ['bail', 'array'],
         ];
 
@@ -104,11 +113,11 @@ trait CrmViste
                 $tipo === 'bool' => ['bail', 'nullable', 'boolean:strict'],
                 $tipo === 'data' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
                 $tipo === 'testo' => ['bail', 'nullable', 'string', 'max:'.self::VISTE_TESTO],
-                is_array($filtri[$campo] ?? null) => ['bail', 'array', 'list', 'max:'.count((array) $tipo)],
+                is_array($filtri[$campo] ?? null) && $campo !== 'sottovista' => ['bail', 'array', 'list', 'max:'.count((array) $tipo)],
                 default => ['bail', 'nullable', Rule::in($tipo), 'string'],
             };
 
-            if (is_array($tipo) && is_array($filtri[$campo] ?? null)) {
+            if (is_array($tipo) && is_array($filtri[$campo] ?? null) && $campo !== 'sottovista') {
                 $regole["filtri.{$campo}.*"] = ['bail', Rule::in($tipo), 'string', 'distinct'];
             }
         }
@@ -120,6 +129,7 @@ trait CrmViste
                     ? ['bail', 'required', Rule::in(self::VISTE_MODULI[$modulo]), 'string']
                     : ['bail', 'required', 'string'],
                 'nome' => ['bail', 'required', 'string', 'max:'.self::VISTE_NOME_PAGINA, new NomeScritto],
+                ...($modulo === 'project' ? ['progetto_id' => ['bail', 'required', 'string']] : []),
                 ...$regole,
             ];
         }
@@ -157,7 +167,7 @@ trait CrmViste
     private function voceVistaDelModulo(array $vista): array
     {
         return [
-            'id' => $vista['id'], 'modulo' => $vista['modulo'], 'pagina' => $vista['pagina'], 'nome' => $vista['nome'],
+            'id' => $vista['id'], 'modulo' => $vista['modulo'], 'pagina' => $vista['pagina'], 'progetto_id' => $vista['progetto_id'], 'nome' => $vista['nome'],
             'filtri' => $vista['filtri'] === [] ? new stdClass : $vista['filtri'],
             'ordine' => $vista['ordine'], 'colonne' => $vista['colonne'],
             'condivisa' => $vista['condivisa'], 'creata_da' => $vista['creata_da'],
@@ -168,7 +178,7 @@ trait CrmViste
     /** La vista è di una pagina di un modulo, del workspace, viva e visibile alla persona (condivisa, o sua). */
     private function vistaDelModuloVisibile(array $vista, string $workspace, string $persona): bool
     {
-        return $vista['workspace'] === $workspace && ! $vista['eliminata'] && ($vista['condivisa'] || $vista['creata_da'] === $persona);
+        return $vista['workspace'] === $workspace && ! $vista['eliminata'] && ($vista['progetto_id'] === null || isset($this->progettiDiProject[$vista['progetto_id']])) && ($vista['condivisa'] || $vista['creata_da'] === $persona);
     }
 
     /**
@@ -184,6 +194,37 @@ trait CrmViste
         return $vista !== null && $this->vistaDelModuloVisibile($vista, $workspace, $persona) ? $vista : throw new Problema('non_trovato');
     }
 
+    /** Il progetto vivo del workspace delle viste di Project: altrimenti 422 `dati_non_validi` su `progetto_id`. */
+    private function progettoDelleViste(string $workspace, mixed $id, string $dove): string
+    {
+        $id = is_string($id) ? strtolower($id) : '';
+
+        if (($this->progettiDiProject[$id]['workspace'] ?? null) !== $workspace) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('regole.progetto_del_workspace'), 'regola' => 'non_trovato', ...($dove === 'query' ? ['parameter' => 'progetto_id'] : ['pointer' => '#/progetto_id'])]]);
+        }
+
+        return $id;
+    }
+
+    /**
+     * Fuori dalla sottovista `elenco` la pagina Risorse di Project non ha né ordine né colonne.
+     *
+     * @param  array<string, mixed>  $filtri
+     * @param  array<mixed>|null  $colonne
+     */
+    private function vistaDiProjectCoerente(string $modulo, string $pagina, array $filtri, ?string $ordine, ?array $colonne): void
+    {
+        if ($modulo.'/'.$pagina !== 'project/risorse' || ($filtri['sottovista'] ?? 'elenco') === 'elenco') {
+            return;
+        }
+
+        foreach (['ordine' => $ordine !== null, 'colonne' => ($colonne ?? []) !== []] as $campo => $pieno) {
+            if ($pieno) {
+                throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.in', ['attribute' => $campo]), 'regola' => 'valore_non_ammesso', 'pointer' => '#/'.$campo]]);
+            }
+        }
+    }
+
     private function appDelModuloAttiva(string $workspace, string $modulo): void
     {
         if (! $this->appAttiva($workspace, $modulo)) {
@@ -192,9 +233,9 @@ trait CrmViste
     }
 
     /** 409 `limite_raggiunto` con `limite` e `ambito` se la persona (o il workspace) ha già il tetto di viste della pagina (Tetti::vistePerPagina). */
-    private function tettoDelleVisteDelModulo(string $workspace, string $modulo, string $pagina, string $autore, bool $condivisa): void
+    private function tettoDelleVisteDelModulo(string $workspace, string $modulo, string $pagina, string $autore, bool $condivisa, ?string $progetto = null): void
     {
-        $viste = array_filter($this->visteModuli, fn (array $vista) => $vista['workspace'] === $workspace && ! $vista['eliminata'] && $vista['modulo'] === $modulo && $vista['pagina'] === $pagina);
+        $viste = array_filter($this->visteModuli, fn (array $vista) => $vista['workspace'] === $workspace && ! $vista['eliminata'] && $vista['modulo'] === $modulo && $vista['pagina'] === $pagina && $vista['progetto_id'] === $progetto);
         $pieno = $condivisa
             ? count(array_filter($viste, fn (array $vista) => $vista['condivisa'])) >= self::VISTE_PAGINA_CONDIVISE
             : count(array_filter($viste, fn (array $vista) => ! $vista['condivisa'] && $vista['creata_da'] === $autore)) >= self::VISTE_PAGINA_PERSONALI;
@@ -215,10 +256,11 @@ trait CrmViste
         $chi = $this->conWorkspace($richiesta);
         $query = self::query($richiesta);
         $modulo = isset($query['modulo']) && is_string($query['modulo']) ? $query['modulo'] : '';
+        $progetto = $modulo === 'project' ? $this->progettoDelleViste($chi['workspace'], $query['progetto_id'] ?? null, 'query') : null;
         $visibile = fn (array $vista) => $this->vistaDelModuloVisibile($vista, $chi['workspace'], $chi['persona']);
-        $dove = fn (array $vista) => $vista['modulo'] === $modulo && (! isset($query['pagina']) || $vista['pagina'] === $query['pagina']);
+        $dove = fn (array $vista) => $vista['modulo'] === $modulo && $vista['progetto_id'] === $progetto && (! isset($query['pagina']) || $vista['pagina'] === $query['pagina']);
 
-        return $this->pagina($richiesta, 'viste.elenca:'.$chi['workspace'].':'.$chi['persona'].':'.$modulo.':'.($query['pagina'] ?? ''), 'id',
+        return $this->pagina($richiesta, 'viste.elenca:'.$chi['workspace'].':'.$chi['persona'].':'.$modulo.':'.($query['pagina'] ?? '').':'.$progetto, 'id',
             function () use ($chi, $modulo, $visibile, $dove) {
                 $this->appDelModuloAttiva($chi['workspace'], $modulo);
 
@@ -231,6 +273,7 @@ trait CrmViste
             regole: [
                 'modulo' => ['bail', 'required', Rule::in(array_keys(self::VISTE_MODULI)), 'string'],
                 'pagina' => ['bail', 'sometimes', Rule::in(self::VISTE_MODULI[$modulo] ?? []), 'string'],
+                'progetto_id' => $modulo === 'project' ? ['bail', 'required', 'string'] : ['prohibited'],
             ]);
     }
 
@@ -250,14 +293,16 @@ trait CrmViste
             $modulo = is_string($corpo['modulo'] ?? null) ? $corpo['modulo'] : '';
             $pagina = is_string($corpo['pagina'] ?? null) ? $corpo['pagina'] : '';
             $campi = $this->testi->validaCorpo($corpo, $this->regoleDelleVisteDeiModuli($corpo, $modulo, $pagina, true));
+            $progetto = $campi['modulo'] === 'project' ? $this->progettoDelleViste($chi['workspace'], $campi['progetto_id'], 'corpo') : null;
+            $this->vistaDiProjectCoerente($campi['modulo'], $campi['pagina'], $campi['filtri'] ?? [], $campi['ordine'] ?? null, $campi['colonne'] ?? null);
             $this->appDelModuloAttiva($chi['workspace'], $campi['modulo']);
             $condivisa = $campi['condivisa'] ?? false;
-            $this->tettoDelleVisteDelModulo($chi['workspace'], $campi['modulo'], $campi['pagina'], $chi['persona'], $condivisa);
+            $this->tettoDelleVisteDelModulo($chi['workspace'], $campi['modulo'], $campi['pagina'], $chi['persona'], $condivisa, $progetto);
 
             $id = self::id();
             $ora = now()->toImmutable()->startOfMillisecond();
             $this->visteModuli[$id] = [
-                'id' => $id, 'workspace' => $chi['workspace'], 'modulo' => $campi['modulo'], 'pagina' => $campi['pagina'],
+                'id' => $id, 'workspace' => $chi['workspace'], 'modulo' => $campi['modulo'], 'pagina' => $campi['pagina'], 'progetto_id' => $progetto,
                 'nome' => trim((string) $campi['nome']), 'filtri' => $this->filtriDellaVistaDelModulo($campi['modulo'], $campi['pagina'], $campi['filtri'] ?? []),
                 'ordine' => $campi['ordine'] ?? null, 'colonne' => isset($campi['colonne']) ? array_values($campi['colonne']) : null,
                 'condivisa' => $condivisa, 'creata_da' => $chi['persona'], 'creata_il' => $ora, 'aggiornata_il' => $ora, 'eliminata' => false,
@@ -308,8 +353,11 @@ trait CrmViste
             $cambi['colonne'] = $colonne;
         }
 
+        $dopo = [...$corrente, ...$cambi];
+        $this->vistaDiProjectCoerente($dopo['modulo'], $dopo['pagina'], $dopo['filtri'], $dopo['ordine'], $dopo['colonne']);
+
         if (array_key_exists('condivisa', $campi) && $campi['condivisa'] !== $corrente['condivisa']) {
-            $this->tettoDelleVisteDelModulo($chi['workspace'], $corrente['modulo'], $corrente['pagina'], $corrente['creata_da'], $campi['condivisa']);
+            $this->tettoDelleVisteDelModulo($chi['workspace'], $corrente['modulo'], $corrente['pagina'], $corrente['creata_da'], $campi['condivisa'], $corrente['progetto_id']);
             $cambi['condivisa'] = $campi['condivisa'];
         }
 

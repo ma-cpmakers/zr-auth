@@ -22,6 +22,7 @@ return [
     'carattere_non_ammesso' => 'Il campo :attribute non può contenere caratteri di controllo (a capo, tabulazione), di direzione del testo o invisibili a larghezza zero.',
     'almeno_un_campo' => 'Il corpo vuole almeno uno di questi campi: :campi.',
     'cartella_del_workspace' => "Nel workspace non c'è una cartella con questo id: gli id delle cartelle li dà board.cartelle.elenca.",
+    'progetto_del_workspace' => "Nel workspace non c'è un progetto con questo id: gli id dei progetti li dà project.progetti.elenca.",
     'board_del_workspace' => "Nel workspace non c'è una board con questo id: gli id delle board li dà board.board.elenca.",
     'lista_del_workspace' => "Nel workspace non c'è una lista con questo id: gli id delle liste li dà board.board.mostra.",
     'epica_della_board' => "L'epica deve essere una scheda viva di questa board con tipo `epica`, diversa da questa scheda, e una scheda che è un'epica non può averne una: le epiche della board si trovano con board.schede.elenca.",

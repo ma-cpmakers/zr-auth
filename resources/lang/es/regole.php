@@ -21,6 +21,7 @@ return [
     'carattere_non_ammesso' => 'El campo :attribute no puede contener caracteres de control (saltos de línea, tabulaciones), de dirección del texto ni invisibles de ancho cero.',
     'almeno_un_campo' => 'El cuerpo necesita al menos uno de estos campos: :campi.',
     'cartella_del_workspace' => 'En el workspace no hay una carpeta con este id: los ids de las carpetas los da board.cartelle.elenca.',
+    'progetto_del_workspace' => 'En el workspace no hay un proyecto con este id: los ids de los proyectos los da project.progetti.elenca.',
     'board_del_workspace' => 'En el workspace no hay un tablero con este id: los ids de los tableros los da board.board.elenca.',
     'lista_del_workspace' => 'En el workspace no hay una lista con este id: los ids de las listas los da board.board.mostra.',
     'epica_della_board' => 'La épica debe ser una tarjeta viva de este tablero con tipo `epica`, distinta de esta tarjeta, y una tarjeta que es una épica no puede tener una: las épicas del tablero se encuentran con board.schede.elenca.',

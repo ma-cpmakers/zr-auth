@@ -21,6 +21,7 @@ return [
     'carattere_non_ammesso' => 'The :attribute field cannot contain control characters (line breaks, tabs), text direction characters or invisible zero-width characters.',
     'almeno_un_campo' => 'The body needs at least one of these fields: :campi.',
     'cartella_del_workspace' => 'There is no folder with this id in the workspace: the ids of the folders are given by board.cartelle.elenca.',
+    'progetto_del_workspace' => 'There is no project with this id in the workspace: the ids of the projects are given by project.progetti.elenca.',
     'board_del_workspace' => 'There is no board with this id in the workspace: the ids of the boards are given by board.board.elenca.',
     'lista_del_workspace' => 'There is no list with this id in the workspace: the ids of the lists are given by board.board.mostra.',
     'epica_della_board' => "The epic must be a live card of this board with type `epica`, different from this card, and a card that is an epic cannot have one: the board's epics are found with board.schede.elenca.",
