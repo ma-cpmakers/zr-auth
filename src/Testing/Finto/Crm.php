@@ -32,6 +32,11 @@ trait Crm
         ['GET', '#^/v1/crm/persone/unioni/([^/]+)$#', 'crm.persone.unioni.mostra'],
         ['POST', '#^/v1/crm/persone/unioni/([^/]+)/annullamento$#', 'crm.persone.unioni.annullamento.crea'],
         ['GET', '#^/v1/crm/persone/esportazione$#', 'crm.persone.esportazione.mostra'],
+        ['GET', '#^/v1/crm/trattative/esportazione$#', 'crm.trattative.esportazione.mostra'],
+        ['POST', '#^/v1/crm/trattative/esportazione/ricerca$#', 'crm.trattative.esportazione.ricerca.crea'],
+        ['GET', '#^/v1/crm/preventivi/esportazione$#', 'crm.preventivi.esportazione.mostra'],
+        ['GET', '#^/v1/crm/attivita/esportazione$#', 'crm.attivita.esportazione.mostra'],
+        ['GET', '#^/v1/crm/catalogo/esportazione$#', 'crm.catalogo.esportazione.mostra'],
         ['POST', '#^/v1/crm/persone$#', 'crm.persone.crea'],
         ['GET', '#^/v1/crm/persone/([^/]+)$#', 'crm.persone.mostra'],
         ['PATCH', '#^/v1/crm/persone/([^/]+)$#', 'crm.persone.modifica'],
@@ -87,6 +92,7 @@ trait Crm
         ['GET', '#^/v1/crm/rate/([^/]+)$#', 'crm.rate.mostra'],
         ['GET', '#^/v1/crm/rate/([^/]+)/pagamenti$#', 'crm.rate.pagamenti.elenca'],
         ['POST', '#^/v1/crm/rate/([^/]+)/pagamenti$#', 'crm.rate.pagamenti.crea'],
+        ['GET', '#^/v1/crm/pagamenti/riepilogo$#', 'crm.pagamenti.riepilogo.mostra'],
         ['POST', '#^/v1/crm/pagamenti/([^/]+)/annullamento$#', 'crm.pagamenti.annullamento.crea'],
         ['GET', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.elenca'],
         ['POST', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.crea'],
@@ -109,6 +115,8 @@ trait Crm
         ['POST', '#^/v1/crm/preventivi/([^/]+)/accettazione$#', 'crm.preventivi.accettazione.crea'],
         ['POST', '#^/v1/crm/preventivi/([^/]+)/revisione$#', 'crm.preventivi.revisione.crea'],
         ['GET', '#^/v1/crm/preventivi/([^/]+)/richieste$#', 'crm.preventivi.richieste.elenca'],
+        ['GET', '#^/v1/crm/preventivi/([^/]+)/versioni$#', 'crm.preventivi.versioni.elenca'],
+        ['POST', '#^/v1/crm/preventivi/([^/]+)/link$#', 'crm.preventivi.link.crea'],
         ['DELETE', '#^/v1/crm/preventivi/([^/]+)/link$#', 'crm.preventivi.link.elimina'],
         ['GET', '#^/v1/crm/preventivi/([^/]+)/pdf$#', 'crm.preventivi.pdf.mostra'],
         ['GET', '#^/v1/crm/modelli$#', 'crm.modelli.elenca'],
@@ -116,6 +124,8 @@ trait Crm
         ['POST', '#^/v1/crm/modelli/([^/]+)/testo$#', 'crm.modelli.testo.crea'],
         ['GET', '#^/v1/crm/documenti$#', 'crm.documenti.elenca'],
         ['POST', '#^/v1/crm/documenti$#', 'crm.documenti.crea'],
+        ['GET', '#^/v1/crm/documenti/link$#', 'crm.documenti.link.elenca'],
+        ['GET', '#^/v1/bookings/prenotazioni$#', 'bookings.prenotazioni.elenca'],
         ['POST', '#^/v1/crm/documenti/link$#', 'crm.documenti.link.crea'],
         ['DELETE', '#^/v1/crm/documenti/link/([^/]+)$#', 'crm.documenti.link.elimina'],
         ['POST', '#^/v1/crm/documenti/([^/]+)/revoca$#', 'crm.documenti.revoca.crea'],
@@ -154,6 +164,7 @@ trait Crm
         ['POST', '#^/v1/crm/trattative/ricerca$#', 'crm.trattative.ricerca.crea'],
         ['POST', '#^/v1/crm/trattative/conteggi$#', 'crm.trattative.conteggi.crea'],
         ['GET', '#^/v1/crm/trattative/riepilogo$#', 'crm.trattative.riepilogo.mostra'],
+        ['GET', '#^/v1/crm/trattative/vinte/riepilogo$#', 'crm.trattative.vinte.riepilogo.mostra'],
         ['POST', '#^/v1/crm/trattative$#', 'crm.trattative.crea'],
         ['GET', '#^/v1/crm/trattative/([^/]+)$#', 'crm.trattative.mostra'],
         ['PATCH', '#^/v1/crm/trattative/([^/]+)$#', 'crm.trattative.modifica'],
@@ -245,7 +256,7 @@ trait Crm
     private const CRM_ORDINI = [
         'persone' => ['nome' => 'nome', 'creato_il' => 'creato_il', 'aggiornato_il' => 'aggiornato_il', 'ultima_attivita_il' => 'ultima_attivita_il', 'prossima_scadenza' => 'prossima_scadenza'],
         'organizzazioni' => ['nome' => 'nome', 'creata_il' => 'creata_il', 'aggiornata_il' => 'aggiornata_il', 'ultima_attivita_il' => 'ultima_attivita_il'],
-        'trattative' => ['posizione' => 'posizione', 'titolo' => 'titolo', 'valore' => 'importo', 'chiusura_prevista' => 'chiusura_prevista', 'creata_il' => 'creata_il'],
+        'trattative' => ['posizione' => 'posizione', 'titolo' => 'titolo', 'valore' => 'importo', 'chiusura_prevista' => 'chiusura_prevista', 'creata_il' => 'creata_il', 'chiusa_il' => 'chiusa_il'],
         'attivita' => ['scadenza' => 'scadenza', 'creata_il' => 'creata_il', 'svolta_il' => 'svolta_il'],
     ];
 
@@ -386,6 +397,7 @@ trait Crm
             'crm.acquisti.consumi.crea' => $this->creaConsumoCrm($richiesta, $corpo, $parametri[0]),
             'crm.acquisti.piano.crea' => $this->creaPianoCrm($richiesta, $corpo, $parametri[0]),
             'crm.rate.elenca' => $this->elencaRateCrm($richiesta),
+            'crm.pagamenti.riepilogo.mostra' => $this->riepilogoPagamentiCrm($richiesta),
             'crm.rate.riepilogo.mostra' => $this->riepilogoRateCrm($richiesta),
             'crm.fatture.crea' => $this->creaFatturaCrm($richiesta, $corpo),
             'crm.rate.fattura.pdf.mostra' => $this->pdfDellaFatturaCrm($richiesta, 'rate', $parametri[0]),
@@ -413,6 +425,8 @@ trait Crm
             'crm.preventivi.accettazione.crea' => $this->accettaPreventivoCrm($richiesta, $corpo, $parametri[0]),
             'crm.preventivi.revisione.crea' => $this->rivediPreventivoCrm($richiesta, $corpo, $parametri[0]),
             'crm.preventivi.richieste.elenca' => $this->elencaRichiestePreventivoCrm($richiesta, $parametri[0]),
+            'crm.preventivi.versioni.elenca' => $this->elencaVersioniPreventivoCrm($richiesta, $parametri[0]),
+            'crm.preventivi.link.crea' => $this->creaLinkDelPreventivoCrm($richiesta, $corpo, $parametri[0]),
             'crm.preventivi.link.elimina' => $this->revocaLinkDelPreventivoCrm($richiesta, $parametri[0]),
             'crm.preventivi.pdf.mostra' => $this->mostraPdfPreventivoCrm($richiesta, $parametri[0]),
             'crm.modelli.elenca' => $this->elencaModelliCrm($richiesta),
@@ -420,6 +434,8 @@ trait Crm
             'crm.modelli.testo.crea' => $this->testoDelModelloPerChiFirmaCrm($richiesta, $corpo, $parametri[0]),
             'crm.documenti.elenca' => $this->elencaDocumentiCrm($richiesta),
             'crm.documenti.crea' => $this->creaDocumentoCrm($richiesta, $corpo),
+            'crm.documenti.link.elenca' => $this->elencaLinkDocumentoCrm($richiesta),
+            'bookings.prenotazioni.elenca' => $this->elencaPrenotazioniBookings($richiesta),
             'crm.documenti.link.crea' => $this->creaLinkDocumentoCrm($richiesta, $corpo),
             'crm.documenti.link.elimina' => $this->eliminaLinkDocumentoCrm($richiesta, $parametri[0]),
             'crm.documenti.revoca.crea' => $this->revocaDocumentoCrm($richiesta, $corpo, $parametri[0]),
@@ -452,8 +468,14 @@ trait Crm
             'crm.trattative.spostamento.crea' => $this->spostaTrattativaCrm($richiesta, $corpo, $parametri[0]),
             'crm.trattative.elenca' => $this->elencaCrm($richiesta, 'trattative', $operazione),
             'crm.trattative.ricerca.crea' => $this->ricercaCrm($richiesta, $corpo, 'trattative', $operazione),
+            'crm.trattative.esportazione.mostra' => $this->esportaElencoCrm($richiesta, 'trattative'),
+            'crm.trattative.esportazione.ricerca.crea' => $this->esportaRicercaTrattativeCrm($richiesta, $corpo),
+            'crm.preventivi.esportazione.mostra' => $this->esportaElencoCrm($richiesta, 'preventivi'),
+            'crm.attivita.esportazione.mostra' => $this->esportaElencoCrm($richiesta, 'attivita'),
+            'crm.catalogo.esportazione.mostra' => $this->esportaElencoCrm($richiesta, 'catalogo'),
             'crm.trattative.conteggi.crea' => $this->conteggiCrm($richiesta, $corpo, 'trattative'),
             'crm.trattative.riepilogo.mostra' => $this->riepilogoTrattativeCrm($richiesta),
+            'crm.trattative.vinte.riepilogo.mostra' => $this->riepilogoVinteCrm($richiesta),
             'crm.trattative.cronologia.elenca' => $this->cronologiaCrm($richiesta, 'trattative', $parametri[0], $operazione),
             'crm.attivita.crea' => $this->creaAttivitaCrm($richiesta, $corpo),
             'crm.attivita.mostra' => $this->mostraCrm($richiesta, 'attivita', $parametri[0]),
@@ -903,7 +925,7 @@ trait Crm
                 'stati' => self::vociCrm($testo('stato')), 'responsabile' => self::idCrm($testo('responsabile_id')), 'archiviate' => $vero('archiviate') === true,
                 'ricerca' => null, 'id' => self::idDelFiltroCrm($testo('id')),
             ],
-            'trattative' => [...self::filtriDelleTrattativeCrm($query), 'archiviate' => $vero('archiviate') === true],
+            'trattative' => [...self::filtriDelleTrattativeCrm($query), ...self::periodoDiChiusuraCrm($query), 'archiviate' => $vero('archiviate') === true],
             default => [
                 'responsabile' => self::idCrm($testo('responsabile_id')), 'persona' => self::idCrm($testo('persona_id')),
                 'organizzazione' => self::idCrm($testo('organizzazione_id')), 'trattativa' => self::idCrm($testo('trattativa_id')), 'fatta' => $vero('fatta'),
@@ -944,7 +966,7 @@ trait Crm
                     'id' => $this->regolaDelFiltroPerId(), 'stato' => $voci('stato', self::CRM_STATI),
                     'responsabile_id' => ['sometimes', 'nullable', 'string', 'max:64'], 'archiviate' => $siONo,
                 ],
-                'trattative' => [...$this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), 'archiviate' => $siONo],
+                'trattative' => [...$this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), ...self::regoleDelPeriodoDiChiusuraCrm($query), 'archiviate' => $siONo],
                 default => [
                     'tipo' => $voci('tipo', self::CRM_TIPI_ATTIVITA),
                     ...array_map(fn (array $regole) => ['sometimes', ...$regole], $this->regoleDegliIdDelleAttivita($chi['workspace'])),
@@ -979,6 +1001,40 @@ trait Crm
         ];
     }
 
+    /** `chiusa_al` e `fuso` (#4825): li leggono `elenca` e l'esportazione, non il riepilogo. @return array{chiusa_al: ?string, fuso: ?string} */
+    private static function periodoDiChiusuraCrm(array $query): array
+    {
+        $testo = fn (string $parametro) => isset($query[$parametro]) && is_string($query[$parametro]) && $query[$parametro] !== '' ? $query[$parametro] : null;
+
+        return ['chiusa_al' => $testo('chiusa_al'), 'fuso' => $testo('fuso')];
+    }
+
+    /** Le regole del periodo di chiusura (PeriodoNelFuso del backoffice). */
+    private static function regoleDelPeriodoDiChiusuraCrm(array $query): array
+    {
+        return [
+            'chiusa_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'chiusa_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['chiusa_dal']) ? ['after_or_equal:chiusa_dal'] : [])],
+            'fuso' => ['bail', 'sometimes', 'string', 'timezone:all'],
+        ];
+    }
+
+    /** Se la chiusura sta fra i due giorni, interi e compresi, del `fuso` (di serie `UTC`); chi non è chiusa esce appena c'è un estremo. */
+    private static function chiusaNelPeriodoCrm(mixed $chiusa, array $filtri): bool
+    {
+        $dal = $filtri['chiusa_dal'] ?? null;
+        $al = $filtri['chiusa_al'] ?? null;
+        $fuso = $filtri['fuso'] ?? 'UTC';
+
+        if ($dal === null && $al === null) {
+            return true;
+        }
+
+        return $chiusa !== null
+            && ($dal === null || $chiusa->greaterThanOrEqualTo(CarbonImmutable::parse($dal, $fuso)))
+            && ($al === null || $chiusa->lessThan(CarbonImmutable::parse($al, $fuso)->addDay()->startOfDay()));
+    }
+
     /**
      * Le regole dei filtri delle trattative (TrattativeElencaRequest::regoleDeiFiltri), senza `archiviate`: `id`, `stato`, gli id,
      * `chiusa_dal` e i testi liberi vietati. Le stesse per `elenca` e per il riepilogo.
@@ -1008,6 +1064,47 @@ trait Crm
                 $this->rifiutaCrm($fail, $campo, Regola::DUPLICATO, 'validation.distinct', ['attribute' => $parametro]);
             }
         }];
+    }
+
+    /**
+     * crm.trattative.vinte.riepilogo.mostra (#4821): le vinte non archiviate nel periodo `vinta_dal`/`vinta_al`, estremi compresi, nel
+     * `fuso` dato (di serie UTC): quante, quante senza valore e la somma. Un parametro che non è un filtro è 422 `campo_estraneo`.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function riepilogoVinteCrm(Request $richiesta): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $query = self::query($richiesta);
+        $ammessi = ['pipeline_id', 'responsabile_id', 'persona_id', 'organizzazione_id', 'q', 'titolo', 'nome', 'cognome', 'email', 'telefono', 'motivo_perdita', 'testo'];
+        $regole = array_intersect_key($this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), array_flip($ammessi)) + [
+            'vinta_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'vinta_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['vinta_dal']) ? ['after_or_equal:vinta_dal'] : [])],
+            'fuso' => ['bail', 'sometimes', 'string', 'timezone:all'],
+        ];
+        $estranei = array_diff(array_map('strval', array_keys($query)), array_keys($regole));
+        $this->testi->validaQuery($query, $regole + array_fill_keys($estranei, [function (string $campo, mixed $valore, Closure $fail) {
+            $this->rifiutaCrm($fail, $campo, Regola::CAMPO_ESTRANEO, 'validation.prohibited', ['attribute' => $campo]);
+        }]));
+
+        $filtri = [...self::filtriDelleTrattativeCrm($query), 'archiviate' => false];
+        $fuso = $query['fuso'] ?? 'UTC';
+        $da = isset($query['vinta_dal']) ? CarbonImmutable::parse($query['vinta_dal'], $fuso)->startOfDay() : null;
+        $primaDi = isset($query['vinta_al']) ? CarbonImmutable::parse($query['vinta_al'], $fuso)->addDay()->startOfDay() : null;
+        $numero = $senzaValore = $importo = 0;
+
+        foreach ($this->righeCrm('trattative', $chi['workspace']) as $riga) {
+            if ($riga['stato'] !== 'vinta' || ! $this->tieneCrm('trattative', $chi['workspace'], $filtri, $riga)
+                || ($da !== null && $riga['chiusa_il']->lessThan($da)) || ($primaDi !== null && $riga['chiusa_il']->greaterThanOrEqualTo($primaDi))) {
+                continue;
+            }
+
+            $numero++;
+            $senzaValore += $riga['importo'] === null ? 1 : 0;
+            $importo += $riga['importo'] ?? 0;
+        }
+
+        return [200, ['data' => ['numero' => $numero, 'senza_valore' => $senzaValore, 'valore' => ['importo' => $importo, 'valuta' => $this->valutaCrm($chi['workspace'])]]]];
     }
 
     /**
@@ -1312,7 +1409,7 @@ trait Crm
             'organizzazioni' => array_filter($parole, fn (string $parola) => ! $contiene($riga['nome'], $parola)
                 && array_filter(self::formeDelTermineCrm($parola), fn (string $forma) => $contiene($riga['partita_iva'] ?? null, $forma) || $contiene($riga['dominio'] ?? null, $forma)) === []) === [],
             'trattative' => $uguale('pipeline', 'pipeline_id') && $uguale('fase', 'fase_id') && $uguale('persona', 'persona_id') && $uguale('organizzazione', 'organizzazione_id')
-                && ($filtri['chiusa_dal'] === null || ($riga['chiusa_il'] !== null && $riga['chiusa_il']->greaterThanOrEqualTo(CarbonImmutable::parse($filtri['chiusa_dal'].' 00:00:00', 'UTC'))))
+                && self::chiusaNelPeriodoCrm($riga['chiusa_il'], $filtri)
                 && self::coloreTieneCrm($filtri['colori'] ?? [], $riga['colore'] ?? null)
                 && array_filter($parole, fn (string $parola) => ! $contiene($riga['titolo'], $parola)) === [],
             default => $uguale('responsabile', 'responsabile_id') && $uguale('persona', 'persona_id') && $uguale('organizzazione', 'organizzazione_id')

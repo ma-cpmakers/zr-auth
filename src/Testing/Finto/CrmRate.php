@@ -86,6 +86,35 @@ trait CrmRate
     }
 
     /**
+     * crm.pagamenti.riepilogo.mostra (#4823): i pagamenti non annullati delle rate che ci sono, nel periodo `pagato_dal`/`pagato_al`,
+     * estremi compresi: la somma e quanti. `fuso` si valida e non cambia niente: la data di un pagamento è un giorno senza ora.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function riepilogoPagamentiCrm(Request $richiesta): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $query = self::query($richiesta);
+        $regole = [
+            'pagato_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'pagato_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['pagato_dal']) ? ['after_or_equal:pagato_dal'] : [])],
+            'fuso' => ['bail', 'sometimes', 'string', 'timezone:all'],
+        ];
+        $estranei = array_diff(array_map('strval', array_keys($query)), array_keys($regole));
+        $this->testi->validaQuery($query, $regole + array_fill_keys($estranei, [function (string $attributo, mixed $valore, Closure $fail) {
+            $this->rifiutaCrm($fail, $attributo, Regola::CAMPO_ESTRANEO, 'validation.prohibited', ['attribute' => $attributo]);
+        }]));
+        $rate = array_column($this->righeCrm('rate', $chi['workspace']), 'id');
+        $incassi = array_filter($this->righeCrm('pagamenti', $chi['workspace']), fn (array $riga) => $riga['annullato_il'] === null && in_array($riga['rata_id'], $rate, true)
+            && (! isset($query['pagato_dal']) || $riga['pagato_il'] >= $query['pagato_dal']) && (! isset($query['pagato_al']) || $riga['pagato_il'] <= $query['pagato_al']));
+
+        return [200, ['data' => [
+            'incassato' => ['importo' => array_sum(array_column($incassi, 'importo')), 'valuta' => $this->valutaCrm($chi['workspace'])],
+            'pagamenti' => count($incassi),
+        ]]];
+    }
+
+    /**
      * crm.rate.riepilogo.mostra (RateController::riepilogoMostra): `da_incassare` (i residui con scadenza nel periodo), `scaduto` e
      * `rate_scadute` (le rate scadute del workspace). Ogni parametro che non è `scade_dal` o `scade_al` è 422 `campo_estraneo`.
      *

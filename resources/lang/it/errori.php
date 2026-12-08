@@ -81,6 +81,14 @@ return [
         'title' => 'Controllo Turnstile non superato',
         'detail' => 'Il controllo Turnstile non è superato: fallo rifare alla persona e riprova con la risposta nuova.',
     ],
+    'sfida_non_valida' => [
+        'title' => 'Sfida non superata',
+        'detail' => 'La risposta alla sfida non è giusta: mostra la domanda alla persona e riprova con la stessa sfida, o chiedine una nuova. Dopo tre risposte sbagliate la sfida non vale più.',
+    ],
+    'sfida_scaduta' => [
+        'title' => 'Sfida scaduta',
+        'detail' => 'La sfida è scaduta, è già stata usata o non esiste: chiedine una nuova con sfide.crea e riprova.',
+    ],
     'richiesta_in_corso' => [
         'title' => 'Richiesta in corso',
         'detail' => 'Una richiesta con la stessa Idempotency-Key è ancora in corso: aspetta qualche secondo e ripetila uguale.',
@@ -351,6 +359,7 @@ return [
             'attese_in_entrata_per_scheda' => 'Questa scheda è già aspettata dal massimo di :tetto schede, contando anche quelle completate o archiviate. Togli un\'attesa e ripeti.',
             'collegamenti_crm_per_scheda' => 'Questa scheda ha già il massimo di :tetto collegamenti a record del CRM. Togline uno e ripeti.',
             'viste_per_board' => 'Questa board ha già il massimo di :tetto viste di questo ambito (`ambito` dice quale: personali per persona, condivise per board). Elimina una vista e ripeti.',
+            'viste_per_pagina' => 'Questa pagina ha già il massimo di :tetto viste di questo ambito (`ambito` dice quale: personali per persona, condivise per pagina). Elimina una vista e ripeti.',
             'sprint_pianificati_per_board' => 'Questa board ha già il massimo di :tetto sprint pianificato: avvialo o eliminalo prima di pianificarne un altro.',
             'todo_aperti_per_lista' => 'Questa lista di to-do ha già il massimo di :tetto to-do aperti. Completa o archivia un to-do, o usa un\'altra lista, e ripeti.',
             'todo_liste_personali_per_persona' => 'Hai già il massimo di :tetto liste di to-do personali. Archivia una lista e ripeti.',
@@ -417,6 +426,7 @@ return [
             'allegati_per_voce' => 'Questa voce ha già il massimo di :tetto file. Elimina un file e ripeti.',
             'registrazioni_per_riga' => 'Questa riga ha già il massimo di :tetto registrazioni di ore. Eliminane una e ripeti.',
             'allegati_quota_per_workspace' => 'I file di schede, righe del piano e voci di Scrum del workspace occupano già il massimo di :tetto MB. Anche i file eliminati occupano ancora spazio: per liberarne o per alzare il limite scrivi all\'assistenza di Zeiras.',
+            'chiavi_per_workspace' => 'Il workspace ha già il massimo di :tetto chiavi di servizio attive. Revoca una chiave che non usi più e ripeti.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -478,6 +488,14 @@ return [
     'elemento_di_estensione' => [
         'title' => "Elemento di un'estensione",
         'detail' => "Questo elemento (un campo, un'opzione, uno stato) è dichiarato da un'estensione installata e non si toglie da qui: sparisce solo con l'estensione. Se non ti serve, nascondilo. Niente è cambiato.",
+    ],
+    'valore_in_uso' => [
+        'title' => 'Valore già in uso',
+        'detail' => 'Un altro record vivo di questo oggetto ha già questo valore in un campo che deve essere unico. Scegli un altro valore: niente è stato scritto.',
+    ],
+    'ha_collegamenti' => [
+        'title' => 'Il record è collegato',
+        'detail' => "Questo record è puntato da un campo di collegamento che non permette di archiviarlo finché c'è un record vivo che lo usa. Togli prima il collegamento: niente è stato scritto.",
     ],
     'pipeline_di_percorso' => [
         'title' => 'Pipeline di percorso',
@@ -719,9 +737,13 @@ return [
         'title' => 'Documento già revocato',
         'detail' => 'Questo documento è già revocato e una revoca non si annulla: se il cliente dà di nuovo il consenso, fai firmare un documento nuovo con crm.documenti.crea. Il metodo non ha scritto niente.',
     ],
+    'gia_firmato' => [
+        'title' => 'Documento già firmato',
+        'detail' => 'Questo documento è già stato firmato con questo link: il link vale una firma sola e la tua è arrivata. Il problema porta firmato_il e fuso_orario per mostrare quando. Il metodo non ha scritto niente.',
+    ],
     'impronta_non_corrispondente' => [
-        'title' => 'Il testo non è quello letto',
-        'detail' => 'L\'impronta che mandi non è quella del testo che il server compila dagli stessi dati (modello, versione, lingua, contatto e firmatario): chi firma potrebbe aver letto un testo diverso, e nessun documento è stato firmato. Rileggi il testo con crm.modelli.testo.crea (o con la lettura del link), mostralo di nuovo al firmatario e ripeti la firma con la sua impronta. Il metodo non ha scritto niente.',
+        'title' => 'Il documento è stato aggiornato',
+        'detail' => 'Il documento è stato aggiornato: rileggilo prima di firmare. L\'impronta che mandi non è quella del testo che il server compila dagli stessi dati (modello, versione, lingua, contatto e firmatario): chi firma potrebbe aver letto un testo diverso, e nessun documento è stato firmato. Rileggi il testo con crm.modelli.testo.crea (o con la lettura del link), mostralo di nuovo al firmatario e ripeti la firma con la sua impronta. Il metodo non ha scritto niente.',
     ],
     'ultima_opzione' => [
         'title' => 'Ultima opzione',
@@ -973,7 +995,7 @@ return [
     ],
     'transizione_non_valida' => [
         'title' => 'Transizione di stato non valida',
-        'detail' => 'Lo stato chiesto non si raggiunge da quello in cui la risorsa sta ora: per una board, da attiva si passa a chiusa, da chiusa ad attiva o a cestino, dal cestino a chiusa. Una trattativa si sposta fra le fasi solo se è aperta e non archiviata. Un collegamento bancario si sincronizza solo se è attivo, e si rinnova solo se il consenso è da rinnovare.',
+        'detail' => 'Lo stato chiesto non si raggiunge da quello in cui la risorsa sta ora: per una board, da attiva si passa a chiusa, da chiusa ad attiva o a cestino, dal cestino a chiusa. Una trattativa si sposta fra le fasi solo se è aperta e non archiviata. Un collegamento bancario si sincronizza solo se è attivo, e si rinnova solo se il consenso è da rinnovare. Un to-do fatto si riapre con `board.todo.elementi.completamento.elimina` prima di cambiarne lo stato.',
     ],
     'cursore_scaduto' => [
         'title' => 'Cursore scaduto',
@@ -1097,5 +1119,17 @@ return [
     'nessun_destinatario' => [
         'title' => 'Nessun destinatario',
         'detail' => "In questo slot non c'è nessuna prenotazione confermata: non c'è nessuno a cui scrivere. Il metodo non ha scritto niente e l'invio non conta nel tetto giornaliero.",
+    ],
+    'api_non_attiva' => [
+        'title' => 'API non aperta',
+        'detail' => "L'API di Zeiras non è aperta in questo workspace: non si possono creare chiavi di servizio. L'apertura la dà lo staff di Zeiras, non il workspace. Il metodo non ha scritto niente.",
+    ],
+    'ambito_non_consentito' => [
+        'title' => 'Ambito non consentito',
+        'detail' => 'Questa chiave di servizio non può chiamare questo metodo: apre solo le letture dei moduli dei suoi ambiti. Il metodo non ha scritto niente.',
+    ],
+    'chiave_gia_in_rotazione' => [
+        'title' => 'Chiave già in rotazione',
+        'detail' => 'Questa chiave è già stata ruotata: la nuova è in uso e la vecchia vale solo fino alla sua scadenza. Il metodo non ha scritto niente.',
     ],
 ];

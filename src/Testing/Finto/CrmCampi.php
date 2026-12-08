@@ -38,7 +38,12 @@ trait CrmCampi
     private const CRM_GIORNI_PER_RIPRISTINARE = 30;
 
     /** I tipi di un campo «tuo» in V1 (Catalogo::TIPI_V1); `email` e `telefono` no. */
-    private const CRM_TIPI_DEI_CAMPI_TUOI = ['testo', 'testo_lungo', 'numero', 'valuta', 'percentuale', 'data', 'data_ora', 'si_no', 'elenco', 'scelta_multipla', 'url', 'membro'];
+    private const CRM_TIPI_DEI_CAMPI_TUOI = ['testo', 'testo_lungo', 'numero', 'valuta', 'percentuale', 'data', 'data_ora', 'si_no', 'elenco', 'scelta_multipla', 'url', 'membro', 'collegamento'];
+
+    /** Gli oggetti che un campo `collegamento` può puntare (CampiController::OGGETTI_COLLEGABILI) e il massimo di record di un `molti` (ValoriDeiCampi::COLLEGAMENTI). */
+    private const CRM_OGGETTI_COLLEGABILI = ['persona', 'organizzazione', 'trattativa', 'catalogo'];
+
+    private const CRM_COLLEGAMENTI_MASSIMI = 50;
 
     /** Le opzioni di un elenco o di una scelta multipla, al più (Catalogo::OPZIONI_MASSIME). */
     private const CRM_OPZIONI_MASSIME = 100;
@@ -355,6 +360,15 @@ trait CrmCampi
                 'visibilita' => ['filled', 'string', Rule::in(['visibile', 'nascosto'])],
                 'obbligatorio' => ['filled', 'boolean:strict'],
                 'tipo_scheda' => ['filled', 'string', 'max:80'],
+                'unico' => ['filled', 'boolean:strict'],
+                'verso' => ['required_if:tipo,collegamento', 'array'],
+                'verso.oggetto' => ['required_with:verso', 'string', Rule::in(self::CRM_OGGETTI_COLLEGABILI)],
+                'verso.tipi_scheda' => ['filled', 'array', 'list', 'min:1', 'max:20'],
+                'verso.tipi_scheda.*' => ['string', 'distinct', 'max:81'],
+                'molteplicita' => ['required_if:tipo,collegamento', 'array'],
+                'molteplicita.tipo' => ['required_with:molteplicita', 'string', Rule::in(['uno', 'molti'])],
+                'molteplicita.massimo' => ['filled', 'integer:strict', 'between:1,'.self::CRM_COLLEGAMENTI_MASSIMI],
+                'se_archiviato' => ['filled', 'string', Rule::in(['lascia', 'blocca'])],
             ] + $this->regoleDelleOpzioniCrm($corpo) + $this->regoleDelleAvanzateCrm());
 
             // Il tipo di scheda è dei soli campi del catalogo; il finto non ha tipi di scheda: ogni id è un tipo che non c'è.
@@ -364,6 +378,12 @@ trait CrmCampi
                     : $this->erroreCrm('tipo_scheda', 'validation.prohibited', Regola::CAMPO_VIETATO, ['attribute' => 'tipo_scheda']);
             }
 
+            // `unico` è del solo campo `testo` e si sceglie alla nascita (CampiController::crea).
+            if (($campi['unico'] ?? false) === true && $campi['tipo'] !== 'testo') {
+                throw $this->erroreCrm('unico', 'validation.prohibited', Regola::CAMPO_VIETATO, ['attribute' => 'unico']);
+            }
+
+            $collegamento = $this->collegamentoDelCampoCrm($campi);
             $elencoId = $this->elencoDelCampoCrm($campi);
             $opzioni = $elencoId === null ? $this->opzioniDelCampoCrm($campi) : null;
             $avanzate = $this->avanzateCrm($chi['workspace'], $campi, $campi['tipo'], $opzioni, null);
@@ -403,7 +423,8 @@ trait CrmCampi
                 'aiuto' => $avanzate['aiuto'] ?? null, 'predefinito' => $avanzate['predefinito'] ?? null, 'limiti' => $avanzate['limiti'] ?? null,
                 'in_elenco' => $avanzate['in_elenco'] ?? false, 'nel_crea' => $avanzate['nel_crea'] ?? false,
                 'sensibile' => $avanzate['sensibile'] ?? false, 'genera_scadenza' => $avanzate['genera_scadenza'] ?? null, 'avvisa' => $avanzate['avvisa'] ?? false,
-                'personale' => $avanzate['personale'] ?? null, 'tipo_scheda' => null,
+                'personale' => $avanzate['personale'] ?? null, 'tipo_scheda' => null, 'unico' => $campi['unico'] ?? false,
+                'verso' => $collegamento['verso'] ?? null, 'molteplicita' => $collegamento['molteplicita'] ?? null, 'se_archiviato' => $collegamento['se_archiviato'] ?? null,
                 'catalogo' => ['nome' => []], 'scritti' => array_filter($campi['nome'], fn ($nome) => is_string($nome) && $nome !== ''),
                 'visibilita' => $campi['visibilita'] ?? 'visibile', 'sezione_id' => $sezione,
                 'ord' => ($ordini === [] ? 0 : max($ordini)) + self::CRM_PASSO, 'indispensabile' => false, 'in_campi' => true,
@@ -413,6 +434,52 @@ trait CrmCampi
 
             return [201, ['data' => $this->voceCampoCrm($nuovo)], ['Location' => "/v1/crm/campi/{$oggetto}.{$chiave}"]];
         });
+    }
+
+    /**
+     * Le tre proprietà del tipo `collegamento` (CampiController::collegamentoDa): su un altro tipo sono 422 `campo_vietato`; `molti` vuole il
+     * `massimo` e `uno` non lo ha; i tipi di scheda sono del solo `catalogo`, e il finto non ne ha: ogni id è 422 `non_trovato`.
+     *
+     * @param  array<string, mixed>  $campi
+     * @return array<string, mixed> `verso`, `molteplicita` e `se_archiviato` del campo; `[]` per un altro tipo
+     */
+    private function collegamentoDelCampoCrm(array $campi): array
+    {
+        foreach (['verso', 'molteplicita', 'se_archiviato'] as $chiave) {
+            if ($campi['tipo'] !== 'collegamento' && array_key_exists($chiave, $campi)) {
+                throw $this->erroreCrm($chiave, 'validation.prohibited', Regola::CAMPO_VIETATO, ['attribute' => $chiave]);
+            }
+        }
+
+        if ($campi['tipo'] !== 'collegamento') {
+            return [];
+        }
+
+        $molteplicita = $campi['molteplicita'];
+
+        if ($molteplicita['tipo'] === 'molti' && ! array_key_exists('massimo', $molteplicita)) {
+            throw $this->erroreCrm('molteplicita.massimo', 'validation.required', Regola::OBBLIGATORIO, ['attribute' => 'molteplicita.massimo']);
+        }
+
+        if ($molteplicita['tipo'] === 'uno' && array_key_exists('massimo', $molteplicita)) {
+            throw $this->erroreCrm('molteplicita.massimo', 'validation.prohibited', Regola::CAMPO_VIETATO, ['attribute' => 'molteplicita.massimo']);
+        }
+
+        $verso = ['oggetto' => $campi['verso']['oggetto']];
+
+        if (array_key_exists('tipi_scheda', $campi['verso'])) {
+            if ($verso['oggetto'] !== 'catalogo') {
+                throw $this->erroreCrm('verso.tipi_scheda', 'validation.prohibited', Regola::CAMPO_VIETATO, ['attribute' => 'verso.tipi_scheda']);
+            }
+
+            throw $this->erroreCrm('verso.tipi_scheda', 'validation.exists', Regola::NON_TROVATO, ['attribute' => 'verso.tipi_scheda']);
+        }
+
+        return [
+            'verso' => $verso,
+            'molteplicita' => $molteplicita['tipo'] === 'uno' ? ['tipo' => 'uno'] : ['tipo' => 'molti', 'massimo' => $molteplicita['massimo']],
+            'se_archiviato' => $campi['se_archiviato'] ?? 'lascia',
+        ];
     }
 
     /**
@@ -563,7 +630,18 @@ trait CrmCampi
             'posizione' => ['filled', 'integer:strict', 'min:1'],
             'obbligatorio' => ['filled', 'boolean:strict'],
             'archiviato' => ['filled', 'boolean:strict'],
+            'unico' => ['sometimes'],
+            'verso' => ['sometimes'],
+            'molteplicita' => ['sometimes'],
+            'se_archiviato' => ['sometimes'],
         ] + $this->regoleDelleAvanzateCrm());
+
+        // Si scelgono alla nascita e non cambiano: nel corpo di una modifica, con qualunque valore, sono vietati.
+        foreach (['unico', 'verso', 'molteplicita', 'se_archiviato'] as $fisso) {
+            if (array_key_exists($fisso, $campi)) {
+                throw $this->erroreCrm($fisso, 'validation.prohibited', Regola::CAMPO_VIETATO, ['attribute' => $fisso]);
+            }
+        }
 
         if (($campi['archiviato'] ?? null) === true) {
             throw $this->erroreCrm('archiviato', 'regole.campo_archiviato_si_elimina', Regola::VALORE_NON_AMMESSO);
@@ -1240,13 +1318,13 @@ trait CrmCampi
             'aggiornato_il' => self::iso($campo['aggiornato_il']),
             'archiviato_il' => isset($campo['eliminato_il']) ? self::iso($campo['eliminato_il']) : null,
             'ripristinabile_fino' => isset($campo['eliminato_il']) ? self::iso($campo['eliminato_il']->addDays(self::CRM_GIORNI_PER_RIPRISTINARE)) : null,
-            // Il finto non ha estensioni né campi di collegamento: come il backoffice, `personale` è quello di partenza del tipo e il resto è spento.
+            // Il finto non ha estensioni: come il backoffice, `personale` è quello di partenza del tipo.
             'estensione' => null,
             'personale' => $campo['personale'] ?? in_array($campo['tipo'], ['testo', 'testo_lungo', 'data', 'data_ora', 'numero', 'valuta', 'membro', 'url'], true),
-            'unico' => false,
-            'verso' => null,
-            'molteplicita' => null,
-            'se_archiviato' => null,
+            'unico' => $campo['unico'] ?? false,
+            'verso' => $campo['verso'] ?? null,
+            'molteplicita' => $campo['molteplicita'] ?? null,
+            'se_archiviato' => $campo['se_archiviato'] ?? null,
             'tipo_scheda' => $campo['tipo_scheda'] ?? null,
         ];
     }

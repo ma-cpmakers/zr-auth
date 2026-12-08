@@ -1,8 +1,8 @@
 {
   "barra.dashboard": {
-    "it": "Dashboard",
-    "en": "Dashboard",
-    "es": "Panel"
+    "it": "Panoramica",
+    "en": "Overview",
+    "es": "Resumen"
   },
   "barra.potenziali_clienti": {
     "it": "Potenziali clienti",
@@ -300,9 +300,9 @@
     "es": "Los bienes que vendes o sigues en el tiempo. Próximamente."
   },
   "dashboard.titolo": {
-    "it": "Dashboard",
-    "en": "Dashboard",
-    "es": "Panel"
+    "it": "Panoramica",
+    "en": "Overview",
+    "es": "Resumen"
   },
   "dashboard.primi_passi": {
     "it": "Primi passi",

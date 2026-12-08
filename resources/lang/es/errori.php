@@ -81,6 +81,14 @@ return [
         'title' => 'Comprobación de Turnstile no superada',
         'detail' => 'La comprobación de Turnstile no se ha superado: pide a la persona que la repita y vuelve a intentarlo con la respuesta nueva.',
     ],
+    'sfida_non_valida' => [
+        'title' => 'Desafío no superado',
+        'detail' => 'La respuesta al desafío no es correcta: muestra la pregunta a la persona e inténtalo de nuevo con el mismo desafío, o pide uno nuevo. Tras tres respuestas incorrectas el desafío deja de valer.',
+    ],
+    'sfida_scaduta' => [
+        'title' => 'Desafío caducado',
+        'detail' => 'El desafío ha caducado, ya se ha usado o no existe: pide uno nuevo con sfide.crea e inténtalo de nuevo.',
+    ],
     'richiesta_in_corso' => [
         'title' => 'Solicitud en curso',
         'detail' => 'Una solicitud con la misma Idempotency-Key sigue en curso: espera unos segundos y repítela igual.',
@@ -351,6 +359,7 @@ return [
             'attese_in_entrata_per_scheda' => 'Esta tarjeta ya es esperada por el máximo de :tetto tarjetas, contando también las completadas o archivadas. Quita una espera y repite.',
             'collegamenti_crm_per_scheda' => 'Esta tarjeta ya tiene el máximo de :tetto vínculos a registros del CRM. Quita uno y repite.',
             'viste_per_board' => 'Este tablero ya tiene el máximo de :tetto vistas de este ámbito (`ambito` dice cuál: personales por persona, compartidas por tablero). Elimina una vista y repite.',
+            'viste_per_pagina' => 'Esta página ya tiene el máximo de :tetto vistas de este ámbito (`ambito` dice cuál: personales por persona, compartidas por página). Elimina una vista y repite.',
             'sprint_pianificati_per_board' => 'Este tablero ya tiene el máximo de :tetto sprint planificado: inícialo o elimínalo antes de planificar otro.',
             'todo_aperti_per_lista' => 'Esta lista de tareas ya tiene el máximo de :tetto tareas abiertas. Completa o archiva una tarea, o usa otra lista, y repite.',
             'todo_liste_personali_per_persona' => 'Ya tienes el máximo de :tetto listas de tareas personales. Archiva una lista y repite.',
@@ -417,6 +426,7 @@ return [
             'allegati_per_voce' => 'Este elemento ya tiene el máximo de :tetto archivos. Elimina un archivo y repite.',
             'registrazioni_per_riga' => 'Esta fila del plan ya tiene el máximo de :tetto registros de horas. Elimina uno y repite.',
             'allegati_quota_per_workspace' => 'Los archivos de las tarjetas, de las filas del plan y de los elementos de Scrum del workspace ya ocupan el máximo de :tetto MB. Los archivos eliminados siguen ocupando espacio: para liberar espacio o subir el límite, contacta con el soporte de Zeiras.',
+            'chiavi_per_workspace' => 'El workspace ya tiene el máximo de :tetto claves de servicio activas. Revoca una clave que ya no uses y repite.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -478,6 +488,14 @@ return [
     'elemento_di_estensione' => [
         'title' => 'Elemento de una extensión',
         'detail' => 'Este elemento (un campo, una opción, un estado) lo declara una extensión instalada y no se quita desde aquí: desaparece solo con la extensión. Si no lo necesitas, ocúltalo. No ha cambiado nada.',
+    ],
+    'valore_in_uso' => [
+        'title' => 'Valor ya en uso',
+        'detail' => 'Otro registro vivo de este objeto ya tiene este valor en un campo que debe ser único. Elige otro valor: no se ha escrito nada.',
+    ],
+    'ha_collegamenti' => [
+        'title' => 'El registro está vinculado',
+        'detail' => 'Este registro lo apunta un campo de vínculo que no permite archivarlo mientras lo use un registro vivo. Quita antes el vínculo: no se ha escrito nada.',
     ],
     'pipeline_di_percorso' => [
         'title' => 'Pipeline de recorrido',
@@ -719,9 +737,13 @@ return [
         'title' => 'Documento ya revocado',
         'detail' => 'Este documento ya está revocado y una revocación no se anula: si el cliente vuelve a dar su consentimiento, haz firmar un documento nuevo con crm.documenti.crea. No se escribió nada.',
     ],
+    'gia_firmato' => [
+        'title' => 'Documento ya firmado',
+        'detail' => 'Este documento ya se firmó con este enlace: el enlace vale para una sola firma y la tuya llegó. El problema lleva firmato_il y fuso_orario para mostrar cuándo. No se escribió nada.',
+    ],
     'impronta_non_corrispondente' => [
-        'title' => 'El texto no es el leído',
-        'detail' => 'La huella que envías no es la del texto que el servidor compila con los mismos datos (modelo, versión, idioma, contacto y firmante): el firmante puede haber leído un texto distinto, y no se ha firmado ningún documento. Vuelve a leer el texto con crm.modelli.testo.crea (o con la lectura del enlace), muéstraselo otra vez al firmante y repite la firma con su huella. El método no ha escrito nada.',
+        'title' => 'El documento se ha actualizado',
+        'detail' => 'El documento se ha actualizado: léelo de nuevo antes de firmar. La huella que envías no es la del texto que el servidor compila con los mismos datos (modelo, versión, idioma, contacto y firmante): el firmante puede haber leído un texto distinto, y no se ha firmado ningún documento. Vuelve a leer el texto con crm.modelli.testo.crea (o con la lectura del enlace), muéstraselo otra vez al firmante y repite la firma con su huella. El método no ha escrito nada.',
     ],
     'ultima_opzione' => [
         'title' => 'Última opción',
@@ -973,7 +995,7 @@ return [
     ],
     'transizione_non_valida' => [
         'title' => 'Transición de estado no válida',
-        'detail' => 'El estado pedido no se alcanza desde el estado en que está ahora el recurso: en un tablero, de activo se pasa a cerrado, de cerrado a activo o a papelera, y de la papelera a cerrado. Una negociación se mueve entre fases solo si está abierta y no archivada. Una conexión bancaria solo se sincroniza si está activa, y solo se renueva si su consentimiento está por renovar.',
+        'detail' => 'El estado pedido no se alcanza desde el estado en que está ahora el recurso: en un tablero, de activo se pasa a cerrado, de cerrado a activo o a papelera, y de la papelera a cerrado. Una negociación se mueve entre fases solo si está abierta y no archivada. Una conexión bancaria solo se sincroniza si está activa, y solo se renueva si su consentimiento está por renovar. Una tarea hecha se reabre con `board.todo.elementi.completamento.elimina` antes de cambiar su estado.',
     ],
     'cursore_scaduto' => [
         'title' => 'Cursor caducado',
@@ -1097,5 +1119,17 @@ return [
     'nessun_destinatario' => [
         'title' => 'Sin destinatarios',
         'detail' => 'Este horario no tiene ninguna reserva confirmada: no hay a quién escribir. El método no ha escrito nada y el envío no cuenta en el límite diario.',
+    ],
+    'api_non_attiva' => [
+        'title' => 'API no abierta',
+        'detail' => 'La API de Zeiras no está abierta en este espacio de trabajo: no se pueden crear claves de servicio. La apertura la da el personal de Zeiras, no el espacio de trabajo. El método no ha escrito nada.',
+    ],
+    'ambito_non_consentito' => [
+        'title' => 'Ámbito no permitido',
+        'detail' => 'Esta clave de servicio no puede llamar a este método: solo abre las lecturas de los módulos de sus ámbitos. El método no ha escrito nada.',
+    ],
+    'chiave_gia_in_rotazione' => [
+        'title' => 'Clave ya en rotación',
+        'detail' => 'Esta clave ya se ha rotado: la nueva está en uso y la antigua solo vale hasta que caduque. El método no ha escrito nada.',
     ],
 ];

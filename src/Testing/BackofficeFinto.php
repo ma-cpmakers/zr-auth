@@ -28,6 +28,8 @@ use Zeiras\Auth\Testing\Finto\Provenienza;
 use Zeiras\Auth\Testing\Finto\CrmAcquisti;
 use Zeiras\Auth\Testing\Finto\CrmAvanzate;
 use Zeiras\Auth\Testing\Finto\CrmCampi;
+use Zeiras\Auth\Testing\Finto\CrmEsportazioni;
+use Zeiras\Auth\Testing\Finto\CrmViste;
 use Zeiras\Auth\Testing\Finto\CrmCatalogo;
 use Zeiras\Auth\Testing\Finto\CrmElenchi;
 use Zeiras\Auth\Testing\Finto\CrmFatture;
@@ -106,6 +108,8 @@ final class BackofficeFinto
     use PrivacyCancellazioni;
     use NotifichePreferenze;
     use Crm;
+    use CrmEsportazioni;
+    use CrmViste;
     use Flow;
     use Fornitori;
     use CrmAcquisti;
@@ -295,6 +299,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/staff/([^/]+)/totp/reimpostazione$#', 'staff.totp.reimpostazione.crea'],
         ['POST', '#^/v1/accessi$#', 'accessi.crea'],
         ['POST', '#^/v1/accessi/codici$#', 'accessi.codici.crea'],
+        ['POST', '#^/v1/sfide$#', 'sfide.crea'],
         ['POST', '#^/v1/accessi/codici/verifica$#', 'accessi.codici.verifica.crea'],
         ['POST', '#^/v1/accessi/link$#', 'accessi.link.crea'],
         ['GET', '#^/v1/accessi$#', 'accessi.elenca'],
@@ -636,6 +641,10 @@ final class BackofficeFinto
         ['GET', '#^/v1/board/todo/tag$#', 'board.todo.tag.elenca'],
         ['GET', '#^/v1/board/board/([^/]+)/ruoli$#', 'board.board.ruoli.elenca'],
         ['PATCH', '#^/v1/board/board/([^/]+)/ruoli$#', 'board.board.ruoli.modifica'],
+        ['GET', '#^/v1/viste$#', 'viste.elenca'],
+        ['POST', '#^/v1/viste$#', 'viste.crea'],
+        ['PATCH', '#^/v1/viste/([^/]+)$#', 'viste.modifica'],
+        ['DELETE', '#^/v1/viste/([^/]+)$#', 'viste.elimina'],
         ['GET', '#^/v1/board/board/([^/]+)/viste$#', 'board.board.viste.elenca'],
         ['POST', '#^/v1/board/board/([^/]+)/viste$#', 'board.board.viste.crea'],
         ['PATCH', '#^/v1/board/board/([^/]+)/viste/([^/]+)$#', 'board.board.viste.modifica'],
@@ -1229,6 +1238,9 @@ final class BackofficeFinto
 
     /** Turnstile in utenti.crea: spento (null), `acceso`, o `guasto` (Cloudflare non risponde). */
     private ?string $turnstile = null;
+
+    /** @var array<string, array{risposta: string, errori: int}> le sfide vive (#4815), per id: la risposta giusta e le risposte sbagliate già date. */
+    private array $sfide = [];
 
     /** L'obbligo di Turnstile anche con un invito (ZR_INVITO_TURNSTILE del backoffice): spento di default (accendiTurnstileSullInvito()). */
     private bool $invitoTurnstile = false;
@@ -1865,7 +1877,7 @@ final class BackofficeFinto
     /** I metodi che chi non ha accettato i documenti legali può chiamare (Accettazione::ESENTI del backoffice, #1699). */
     private const APERTI_SENZA_ACCETTAZIONE = ['legale.documenti.elenca', 'legale.accettazioni.crea', 'io.mostra', 'accessi.corrente.elimina', 'accessi.elimina'];
 
-    private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'project.pubblico.link.lettura.crea', 'project.pubblico.link.file.lettura.crea', 'project.pubblico.link.logo.lettura.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
+    private const SENZA_GETTONE = ['sfide.crea', 'accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'project.pubblico.link.lettura.crea', 'project.pubblico.link.file.lettura.crea', 'project.pubblico.link.logo.lettura.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
 
     /**
      * Come Cliente::riconosci del backoffice: una firma che non torna (client sconosciuto, IP che non è un IP, istante lontano più di 30
@@ -2027,6 +2039,7 @@ final class BackofficeFinto
                 'staff.registro.elenca' => $this->elencaIlRegistroDelloStaff($richiesta),
                 'staff.registro.ricerca.crea' => $this->cercaNelRegistroDelloStaff($richiesta, $corpo),
                 'staff.registro.esportazioni.crea' => $this->esportaIlRegistroDelloStaff($richiesta, $corpo),
+                'sfide.crea' => $this->creaSfida(),
                 'accessi.crea' => $this->creaAccesso($corpo),
                 'accessi.codici.crea' => $this->creaCodiceDiAccesso($corpo),
                 'accessi.codici.verifica.crea' => $this->verificaCodiceDiAccesso($richiesta, $corpo),
@@ -2383,6 +2396,10 @@ final class BackofficeFinto
                 'board.todo.elementi.promemoria.elimina' => $this->eliminaPromemoriaTodo($richiesta, $parametri[0], $parametri[1]),
                 'board.todo.riepilogo.mostra' => $this->riepilogoTodo($richiesta),
                 'board.todo.tag.elenca' => $this->tagTodo($richiesta),
+                'viste.elenca' => $this->elencaVisteDeiModuli($richiesta),
+                'viste.crea' => $this->creaVistaDelModulo($richiesta, $corpo),
+                'viste.modifica' => $this->modificaVistaDelModulo($richiesta, $corpo, $parametri[0]),
+                'viste.elimina' => $this->eliminaVistaDelModulo($richiesta, $parametri[0]),
                 'board.board.viste.elenca' => $this->elencaViste($richiesta, $parametri[0]),
                 'board.board.viste.crea' => $this->creaVista($richiesta, $corpo, $parametri[0]),
                 'board.board.viste.modifica' => $this->modificaVista($richiesta, $corpo, $parametri[0], $parametri[1]),
@@ -3839,7 +3856,7 @@ final class BackofficeFinto
      */
     private function creaAccesso(array $corpo): array
     {
-        $dati = $this->testi->valida($corpo, self::credenziali() + ['turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE]]);
+        $dati = $this->testi->valida($corpo, self::credenziali() + ['turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE]] + self::regoleSfida());
         $email = self::normalizza($dati['email']);
         // Come il backoffice (#1447): la coppia (email, IP firmato) frena al sesto tentativo in un minuto. L'email: oltre il quinto è
         // 429, come prima; solo col gradino acceso (accendiGradinoAccessi(), l'interruttore ZR_ACCESSI_TURNSTILE del backoffice, spento di
@@ -3853,7 +3870,10 @@ final class BackofficeFinto
             throw new Problema('troppe_richieste', header: ['Retry-After' => (string) $this->freni->availableIn($freno)]);
         }
 
-        if ($this->gradinoAccessi && $tentativi > self::FRENI['accessi']) {
+        // La sfida (#4815) vale sempre, anche sotto il gradino: chi la porta la deve superare, e con lei il widget non si chiama.
+        if (self::haLaSfida($dati['sfida'] ?? null)) {
+            $this->controllaAntiRobot(null, $dati['sfida']);
+        } elseif ($this->gradinoAccessi && $tentativi > self::FRENI['accessi']) {
             $this->controllaTurnstile($dati['turnstile'] ?? null);
         }
 
@@ -5163,14 +5183,16 @@ final class BackofficeFinto
         $porte = $this->testi->valida($corpo, [
             'invito' => ['sometimes', 'nullable', 'string', 'max:255'],
             'link' => ['sometimes', 'nullable', 'string', 'max:255', 'prohibits:invito'],
-        ]);
+        ] + self::regoleSfida());
         $invito = $porte['invito'] ?? null;
         $link = $porte['link'] ?? null;
         // Dal corpo pulito come lo legge il backoffice, dopo TrimStrings e ConvertEmptyStringsToNull.
         $turnstile = Testi::pulisci($corpo)['turnstile'] ?? null;
 
-        if ($link !== null || $invito === null || $this->invitoTurnstile || (is_string($turnstile) && $turnstile !== '')) {
-            $this->controllaTurnstile($turnstile);
+        $sfida = $porte['sfida'] ?? null;
+
+        if ($link !== null || $invito === null || $this->invitoTurnstile || (is_string($turnstile) && $turnstile !== '') || self::haLaSfida($sfida)) {
+            $this->controllaAntiRobot($turnstile, $sfida);
         }
 
         // Un invito per un'altra email, scaduto, revocato o sconosciuto è la stessa 422.
@@ -5206,7 +5228,7 @@ final class BackofficeFinto
             'turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE],
             'invito' => ['sometimes', 'nullable', 'string', 'max:255'],
             'link' => ['sometimes', 'nullable', 'string', 'max:255'],
-        ]);
+        ] + self::regoleSfida());
 
         // Un link che non vale, a registrazione chiusa, risponde come uno vero senza far nascere niente (UtentiController).
         if ($link !== null && $this->linkDelCodice($link) === null && ! $this->consente($email)) {
@@ -5251,6 +5273,78 @@ final class BackofficeFinto
         }
 
         return [202, ['data' => ['email' => $email, ...$this->tempiDeiCodici()]]];
+    }
+
+    /**
+     * `sfide.crea` (#4815): una somma da mostrare alla persona al posto del widget. L'id è un ULID, la risposta giusta non esce mai;
+     * `scade_il` è a cinque minuti, ma il finto non fa passare il tempo: una sfida si perde solo consumandola.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function creaSfida(): array
+    {
+        $a = random_int(2, 9);
+        $b = random_int(2, 9);
+        $id = self::id();
+        $this->sfide[$id] = ['risposta' => (string) ($a + $b), 'errori' => 0];
+
+        return [201, ['data' => [
+            'id' => $id,
+            'domanda' => $this->testi->testo('sfide.domanda', ['a' => $a, 'b' => $b]),
+            'scade_il' => CarbonImmutable::now()->addSeconds(300)->utc()->format('Y-m-d\TH:i:s\Z'),
+        ]]];
+    }
+
+    /** Se il corpo porta una sfida (#4815): un oggetto con id e risposta stringhe. */
+    private static function haLaSfida(mixed $sfida): bool
+    {
+        return is_array($sfida) && is_string($sfida['id'] ?? null) && is_string($sfida['risposta'] ?? null);
+    }
+
+    /**
+     * Le regole del campo `sfida`, come AntiRobot::regole del backoffice.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function regoleSfida(): array
+    {
+        return [
+            'sfida' => ['sometimes', 'nullable', 'array'],
+            'sfida.id' => ['required_with:sfida', 'string', 'size:26'],
+            'sfida.risposta' => ['required_with:sfida', 'string', 'max:32'],
+        ];
+    }
+
+    /**
+     * Il controllo anti-robot come AntiRobot::controlla: con una sfida vale solo lei, e il widget non si interroga, anche a Turnstile
+     * spento. Giusta, la sfida si consuma; sbagliata è 422 sfida_non_valida su `#/sfida` e alla terza si consuma; scaduta, consumata o
+     * mai esistita è 422 sfida_scaduta, uguale nei tre casi.
+     */
+    private function controllaAntiRobot(mixed $turnstile, mixed $sfida): void
+    {
+        if (! self::haLaSfida($sfida)) {
+            $this->controllaTurnstile($turnstile);
+
+            return;
+        }
+
+        $id = (string) $sfida['id'];
+
+        if (! isset($this->sfide[$id])) {
+            throw new Problema('sfida_scaduta');
+        }
+
+        if (hash_equals($this->sfide[$id]['risposta'], trim((string) $sfida['risposta']))) {
+            unset($this->sfide[$id]);
+
+            return;
+        }
+
+        if (++$this->sfide[$id]['errori'] >= 3) {
+            unset($this->sfide[$id]);
+        }
+
+        throw new Problema('sfida_non_valida', [['detail' => $this->testi->testo('errori.sfida_non_valida.detail'), 'regola' => 'non_valida', 'pointer' => '#/sfida']]);
     }
 
     /**
@@ -6883,10 +6977,10 @@ final class BackofficeFinto
         $dati = $this->testi->validaStretta($corpo, [
             'email' => self::REGOLE_EMAIL,
             'turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE],
-        ]);
+        ] + self::regoleSfida());
         $email = self::normalizza($dati['email']);
         $this->frena('recuperi:'.$email, self::FRENI['recuperi'], self::MINUTO);
-        $this->controllaTurnstile($dati['turnstile'] ?? null);
+        $this->controllaAntiRobot($dati['turnstile'] ?? null, $dati['sfida'] ?? null);
 
         // I freni contano ogni email, con o senza account (RecuperoPassword::chiedi).
         foreach (self::INVII as $freno => [$invii]) {
@@ -8308,10 +8402,10 @@ final class BackofficeFinto
         $dati = $this->testi->validaStretta($corpo, [
             'email' => self::REGOLE_EMAIL,
             'turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE],
-        ]);
+        ] + self::regoleSfida());
         $email = self::normalizza($dati['email']);
         $this->frena('accessi-codici:'.$email, self::FRENI['accessi_codici'], self::MINUTO);
-        $this->controllaTurnstile($dati['turnstile'] ?? null);
+        $this->controllaAntiRobot($dati['turnstile'] ?? null, $dati['sfida'] ?? null);
 
         $this->mandaCodiceDiAccesso($email);
 

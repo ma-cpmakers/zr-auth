@@ -35,7 +35,7 @@ it('un workspace che non ha scelto ha il pack generico: tutte le funzioni accese
     $vocabolario = alFinto('GET', '/v1/crm/vocabolario', null, $gettoni['carla']);
 
     expect($vocabolario->json('data'))->toHaveCount(78)
-        ->and($vocabolario->json('data.0'))->toBe(['chiave' => crmValore('barra.dashboard'), 'testo' => 'Dashboard', 'testi' => ['it' => 'Dashboard', 'en' => 'Dashboard', 'es' => 'Panel'], 'personalizzato' => false]);
+        ->and($vocabolario->json('data.0'))->toBe(['chiave' => crmValore('barra.dashboard'), 'testo' => 'Panoramica', 'testi' => ['it' => 'Panoramica', 'en' => 'Overview', 'es' => 'Resumen'], 'personalizzato' => false]);
 
     $passi = alFinto('GET', '/v1/crm/primi-passi', null, $gettoni['carla'])->json('data');
 
@@ -240,8 +240,8 @@ it('i testi seguono la lingua della persona del gettone: per una persona spagnol
 
     expect($pacchetto['nome'])->toBe('General')
         ->and($pacchetto['descrizione'])->toStartWith('El CRM tal cual')
-        ->and($dashboard['testo'])->toBe('Panel')
-        ->and($dashboard['testi']['it'])->toBe('Dashboard');
+        ->and($dashboard['testo'])->toBe('Resumen')
+        ->and($dashboard['testi']['it'])->toBe('Panoramica');
 });
 
 it('il pacchetto personal_trainer: l\'anteprima dice i nomi e le chiavi, e l\'installazione scrive pipeline, motivi, tipi di scadenza e catalogo in bozza (#2680)', function () {
@@ -249,7 +249,7 @@ it('il pacchetto personal_trainer: l\'anteprima dice i nomi e le chiavi, e l\'in
 
     $anteprima = alFinto('GET', '/v1/crm/personalizzazioni/personal_trainer', null, $gettoni['carla'])->json('data.anteprima');
 
-    expect($anteprima['vocabolario_chiavi'])->toHaveCount(36)
+    expect($anteprima['vocabolario_chiavi'])->toHaveCount(35)
         ->and($anteprima['pipeline'])->toBe(['Potenziali clienti', 'Personal training'])
         ->and($anteprima['campi'])->toBe([])
         ->and($anteprima['catalogo_bozza'])->toHaveCount(9)->and($anteprima['catalogo_bozza'][8])->toBe('Lezione di prova')

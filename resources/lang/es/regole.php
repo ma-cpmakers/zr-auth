@@ -71,6 +71,8 @@ return [
     'conferma_password' => 'La contraseña no es correcta: para confirmar que eres tú hace falta la que usas para entrar en Zeiras.',
     'contatto_vuoto' => 'Un contacto necesita al menos uno de nome, cognome y email.',
     'responsabile_del_workspace' => 'Esta persona no es miembro del workspace: los ids de los miembros los da workspace.membri.elenca.',
+    'collegamento_non_trovato' => 'Este id no es de un registro vivo del objeto al que apunta el campo, en este workspace.',
+    'collegamento_archiviato' => 'Este registro está archivado y no se puede elegir como valor nuevo de un vínculo.',
     'ospite_non_assegnabile' => 'Un invitado es de solo lectura: no puede ser responsable ni asignado. Elige un miembro, un administrador o el propietario: los ids los da workspace.membri.elenca.',
     'azienda_o_azienda_nuova' => 'Un contacto tiene una empresa que ya existe (organizzazione_id) o una que nace con él (organizzazione_nuova), no las dos.',
     'organizzazione_non_esiste' => 'La empresa del contacto no existe en este espacio de trabajo.',

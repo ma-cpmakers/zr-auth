@@ -1,18 +1,18 @@
 {
   "barra.dashboard": {
-    "it": "Dashboard",
-    "en": "Dashboard",
-    "es": "Panel"
+    "it": "Panoramica",
+    "en": "Overview",
+    "es": "Resumen"
   },
   "barra.potenziali_clienti": {
-    "it": "Opportunità",
-    "en": "Opportunities",
-    "es": "Oportunidades"
+    "it": "Potenziali clienti",
+    "en": "Prospects",
+    "es": "Clientes potenciales"
   },
   "barra.clienti": {
-    "it": "Contatti",
-    "en": "Contacts",
-    "es": "Contactos"
+    "it": "Clienti",
+    "en": "Customers",
+    "es": "Clientes"
   },
   "barra.aziende": {
     "it": "Aziende",
@@ -300,9 +300,9 @@
     "es": "Los bienes que vendes o sigues en el tiempo. Próximamente."
   },
   "dashboard.titolo": {
-    "it": "Dashboard",
-    "en": "Dashboard",
-    "es": "Panel"
+    "it": "Panoramica",
+    "en": "Overview",
+    "es": "Resumen"
   },
   "dashboard.primi_passi": {
     "it": "Primi passi",

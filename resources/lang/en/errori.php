@@ -81,6 +81,14 @@ return [
         'title' => 'Turnstile check failed',
         'detail' => 'The Turnstile check did not pass: have the person do it again and retry with the new response.',
     ],
+    'sfida_non_valida' => [
+        'title' => 'Challenge not passed',
+        'detail' => 'The answer to the challenge is wrong: show the question to the person and try again with the same challenge, or ask for a new one. After three wrong answers the challenge is no longer valid.',
+    ],
+    'sfida_scaduta' => [
+        'title' => 'Challenge expired',
+        'detail' => 'The challenge has expired, was already used or does not exist: ask for a new one with sfide.crea and try again.',
+    ],
     'richiesta_in_corso' => [
         'title' => 'Request in progress',
         'detail' => 'A request with the same Idempotency-Key is still in progress: wait a few seconds and repeat it unchanged.',
@@ -351,6 +359,7 @@ return [
             'attese_in_entrata_per_scheda' => 'This card is already waited for by the maximum of :tetto cards, counting completed or archived ones too. Remove a wait and try again.',
             'collegamenti_crm_per_scheda' => 'This card already has the maximum of :tetto links to CRM records. Remove one and try again.',
             'viste_per_board' => 'This board already has the maximum of :tetto views of this scope (`ambito` says which: personal per person, shared per board). Delete a view and try again.',
+            'viste_per_pagina' => 'This page already has the maximum of :tetto views of this scope (`ambito` says which: personal per person, shared per page). Delete a view and try again.',
             'sprint_pianificati_per_board' => 'This board already has the maximum of :tetto planned sprint: start it or delete it before planning another.',
             'todo_aperti_per_lista' => 'This to-do list already has the maximum of :tetto open to-dos. Complete or archive a to-do, or use another list, and try again.',
             'todo_liste_personali_per_persona' => 'You already have the maximum of :tetto personal to-do lists. Archive a list and try again.',
@@ -417,6 +426,7 @@ return [
             'allegati_per_voce' => 'This backlog item already has the maximum of :tetto files. Delete a file and try again.',
             'registrazioni_per_riga' => 'This plan row already has the maximum of :tetto time entries. Delete one and try again.',
             'allegati_quota_per_workspace' => 'The files on the workspace\'s cards, plan rows and backlog items already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
+            'chiavi_per_workspace' => 'The workspace already has the maximum of :tetto active service keys. Revoke a key you no longer use and try again.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -478,6 +488,14 @@ return [
     'elemento_di_estensione' => [
         'title' => 'Element of an extension',
         'detail' => 'This element (a field, an option, a status) is declared by an installed extension and cannot be removed from here: it goes away only with the extension. If you do not need it, hide it. Nothing has changed.',
+    ],
+    'valore_in_uso' => [
+        'title' => 'Value already in use',
+        'detail' => 'Another live record of this object already has this value in a field that must be unique. Choose another value: nothing has been written.',
+    ],
+    'ha_collegamenti' => [
+        'title' => 'The record is linked',
+        'detail' => 'This record is pointed to by a link field that does not allow it to be archived while a live record uses it. Remove the link first: nothing has been written.',
     ],
     'pipeline_di_percorso' => [
         'title' => 'Pipeline of type path',
@@ -719,9 +737,13 @@ return [
         'title' => 'Document already revoked',
         'detail' => 'This document is already revoked and a revocation cannot be undone: if the client gives consent again, have a new document signed with crm.documenti.crea. Nothing was written.',
     ],
+    'gia_firmato' => [
+        'title' => 'Document already signed',
+        'detail' => 'This document has already been signed with this link: a link is good for one signature and yours went through. The problem carries firmato_il and fuso_orario to show when. Nothing was written.',
+    ],
     'impronta_non_corrispondente' => [
-        'title' => 'The text is not the one read',
-        'detail' => 'The fingerprint you sent is not the one of the text the server compiles from the same data (template, version, language, contact and signer): the signer may have read a different text, and no document was signed. Read the text again with crm.modelli.testo.crea (or with the link reading), show it again to the signer and repeat the signature with its fingerprint. The method has written nothing.',
+        'title' => 'The document has been updated',
+        'detail' => 'The document has been updated: read it again before signing. The fingerprint you sent is not the one of the text the server compiles from the same data (template, version, language, contact and signer): the signer may have read a different text, and no document was signed. Read the text again with crm.modelli.testo.crea (or with the link reading), show it again to the signer and repeat the signature with its fingerprint. The method has written nothing.',
     ],
     'ultima_opzione' => [
         'title' => 'Last option',
@@ -973,7 +995,7 @@ return [
     ],
     'transizione_non_valida' => [
         'title' => 'Invalid state transition',
-        'detail' => 'The requested state cannot be reached from the state the resource is in now: for a board, active goes to closed, closed goes to active or to trash, and trash goes to closed. A deal moves between stages only while it is open and not archived. A bank connection can be synced only while it is active, and renewed only when its consent needs renewing.',
+        'detail' => 'The requested state cannot be reached from the state the resource is in now: for a board, active goes to closed, closed goes to active or to trash, and trash goes to closed. A deal moves between stages only while it is open and not archived. A bank connection can be synced only while it is active, and renewed only when its consent needs renewing. A completed to-do is reopened with `board.todo.elementi.completamento.elimina` before you change its state.',
     ],
     'cursore_scaduto' => [
         'title' => 'Cursor expired',
@@ -1097,5 +1119,17 @@ return [
     'nessun_destinatario' => [
         'title' => 'No recipients',
         'detail' => 'This slot has no confirmed booking: there is nobody to write to. The method wrote nothing and the send does not count towards the daily limit.',
+    ],
+    'api_non_attiva' => [
+        'title' => 'API not open',
+        'detail' => "Zeiras' API is not open in this workspace: service keys cannot be created. Zeiras staff opens it, not the workspace. The method wrote nothing.",
+    ],
+    'ambito_non_consentito' => [
+        'title' => 'Scope not allowed',
+        'detail' => 'This service key cannot call this method: it only opens the read methods of the modules in its scopes. The method wrote nothing.',
+    ],
+    'chiave_gia_in_rotazione' => [
+        'title' => 'Key already rotating',
+        'detail' => 'This key has already been rotated: the new one is in use and the old one is valid only until it expires. The method wrote nothing.',
     ],
 ];

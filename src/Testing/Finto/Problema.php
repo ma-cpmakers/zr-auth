@@ -147,6 +147,7 @@ final class Problema extends RuntimeException
         'impronta_non_corrispondente' => 409,
         'documento_non_revocabile' => 409,
         'documento_gia_revocato' => 409,
+        'gia_firmato' => 409,
         'esportazione_in_corso' => 409,
         'proprietario_intoccabile' => 409,
         'posizione_cambiata' => 409,
@@ -200,6 +201,8 @@ final class Problema extends RuntimeException
         'verifica_non_riuscita' => 422,
         'email_del_provider_non_verificata' => 422,
         'turnstile_non_valido' => 422,
+        'sfida_non_valida' => 422,
+        'sfida_scaduta' => 422,
         'cursore_scaduto' => 410,
         'troppe_richieste' => 429,
         'troppi_codici_invito' => 429,
@@ -213,7 +216,7 @@ final class Problema extends RuntimeException
     /**
      * @param  list<array{detail: string, regola: string, pointer?: string, parameter?: string}>  $errori  per `dati_non_validi`, e solo per lui
      * @param  array<string, string>  $header  per `troppe_richieste` Retry-After, in secondi
-     * @param  array<string, mixed>  $estensioni  i membri estesi del problema: `limite` e `direzione` di `limite_raggiunto`, `mancanti` di `accettazione_richiesta`, `accordo` del 422 su `accordo_trattamento_dati_accettato`
+     * @param  array<string, mixed>  $estensioni  i membri estesi del problema: `limite` e `direzione` di `limite_raggiunto`, `mancanti` di `accettazione_richiesta`, `accordo` del 422 su `accordo_trattamento_dati_accettato`, `firmato_il` e `fuso_orario` di `gia_firmato`
      * @param  ?string  $verifica  per `verifica_non_riuscita`, e solo per lui: l'operazione di cui il `detail` dice il caso
      *                             (`email`, `password`, `ingresso`, `invito`, `registrazione`, `provider`)
      * @param  ?string  $limite  per `limite_raggiunto`, e solo per lui: il nome del limite (`errori.limite_raggiunto.varianti.<nome>`, gli stessi dell'enum `Limite` del backoffice) di cui il `detail` dice il caso
