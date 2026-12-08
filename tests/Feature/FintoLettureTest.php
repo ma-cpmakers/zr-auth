@@ -133,8 +133,8 @@ it('io.workspace.elenca dà i workspace della persona, col ruolo e lo slug, in o
     $alfaDiBruno = $finto->workspace('alfa', $bruno);
     $finto->membro($alfaDiBruno, $anna, 'membro');
     $finto->workspace('Studio Bruno', $bruno);
-    [$primoAlfa, $secondoAlfa] = perId([...$alfa, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'proprietario', 'eliminazione_il' => null], [...$alfaDiBruno, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'membro', 'eliminazione_il' => null]);
-    $attese = [[...$albero, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'amministratore', 'eliminazione_il' => null], $primoAlfa, $secondoAlfa, [...$beta, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'proprietario', 'eliminazione_il' => null]];
+    [$primoAlfa, $secondoAlfa] = perId([...$alfa, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'tema' => null, 'ruolo' => 'proprietario', 'eliminazione_il' => null], [...$alfaDiBruno, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'tema' => null, 'ruolo' => 'membro', 'eliminazione_il' => null]);
+    $attese = [[...$albero, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'tema' => null, 'ruolo' => 'amministratore', 'eliminazione_il' => null], $primoAlfa, $secondoAlfa, [...$beta, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'tema' => null, 'ruolo' => 'proprietario', 'eliminazione_il' => null]];
 
     $coiGettoni = array_map(
         fn (string $gettone) => alFinto('GET', '/v1/io/workspace', gettone: $gettone),
