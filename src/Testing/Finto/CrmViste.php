@@ -19,7 +19,7 @@ trait CrmViste
     /** @var array<string, array<string, mixed>> */
     private array $visteModuli = [];
 
-    private const VISTE_MODULI = ['crm' => ['contatti', 'organizzazioni', 'trattative', 'preventivi', 'attivita', 'catalogo'], 'project' => ['wbs', 'risorse']];
+    private const VISTE_MODULI = ['crm' => ['contatti', 'organizzazioni', 'trattative', 'preventivi', 'attivita', 'catalogo'], 'project' => ['wbs', 'risorse'], 'board' => ['board']];
 
     private const VISTE_SOTTOVISTE = ['wbs' => ['tutti', 'fasi', '2', '3'], 'risorse' => ['elenco', 'assegnazioni', 'uso-nel-tempo']];
 
@@ -59,6 +59,7 @@ trait CrmViste
             'crm/attivita' => ['responsabile_id' => 'id', 'persona_id' => 'id', 'organizzazione_id' => 'id', 'trattativa_id' => 'id', 'fatta' => 'bool', 'senza_scadenza' => 'bool', 'tipo' => ['chiamata', 'riunione', 'email', 'compito', 'messaggio'], 'scadenza_dal' => 'data', 'scadenza_al' => 'data', 'svolta_dal' => 'data', 'svolta_fino' => 'data'],
             'crm/catalogo' => ['tipo' => ['servizio', 'prodotto', 'abbonamento', 'pacchetto'], 'stato' => ['bozza', 'attiva', 'archiviata'], 'categoria' => 'testo'],
             'project/wbs', 'project/risorse' => ['sottovista' => self::VISTE_SOTTOVISTE[$pagina]],
+            'board/board' => ['cartelle' => 'elenco_di_id', 'testo' => 'testo_delle_board'],
             default => [],
         };
     }
@@ -113,13 +114,23 @@ trait CrmViste
                 $tipo === 'bool' => ['bail', 'nullable', 'boolean:strict'],
                 $tipo === 'data' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
                 $tipo === 'testo' => ['bail', 'nullable', 'string', 'max:'.self::VISTE_TESTO],
+                $tipo === 'testo_delle_board' => ['bail', 'nullable', 'string', 'max:100'],
+                $tipo === 'elenco_di_id' => ['bail', 'nullable', 'array', 'list', 'max:50'],
                 is_array($filtri[$campo] ?? null) && $campo !== 'sottovista' => ['bail', 'array', 'list', 'max:'.count((array) $tipo)],
                 default => ['bail', 'nullable', Rule::in($tipo), 'string'],
             };
 
+            if ($tipo === 'elenco_di_id' && is_array($filtri[$campo] ?? null)) {
+                $regole["filtri.{$campo}.*"] = ['bail', 'string', 'max:64', 'distinct'];
+            }
+
             if (is_array($tipo) && is_array($filtri[$campo] ?? null) && $campo !== 'sottovista') {
                 $regole["filtri.{$campo}.*"] = ['bail', Rule::in($tipo), 'string', 'distinct'];
             }
+        }
+
+        if ($modulo === 'board' && $pagina === 'board') {
+            $regole['colonne.*'] = ['bail', Rule::in(['area', 'schede', 'aggiornata']), 'string', 'distinct'];
         }
 
         if ($creazione) {
@@ -227,7 +238,7 @@ trait CrmViste
 
     private function appDelModuloAttiva(string $workspace, string $modulo): void
     {
-        if (! $this->appAttiva($workspace, $modulo)) {
+        if (! $this->appAttiva($workspace, $modulo === 'board' ? 'pm' : $modulo)) {
             throw new Problema('app_non_attiva');
         }
     }
