@@ -577,7 +577,7 @@ return [
     ],
     'persona_presente' => [
         'title' => 'Persona già presente',
-        'detail' => 'Questo membro è già una persona della struttura (anche se è uscito: la sua riga si toglie prima con `bookings.pagine.persone.elimina`). Rileggi l\'elenco con `bookings.pagine.persone.elenca`. Il metodo non ha scritto niente.',
+        'detail' => 'Questo membro è già una persona attiva della struttura. Rileggi l\'elenco con `bookings.pagine.persone.elenca`. Il metodo non ha scritto niente.',
     ],
     'orario_non_disponibile' => [
         'title' => 'Orario non disponibile',

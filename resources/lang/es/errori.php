@@ -577,7 +577,7 @@ return [
     ],
     'persona_presente' => [
         'title' => 'Persona ya añadida',
-        'detail' => 'Este miembro ya es una persona del local (aunque se haya ido: su fila se quita antes con `bookings.pagine.persone.elimina`). Lee la lista con `bookings.pagine.persone.elenca`. No se escribió nada.',
+        'detail' => 'Este miembro ya es una persona activa del local. Lee la lista con `bookings.pagine.persone.elenca`. No se escribió nada.',
     ],
     'orario_non_disponibile' => [
         'title' => 'Horario no disponible',

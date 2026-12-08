@@ -577,7 +577,7 @@ return [
     ],
     'persona_presente' => [
         'title' => 'Person already added',
-        'detail' => 'This member is already a person of the venue (even if they left: remove their row first with `bookings.pagine.persone.elimina`). Read the list with `bookings.pagine.persone.elenca`. Nothing was written.',
+        'detail' => 'This member is already an active person of the venue. Read the list with `bookings.pagine.persone.elenca`. Nothing was written.',
     ],
     'orario_non_disponibile' => [
         'title' => 'Time not available',
