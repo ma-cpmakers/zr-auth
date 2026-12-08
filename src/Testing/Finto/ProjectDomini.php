@@ -99,7 +99,8 @@ trait ProjectDomini
         $questioni = count(array_filter($registro('questioni'), fn (array $voce) => ($voce['stato'] ?? null) !== 'risolta'));
         $impedimenti = count(array_filter($dati('impedimenti'), fn (array $dato) => ($dato['stato'] ?? null) === 'aperto'));
         $lezioni = count($registro('lezioni'));
-        $settimana = ! $this->settimanaMancante($progetto);
+        $rapporti = count(array_filter($this->rapportiDiProject[$id] ?? [], fn (array $r) => $r['tipo'] === 'periodico'));
+        $settimana = ($rapporti > 0 || ($progetto['chiuso_il'] ?? null) !== null) && ! $this->settimanaMancante($progetto);
         $bac = self::bacDiProject($progetto);
         $riserva = $progetto['riserva'];
         $radici = array_map(fn (array $riga) => self::contiDellaRiga($progetto, $albero, $riga), $albero->figlie(null));
@@ -125,7 +126,7 @@ trait ProjectDomini
             ],
             '1.7' => [['lezioni' => $lezioni], $stato(false, $lezioni === 0)],
             '1.8' => [
-                ['rapporti' => count(array_filter($this->rapportiDiProject[$id] ?? [], fn (array $r) => $r['tipo'] === 'periodico')), 'settimana' => $settimana],
+                ['rapporti' => $rapporti, 'settimana' => $settimana],
                 $stato(false, ! $settimana),
             ],
             '2.1' => [
