@@ -256,12 +256,17 @@ trait CrmViste
         $chi = $this->conWorkspace($richiesta);
         $query = self::query($richiesta);
         $modulo = isset($query['modulo']) && is_string($query['modulo']) ? $query['modulo'] : '';
-        $progetto = $modulo === 'project' ? $this->progettoDelleViste($chi['workspace'], $query['progetto_id'] ?? null, 'query') : null;
+        $progetto = $modulo === 'project' ? (is_string($query['progetto_id'] ?? null) ? strtolower($query['progetto_id']) : '') : null;
         $visibile = fn (array $vista) => $this->vistaDelModuloVisibile($vista, $chi['workspace'], $chi['persona']);
         $dove = fn (array $vista) => $vista['modulo'] === $modulo && $vista['progetto_id'] === $progetto && (! isset($query['pagina']) || $vista['pagina'] === $query['pagina']);
 
         return $this->pagina($richiesta, 'viste.elenca:'.$chi['workspace'].':'.$chi['persona'].':'.$modulo.':'.($query['pagina'] ?? '').':'.$progetto, 'id',
-            function () use ($chi, $modulo, $visibile, $dove) {
+            function () use ($chi, $modulo, $progetto, $visibile, $dove) {
+                // Dopo le regole, come nel backoffice: senza `progetto_id` è `obbligatorio`, non `non_trovato`.
+                if ($modulo === 'project') {
+                    $this->progettoDelleViste($chi['workspace'], $progetto, 'query');
+                }
+
                 $this->appDelModuloAttiva($chi['workspace'], $modulo);
 
                 return array_map($this->voceVistaDelModulo(...), array_values(array_filter($this->visteModuli, fn (array $vista) => $visibile($vista) && $dove($vista))));
