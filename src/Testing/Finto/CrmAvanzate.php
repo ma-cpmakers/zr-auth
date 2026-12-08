@@ -101,6 +101,13 @@ trait CrmAvanzate
             throw $this->erroreCrm('avvisa', 'regole.campo_avvisa_non_data', Regola::CAMPO_VIETATO);
         }
 
+        // Un campo `unico` o che blocca l'archiviazione non è mai sensibile (#4949): in modifica lo dice la riga, in creazione il corpo.
+        $da = $riga ?? $campi;
+
+        if ((($da['unico'] ?? false) === true || ($da['se_archiviato'] ?? null) === 'blocca') && ($campi['sensibile'] ?? false) === true) {
+            throw $this->erroreCrm('sensibile', 'validation.prohibited', Regola::CAMPO_VIETATO, ['attribute' => 'sensibile']);
+        }
+
         foreach (['in_elenco', 'nel_crea', 'sensibile', 'avvisa', 'personale'] as $chiave) {
             if (array_key_exists($chiave, $campi)) {
                 $nuove[$chiave] = $campi[$chiave];
