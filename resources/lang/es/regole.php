@@ -13,6 +13,10 @@ return [
     'intervento_solo_agente' => 'Una intervención solo la escribe el agente: con `autore` `persona` el tipo es `testo`.',
     'if_match' => 'El encabezado If-Match admite `*` o uno o más entity-tags entre comillas separados por comas (como el `ETag` de una respuesta).',
     'riga_di_gate' => 'Las filas de los gates se calculan y no se escriben.',
+    'configurazione_azione' => 'Esta acción no se puede configurar: elige una de las de `assistenti.configurazione.modifica`.',
+    'configurazione_valore' => 'El valor de una excepción es `da_solo` o `chiede`.',
+    'configurazione_col_clic' => 'Esta acción siempre necesita el clic de la persona: su excepción solo puede ser `chiede`.',
+    'configurazione_board' => 'Este board no está en el workspace: elige uno que `board.board.elenca` muestre.',
     'workspace_non_dellazienda' => 'La clave no es de una empresa con un workspace con este id.',
     'workspace_non_tuo' => 'No eres miembro de un workspace con este id: el id lo da io.workspace.crea, cuando nace el workspace.',
     'sequenza' => 'El campo :attribute necesita la secuencia de un evento: de 1 a 12 cifras.',
@@ -492,4 +496,5 @@ return [
     'conteggio_non_attivo' => 'El conteo por campo aún no está activo en este espacio.',
     'tema_contrasto' => 'El tema no se lee bien: el contraste entre el fondo y el color principal es :rapporto y el mínimo es :minimo.',
     'tema_colori_su_tema_pronto' => 'Los colores son de un tema personalizado: un tema listo no los lleva. Quita sfondo y principale, o envía el nombre personalizzato.',
+    'sessione_dei_luoghi' => 'Esta sesión no está abierta: está cerrada, ha caducado (dura 30 minutos) o no es tuya. Genera un ULID nuevo y vuelve a empezar desde las sugerencias.',
 ];
