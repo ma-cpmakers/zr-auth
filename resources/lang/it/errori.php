@@ -479,6 +479,14 @@ return [
         'title' => "Elemento di un'estensione",
         'detail' => "Questo elemento (un campo, un'opzione, uno stato) è dichiarato da un'estensione installata e non si toglie da qui: sparisce solo con l'estensione. Se non ti serve, nascondilo. Niente è cambiato.",
     ],
+    'valore_in_uso' => [
+        'title' => 'Valore già in uso',
+        'detail' => 'Un altro record vivo di questo oggetto ha già questo valore in un campo che deve essere unico. Scegli un altro valore: niente è stato scritto.',
+    ],
+    'ha_collegamenti' => [
+        'title' => 'Il record è collegato',
+        'detail' => "Questo record è puntato da un campo di collegamento che non permette di archiviarlo finché c'è un record vivo che lo usa. Togli prima il collegamento: niente è stato scritto.",
+    ],
     'pipeline_di_percorso' => [
         'title' => 'Pipeline di percorso',
         'detail' => 'Il riepilogo somma i numeri di vendita e questa pipeline è di tipo percorso: uno zero passerebbe per un dato vero. Per contare le sue trattative usa i conteggi per fase. Niente è cambiato.',
