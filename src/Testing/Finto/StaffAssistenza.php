@@ -122,6 +122,7 @@ trait StaffAssistenza
     /**
      * staff.impersonificazioni.elenca (#3390, StaffImpersonificazioniController::elenca): le assistenze dal più recente (`inizio`, poi id), a cursore, `aperte` di base (senza `fine` e
      * non scadute), `chiuse` (con `fine`, o scadute) o `tutte`; un altro `stato` è 422 su `stato`. Superadmin e supporto; il superadmin le vede tutte, una persona `solo_uat` solo quelle
+     *
      * di workspace il cui proprietario è `uat+*@castroandpartners.com`. La riga ha i soli campi dichiarati (mai email, codice, gettone, IP, motivo né l'id dello staff). Una lettura:
      * conta nel tetto delle letture e non scrive nel registro dello staff.
      *

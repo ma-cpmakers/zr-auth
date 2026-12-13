@@ -293,7 +293,7 @@ it('un ordina fuori dai tre valori è 422 sul parametro; il cursore di un ordine
     $perNome = alFinto('GET', "{$percorso}?limite=2", null, $gettone)->json('successivo');
     $perData = alFinto('GET', "{$percorso}?ordina=aggiornata_il&limite=2", null, $gettone)->json('successivo');
 
-    foreach ([["?ordina=aggiornata_il&cursore=", $perNome], ["?ordina=-aggiornata_il&cursore=", $perData], ["?cursore=", $perData]] as [$query, $cursore]) {
+    foreach ([['?ordina=aggiornata_il&cursore=', $perNome], ['?ordina=-aggiornata_il&cursore=', $perData], ['?cursore=', $perData]] as [$query, $cursore]) {
         $risposta = alFinto('GET', $percorso.$query.urlencode($cursore), null, $gettone);
 
         expect($risposta->status())->toBe(422, $query)
@@ -350,7 +350,7 @@ it('board.board.elenca dà kanban a una board senza metodo, mai null (#2928)', f
 });
 
 it('board.cartelle.elenca risponde con la sola app Project attiva; senza pm e senza Project è 403, e all’ospite vale la sola pm (#4542)', function () {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $anna = $finto->persona('anna@example.com', PASSWORD, nome: 'Anna');
     $studio = $finto->workspace('Studio di Anna', $anna);
     $bruno = $finto->persona('bruno@example.com', PASSWORD, nome: 'Bruno');

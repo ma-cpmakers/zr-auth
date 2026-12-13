@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Zeiras\Auth\Api;
 use Zeiras\Auth\Errori\ErroreApi;
 use Zeiras\Auth\Errori\GettoneRifiutato;
@@ -63,6 +64,7 @@ function gettoneDelloStaffPerAssistenza(BackofficeFinto $finto, string $email, s
 function gettoneDellaPersonaDelloStaff(BackofficeFinto $finto, array $persona, string $ruolo = 'superadmin'): string
 {
     $staff = $finto->staffDi($persona, $ruolo, true);
+
     return $finto->ingressoDelloStaff($staff);
 }
 
@@ -242,7 +244,7 @@ it('staff.impersonificazioni.elimina: il superadmin chiude ogni assistenza, il s
 
     expect(esitoAssistenza(fn () => Api::staff($altroSupporto)->delete("/v1/staff/impersonificazioni/{$delSupporto['impersonificazione_id']}")))->toBe([404, 'non_trovato'])
         ->and(esitoAssistenza(fn () => Api::staff($supporto)->delete("/v1/staff/impersonificazioni/{$delSuperadmin['impersonificazione_id']}")))->toBe([404, 'non_trovato'])
-        ->and(esitoAssistenza(fn () => Api::staff($supporto)->delete('/v1/staff/impersonificazioni/'.strtolower((string) Illuminate\Support\Str::ulid()))))->toBe([404, 'non_trovato'])
+        ->and(esitoAssistenza(fn () => Api::staff($supporto)->delete('/v1/staff/impersonificazioni/'.strtolower((string) Str::ulid()))))->toBe([404, 'non_trovato'])
         ->and($righe())->toBe(0);
 
     Api::staff($supporto)->delete("/v1/staff/impersonificazioni/{$delSupporto['impersonificazione_id']}");
@@ -262,11 +264,11 @@ it('gli errori del codice: la persona che non c\'è, lo staff, chi chiama, la so
     $id = $giulia['persona']['id'];
     $crea = fn (string $persona, array $corpo, ?string $gettone = null) => esitoAssistenza(fn () => Api::staff($gettone ?? $staff)->post("/v1/staff/utenti/{$persona}/impersonificazioni", $corpo));
 
-    expect($crea(strtolower((string) Illuminate\Support\Str::ulid()), ['app' => 'pm']))->toBe([404, 'non_trovato'])
+    expect($crea(strtolower((string) Str::ulid()), ['app' => 'pm']))->toBe([404, 'non_trovato'])
         ->and($crea($id, ['app' => 'sconosciuta']))->toBe([422, 'dati_non_validi'])
         ->and($crea($id, []))->toBe([422, 'dati_non_validi'])
         ->and($crea($id, ['app' => 'pm', 'ritorno' => 'https://altro.example.com']))->toBe([422, 'dati_non_validi'])
-        ->and($crea($id, ['app' => 'pm', 'workspace_id' => strtolower((string) Illuminate\Support\Str::ulid())]))->toBe([404, 'non_trovato'])
+        ->and($crea($id, ['app' => 'pm', 'workspace_id' => strtolower((string) Str::ulid())]))->toBe([404, 'non_trovato'])
         ->and($crea($id, ['app' => 'crm']))->toBe([403, 'app_non_attiva']);
 
     // Chi è anche dello staff, e chi chiama, non si assiste.
@@ -290,7 +292,7 @@ it('il workspace: senza dirlo vale l\'unico che la persona ha, con più d\'uno �
     try {
         Api::staff($staff)->post("/v1/staff/utenti/{$giulia['persona']['id']}/impersonificazioni", ['app' => 'pm']);
         $errori = [];
-    } catch (Zeiras\Auth\Errori\ErroreApi $errore) {
+    } catch (ErroreApi $errore) {
         $errori = $errore->errori;
     }
 

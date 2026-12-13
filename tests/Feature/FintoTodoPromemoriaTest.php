@@ -1,12 +1,14 @@
 <?php
 
+use Zeiras\Auth\Testing\BackofficeFinto;
+
 // #2790 (zr-board #2458 T2): i promemoria con anticipo di un to-do nel finto — la forma, `invio_il` dal giorno, dall'ora e dal fuso, il doppione, il
 // to-do senza giorno, `promemoria_n`. Che le risposte e gli errori siano quelli del backoffice lo prova il FintoTest del backoffice.
 
 /** Un workspace con `pm` attiva e un to-do di Anna con giorno e ora dati: [gettone di Anna, id del to-do]. */
 function todoDaRicordareNelFinto(?string $giorno = '2026-11-10', ?string $ora = '09:30'): array
 {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $anna = $finto->persona('anna@example.com', PASSWORD, 'Anna');
     $studio = $finto->workspace('Studio', $anna);
     $finto->attivaApp($studio, 'pm');

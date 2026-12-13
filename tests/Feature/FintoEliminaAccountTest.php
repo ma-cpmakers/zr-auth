@@ -1,12 +1,14 @@
 <?php
 
+use Zeiras\Auth\Testing\BackofficeFinto;
+
 // #1961: io.elimina nel finto, «Elimina account» con ripensamento (forma b), e `eliminazione_annullata` negli accessi. Qui ciò che un
 // frontend vede dal suo lato; che le risposte e gli errori siano quelli del backoffice, byte per byte, lo prova il FintoTest del backoffice.
 
 /** Una persona con un accesso e la conferma fresca: [finto, persona, gettone]. */
 function chiedeDiEliminare(bool $conferma = true): array
 {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $zelda = $finto->persona('zelda@example.com', PASSWORD, nome: 'Zelda');
     $gettone = entraNelFinto('zelda@example.com')['gettone']['gettone'];
 
@@ -82,7 +84,7 @@ it('chi rientra con la password toglie la richiesta, e solo allora l\'accesso po
 });
 
 it('l\'accesso di chi non aveva chiesto niente non porta eliminazione_annullata (#1961)', function () {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $finto->persona('paolo@example.com', PASSWORD, nome: 'Paolo');
 
     expect(entraNelFinto('paolo@example.com'))->not->toHaveKey('eliminazione_annullata');

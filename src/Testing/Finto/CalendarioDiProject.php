@@ -4,7 +4,6 @@ namespace Zeiras\Auth\Testing\Finto;
 
 use Carbon\CarbonImmutable;
 
-
 /**
  * Copia di App\Project\Calendario del backoffice (#4552), con le sole festività italiane: `paese` accetta solo `IT`.
  *

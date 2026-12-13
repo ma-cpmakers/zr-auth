@@ -2,6 +2,7 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Validation\Rule;
 
@@ -31,7 +32,7 @@ trait CrmPersonalizzazione
     /** @var array<string, array<string, string>> lo stato scelto per ogni primo passo di ogni workspace */
     private array $crmPassiScelti = [];
 
-    /** @var array<string, array{pack: string, variante: ?string, versione: int, creata_il: \Carbon\CarbonImmutable}> l'installazione di ogni workspace */
+    /** @var array<string, array{pack: string, variante: ?string, versione: int, creata_il: CarbonImmutable}> l'installazione di ogni workspace */
     private array $crmInstallazioni = [];
 
     /** @var array<string, array{pack: array<string, mixed>, vocabolario: array<string, array<string, string>>}> i pack letti da resources/crm, per chiave */

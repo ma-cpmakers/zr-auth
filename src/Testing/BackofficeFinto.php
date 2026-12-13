@@ -20,56 +20,70 @@ use Random\Randomizer;
 use SensitiveParameter;
 use stdClass;
 use Zeiras\Auth\Eventi\Firma;
+use Zeiras\Auth\Testing\Finto\AziendeLogo;
+use Zeiras\Auth\Testing\Finto\BoardFunzioni;
+use Zeiras\Auth\Testing\Finto\BoardPadri;
+use Zeiras\Auth\Testing\Finto\BoardRuoliEpiche;
 use Zeiras\Auth\Testing\Finto\BookingsPrenotazioni;
+use Zeiras\Auth\Testing\Finto\Contatti;
 use Zeiras\Auth\Testing\Finto\Crm;
-use Zeiras\Auth\Testing\Finto\Flow;
-use Zeiras\Auth\Testing\Finto\Fornitori;
-use Zeiras\Auth\Testing\Finto\Provenienza;
 use Zeiras\Auth\Testing\Finto\CrmAcquisti;
 use Zeiras\Auth\Testing\Finto\CrmAvanzate;
 use Zeiras\Auth\Testing\Finto\CrmCampi;
 use Zeiras\Auth\Testing\Finto\CrmCatalogo;
+use Zeiras\Auth\Testing\Finto\CrmDocumenti;
 use Zeiras\Auth\Testing\Finto\CrmElenchi;
-use Zeiras\Auth\Testing\Finto\CrmFatture;
-use Zeiras\Auth\Testing\Finto\CrmRate;
 use Zeiras\Auth\Testing\Finto\CrmEsiti;
-use Zeiras\Auth\Testing\Finto\CrmStati;
-use Zeiras\Auth\Testing\Finto\BoardFunzioni;
-use Zeiras\Auth\Testing\Finto\BoardPadri;
-use Zeiras\Auth\Testing\Finto\BoardRuoliEpiche;
+use Zeiras\Auth\Testing\Finto\CrmFatture;
 use Zeiras\Auth\Testing\Finto\CrmPersonalizzazione;
 use Zeiras\Auth\Testing\Finto\CrmPreventivi;
-use Zeiras\Auth\Testing\Finto\CrmDocumenti;
 use Zeiras\Auth\Testing\Finto\CrmPreventiviPubblici;
 use Zeiras\Auth\Testing\Finto\CrmProfili;
+use Zeiras\Auth\Testing\Finto\CrmRate;
 use Zeiras\Auth\Testing\Finto\CrmScadenze;
+use Zeiras\Auth\Testing\Finto\CrmStati;
 use Zeiras\Auth\Testing\Finto\CrmUnioni;
 use Zeiras\Auth\Testing\Finto\CrmValori;
 use Zeiras\Auth\Testing\Finto\CrmValoriFiltri;
 use Zeiras\Auth\Testing\Finto\Eventi;
+use Zeiras\Auth\Testing\Finto\Flow;
+use Zeiras\Auth\Testing\Finto\Fornitori;
 use Zeiras\Auth\Testing\Finto\Gate;
 use Zeiras\Auth\Testing\Finto\NomeScritto;
-use Zeiras\Auth\Testing\Finto\Contatti;
-use Zeiras\Auth\Testing\Finto\PrivacyCancellazioni;
 use Zeiras\Auth\Testing\Finto\NotifichePreferenze;
+use Zeiras\Auth\Testing\Finto\PrivacyCancellazioni;
 use Zeiras\Auth\Testing\Finto\Problema;
-use Zeiras\Auth\Testing\Finto\Regola;
-use Zeiras\Auth\Testing\Finto\RichiestaSconosciuta;
-use Zeiras\Auth\Testing\Finto\Retrospettiva;
-use Zeiras\Auth\Testing\Finto\Staff;
-use Zeiras\Auth\Testing\Finto\StaffAssistenza;
-use Zeiras\Auth\Testing\Finto\StaffUtenti;
-use Zeiras\Auth\Testing\Finto\StaffWorkspace;
+use Zeiras\Auth\Testing\Finto\Project;
+use Zeiras\Auth\Testing\Finto\ProjectAnteprime;
 use Zeiras\Auth\Testing\Finto\ProjectChiusura;
+use Zeiras\Auth\Testing\Finto\ProjectDelega;
+use Zeiras\Auth\Testing\Finto\ProjectDocumenti;
+use Zeiras\Auth\Testing\Finto\ProjectGate;
+use Zeiras\Auth\Testing\Finto\ProjectLink;
+use Zeiras\Auth\Testing\Finto\ProjectMetodo;
+use Zeiras\Auth\Testing\Finto\ProjectModelli;
 use Zeiras\Auth\Testing\Finto\ProjectParti;
+use Zeiras\Auth\Testing\Finto\ProjectProdotti;
+use Zeiras\Auth\Testing\Finto\ProjectRegistri;
+use Zeiras\Auth\Testing\Finto\ProjectRichieste;
+use Zeiras\Auth\Testing\Finto\ProjectRighe;
 use Zeiras\Auth\Testing\Finto\ProjectRigheAllegati;
 use Zeiras\Auth\Testing\Finto\ProjectRigheCommenti;
 use Zeiras\Auth\Testing\Finto\ProjectRigheCrm;
 use Zeiras\Auth\Testing\Finto\ProjectRighePromemoria;
+use Zeiras\Auth\Testing\Finto\ProjectScritture;
+use Zeiras\Auth\Testing\Finto\Provenienza;
+use Zeiras\Auth\Testing\Finto\Regola;
+use Zeiras\Auth\Testing\Finto\Retrospettiva;
+use Zeiras\Auth\Testing\Finto\RichiestaSconosciuta;
 use Zeiras\Auth\Testing\Finto\SchedeCrm;
 use Zeiras\Auth\Testing\Finto\Scrumban;
-use Zeiras\Auth\Testing\Finto\Sprint;
 use Zeiras\Auth\Testing\Finto\SenzaCarattereNullo;
+use Zeiras\Auth\Testing\Finto\Sprint;
+use Zeiras\Auth\Testing\Finto\Staff;
+use Zeiras\Auth\Testing\Finto\StaffAssistenza;
+use Zeiras\Auth\Testing\Finto\StaffUtenti;
+use Zeiras\Auth\Testing\Finto\StaffWorkspace;
 use Zeiras\Auth\Testing\Finto\Testi;
 use Zeiras\Auth\Testing\Finto\Todo;
 use Zeiras\Auth\Testing\Finto\TodoCrm;
@@ -97,69 +111,69 @@ use Zeiras\Auth\Testing\Finto\UscitaAzienda;
  */
 final class BackofficeFinto
 {
+    use AziendeLogo;
     use BoardFunzioni;
     use BoardPadri;
     use BoardRuoliEpiche;
     use BookingsPrenotazioni;
     use Contatti;
-    use Provenienza;
-    use PrivacyCancellazioni;
-    use NotifichePreferenze;
     use Crm;
-    use Flow;
-    use Fornitori;
     use CrmAcquisti;
     use CrmAvanzate;
     use CrmCampi;
     use CrmCatalogo;
+    use CrmDocumenti;
     use CrmElenchi;
-    use CrmFatture;
-    use CrmRate;
     use CrmEsiti;
-    use CrmStati;
+    use CrmFatture;
     use CrmPersonalizzazione;
     use CrmPreventivi;
-    use CrmDocumenti;
     use CrmPreventiviPubblici;
-    use Gate;
-    use ProjectParti;
-    use ProjectRigheAllegati;
-    use ProjectRigheCommenti;
-    use ProjectRigheCrm;
-    use ProjectRighePromemoria;
-    use ProjectChiusura;
-    use SchedeCrm;
-    use Retrospettiva;
-    use Staff;
-    use StaffAssistenza;
-    use StaffUtenti;
-    use StaffWorkspace;
-    use Scrumban;
-    use Sprint;
     use CrmProfili;
+    use CrmRate;
     use CrmScadenze;
+    use CrmStati;
     use CrmUnioni;
     use CrmValori;
     use CrmValoriFiltri;
     use Eventi;
-    use UscitaAzienda;
+    use Flow;
+    use Fornitori;
+    use Gate;
+    use NotifichePreferenze;
+    use PrivacyCancellazioni;
+    use Project;
+    use ProjectAnteprime;
+    use ProjectChiusura;
+    use ProjectDelega;
+    use ProjectDocumenti;
+    use ProjectGate;
+    use ProjectLink;
+    use ProjectMetodo;
+    use ProjectModelli;
+    use ProjectParti;
+    use ProjectProdotti;
+    use ProjectRegistri;
+    use ProjectRichieste;
+    use ProjectRighe;
+    use ProjectRigheAllegati;
+    use ProjectRigheCommenti;
+    use ProjectRigheCrm;
+    use ProjectRighePromemoria;
+    use ProjectScritture;
+    use Provenienza;
+    use Retrospettiva;
+    use SchedeCrm;
+    use Scrumban;
+    use Sprint;
+    use Staff;
+    use StaffAssistenza;
+    use StaffUtenti;
+    use StaffWorkspace;
     use Todo;
     use TodoCrm;
     use TodoPromemoria;
-    use \Zeiras\Auth\Testing\Finto\AziendeLogo;
-    use \Zeiras\Auth\Testing\Finto\Project;
-    use \Zeiras\Auth\Testing\Finto\ProjectDelega;
-    use \Zeiras\Auth\Testing\Finto\ProjectLink;
-    use \Zeiras\Auth\Testing\Finto\ProjectAnteprime;
-    use \Zeiras\Auth\Testing\Finto\ProjectRichieste;
-    use \Zeiras\Auth\Testing\Finto\ProjectGate;
-    use \Zeiras\Auth\Testing\Finto\ProjectMetodo;
-    use \Zeiras\Auth\Testing\Finto\ProjectProdotti;
-    use \Zeiras\Auth\Testing\Finto\ProjectDocumenti;
-    use \Zeiras\Auth\Testing\Finto\ProjectModelli;
-    use \Zeiras\Auth\Testing\Finto\ProjectRegistri;
-    use \Zeiras\Auth\Testing\Finto\ProjectRighe;
-    use \Zeiras\Auth\Testing\Finto\ProjectScritture;
+    use UscitaAzienda;
 
     /** La risposta del widget che il finto accetta con Turnstile acceso: quella che danno i tasti di prova di Cloudflare. */
     public const TURNSTILE_VALIDO = 'XXXX.DUMMY.TOKEN.XXXX';
@@ -1112,7 +1126,7 @@ final class BackofficeFinto
     /**
      * I battiti di presenza vivi (io.presenza.crea, #4450): `<workspace>:<persona>` e l'istante in cui scadono, 90 secondi dopo il battito. Come nel backoffice, nessun evento e nessuna riga.
      *
-     * @var array<string, \Carbon\CarbonImmutable>
+     * @var array<string, CarbonImmutable>
      */
     private array $presenze = [];
 
@@ -1393,9 +1407,8 @@ final class BackofficeFinto
      *
      * @param  array<string, mixed>  $workspace  un workspace di workspace()
      * @param  array<string, mixed>|null  $cartella  una cartella di cartella() dello stesso workspace
-     * Il `metodo` (#2928: kanban, scrum, scrumban o waterfall, mai null) è quello che la board porta in board.board.elenca; senza, è
-     * `kanban` (come una board di prima nel backoffice). Il finto non controlla la cartella, come non modella le liste.
-     *
+     *                                               Il `metodo` (#2928: kanban, scrum, scrumban o waterfall, mai null) è quello che la board porta in board.board.elenca; senza, è
+     *                                               `kanban` (come una board di prima nel backoffice). Il finto non controlla la cartella, come non modella le liste.
      * @return array{id: string, nome: string, cartella_id: string, stato: string}
      */
     public function board(array $workspace, string $nome, ?array $cartella = null, string $stato = 'attiva', ?string $metodo = null): array
@@ -5993,7 +6006,7 @@ final class BackofficeFinto
     public function fallisciLeEsportazioniDelWorkspace(string $workspace, string $errore = 'non_riuscita'): void
     {
         if (! in_array($errore, ['non_riuscita', 'troppo_grande'], true)) {
-            throw new \InvalidArgumentException("L'errore di una esportazione fallita è `non_riuscita` o `troppo_grande`, non «{$errore}».");
+            throw new InvalidArgumentException("L'errore di una esportazione fallita è `non_riuscita` o `troppo_grande`, non «{$errore}».");
         }
 
         foreach ($this->esportazioniWorkspace as $id => $voce) {

@@ -1,12 +1,14 @@
 <?php
 
+use Zeiras\Auth\Testing\BackofficeFinto;
+
 // #2012 (C.2): `membri` di io.workspace.crea nel finto. Qui ciò che un frontend vede dal suo lato; che le risposte e gli errori siano
 // quelli del backoffice, byte per byte, lo prova il FintoTest del backoffice.
 
 /** Una proprietaria con uno studio, una collega membro dello stesso studio e una persona di un'altra azienda: [finto, studio, collega, estranea, gettone dell'accesso, proprietaria]. */
 function conLaCollega(): array
 {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $anna = $finto->persona('anna@example.com', PASSWORD);
     $studio = $finto->workspace('Studio', $anna);
     $collega = $finto->persona('bruno@example.com', PASSWORD, nome: 'Bruno');

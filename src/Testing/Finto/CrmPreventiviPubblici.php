@@ -208,7 +208,7 @@ trait CrmPreventiviPubblici
         $workspace = ['nome' => $this->workspace[$riga['workspace']]['nome'], 'logo' => null];
 
         if ($riga['stato'] === 'sostituito') {
-            return ['stato' => 'sostituito', 'workspace' => $workspace, 'rispondi_a' => $this->persone[$riga['creato_da'] ?? ''] ['email'] ?? null];
+            return ['stato' => 'sostituito', 'workspace' => $workspace, 'rispondi_a' => $this->persone[$riga['creato_da'] ?? '']['email'] ?? null];
         }
 
         $voce = $this->vocePreventivoCrm($riga);

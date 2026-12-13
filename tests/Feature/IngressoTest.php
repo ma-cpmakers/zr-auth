@@ -1,14 +1,18 @@
 <?php
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
+use Zeiras\Auth\Api;
 use Zeiras\Auth\Errori\BackofficeNonRisponde;
 use Zeiras\Auth\Http\Middleware\ConGettone;
 use Zeiras\Auth\Ingresso;
 use Zeiras\Auth\Sessione;
 use Zeiras\Auth\Testing\BackofficeFinto;
+use Zeiras\Auth\Testing\Rotte;
 
 // T2.1-T2.5 dello sprint 10 (#1347; per zr-home #1210): l'ingresso nei moduli dal lato del modulo, cioè la partenza verso
 // `ZR_HOME_URL/ingresso` e il ricevitore del codice. Il backoffice è il finto (T1): nessun Http::fake scritto a mano per
@@ -67,7 +71,7 @@ function ritornoDiHome(array $workspace, array $partenza): string
 /** Da qui il backoffice risponde come dice il test: il finto, che ha già fatto il suo giro, si toglie di mezzo. */
 function ilBackofficeRisponde(mixed $risposta): void
 {
-    Http::swap(new Illuminate\Http\Client\Factory);
+    Http::swap(new Factory);
     Http::fake(['*' => $risposta]);
 }
 
@@ -366,10 +370,10 @@ it('partenza, ingressi.crea del finto, ricevitore: la sessione si apre col works
 });
 
 it('la rotta del ricevitore è pubblica, e il test del frontend la nomina (T2.5)', function () {
-    $scoperte = Zeiras\Auth\Testing\Rotte::senzaGuardia();
+    $scoperte = Rotte::senzaGuardia();
 
     expect($scoperte)->toContain('GET ingresso/ritorno')->not->toContain('POST ingresso/ritorno')
-        ->and(Zeiras\Auth\Testing\Rotte::senzaGuardia(['GET ingresso/ritorno']))->not->toContain('GET ingresso/ritorno');
+        ->and(Rotte::senzaGuardia(['GET ingresso/ritorno']))->not->toContain('GET ingresso/ritorno');
 });
 
 // #2914 (F4.1): il codice di un «Accedi come» arriva senza state e si scambia senza verificatore.
@@ -382,7 +386,7 @@ function codiceDiAssistenza(): array
     $sara = $finto->persona('sara@lucianocastro.com', PASSWORD, nome: 'Sara');
     $staff = $finto->staffDi($sara, 'superadmin', true);
     $gettone = $finto->ingressoDelloStaff($staff);
-    $assistenza = Zeiras\Auth\Api::staff($gettone)->post("/v1/staff/utenti/{$id}/impersonificazioni", ['app' => 'pm'])['data'];
+    $assistenza = Api::staff($gettone)->post("/v1/staff/utenti/{$id}/impersonificazioni", ['app' => 'pm'])['data'];
 
     // Il codice lo scambia solo il client dell'app (CLIENT_DELL_APP): il modulo della board, non il `finto` che vale per ogni app negli altri test.
     config(['zr-auth.cliente' => 'board']);
@@ -396,7 +400,7 @@ const ADMIN_DI_PROVA = 'https://admin.zeiras.com';
 const DA_ADMIN = ['Sec-Fetch-Site' => 'same-site', 'Origin' => ADMIN_DI_PROVA];
 
 /** Il browser che consegna il codice di assistenza al ricevitore del modulo, come fa il modulo POST auto-inviato. */
-function consegnaAssistenza(object $t, ?string $codice, array $header = DA_ADMIN): Illuminate\Testing\TestResponse
+function consegnaAssistenza(object $t, ?string $codice, array $header = DA_ADMIN): TestResponse
 {
     return $t->withHeaders($header)->post(FRONTEND.RICEVITORE_DI_PROVA, ['codice' => $codice]);
 }
@@ -416,7 +420,7 @@ it('il codice di un «Accedi come» arriva con un POST, apre la sessione del wor
         ->and(Http::recorded(fn (Request $richiesta) => str_ends_with($richiesta->url(), '/v1/ingressi/scambio'))->first()[0]->data())->toBe(['codice' => $codice]);
 
     // Il gettone è di assistenza: la fascia lo legge con accessi.corrente.mostra.
-    $fascia = Zeiras\Auth\Api::persona()->get('/v1/accessi/corrente')['data']['impersonificazione'];
+    $fascia = Api::persona()->get('/v1/accessi/corrente')['data']['impersonificazione'];
     expect($fascia['utente']['email'])->toBe('anna@example.com')->and($fascia['sola_lettura'])->toBeFalse();
 });
 
@@ -518,7 +522,7 @@ it('l\'ingresso in assistenza parte da una sessione vuota: il gettone vero della
         ->and(array_keys(session(Sessione::CHIAVE)['gettoni']))->toBe(['workspace']);
 
     // Api::persona() chiama col gettone di assistenza: la fascia c'è, non `null` come per il gettone pieno.
-    expect(Zeiras\Auth\Api::persona()->get('/v1/accessi/corrente')['data']['impersonificazione'])->not->toBeNull();
+    expect(Api::persona()->get('/v1/accessi/corrente')['data']['impersonificazione'])->not->toBeNull();
 });
 
 it('un ingresso ordinario della stessa persona tiene l\'accesso come prima (#3394)', function () {

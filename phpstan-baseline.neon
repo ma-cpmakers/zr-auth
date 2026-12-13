@@ -1,0 +1,1003 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 14
+			path: config/zr-auth.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments ''delete''\|''patch''\|''post'', array\{''post'', ''patch'', ''delete''\} and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Api.php
+
+		-
+			message: '#^Comparison operation "\<" between int\<1, max\> and 1 is always false\.$#'
+			identifier: smaller.alwaysFalse
+			count: 1
+			path: src/Api.php
+
+		-
+			message: '#^Offset 1 on array\{non\-falsy\-string, '''', string\}\|array\{non\-falsy\-string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Scaricamento.php
+
+		-
+			message: '#^Call to function is_array\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Sessione.php
+
+		-
+			message: '#^Method Zeiras\\Auth\\Sessione\:\:staff\(\) never returns array\<string, mixed\> so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/Sessione.php
+
+		-
+			message: '#^Offset ''staff'' on array\{accesso\: null, gettoni\: array\{\}\}\|array\{accesso\: string\|null, gettoni\: array\<string, string\>, scade_il\: string, utente\: array\<string, mixed\>\|null, workspace\: array\<string, mixed\>\|null, ruolo\: string\|null\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Sessione.php
+
+		-
+			message: '#^Offset ''staff'' on array\{accesso\: string\|null, gettoni\: array\<string, string\>, scade_il\: string, utente\: array\<string, mixed\>\|null, workspace\: array\<string, mixed\>\|null, ruolo\: string\|null, ospite\?\: array\{prenotazione_id\: string\}, cliente\?\: true\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Sessione.php
+
+		-
+			message: '#^Offset ''staff'' on array\{accesso\: string\|null, gettoni\: array\<string, string\>, scade_il\: string, utente\: array\<string, mixed\>\|null, workspace\: array\<string, mixed\>\|null, ruolo\: string\|null\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Sessione.php
+
+		-
+			message: '#^Offset ''utente'' on array\{accesso\: string\|null, gettoni\: array\<string, string\>, scade_il\: string, utente\: non\-empty\-array\<string, mixed\>, workspace\: array\<string, mixed\>\|null, ruolo\: string\|null, ospite\?\: array\{prenotazione_id\: string\}, cliente\?\: true\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Sessione.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 2
+			path: src/Sessione.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: src/Sessione.php
+
+		-
+			message: '#^Access to an undefined property Zeiras\\Auth\\Testing\\BackofficeFinto\:\:\$provider_guasti\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Cannot unset offset ''collegamenti'' on array\{avvisi\: array\<string, array\<string, mixed\>\>, avvisiStati\: array\<string, array\<string, string\>\>, avvisiSilenzi\: array\<string, true\>, conti\: array\<string, array\<string, mixed\>\>, importazioni\: array\<string, array\<string, mixed\>\>, movimenti\: array\<string, array\<string, mixed\>\>, regole\: array\<string, array\<string, mixed\>\>, fisse\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: unset.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Cannot unset offset ''fatturazione_stati'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: unset.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Cannot unset offset ''nascoste'' on array\{avvisi\: array\<string, array\<string, mixed\>\>, avvisiStati\: array\<string, array\<string, string\>\>, avvisiSilenzi\: array\<string, true\>, conti\: array\<string, array\<string, mixed\>\>, importazioni\: array\<string, array\<string, mixed\>\>, movimenti\: array\<string, array\<string, mixed\>\>, regole\: array\<string, array\<string, mixed\>\>, fisse\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: unset.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Closure invoked with 2 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Constant Zeiras\\Auth\\Testing\\BackofficeFinto\:\:CRM_LINK_GIORNI_DOPO_LA_CHIUSURA is unused\.$#'
+			identifier: classConstant.unused
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Constant Zeiras\\Auth\\Testing\\BackofficeFinto\:\:VOCI_DI_UN_PASSAGGIO is unused\.$#'
+			identifier: classConstant.unused
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: non\-falsy\-string$#'
+			identifier: match.unhandled
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Method Zeiras\\Auth\\Testing\\BackofficeFinto\:\:annullaEliminazione\(\) should return array\{int, array\<string, mixed\>\} but returns array\{204, null\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Method Zeiras\\Auth\\Testing\\Finto\\Testi\:\:validaStretta\(\) invoked with 3 parameters, 2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''assistenza'' on array\{accesso\: string, workspace\: string\|null, app\: string, sfida\: string, scade\: int\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''cognome'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''collegamenti'' does not exist on array\{avvisi\: array\<string, array\<string, mixed\>\>, avvisiStati\: array\<string, array\<string, string\>\>, avvisiSilenzi\: array\<string, true\>, conti\: array\<string, array\<string, mixed\>\>, importazioni\: array\<string, array\<string, mixed\>\>, movimenti\: array\<string, array\<string, mixed\>\>, regole\: array\<string, array\<string, mixed\>\>, fisse\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 5
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''confermato_fino'' on array\{utente\: string, creato_il\: Carbon\\CarbonImmutable, chiuso\: bool, via\?\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 7
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''documenti'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 3
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''epica_id'' on array\{id\: string, workspace\: string, board\: string, numero\: int, titolo\: string, scadenza\: string\|null, tipo\?\: string\|null, punti\?\: int\|null, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''fatture'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 4
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''foto_aggiornata_il'' does not exist on array\{nome\: string, cognome\: string\|null, mansione\: string\|null, telefono\: string\|null, formato_data\: string\|null, inizio_settimana\: string\|null, tema\: string\|null, creato_il\: Carbon\\CarbonImmutable, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''foto_aggiornata_il'' on array\{nome\: string, cognome\: string\|null, mansione\: string\|null, telefono\: string\|null, formato_data\: string\|null, inizio_settimana\: string\|null, tema\: string\|null, creato_il\: Carbon\\CarbonImmutable, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''id'' does not exist on array\{stato\: ''revocato'', revocato_il\: Carbon\\CarbonImmutable, revocato_da\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''indirizzi'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''indirizzi''\|''profili'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''invitante'' on array\{id\: string, workspace\: string, email\: string, ruolo\: string, reinvii\: int, codice\: string, scade\: Carbon\\CarbonImmutable, creato_il\: Carbon\\CarbonImmutable\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''link_documenti'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''metodo'' does not exist on array\{id\: string, workspace\: string, nome\: string, cartella\: string, stato\: ''attiva'', creata_il\: Carbon\\CarbonImmutable, aggiornata_il\: Carbon\\CarbonImmutable, chiusa_il\: Carbon\\CarbonImmutable\|null, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''metodo'' does not exist on array\{id\: string, workspace\: string, nome\: string, cartella\: string, stato\: string, creata_il\: Carbon\\CarbonImmutable, aggiornata_il\: Carbon\\CarbonImmutable, chiusa_il\: Carbon\\CarbonImmutable\|null, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''metodo'' on array\{id\: string, workspace\: string, nome\: string, cartella\: string, stato\: string, creata_il\: Carbon\\CarbonImmutable, aggiornata_il\: Carbon\\CarbonImmutable, chiusa_il\: Carbon\\CarbonImmutable\|null, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 4
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''ospite'' on array\{utente\: string, creato_il\: Carbon\\CarbonImmutable, chiuso\: bool\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''pagamenti'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 6
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''posizione'' does not exist on array\{id\: string, workspace\: string, board\: string, numero\: int, titolo\: string, scadenza\: string\|null, tipo\?\: string\|null, punti\?\: int\|null, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 5
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''prenotazione'' on array\{accesso\: string, workspace\: string\|null, tipo\?\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''preventivi'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 8
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''profili'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 3
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''rate'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 7
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''reinvii'' does not exist on array\{id\: string, workspace\: string, email\: string, ruolo\: string, codice\: string, scade\: Carbon\\CarbonImmutable, creato_il\: Carbon\\CarbonImmutable\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''scade'' on array\{utente\: string, creato_il\: Carbon\\CarbonImmutable, chiuso\: bool\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''scadenze'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 8
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''scadenzeTipi'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 5
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''staff'' on array\{accesso\: string, workspace\: string\|null, app\: string, sfida\: string, scade\: int\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''stati'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''termini_accettati'' on array\{termini_accettati\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''ultimo_uso_il'' on array\{utente\: string, creato_il\: Carbon\\CarbonImmutable, chiuso\: false, via\?\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''unioni'' does not exist on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 5
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset string on array\<string, array\<string, string\>\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$grezzo$#'
+			identifier: parameter.notFound
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^PHPDoc tag @var for constant Zeiras\\Auth\\Testing\\BackofficeFinto\:\:CRM_CAMPI_STANDARD with type array\<string, list\<array\{chiave\: string, tipo\: string, sistema\: string\|null, nome\: array\{it\: string, en\: string, es\: string\}, sezione\: string, visibilita\: string, indispensabile\: bool, in_campi\: bool\}\>\> is not subtype of value array\{persona\: array\{array\{codice\: ''nome'', tipo\: ''testo'', sistema\: null, nome\: array\{it\: ''Nome'', en\: ''First name'', es\: ''Nombre''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: true, in_campi\: false\}, array\{codice\: ''cognome'', tipo\: ''testo'', sistema\: null, nome\: array\{it\: ''Cognome'', en\: ''Last name'', es\: ''Apellido''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: true, in_campi\: false\}, array\{codice\: ''email'', tipo\: ''email'', sistema\: null, nome\: array\{it\: ''Email'', en\: ''Email'', es\: ''Correo''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: true, in_campi\: false\}, array\{codice\: ''telefoni'', tipo\: ''telefono'', sistema\: null, nome\: array\{it\: ''Telefoni'', en\: ''Phones'', es\: ''Teléfonos''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''organizzazione_id'', tipo\: ''sistema'', sistema\: ''organizzazione'', nome\: array\{it\: ''Azienda'', en\: ''Company'', es\: ''Empresa''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''responsabile_id'', tipo\: ''membro'', sistema\: null, nome\: array\{it\: ''Proprietario'', en\: ''Owner'', es\: ''Propietario''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''stato'', tipo\: ''sistema'', sistema\: ''stato'', nome\: array\{it\: ''Stato'', en\: ''Status'', es\: ''Estado''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''ruolo'', tipo\: ''testo'', sistema\: null, nome\: array\{it\: ''Ruolo'', en\: ''Role'', es\: ''Cargo''\}, sezione\: ''lavoro'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, \.\.\.\}, organizzazione\: array\{array\{codice\: ''nome'', tipo\: ''testo'', sistema\: null, nome\: array\{it\: ''Ragione sociale'', en\: ''Company name'', es\: ''Razón social''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: true, in_campi\: false\}, array\{codice\: ''partita_iva'', tipo\: ''testo'', sistema\: null, nome\: array\{it\: ''P\. IVA'', en\: ''VAT number'', es\: ''Número de IVA''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''sito'', tipo\: ''url'', sistema\: null, nome\: array\{it\: ''Sito'', en\: ''Website'', es\: ''Sitio web''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''telefono'', tipo\: ''telefono'', sistema\: null, nome\: array\{it\: ''Telefono'', en\: ''Phone'', es\: ''Teléfono''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''indirizzo'', tipo\: ''testo'', sistema\: null, nome\: array\{it\: ''Indirizzo'', en\: ''Address'', es\: ''Dirección''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''responsabile_id'', tipo\: ''membro'', sistema\: null, nome\: array\{it\: ''Proprietario'', en\: ''Owner'', es\: ''Propietario''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''stato'', tipo\: ''sistema'', sistema\: ''stato'', nome\: array\{it\: ''Stato'', en\: ''Status'', es\: ''Estado''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''nome_commerciale'', tipo\: ''testo'', sistema\: null, nome\: array\{it\: ''Nome commerciale'', en\: ''Trade name'', es\: ''Nombre comercial''\}, sezione\: ''dati_aziendali'', visibilita\: ''nascosto'', indispensabile\: false, in_campi\: true\}, \.\.\.\}, trattativa\: array\{array\{codice\: ''titolo'', tipo\: ''testo'', sistema\: null, nome\: array\{it\: ''Titolo'', en\: ''Title'', es\: ''Título''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: true, in_campi\: false\}, array\{codice\: ''persona_id'', tipo\: ''sistema'', sistema\: ''persona'', nome\: array\{it\: ''Contatto'', en\: ''Contact'', es\: ''Contacto''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''organizzazione_id'', tipo\: ''sistema'', sistema\: ''organizzazione'', nome\: array\{it\: ''Azienda'', en\: ''Company'', es\: ''Empresa''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''valore'', tipo\: ''valuta'', sistema\: null, nome\: array\{it\: ''Valore'', en\: ''Value'', es\: ''Valor''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''fase_id'', tipo\: ''sistema'', sistema\: ''fase'', nome\: array\{it\: ''Fase'', en\: ''Stage'', es\: ''Fase''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''chiusura_prevista'', tipo\: ''data'', sistema\: null, nome\: array\{it\: ''Chiusura prevista'', en\: ''Expected close'', es\: ''Cierre previsto''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''responsabile_id'', tipo\: ''membro'', sistema\: null, nome\: array\{it\: ''Proprietario'', en\: ''Owner'', es\: ''Propietario''\}, sezione\: ''principali'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, array\{codice\: ''probabilita'', tipo\: ''percentuale'', sistema\: null, nome\: array\{it\: ''Probabilità'', en\: ''Probability'', es\: ''Probabilidad''\}, sezione\: ''dettagli'', visibilita\: ''visibile'', indispensabile\: false, in_campi\: false\}, \.\.\.\}, catalogo\: array\{\}, fatturazione\: array\{\}, spedizione\: array\{\}\}\.$#'
+			identifier: classConstant.phpDocType
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^PHPDoc tag @var for constant Zeiras\\Auth\\Testing\\BackofficeFinto\:\:CRM_SEZIONI_STANDARD with type array\<string, list\<array\{chiave\: string, nome\: array\{it\: string, en\: string, es\: string\}, fissa\: bool\}\>\> is incompatible with value array\{persona\: array\{array\{codice\: ''principali'', nome\: array\{it\: ''Principali'', en\: ''Main'', es\: ''Principales''\}, fissa\: true\}, array\{codice\: ''lavoro'', nome\: array\{it\: ''Lavoro'', en\: ''Work'', es\: ''Trabajo''\}, fissa\: false\}, array\{codice\: ''dati_personali'', nome\: array\{it\: ''Dati personali'', en\: ''Personal details'', es\: ''Datos personales''\}, fissa\: false\}, array\{codice\: ''recapiti'', nome\: array\{it\: ''Recapiti'', en\: ''Contact details'', es\: ''Datos de contacto''\}, fissa\: false\}, array\{codice\: ''consensi'', nome\: array\{it\: ''Consensi'', en\: ''Consents'', es\: ''Consentimientos''\}, fissa\: false\}, array\{codice\: ''altro'', nome\: array\{it\: ''Altro'', en\: ''Other'', es\: ''Otros''\}, fissa\: false\}\}, organizzazione\: array\{array\{codice\: ''principali'', nome\: array\{it\: ''Principali'', en\: ''Main'', es\: ''Principales''\}, fissa\: true\}, array\{codice\: ''dati_aziendali'', nome\: array\{it\: ''Dati aziendali'', en\: ''Company details'', es\: ''Datos de la empresa''\}, fissa\: false\}, array\{codice\: ''recapiti'', nome\: array\{it\: ''Recapiti'', en\: ''Contact details'', es\: ''Datos de contacto''\}, fissa\: false\}, array\{codice\: ''altro'', nome\: array\{it\: ''Altro'', en\: ''Other'', es\: ''Otros''\}, fissa\: false\}\}, trattativa\: array\{array\{codice\: ''principali'', nome\: array\{it\: ''Principali'', en\: ''Main'', es\: ''Principales''\}, fissa\: true\}, array\{codice\: ''dettagli'', nome\: array\{it\: ''Dettagli'', en\: ''Details'', es\: ''Detalles''\}, fissa\: false\}\}, catalogo\: array\{array\{codice\: ''principali'', nome\: array\{it\: ''Principali'', en\: ''Main'', es\: ''Principales''\}, fissa\: true\}\}, fatturazione\: array\{array\{codice\: ''principali'', nome\: array\{it\: ''Principali'', en\: ''Main'', es\: ''Principales''\}, fissa\: true\}\}, spedizione\: array\{array\{codice\: ''principali'', nome\: array\{it\: ''Principali'', en\: ''Main'', es\: ''Principales''\}, fissa\: true\}\}\}\.$#'
+			identifier: classConstant.phpDocType
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$accesso of method Zeiras\\Auth\\Testing\\BackofficeFinto\:\:scadenza\(\) expects array\{utente\: string, creato_il\: Carbon\\CarbonImmutable, chiuso\: bool\}, array\{utente\: null, creato_il\: Carbon\\CarbonImmutable, chiuso\: false, via\: ''link'', ospite\: true\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{0\: ''documento'', 1\: ''gantt'', 2\: ''wbs'', 3\: ''risorse'', 4\?\: ''costi''\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\) to function array_values is empty, call has no effect\.$#'
+			identifier: arrayValues.empty
+			count: 4
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\<string, mixed\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 4
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\<string, string\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{id\: mixed, testo\: mixed, categoria_id\: mixed\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{id\: string, chiave\: string, nome\: array\<string, string\>, revocabile\: bool, versioni\: array\<int, array\<string, string\>\>\}\|null\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{id\: string, nome\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<mixed\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 4
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<array\{id\: string, lista_id\: string, posizione\: int\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<array\{persona\: string, ruolo\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$catalogo of static method Zeiras\\Auth\\Testing\\BackofficeFinto\:\:nomiCrm\(\) expects array\<string, string\>, array\<string, null\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#1 \$istante of static method Zeiras\\Auth\\Testing\\BackofficeFinto\:\:iso\(\) expects Carbon\\CarbonInterface, DateTimeInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#2 \$sostituzioni of method Zeiras\\Auth\\Testing\\Finto\\Testi\:\:testo\(\) expects array\<string, string\>, array\<string, float\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#2 \$sostituzioni of method Zeiras\\Auth\\Testing\\Finto\\Testi\:\:testo\(\) expects array\<string, string\>, array\<string, int\<1, max\>\|string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#2 \$sostituzioni of method Zeiras\\Auth\\Testing\\Finto\\Testi\:\:testo\(\) expects array\<string, string\>, array\<string, int\> given\.$#'
+			identifier: argument.type
+			count: 3
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#2 \$sostituzioni of method Zeiras\\Auth\\Testing\\Finto\\Testi\:\:testo\(\) expects array\<string, string\>, array\<string, int\|string\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter \#3 \$chi of method Zeiras\\Auth\\Testing\\BackofficeFinto\:\:conIdempotenza\(\) expects array\{persona\: string, accesso\: string, workspace\: string\}, array\{persona\: string, workspace\: string\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Parameter &\$cambiate by\-ref type of method Zeiras\\Auth\\Testing\\BackofficeFinto\:\:rinumera\(\) expects list\<string\>, non\-empty\-list given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Property Zeiras\\Auth\\Testing\\BackofficeFinto\:\:\$presenze is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Property Zeiras\\Auth\\Testing\\BackofficeFinto\:\:\$providerGuasti is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 6
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 14
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between array\{utente\: string, creato_il\: Carbon\\CarbonImmutable, chiuso\: bool, via\?\: string\} and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 21
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 4
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 16
+			path: src/Testing/BackofficeFinto.php
+
+		-
+			message: '#^Offset ''padre_id'' on array\{id\: string, workspace\: string, board\: string, numero\: int, titolo\: string, scadenza\: string\|null, tipo\?\: string\|null, punti\?\: int\|null, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Testing/Finto/BoardPadri.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: src/Testing/Finto/BoardPadri.php
+
+		-
+			message: '#^Offset ''epica_id'' on array\{id\: string, workspace\: string, board\: string, numero\: int, titolo\: string, scadenza\: string\|null, tipo\?\: string\|null, punti\?\: int\|null, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/BoardRuoliEpiche.php
+
+		-
+			message: '#^Property Zeiras\\Auth\\Testing\\Finto\\CalendarioDiProject\:\:\$paese is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Testing/Finto/CalendarioDiProject.php
+
+		-
+			message: '#^Call to function is_float\(\) with int\|string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Testing/Finto/Crm.php
+
+		-
+			message: '#^Offset ''azienda'' on null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Crm.php
+
+		-
+			message: '#^Offset ''fatturazione'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 2
+			path: src/Testing/Finto/Crm.php
+
+		-
+			message: '#^Offset ''fatturazione'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Crm.php
+
+		-
+			message: '#^Offset ''fatturazione_stati'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Crm.php
+
+		-
+			message: '#^Offset ''ordina_campo'' on array\{ordina\: string, limite\: int, totale\: bool, cursore\: string\|null, filtri\: array\<string, mixed\>\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Crm.php
+
+		-
+			message: '#^Offset ''programma'' on null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Crm.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/Crm.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 4
+			path: src/Testing/Finto/Crm.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between array\<string, mixed\> and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/CrmDocumenti.php
+
+		-
+			message: '#^Offset ''fatturazione'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Testing/Finto/CrmFatture.php
+
+		-
+			message: '#^Offset ''email_preventivi'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmPreventivi.php
+
+		-
+			message: '#^Offset ''link_preventivi'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Testing/Finto/CrmPreventivi.php
+
+		-
+			message: '#^Offset ''preventivi'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Testing/Finto/CrmPreventivi.php
+
+		-
+			message: '#^Offset ''richieste_preventivo'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmPreventivi.php
+
+		-
+			message: '#^Offset ''richieste_preventivo'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmPreventivi.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/CrmPreventivi.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between \*NEVER\* and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/CrmPreventivi.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between \*NEVER\* and string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/CrmPreventivi.php
+
+		-
+			message: '#^Comparison operation "\>\=" between 0 and 50 is always false\.$#'
+			identifier: greaterOrEqual.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/CrmPreventiviPubblici.php
+
+		-
+			message: '#^Offset ''eliminata'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmPreventiviPubblici.php
+
+		-
+			message: '#^Offset ''link_preventivi'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmPreventiviPubblici.php
+
+		-
+			message: '#^Offset ''preventivi'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmPreventiviPubblici.php
+
+		-
+			message: '#^Offset ''richieste_preventivo'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmPreventiviPubblici.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/CrmPreventiviPubblici.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 2
+			path: src/Testing/Finto/CrmPreventiviPubblici.php
+
+		-
+			message: '#^Offset ''scadenzeTipi'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmScadenze.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/CrmScadenze.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/CrmScadenze.php
+
+		-
+			message: '#^Offset ''unioni'' on array\{organizzazioni\: array\<string, array\<string, mixed\>\>, persone\: array\<string, array\<string, mixed\>\>, trattative\: array\<string, array\<string, mixed\>\>, pipeline\: array\<string, array\<string, mixed\>\>, motivi\: array\<string, array\<string, mixed\>\>, esiti\: array\<string, array\<string, mixed\>\>, elenchi\: array\<string, array\<string, mixed\>\>, catalogo\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmUnioni.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/CrmUnioni.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/CrmUnioni.php
+
+		-
+			message: '#^Offset ''operatore'' on non\-empty\-array on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/CrmValoriFiltri.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\CarbonImmutable\|null and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/CrmValoriFiltri.php
+
+		-
+			message: '#^Offset ''collegamenti'' on array\{avvisi\: array\<string, array\<string, mixed\>\>, avvisiStati\: array\<string, array\<string, string\>\>, avvisiSilenzi\: array\<string, true\>, conti\: array\<string, array\<string, mixed\>\>, importazioni\: array\<string, array\<string, mixed\>\>, movimenti\: array\<string, array\<string, mixed\>\>, regole\: array\<string, array\<string, mixed\>\>, fisse\: array\<string, array\<string, mixed\>\>, \.\.\.\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Testing/Finto/Flow.php
+
+		-
+			message: '#^Offset ''collegamenti'' on array\{avvisi\: array\<string, array\<string, mixed\>\>, avvisiStati\: array\<string, array\<string, string\>\>, avvisiSilenzi\: array\<string, true\>, conti\: array\<string, array\<string, mixed\>\>, importazioni\: array\<string, array\<string, mixed\>\>, movimenti\: array\<string, array\<string, mixed\>\>, regole\: array\<string, array\<string, mixed\>\>, fisse\: array\<string, array\<string, mixed\>\>, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Testing/Finto/Flow.php
+
+		-
+			message: '#^Offset ''confermato_fino'' on array\{utente\: string, creato_il\: Carbon\\CarbonImmutable, chiuso\: bool, via\?\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Flow.php
+
+		-
+			message: '#^Offset ''nascoste'' on array\{avvisi\: array\<string, array\<string, mixed\>\>, avvisiStati\: array\<string, array\<string, string\>\>, avvisiSilenzi\: array\<string, true\>, conti\: array\<string, array\<string, mixed\>\>, importazioni\: array\<string, array\<string, mixed\>\>, movimenti\: array\<string, array\<string, mixed\>\>, regole\: array\<string, array\<string, mixed\>\>, fisse\: array\<string, array\<string, mixed\>\>, \.\.\.\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Testing/Finto/Flow.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 3
+			path: src/Testing/Finto/Flow.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/Testing/Finto/Flow.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 3
+			path: src/Testing/Finto/Flow.php
+
+		-
+			message: '#^Offset ''colore'' on array\{id\: string, nome\: string, slug\: string, azienda_id\: string, settore\: string\|null, lingua_contenuti\: string\|null\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Fornitori.php
+
+		-
+			message: '#^Match arm comparison between ''kanban'' and ''scrum'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/ProjectPassaggi.php
+
+		-
+			message: '#^Match arm comparison between ''kanban'' and ''scrumban'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/ProjectPassaggi.php
+
+		-
+			message: '#^Offset ''metodo'' on array\{id\: string, workspace\: string, nome\: string, cartella\: string, stato\: string, creata_il\: Carbon\\CarbonImmutable, aggiornata_il\: Carbon\\CarbonImmutable, chiusa_il\: Carbon\\CarbonImmutable\|null, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Testing/Finto/ProjectPassaggi.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''piano''\|''pmp''\|''prince2''\|''uni11648'' and ''scrum'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/ProjectPassaggi.php
+
+		-
+			message: '#^Offset ''regola'' on array\{detail\: string, regola\: string, pointer\?\: string, parameter\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/ProjectRichieste.php
+
+		-
+			message: '#^Offset string on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/ProjectRichieste.php
+
+		-
+			message: '#^Offset ''dalla_scheda'' on array\{id\: string, workspace\: string, board\: string, numero\: int, titolo\: string, scadenza\: string\|null, tipo\?\: string\|null, punti\?\: int\|null, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Retrospettiva.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/Retrospettiva.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments ''cumulativo''\|''lead_time''\|''senza_storia''\|''throughput'', array\{''lead_time'', ''throughput'', ''cumulativo'', ''senza_storia''\} and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Testing/Finto/Scrumban.php
+
+		-
+			message: '#^Offset ''destinazione'' on array\{scheda\: string, destinazione\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Offset ''metodo'' on array\{id\: string, workspace\: string, nome\: string, cartella\: string, stato\: string, creata_il\: Carbon\\CarbonImmutable, aggiornata_il\: Carbon\\CarbonImmutable, chiusa_il\: Carbon\\CarbonImmutable\|null, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Offset ''punti'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 3
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Offset ''scheda'' on array\{scheda\: string, destinazione\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Offset ''sprint_id'' on array\{id\: string, workspace\: string, board\: string, numero\: int, titolo\: string, scadenza\: string\|null, tipo\?\: string\|null, punti\?\: int\|null, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Offset mixed on array\{\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 2
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between 0 and 0 will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between array\{\} and array\{\} will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 2
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and ''scrum'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between \*NEVER\* and ''sprint_dopo'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between false and false will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 3
+			path: src/Testing/Finto/Sprint.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Testing/Finto/Staff.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Routing\\Route\:\:bloccaSessione\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/ZrAuthServiceProvider.php

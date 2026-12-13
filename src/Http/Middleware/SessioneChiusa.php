@@ -5,8 +5,8 @@ namespace Zeiras\Auth\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Throwable;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 use Zeiras\Auth\Sessione;
 
 /**

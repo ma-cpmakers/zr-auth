@@ -1,7 +1,10 @@
 <?php
 
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Zeiras\Auth\Testing\BackofficeFinto;
+use Zeiras\Auth\Testing\Finto\FlowCategorie;
 
 // #3455-#3479 (Finanze, tappa 1, gruppi 1 e D): conti, caricamenti, categorie, movimenti, regole, spese fisse e conto del mese nel finto. Qui ciò che un frontend vede dal suo lato; che le risposte e gli errori siano quelli del backoffice lo prova
 // il suo FintoTest.
@@ -454,9 +457,9 @@ it('le spese fisse: la vista è obbligatoria, la personale altrui non si vede n�
 
 it('il conto del mese: le medie dei tre mesi interi, le fisse mensili, quanto mettere da parte, e la correzione delle entrate è una per vista (FL.19)', function () {
     [, $gettoni] = studioConFinanze();
-    $oggi = Carbon\CarbonImmutable::now('Europe/Rome')->startOfDay();
+    $oggi = CarbonImmutable::now('Europe/Rome')->startOfDay();
     $conto = alFinto('POST', '/v1/flow/conti', ['banca' => 'Banca Uno', 'nome' => 'Casa', 'tipo' => 'corrente', 'visibilita' => 'comune', 'saldo' => 100000, 'saldo_il' => $oggi->format('Y-m-d')], $gettoni['anna'])->json('data');
-    $luce = Zeiras\Auth\Testing\Finto\FlowCategorie::id()[array_search('casa.luce', array_column(Zeiras\Auth\Testing\Finto\FlowCategorie::TUTTE, 'codice'), true)];
+    $luce = FlowCategorie::id()[array_search('casa.luce', array_column(FlowCategorie::TUTTE, 'codice'), true)];
 
     foreach ([3, 2, 1] as $indietro) {
         $giorno = $oggi->startOfMonth()->subMonthsNoOverflow($indietro)->addDays(4)->format('Y-m-d');
@@ -474,7 +477,7 @@ it('il conto del mese: le medie dei tre mesi interi, le fisse mensili, quanto me
     expect($comune->status())->toBe(200, $comune->body())
         ->and(array_keys($dati))->toBe(['visibilita', 'movimenti_fino_al', 'mesi_di_storico', 'nel_conto', 'entrate_al_mese', 'spese_ogni_mese', 'metti_da_parte', 'ti_restano'])
         ->and($dati['mesi_di_storico'])->toBe(3)
-        ->and(Illuminate\Support\Arr::only($dati['nel_conto'], ['importo', 'conti_senza_saldo']))->toBe(['importo' => 100000, 'conti_senza_saldo' => 0])->and($dati['nel_conto']['andamento'])->toHaveCount(6)
+        ->and(Arr::only($dati['nel_conto'], ['importo', 'conti_senza_saldo']))->toBe(['importo' => 100000, 'conti_senza_saldo' => 0])->and($dati['nel_conto']['andamento'])->toHaveCount(6)
         ->and($dati['entrate_al_mese'])->toBe(['importo' => 300000, 'origine' => 'rilevate', 'mesi' => 3])
         ->and($dati['spese_ogni_mese'])->toBe(['da_conti' => 10000, 'altre_spese_fisse' => 6000, 'totale' => 16000, 'mesi' => 3])
         ->and($dati['metti_da_parte']['importo'])->toBe(12000)->and($dati['metti_da_parte']['totale_scadenze'])->toBe(48000)
@@ -508,19 +511,19 @@ it('il conto del mese: le medie dei tre mesi interi, le fisse mensili, quanto me
 
 it('il conto del mese con meno di tre mesi di storico non ha medie (FL.19)', function () {
     [, $gettoni] = studioConFinanze();
-    $oggi = Carbon\CarbonImmutable::now('Europe/Rome')->startOfDay();
+    $oggi = CarbonImmutable::now('Europe/Rome')->startOfDay();
     $conto = alFinto('POST', '/v1/flow/conti', ['banca' => 'Banca Uno', 'nome' => 'Casa', 'tipo' => 'corrente', 'visibilita' => 'comune'], $gettoni['anna'])->json('data');
     alFinto('POST', '/v1/flow/movimenti', ['conto_id' => $conto['id'], 'data' => $oggi->startOfMonth()->subMonthsNoOverflow(2)->addDays(4)->format('Y-m-d'), 'importo' => 100000, 'descrizione' => 'Stipendio'], $gettoni['anna']);
 
     $dati = alFinto('GET', '/v1/flow/bilancio?visibilita=comune', null, $gettoni['anna'])->json('data');
     expect($dati['mesi_di_storico'])->toBe(2)->and($dati['entrate_al_mese'])->toBe(['importo' => null, 'origine' => 'rilevate', 'mesi' => 2])
         ->and($dati['spese_ogni_mese'])->toBe(['da_conti' => null, 'altre_spese_fisse' => 0, 'totale' => null, 'mesi' => 2])
-        ->and(Illuminate\Support\Arr::only($dati['nel_conto'], ['importo', 'conti_senza_saldo']))->toBe(['importo' => 0, 'conti_senza_saldo' => 1])->and($dati['ti_restano'])->toBeNull();
+        ->and(Arr::only($dati['nel_conto'], ['importo', 'conti_senza_saldo']))->toBe(['importo' => 0, 'conti_senza_saldo' => 1])->and($dati['ti_restano'])->toBeNull();
 });
 
 it('il conto del mese: nel_conto.andamento ricostruisce il saldo di fine mese dai movimenti, null se un conto non si può ricostruire, 0 senza conti (#3817)', function () {
     [, $gettoni] = studioConFinanze();
-    $oggi = Carbon\CarbonImmutable::now('Europe/Rome')->startOfDay();
+    $oggi = CarbonImmutable::now('Europe/Rome')->startOfDay();
     $mese = fn (int $indietro) => $oggi->startOfMonth()->subMonthsNoOverflow($indietro);
 
     $vuoto = alFinto('GET', '/v1/flow/bilancio?visibilita=comune', null, $gettoni['anna'])->json('data.nel_conto.andamento');
@@ -580,7 +583,7 @@ it('saldo e saldo_il si mandano in coppia e non nel futuro: uno solo è 422 sul 
 
 it('il conto del mese: l\'ultimo punto di andamento vale il saldo di un conto senza movimenti, i mesi prima sono null (#3817, zr-pm 22/11)', function () {
     [, $gettoni] = studioConFinanze();
-    $oggi = Carbon\CarbonImmutable::now('Europe/Rome')->startOfDay();
+    $oggi = CarbonImmutable::now('Europe/Rome')->startOfDay();
     alFinto('POST', '/v1/flow/conti', ['banca' => 'Banca Uno', 'nome' => 'Casa', 'tipo' => 'corrente', 'visibilita' => 'comune', 'saldo' => 5000, 'saldo_il' => $oggi->format('Y-m-d')], $gettoni['anna']);
 
     $conto = alFinto('GET', '/v1/flow/bilancio?visibilita=comune', null, $gettoni['anna'])->json('data.nel_conto');
@@ -592,7 +595,7 @@ it('il conto del mese: l\'ultimo punto di andamento vale il saldo di un conto se
 
 it('il conto del mese: con movimenti dopo la saldo_il nel_conto.importo e l\'ultimo punto di andamento sono lo stesso numero (#3817, zr-pm 22/11)', function () {
     [, $gettoni] = studioConFinanze();
-    $oggi = Carbon\CarbonImmutable::now('Europe/Rome')->startOfDay();
+    $oggi = CarbonImmutable::now('Europe/Rome')->startOfDay();
     $conto = alFinto('POST', '/v1/flow/conti', ['banca' => 'Banca Uno', 'nome' => 'Casa', 'tipo' => 'corrente', 'visibilita' => 'comune', 'saldo' => 5000, 'saldo_il' => $oggi->subDays(3)->format('Y-m-d')], $gettoni['anna'])->json('data');
     alFinto('POST', '/v1/flow/movimenti', ['conto_id' => $conto['id'], 'data' => $oggi->subDay()->format('Y-m-d'), 'importo' => 700, 'descrizione' => 'Dopo il saldo'], $gettoni['anna']);
     alFinto('POST', '/v1/flow/movimenti', ['conto_id' => $conto['id'], 'data' => $oggi->subDays(5)->format('Y-m-d'), 'importo' => 90, 'descrizione' => 'Prima del saldo'], $gettoni['anna']);
@@ -603,7 +606,7 @@ it('il conto del mese: con movimenti dopo la saldo_il nel_conto.importo e l\'ult
 
 it('il futuro: disponibile parte dallo stesso saldo di nel_conto.importo, il saldo più i movimenti dopo la saldo_il (#3817, zr-pm 22/11)', function () {
     [, $gettoni] = studioConFinanze();
-    $oggi = Carbon\CarbonImmutable::now('Europe/Rome')->startOfDay();
+    $oggi = CarbonImmutable::now('Europe/Rome')->startOfDay();
     $conto = alFinto('POST', '/v1/flow/conti', ['banca' => 'Banca Uno', 'nome' => 'Casa', 'tipo' => 'corrente', 'visibilita' => 'comune', 'saldo' => 5000, 'saldo_il' => $oggi->subDays(3)->format('Y-m-d')], $gettoni['anna'])->json('data');
     alFinto('POST', '/v1/flow/movimenti', ['conto_id' => $conto['id'], 'data' => $oggi->subDay()->format('Y-m-d'), 'importo' => 700, 'descrizione' => 'Dopo il saldo'], $gettoni['anna']);
 

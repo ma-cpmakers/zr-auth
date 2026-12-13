@@ -16,14 +16,14 @@ class ErroreApi extends RuntimeException
 
     /**
      * @param  list<array<string, string>>  $errori  nel 422 dati_non_validi: un elemento per valore rifiutato, con
-     *                                              `detail` e uno fra `pointer`, `parameter` e `header`
+     *                                               `detail` e uno fra `pointer`, `parameter` e `header`
      * @param  int|null  $riprovaFra  i secondi di `Retry-After` (429 troppe_richieste)
      * @param  array<string, int|float|string|bool|array<mixed>>  $estensioni  i membri estesi del problema (RFC 9457, §3.2), per
-     *                                                            nome, scalari o elenchi: oggi `limite` e `direzione` del 409
-     *                                                            `limite_raggiunto` di `board.schede.collegamenti.crea`, `schede` del
-     *                                                            409 `attese_aperte`, `liste_consentite` del 409
-     *                                                            `passaggio_non_consentito`, `limite` del 409 `lista_al_limite` e
-     *                                                            `voci_aperte` del 409 `checklist_incompleta` e `mancanti` del 403 `accettazione_richiesta`
+     *                                                                         nome, scalari o elenchi: oggi `limite` e `direzione` del 409
+     *                                                                         `limite_raggiunto` di `board.schede.collegamenti.crea`, `schede` del
+     *                                                                         409 `attese_aperte`, `liste_consentite` del 409
+     *                                                                         `passaggio_non_consentito`, `limite` del 409 `lista_al_limite` e
+     *                                                                         `voci_aperte` del 409 `checklist_incompleta` e `mancanti` del 403 `accettazione_richiesta`
      */
     public function __construct(
         public readonly int $stato,

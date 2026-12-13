@@ -1,5 +1,7 @@
 <?php
 
+use Zeiras\Auth\Testing\BackofficeFinto;
+
 // Sprint 36, PR G (#2014): workspace.elimina e workspace.eliminazione.elimina nel finto. Qui ciò che un frontend vede dal suo lato;
 // che le risposte e gli errori siano quelli del backoffice, byte per byte, lo prova il FintoTest del backoffice.
 
@@ -10,7 +12,7 @@
  */
 function conDueWorkspace(): array
 {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $anna = $finto->persona('anna@example.com', PASSWORD);
     $studio = $finto->workspace('Studio', $anna);
     $altro = $finto->workspace('Altro', $anna);
@@ -217,7 +219,7 @@ it('un invito a un workspace in eliminazione è 409 anche per una persona nuova,
 });
 
 it('io.workspace.crea accetta il colore (#2012, C.1): uno della palette, senza o null è neutral, fuori palette 422 su #/colore e non nasce niente', function () {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $finto->persona('anna@example.com', PASSWORD);
     $accesso = entraNelFinto('anna@example.com')['gettone']['gettone'];
 
@@ -242,7 +244,7 @@ it('io.workspace.crea accetta il colore (#2012, C.1): uno della palette, senza o
     expect(alFinto('GET', '/v1/io/workspace', gettone: $accesso)->json('data'))->toHaveCount(3);
 });
 
-it("eliminati con un valore che non va, anche vuoto, è 422 sul parametro con la stessa regola valore_non_ammesso (#2684)", function (string $valore) {
+it('eliminati con un valore che non va, anche vuoto, è 422 sul parametro con la stessa regola valore_non_ammesso (#2684)', function (string $valore) {
     [$studio, , , , , , $accesso] = conDueWorkspace();
 
     $risposta = alFinto('GET', "/v1/aziende/{$studio['azienda_id']}/workspace?eliminati={$valore}", gettone: $accesso);
@@ -255,7 +257,7 @@ it("eliminati con un valore che non va, anche vuoto, è 422 sul parametro con la
 })->with(['1', 'yes', 'maybe', '']);
 
 it("l'ultimo workspace non si lascia né si elimina: il detail è lo stesso per chi elimina e per chi esce, e rimanda al ripristino di oggi (#2684)", function () {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $anna = $finto->persona('anna@example.com', PASSWORD);
     $solo = $finto->workspace('Solo', $anna);
     $bruno = $finto->persona('bruno@example.com', PASSWORD, nome: 'Bruno');

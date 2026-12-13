@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Http\Client\Response;
 use Zeiras\Auth\Testing\BackofficeFinto;
 
 // #2596 (io.workspace.elimina) e #2598 (workspace.contenuti.mostra) nel finto. Qui ciò che un frontend vede dal suo lato; che le risposte e
@@ -48,7 +49,7 @@ it('io.workspace.elimina: la persona lascia il workspace con qualunque suo getto
 it('io.workspace.elimina risponde nell\'ordine del backoffice: il corpo (422), un workspace non suo (404), poi l\'ostacolo (409 col suo codice) (#2596)', function () {
     [, $studio, $accesso] = conUscita();
     $lascia = fn (string $chi, string $workspace, ?array $corpo = null) => alFinto('DELETE', "/v1/io/workspace/{$workspace}", $corpo, $accesso($chi));
-    $esito = fn (Illuminate\Http\Client\Response $risposta) => [$risposta->status(), $risposta->json('codice')];
+    $esito = fn (Response $risposta) => [$risposta->status(), $risposta->json('codice')];
 
     expect($lascia('carla', $studio['id'], ['x' => 1])->status())->toBe(422)
         // Un 404 uguale per un id inventato e per un workspace di cui non è membro.

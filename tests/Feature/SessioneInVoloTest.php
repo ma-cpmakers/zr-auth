@@ -3,6 +3,7 @@
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Manager;
 use Zeiras\Auth\Http\Middleware\ConGettone;
@@ -236,7 +237,6 @@ it('se la cache dei segni non risponde in scrittura, o rifiuta di scrivere, l\'i
         ->and(file_exists($this->cartellaSessioni.'/'.$idAda))->toBeTrue();
 })->with(['la scrittura lancia' => ['lancia'], 'la scrittura torna falso' => ['falso']]);
 
-
 /**
  * La risposta tardiva di una persona con quell'email (#2157): il contesto della riga di log «scartata la risposta tardiva».
  *
@@ -248,7 +248,7 @@ function contestoDellaRigaScartata(string $email): array
     $cookie = cookieDellaSessione($risposta);
     $grace = ['id' => null, 'cookie' => null];
     registraLaRichiestaLenta($cookie, $grace);
-    $gestore = Illuminate\Support\Facades\Log::channel('prova')->getLogger()->getHandlers()[0];
+    $gestore = Log::channel('prova')->getLogger()->getHandlers()[0];
     $gestore->clear();
 
     test()->withUnencryptedCookie(config('session.cookie'), $cookie)->get('/lenta')->assertOk();
@@ -291,7 +291,7 @@ it('la persona è quella con cui la richiesta è partita: una lenta che chiude l
 
         return ['lenta' => true];
     });
-    $gestore = Illuminate\Support\Facades\Log::channel('prova')->getLogger()->getHandlers()[0];
+    $gestore = Log::channel('prova')->getLogger()->getHandlers()[0];
     $gestore->clear();
 
     test()->withUnencryptedCookie(config('session.cookie'), $cookie)->get('/lenta')->assertOk();
@@ -317,7 +317,7 @@ function contestoDiUnIngressoTardivo(string $iniziale, ?string $entra): array
 
         return ['lenta' => true];
     });
-    $gestore = Illuminate\Support\Facades\Log::channel('prova')->getLogger()->getHandlers()[0];
+    $gestore = Log::channel('prova')->getLogger()->getHandlers()[0];
     $gestore->clear();
 
     test()->withUnencryptedCookie(config('session.cookie'), $cookie)->get('/lenta')->assertOk();
@@ -392,7 +392,7 @@ function contestoDiUnaRichiestaACessioneChiusa(string $email): array
     test()->withUnencryptedCookie(config('session.cookie'), $cookie)->post('/esci-persona')->assertOk();
     expect(Sessione::eChiusa($id))->toBeTrue();
 
-    $gestore = Illuminate\Support\Facades\Log::channel('prova')->getLogger()->getHandlers()[0];
+    $gestore = Log::channel('prova')->getLogger()->getHandlers()[0];
     $gestore->clear();
 
     test()->withUnencryptedCookie(config('session.cookie'), $cookie)->get('/apri-sessione')->assertOk();

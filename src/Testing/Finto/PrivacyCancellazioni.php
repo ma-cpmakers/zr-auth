@@ -2,6 +2,7 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Carbon\CarbonImmutable;
 use Closure;
 
 /**
@@ -13,7 +14,7 @@ use Closure;
  */
 trait PrivacyCancellazioni
 {
-    /** @var array<string, array{persona: string, richiesta_il: \Carbon\CarbonImmutable, confermata: bool, lingua: ?string}> per codice */
+    /** @var array<string, array{persona: string, richiesta_il: CarbonImmutable, confermata: bool, lingua: ?string}> per codice */
     private array $cancellazioniPrivacy = [];
 
     /** @var array<string, string> l'ultimo codice emesso per un'email (normalizzata), come l'avrebbe letto la persona nell'email */
