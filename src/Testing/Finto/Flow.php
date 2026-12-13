@@ -33,6 +33,9 @@ trait Flow
 
     private const FLOW_FISSE_TETTO = 100;
 
+    /** Il tetto di `totale` di flow.movimenti.elenca (#4834): oltre vale 10.000 con `totale_almeno`. */
+    private const FLOW_TETTO_DEL_TOTALE = 10000;
+
     /** Il tetto dei movimenti vivi di un conto e di una vista (#4018, zr-pm-74 19/11) e le date ammesse di un movimento (#4019). */
     private const FLOW_MOVIMENTI_TETTO_CONTO = 50000;
 
@@ -819,24 +822,50 @@ trait Flow
             $firma[] = (string) $grezzi['escluso_origine'];
         }
 
-        $lista = 'flow.movimenti.elenca|'.json_encode($firma, JSON_UNESCAPED_UNICODE);
+        // Come `escluso_origine` (#4834): `senza_categoria` entra nella firma solo se c'è, e un cursore dato prima resta valido.
+        if (isset($grezzi['senza_categoria']) && is_scalar($grezzi['senza_categoria'])) {
+            $firma[] = 'senza_categoria:'.($grezzi['senza_categoria'] === 'true' ? '1' : '0');
+        }
 
-        return $this->pagina(
+        $lista = 'flow.movimenti.elenca|'.json_encode($firma, JSON_UNESCAPED_UNICODE);
+        $conta = 0;
+
+        $risposta = $this->pagina(
             $richiesta,
             $lista,
             'id',
-            fn () => $this->movimentiDellaVistaFlow($chi, [
-                'visibilita' => (string) $grezzi['visibilita'], 'conto' => $grezzi['conto'] ?? null, 'categoria' => $grezzi['categoria'] ?? null, 'da' => $grezzi['da'] ?? null, 'a' => $grezzi['a'] ?? null,
-                'escluso' => isset($grezzi['escluso']) ? $grezzi['escluso'] === 'true' : null,
-                'escluso_origine' => $grezzi['escluso_origine'] ?? null,
-            ], null),
+            function () use ($chi, $grezzi, &$conta) {
+                $voci = $this->movimentiDellaVistaFlow($chi, [
+                    'visibilita' => (string) $grezzi['visibilita'], 'conto' => $grezzi['conto'] ?? null, 'categoria' => $grezzi['categoria'] ?? null, 'da' => $grezzi['da'] ?? null, 'a' => $grezzi['a'] ?? null,
+                    'escluso' => isset($grezzi['escluso']) ? $grezzi['escluso'] === 'true' : null,
+                    'escluso_origine' => $grezzi['escluso_origine'] ?? null,
+                    'senza_categoria' => isset($grezzi['senza_categoria']) ? $grezzi['senza_categoria'] === 'true' : null,
+                ], null);
+                $conta = count($voci);
+
+                return $voci;
+            },
             fn (array $voce) => [$voce['data'], $voce['id']],
             fn (string $id) => isset($this->flow['movimenti'][$id]) && $this->flow['movimenti'][$id]['workspace'] === $chi['workspace'] ? [$this->flow['movimenti'][$id]['data'], $id] : null,
             true,
             self::LIMITE_MASSIMO,
             null,
-            $this->regoleDeiFiltriFlow(false) + $this->estraneiFlow($grezzi, ['limite', 'cursore', ...$filtri, 'escluso_origine']),
+            $this->regoleDeiFiltriFlow(false) + [
+                'senza_categoria' => ['bail', 'sometimes', 'string', Rule::in(['true', 'false']), 'prohibits:categoria'],
+                'totale' => ['bail', 'sometimes', 'string', Rule::in(['true', 'false'])],
+            ] + $this->estraneiFlow($grezzi, ['limite', 'cursore', ...$filtri, 'escluso_origine', 'senza_categoria', 'totale']),
         );
+
+        // `totale=true` (#4834): i movimenti che rispondono ai filtri, qualunque `limite` e cursore, al più 10.000 (`totale_almeno`); senza, nessuno dei due campi.
+        if (($grezzi['totale'] ?? null) === 'true') {
+            $risposta[1]['totale'] = min($conta, self::FLOW_TETTO_DEL_TOTALE);
+
+            if ($conta > self::FLOW_TETTO_DEL_TOTALE) {
+                $risposta[1]['totale_almeno'] = true;
+            }
+        }
+
+        return $risposta;
     }
 
     /**
@@ -1142,7 +1171,7 @@ trait Flow
      * nell'altra vista dà una lista vuota. `$cercato` è il testo già normalizzato, o null.
      *
      * @param  array{persona: string, workspace: string}  $chi
-     * @param  array{visibilita: string, conto: mixed, categoria: mixed, da: mixed, a: mixed, escluso: mixed, escluso_origine: mixed}  $filtri
+     * @param  array{visibilita: string, conto: mixed, categoria: mixed, da: mixed, a: mixed, escluso: mixed, escluso_origine: mixed, senza_categoria?: bool|null}  $filtri
      * @return list<array<string, mixed>>
      */
     private function movimentiDellaVistaFlow(array $chi, array $filtri, ?string $cercato): array
@@ -1162,6 +1191,7 @@ trait Flow
                 || ($filtri['a'] !== null && $movimento['data'] > $filtri['a'])
                 || ($filtri['escluso'] !== null && $movimento['escluso'] !== $filtri['escluso'])
                 || ($filtri['escluso_origine'] !== null && ! ($movimento['escluso'] && ($movimento['escluso_origine'] ?? 'manuale') === $filtri['escluso_origine']))
+                || (($filtri['senza_categoria'] ?? null) !== null && ($movimento['categoria_id'] === null) !== $filtri['senza_categoria'])
                 || ($cercato !== null && ! str_contains(FlowCategorie::normalizza($movimento['descrizione']).'|'.FlowCategorie::normalizza($movimento['nota'] ?? ''), $cercato))) {
                 continue;
             }
