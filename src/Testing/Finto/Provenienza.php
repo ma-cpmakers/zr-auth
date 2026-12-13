@@ -2,6 +2,8 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Carbon\CarbonImmutable;
+
 /**
  * Da dove una persona ha fatto un accesso (#2212), come App\Provenienza del backoffice: dai due header firmati del client (`Zr-Agente`, `Zr-Luogo`) il browser e il sistema ridotti,
  * la città e il paese. Mai lo user-agent intero né l'IP; un valore che non torna dà null e l'accesso riesce lo stesso.
@@ -17,7 +19,7 @@ trait Provenienza
     /**
      * Le chiavi di un accesso nuovo: browser e sistema, città e paese, e l'ultimo uso, che alla nascita è adesso.
      *
-     * @return array{browser: ?string, sistema: ?string, luogo_citta: ?string, luogo_paese: ?string, ultimo_uso_il: \Carbon\CarbonImmutable}
+     * @return array{browser: ?string, sistema: ?string, luogo_citta: ?string, luogo_paese: ?string, ultimo_uso_il: CarbonImmutable}
      */
     private function provenienzaDellaRichiesta(): array
     {

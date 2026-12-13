@@ -2,12 +2,14 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
  * I workspace dei clienti nel backoffice finto (#3255, F3.1, F3.8): `staff.workspace.elenca` e `staff.workspace.ricerca.crea`, per il frontend dello staff (zr-superadmin). Le regole sono
+ *
  * quelle di `Staff`: il client firmato, il gettone dello staff, il ruolo (superadmin e supporto), il perimetro `solo_uat` (i workspace il cui proprietario ha un'email `uat+*@castroandpartners.com`).
  * Il termine di ricerca non sta nell'URL: `q`, `nome`, `indirizzo` e `azienda` nella query sono 422 sul parametro. Leggere conta nel tetto delle pagine letture e non scrive nel registro dello staff.
  * La scheda (#3256, F3b) aggiunge `consumi`, `eliminazione` e `fatturazione` e, a differenza dell'elenco, lascia una riga nel registro dello staff; la apre anche la fatturazione. Il finto non ha prenotazioni di Bookings: `prenotazioni_n` è 0.
@@ -20,10 +22,10 @@ trait StaffWorkspace
     /** I valori di `ordina` di staff.workspace.elenca e della sua ricerca (#4299): il segno `-` è la direzione, `-creato_il` l'ordine di sempre. */
     private const ORDINI_DEI_WORKSPACE = ['azienda', '-creato_il'];
 
-    /** @var array<string, array{motivo: string, nota: ?string, dal: \Carbon\CarbonImmutable}> la sospensione viva dello staff (#3261), per workspace */
+    /** @var array<string, array{motivo: string, nota: ?string, dal: CarbonImmutable}> la sospensione viva dello staff (#3261), per workspace */
     private array $sospensioniWorkspace = [];
 
-    /** @var array<string, \Carbon\CarbonImmutable> quando è nato ogni workspace, per workspace */
+    /** @var array<string, CarbonImmutable> quando è nato ogni workspace, per workspace */
     private array $workspaceCreatoIl = [];
 
     /** @var array<string, string> il workspace che ha lasciato ogni indirizzo (#3257), per indirizzo: non si riassegna a nessun altro */
@@ -645,8 +647,8 @@ trait StaffWorkspace
         ];
     }
 
-    private function creatoIlDelWorkspace(string $id): \Carbon\CarbonImmutable
+    private function creatoIlDelWorkspace(string $id): CarbonImmutable
     {
-        return $this->workspaceCreatoIl[$id] ?? \Carbon\CarbonImmutable::parse('2026-01-01T00:00:00.000Z');
+        return $this->workspaceCreatoIl[$id] ?? CarbonImmutable::parse('2026-01-01T00:00:00.000Z');
     }
 }

@@ -4,7 +4,6 @@ namespace Zeiras\Auth\Testing\Finto;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Gli Sprint di Scrum del backoffice finto (#4615, zr-project R-35): project.progetti.sprint.*. Stanno nel progetto, in `sprint`,

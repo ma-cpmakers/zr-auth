@@ -1,12 +1,14 @@
 <?php
 
+use Zeiras\Auth\Testing\BackofficeFinto;
+
 // #3366: il ruolo `ospite` nel finto, «solo visualizzazione». Qui ciò che un frontend vede dal suo lato; che le risposte e gli errori siano quelli del
 // backoffice, byte per byte, lo prova il FintoTest del backoffice.
 
 /** Un workspace con la proprietaria Anna, Bruno ospite e il gettone di ognuno: [finto, studio, anna, bruno, gettone di Anna, gettone di Bruno]. */
 function conLOspite(): array
 {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $anna = $finto->persona('anna@example.com', PASSWORD, nome: 'Anna');
     $studio = $finto->workspace('Studio di Anna', $anna);
     $bruno = $finto->persona('bruno@example.com', PASSWORD, nome: 'Bruno');

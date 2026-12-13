@@ -316,8 +316,7 @@ it('il CSV dell\'elenco rispetta i filtri; una esportazione finisce fallita oltr
     $fallita = Api::staff($sara)->get("/v1/staff/esportazioni/{$quarta['id']}")['data'];
 
     expect($fallita)->toMatchArray(['stato' => 'fallita', 'errore' => 'esportazione_troppo_grande', 'dimensione_byte' => null])
-        ->and(esitoUtentiStaff(fn () => Api::staff($sara)->scaricaConPost("/v1/staff/esportazioni/{$quarta['id']}/scaricamento")))->toBe([409, 'esportazione_non_disponibile'])
-        ;
+        ->and(esitoUtentiStaff(fn () => Api::staff($sara)->scaricaConPost("/v1/staff/esportazioni/{$quarta['id']}/scaricamento")))->toBe([409, 'esportazione_non_disponibile']);
 });
 
 it('i due tetti: 30 azioni sensibili all\'ora senza riga oltre, 300 pagine di lettura con Retry-After e una riga; per persona, non per gettone (F2.11)', function () {

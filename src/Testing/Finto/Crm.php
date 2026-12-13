@@ -640,7 +640,7 @@ trait Crm
      *
      * @return list<array<string, mixed>>
      */
-    private function raccogliendoPersonaCrm(string $id, \Closure $lavoro): array
+    private function raccogliendoPersonaCrm(string $id, Closure $lavoro): array
     {
         $prima = $this->raccoltaPersonaCrm;
         $this->raccoltaPersonaCrm = ['id' => $id, 'voci' => []];

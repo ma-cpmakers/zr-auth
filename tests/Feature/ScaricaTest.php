@@ -1,8 +1,10 @@
 <?php
 
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\PumpStream;
 use GuzzleHttp\Psr7\Response as RispostaPsr;
 use GuzzleHttp\Psr7\Utils;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -350,9 +352,8 @@ it('la chiamata ha un tempo massimo dichiarato, e la lettura lo rispetta (S.4)',
     expect(fn () => iterator_to_array($file->blocchi(1), false))->toThrow(BackofficeNonRisponde::class);
 });
 
-
 it('una lettura che cade o scade a metà è BackofficeNonRisponde, e il flusso si chiude (S.4)', function () {
-    $cade = new GuzzleHttp\Psr7\PumpStream(fn () => throw new RuntimeException('Unable to read from stream'));
+    $cade = new PumpStream(fn () => throw new RuntimeException('Unable to read from stream'));
     Http::swap(new Factory);
     Http::fake(['*' => fn () => Create::promiseFor(new RispostaPsr(200, ['Content-Type' => 'text/csv'], $cade))]);
     apriSessione();
@@ -363,12 +364,12 @@ it('una lettura che cade o scade a metà è BackofficeNonRisponde, e il flusso s
 });
 
 it('un errore dopo il primo byte non accoda la pagina d\'errore al file: finisce nel log e il file finisce lì (S.4)', function () {
-    $cade = new GuzzleHttp\Psr7\PumpStream(fn () => throw new RuntimeException('Unable to read from stream'));
+    $cade = new PumpStream(fn () => throw new RuntimeException('Unable to read from stream'));
     Http::swap(new Factory);
     Http::fake(['*' => fn () => Create::promiseFor(new RispostaPsr(200, ['Content-Type' => 'text/csv'], $cade))]);
     apriSessione();
     $segnalati = [];
-    app()->instance(Illuminate\Contracts\Debug\ExceptionHandler::class, new class($segnalati) implements Illuminate\Contracts\Debug\ExceptionHandler
+    app()->instance(ExceptionHandler::class, new class($segnalati) implements ExceptionHandler
     {
         public function __construct(public array &$segnalati) {}
 

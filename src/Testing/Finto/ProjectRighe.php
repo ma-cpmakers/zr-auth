@@ -2,6 +2,7 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Client\Request;
 use Illuminate\Validation\Rule;
@@ -357,7 +358,7 @@ trait ProjectRighe
             'al' => [...$giorno, 'after_or_equal:dal', function (string $attributo, mixed $al, Closure $rifiuta) use ($query) {
                 $dal = $query['dal'] ?? null;
 
-                if (is_string($dal) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $dal) === 1 && $al >= \Carbon\CarbonImmutable::parse($dal)->addYears(3)->toDateString()) {
+                if (is_string($dal) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $dal) === 1 && $al >= CarbonImmutable::parse($dal)->addYears(3)->toDateString()) {
                     $this->testi->dichiara($attributo, 'fuori_intervallo');
                     $rifiuta('regole.intervallo_di_anni')->translate(['attribute' => $attributo, 'anni' => 3]);
                 }

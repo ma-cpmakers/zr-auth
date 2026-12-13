@@ -2,7 +2,9 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -41,13 +43,13 @@ trait Staff
     /** @var array<string, array<string, mixed>> le persone dello staff per id */
     private array $righeStaff = [];
 
-    /** @var array<string, array{staff: string, scade_il: \Carbon\CarbonImmutable, consumato: bool}> gli inviti per segreto */
+    /** @var array<string, array{staff: string, scade_il: CarbonImmutable, consumato: bool}> gli inviti per segreto */
     private array $invitiStaff = [];
 
-    /** @var array<string, array{staff: string, scade_il: \Carbon\CarbonImmutable, errori: int, ip: string}> le sfide del secondo passo per id */
+    /** @var array<string, array{staff: string, scade_il: CarbonImmutable, errori: int, ip: string}> le sfide del secondo passo per id */
     private array $sfideStaff = [];
 
-    /** @var array<string, array{staff: string, tipo: string, creato_il: \Carbon\CarbonImmutable, ultima: \Carbon\CarbonImmutable, chiuso: bool, errori: int}> i gettoni dello staff */
+    /** @var array<string, array{staff: string, tipo: string, creato_il: CarbonImmutable, ultima: CarbonImmutable, chiuso: bool, errori: int}> i gettoni dello staff */
     private array $gettoniStaff = [];
 
     /** @var list<array<string, mixed>> il registro dello staff, dalla prima riga */
@@ -69,7 +71,7 @@ trait Staff
     public function staffDi(array $persona, string $ruolo = 'superadmin', bool $conTotp = true, bool $soloUat = false, ?array $creataDa = null): array
     {
         if (! in_array($ruolo, self::RUOLI_DELLO_STAFF, true)) {
-            throw new InvalidArgumentException("Il ruolo dello staff è ".implode(', ', self::RUOLI_DELLO_STAFF)." e non «{$ruolo}».");
+            throw new InvalidArgumentException('Il ruolo dello staff è '.implode(', ', self::RUOLI_DELLO_STAFF)." e non «{$ruolo}».");
         }
 
         $utente = (string) ($persona['id'] ?? throw new InvalidArgumentException('La persona dello staff è una persona() del finto.'));
@@ -141,7 +143,7 @@ trait Staff
     public function staffDaiDomini(array $domini, string $ruolo = 'supporto'): self
     {
         if (! in_array($ruolo, self::RUOLI_DELLO_STAFF, true)) {
-            throw new InvalidArgumentException("Il ruolo dello staff è ".implode(', ', self::RUOLI_DELLO_STAFF)." e non «{$ruolo}».");
+            throw new InvalidArgumentException('Il ruolo dello staff è '.implode(', ', self::RUOLI_DELLO_STAFF)." e non «{$ruolo}».");
         }
 
         $this->dominiDelloStaff = array_map('strtolower', $domini);
@@ -400,7 +402,7 @@ trait Staff
         $scade = now()->getTimestamp() + self::SECONDI_DELL_INGRESSO;
         $this->ingressi[$codice] = ['accesso' => $chi['accesso'], 'workspace' => null, 'app' => 'admin', 'sfida' => (string) $campi['sfida'], 'scade' => $scade, 'staff' => true];
 
-        return [201, ['data' => ['codice' => $codice, 'ritorno' => $ritorno, 'scade_il' => self::iso(\Carbon\CarbonImmutable::createFromTimestampUTC($scade))]]];
+        return [201, ['data' => ['codice' => $codice, 'ritorno' => $ritorno, 'scade_il' => self::iso(CarbonImmutable::createFromTimestampUTC($scade))]]];
     }
 
     /**
@@ -709,6 +711,7 @@ trait Staff
 
     /**
      * staff.utenti.conteggi.mostra (#2995): quante persone, per stato, solo numeri. `in_eliminazione` ha chiesto di eliminare l'account (io.elimina); il finto non anonimizza, quindi nessuna
+     *
      * persona esce dal conto. Superadmin e supporto; una persona `solo_uat` conta le persone `uat+*@castroandpartners.com`.
      *
      * @return array{int, array<string, mixed>}
@@ -727,6 +730,7 @@ trait Staff
 
     /**
      * staff.workspace.conteggi.mostra (#2995): quanti workspace, per stato, solo numeri. `in_eliminazione` ha l'eliminazione programmata viva. Una persona `solo_uat` conta i workspace
+     *
      * il cui proprietario ha un'email `uat+*@castroandpartners.com`, non quelli con lo slug `uat-`.
      *
      * @return array{int, array<string, mixed>}
@@ -1002,8 +1006,8 @@ trait Staff
         return [$gettone, $staff];
     }
 
-    /** @param  array{creato_il: \Carbon\CarbonImmutable, ultima: \Carbon\CarbonImmutable, tipo: string}  $riga */
-    private function scadenzaDelGettoneDelloStaff(array $riga): \Carbon\CarbonImmutable
+    /** @param  array{creato_il: CarbonImmutable, ultima: CarbonImmutable, tipo: string}  $riga */
+    private function scadenzaDelGettoneDelloStaff(array $riga): CarbonImmutable
     {
         if ($riga['tipo'] === 'enrolment') {
             return $riga['creato_il']->addMinutes(15);
@@ -1329,8 +1333,8 @@ trait Staff
                 && (! isset($filtri['bersaglio_tipo']) || $riga['bersaglio_tipo'] === $filtri['bersaglio_tipo'])
                 && (! isset($filtri['bersaglio_id']) || $riga['bersaglio_id'] === strtolower($filtri['bersaglio_id']))
                 && (! isset($filtri['azione']) || $riga['azione'] === $filtri['azione'])
-                && (! isset($filtri['dal']) || $riga['quando']->gte(\Illuminate\Support\Carbon::parse($filtri['dal'])))
-                && (! isset($filtri['al']) || $riga['quando']->lte(\Illuminate\Support\Carbon::parse($filtri['al'])));
+                && (! isset($filtri['dal']) || $riga['quando']->gte(Carbon::parse($filtri['dal'])))
+                && (! isset($filtri['al']) || $riga['quando']->lte(Carbon::parse($filtri['al'])));
         }));
     }
 

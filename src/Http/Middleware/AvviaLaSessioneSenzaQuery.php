@@ -2,6 +2,7 @@
 
 namespace Zeiras\Auth\Http\Middleware;
 
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Session\Middleware\StartSession;
@@ -21,7 +22,7 @@ use Zeiras\Auth\Sessione;
  */
 class AvviaLaSessioneSenzaQuery extends StartSession
 {
-    /** @param  \Illuminate\Contracts\Session\Session  $session */
+    /** @param  Session  $session */
     protected function storeCurrentUrl(Request $request, $session)
     {
         $rotta = $request->route();

@@ -15,6 +15,16 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, xml, sqlite3, pdo_sqlite, openssl
           coverage: none
+      # Cache di composer: il pacchetto non ha composer.lock, la chiave e' composer.json; il run risolve comunque le dipendenze (update).
+      - name: Cache di Composer
+        id: composer-cache
+        run: |
+          echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+          echo "impronta=composer-${RUNNER_OS}-$(sha256sum composer.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ steps.composer-cache.outputs.impronta }}
       - name: composer.json valido
         run: composer validate --strict
       # Pacchetto pubblico: un segreto qui dentro e' pubblicato. Il controllo e' grezzo apposta, e si lancia anche in locale.
@@ -26,5 +36,11 @@ jobs:
       # Libreria: nessun composer.lock nel repo, le dipendenze si risolvono a ogni run.
       - name: Dipendenze
         run: composer update --no-interaction --no-progress --prefer-dist
+      # Come nel backoffice: lo stile e i tipi prima dei test. PHPStan al livello 5 con una baseline degli errori di oggi (phpstan-baseline.neon):
+      # un errore nuovo la rompe, e la baseline non si allarga per fare passare un errore.
+      - name: Stile (Pint)
+        run: vendor/bin/pint --test
+      - name: Analisi statica (PHPStan)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
       - name: Pest (Testbench, SQLite in memoria)
         run: vendor/bin/pest

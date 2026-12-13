@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - src/
+        - config/
+    # Limite: la baseline non ha i conti e le voci non usciti non sono un errore, perché i trait del finto danno conti diversi; un messaggio nuovo esce.
+    reportUnmatchedIgnoredErrors: false

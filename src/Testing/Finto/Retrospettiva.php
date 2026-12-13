@@ -2,6 +2,7 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 
 /**
@@ -15,7 +16,7 @@ use Illuminate\Http\Client\Request;
  */
 trait Retrospettiva
 {
-    /** @var array<string, list<array{utente_id: string, creato_il: \Carbon\CarbonImmutable}>> i voti di ogni scheda, in ordine di voto; il voto tolto esce */
+    /** @var array<string, list<array{utente_id: string, creato_il: CarbonImmutable}>> i voti di ogni scheda, in ordine di voto; il voto tolto esce */
     private array $voti = [];
 
     /**

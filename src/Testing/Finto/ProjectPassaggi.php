@@ -157,7 +157,7 @@ trait ProjectPassaggi
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $this->passaggioDelWorkspace($chi['workspace'], $id);
 
-        return $this->conIdempotenza($richiesta, 'project.passaggi.annullamento.crea:'.strtolower($id), $chi, $corpo, function () use ($chi, $corpo, $id) {
+        return $this->conIdempotenza($richiesta, 'project.passaggi.annullamento.crea:'.strtolower($id), $chi, $corpo, function () use ($chi, $id) {
             $passaggio = $this->passaggioDelWorkspace($chi['workspace'], $id);
 
             if ($passaggio['fatto_da'] !== $chi['persona']) {

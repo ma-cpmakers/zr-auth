@@ -1,13 +1,17 @@
 <?php
 
+use Illuminate\Http\Client\Response;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 use Zeiras\Auth\Api;
+use Zeiras\Auth\Errori\ErroreApi;
 use Zeiras\Auth\Errori\GettoneRifiutato;
 use Zeiras\Auth\Errori\IndirizzoNonSicuro;
 use Zeiras\Auth\Http\Middleware\ConGettone;
 use Zeiras\Auth\Ingresso;
 use Zeiras\Auth\Sessione;
 use Zeiras\Auth\Testing\BackofficeFinto;
+use Zeiras\Auth\ZrAuthServiceProvider;
 
 // A1.x di #3445 (per zr-superadmin): l'ingresso dello staff con il login normale di Zeiras, dal lato del modulo. `Ingresso::versoStaff()` manda a
 // `ZR_HOME_URL/ingresso/staff`, il ritorno (lo stesso ricevitore degli altri ingressi) scambia il codice di `ingressi.staff.crea` col verificatore e apre
@@ -48,7 +52,7 @@ function fintoDelloStaffSso(): BackofficeFinto
  * backoffice dà, con `codice` e `state`. Torna la risposta di ingressi.staff.crea e l'indirizzo a cui il browser va.
  *
  * @param  array<string, string>  $partenza  la query della partenza
- * @return array{Illuminate\Http\Client\Response, string}
+ * @return array{Response, string}
  */
 function giroDelloStaff(string $email, array $partenza): array
 {
@@ -194,7 +198,7 @@ it('il finto: i metodi del vecchio ingresso valgono solo per le persone di prova
     $esito = function (Closure $chiamata) {
         try {
             $chiamata();
-        } catch (Zeiras\Auth\Errori\ErroreApi $errore) {
+        } catch (ErroreApi $errore) {
             return [$errore->stato, $errore->codice];
         }
 
@@ -224,8 +228,8 @@ it('entraStaff tiene la pagina ricordata dalla guardia: chi scade su /staff e ri
 it('su admin il ricevitore c\'è solo in GET: il POST di «Accedi come» non è registrato; negli altri frontend sì (#3445)', function () {
     $registra = function (string $app): array {
         config(['zr-auth.app' => $app]);
-        app('router')->setRoutes(new Illuminate\Routing\RouteCollection);
-        (new Zeiras\Auth\ZrAuthServiceProvider(app()))->boot();
+        app('router')->setRoutes(new RouteCollection);
+        (new ZrAuthServiceProvider(app()))->boot();
 
         return collect(app('router')->getRoutes()->getRoutes())->map(fn ($r) => (string) $r->getName())->all();
     };

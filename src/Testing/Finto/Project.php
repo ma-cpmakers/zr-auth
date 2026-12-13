@@ -23,20 +23,20 @@ trait Project
     use ProjectConsuntivi;
     use ProjectCosti;
     use ProjectCronologia;
+    use ProjectDomini;
     use ProjectMonitoraggio;
     use ProjectPassaggi;
     use ProjectRaci;
-    use ProjectRiepilogo;
     use ProjectRegistrazioni;
-    use ProjectScrum;
-    use ProjectDomini;
-    use ProjectTolleranze;
-    use ProjectRilasci;
-    use ProjectSprint;
     use ProjectRetrospettiva;
     use ProjectRevisione;
+    use ProjectRiepilogo;
+    use ProjectRilasci;
+    use ProjectScrum;
+    use ProjectSprint;
     use ProjectSprintLetture;
     use ProjectStime;
+    use ProjectTolleranze;
     use ProjectVoci;
 
     /** Le scelte di un workspace che non ne ha mai fatte (App\Models\Project\Impostazioni::PARTENZA). */

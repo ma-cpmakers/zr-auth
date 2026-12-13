@@ -1,8 +1,11 @@
 <?php
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Zeiras\Auth\Persona;
 use Zeiras\Auth\Sessione;
+use Zeiras\Auth\ZrAuthServiceProvider;
 
 // #2136: la difesa comune «Resta poi Salva». Una scrittura partita da una scheda rimasta ferma su A, dopo che B è entrato nello
 // stesso browser (la stessa sessione), non passa col nome di B. La pagina dice di chi è con `X-Zr-Persona` (Persona::impronta()).
@@ -295,24 +298,24 @@ it('un valore che non si legge nella config non lo spegne nemmeno nel middleware
 
 // PD.3, l'avvio: il provider chiama l'avviso da sé (il log di prova è quello dell'app di questo test, già avviata spenta).
 it('all\'avvio, col controllo spento, il pacchetto scrive l\'avviso nel log', function () {
-    $gestori = Illuminate\Support\Facades\Log::channel('prova')->getLogger()->getHandlers();
+    $gestori = Log::channel('prova')->getLogger()->getHandlers();
 
     expect($gestori[0]->hasWarningThatContains('ZR_AUTH_PERSONA_CONTROLLO'))->toBeTrue();
 });
 
 // PD.3
 it('spento, il pacchetto lo scrive nel log una volta, col nome della variabile e senza dati', function () {
-    Illuminate\Support\Facades\Cache::flush();
-    Illuminate\Support\Facades\Log::spy();
+    Cache::flush();
+    Log::spy();
     config(['zr-auth.persona.controllo' => false]);
     apriSessione();
 
-    $provider = new Zeiras\Auth\ZrAuthServiceProvider(app());
+    $provider = new ZrAuthServiceProvider(app());
     $provider->avvisaSeSpento();
     $provider->avvisaSeSpento();
     $this->postJson('/persona/scrive')->assertOk();
 
-    Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->once()->withArgs(function (string $messaggio, array $contesto = []): bool {
+    Log::shouldHaveReceived('warning')->once()->withArgs(function (string $messaggio, array $contesto = []): bool {
         return str_contains($messaggio, 'ZR_AUTH_PERSONA_CONTROLLO')
             && $contesto === []
             && ! str_contains($messaggio, 'anna@example.com')
@@ -321,13 +324,13 @@ it('spento, il pacchetto lo scrive nel log una volta, col nome della variabile e
 });
 
 it('acceso, il pacchetto non scrive niente nel log', function () {
-    Illuminate\Support\Facades\Cache::flush();
-    Illuminate\Support\Facades\Log::spy();
+    Cache::flush();
+    Log::spy();
     config(['zr-auth.persona.controllo' => true]);
 
-    (new Zeiras\Auth\ZrAuthServiceProvider(app()))->avvisaSeSpento();
+    (new ZrAuthServiceProvider(app()))->avvisaSeSpento();
 
-    Illuminate\Support\Facades\Log::shouldNotHaveReceived('warning');
+    Log::shouldNotHaveReceived('warning');
 });
 
 // PD.4
@@ -402,4 +405,3 @@ it('l\'impronta nella query non vale: mai un dato nell\'indirizzo', function () 
 
     expect(scritture())->toBe(0);
 });
-

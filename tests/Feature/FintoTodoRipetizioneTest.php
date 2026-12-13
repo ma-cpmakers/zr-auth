@@ -1,12 +1,14 @@
 <?php
 
+use Zeiras\Auth\Testing\BackofficeFinto;
+
 // #2610 #2922 (zr-board #2459, #2458): l'indirizzo e la ripetizione del to-do nel finto, e la prossima occorrenza che nasce al completamento. Che le risposte
 // e gli errori siano quelli del backoffice lo prova il FintoTest del backoffice.
 
 /** Un workspace con `pm` attiva e il gettone di Anna. */
 function annaConIlTodoNelFinto(): string
 {
-    $finto = Zeiras\Auth\Testing\BackofficeFinto::attiva();
+    $finto = BackofficeFinto::attiva();
     $anna = $finto->persona('anna@example.com', PASSWORD, 'Anna');
     $studio = $finto->workspace('Studio', $anna);
     $finto->attivaApp($studio, 'pm');

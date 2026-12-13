@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Str;
 use Zeiras\Auth\Testing\BackofficeFinto;
 
 // #3321: il finto di io.fornitori.nascosti.* (le aziende che la persona nasconde dalla cornice di cliente). Che le risposte e gli errori siano quelli del
@@ -54,7 +55,7 @@ it('io.fornitori.nascosti: senza una relazione da cliente è 404 non_trovato; il
     $titolare = $finto->persona('altri@example.com', PASSWORD, nome: 'Altri');
     $estraneo = $finto->workspace('Studio Estraneo', $titolare);
 
-    foreach ([$estraneo['id'], strtolower((string) Illuminate\Support\Str::ulid())] as $id) {
+    foreach ([$estraneo['id'], strtolower((string) Str::ulid())] as $id) {
         expect(esito(alFinto('POST', '/v1/io/fornitori/nascosti', ['workspace_id' => $id], $cora)))->toBe([404, 'non_trovato'])
             ->and(esito(alFinto('DELETE', '/v1/io/fornitori/nascosti/'.$id, gettone: $cora)))->toBe([404, 'non_trovato']);
     }

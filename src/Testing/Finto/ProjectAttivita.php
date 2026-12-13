@@ -3,7 +3,6 @@
 namespace Zeiras\Auth\Testing\Finto;
 
 use Carbon\CarbonImmutable;
-use Closure;
 use Illuminate\Http\Client\Request;
 
 /**

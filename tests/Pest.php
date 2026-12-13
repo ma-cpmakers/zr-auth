@@ -5,6 +5,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Zeiras\Auth\Sessione;
+use Zeiras\Auth\Testing\BackofficeFinto;
 use Zeiras\Auth\Tests\TestCase;
 
 pest()->extend(TestCase::class)->in('Feature');
@@ -130,12 +131,12 @@ function firmaDelClient(string $cliente, string $metodo, string $percorso, strin
         'Zr-Cliente' => $cliente,
         'Zr-Ip' => $ip,
         'Zr-Istante' => (string) $istante,
-        'Zr-Firma' => hash_hmac('sha256', "zr1\n{$cliente}\n{$istante}\n{$metodo}\n{$percorso}\n{$ip}", \Zeiras\Auth\Testing\BackofficeFinto::SEGRETO_DEL_CLIENTE),
+        'Zr-Firma' => hash_hmac('sha256', "zr1\n{$cliente}\n{$istante}\n{$metodo}\n{$percorso}\n{$ip}", BackofficeFinto::SEGRETO_DEL_CLIENTE),
     ];
 }
 
 /** ingressi.scambio.crea al finto, firmato dal client (`finto` di prova, di default: vale per ogni app) o, con `null`, senza firma (#3344). */
-function scambioDelFinto(array $corpo, ?string $cliente = \Zeiras\Auth\Testing\BackofficeFinto::CLIENTE): Response
+function scambioDelFinto(array $corpo, ?string $cliente = BackofficeFinto::CLIENTE): Response
 {
     return alFinto('POST', '/v1/ingressi/scambio', $corpo, intestazioni: $cliente === null ? [] : firmaDelClient($cliente, 'POST', '/v1/ingressi/scambio'));
 }

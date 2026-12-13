@@ -33,6 +33,7 @@ function esitoMembri(Closure $chiamata): array
 function gettoneMembri(BackofficeFinto $finto, string $email, string $ruolo = 'superadmin'): string
 {
     $persona = $finto->persona($email, PASSWORD, nome: ucfirst(strstr($email, '@', true)));
+
     // Dal login normale di Zeiras (#3445) lo staff non entra più con la password e il codice.
     return $finto->ingressoDelloStaff($finto->staffDi($persona, $ruolo, false, false));
 }

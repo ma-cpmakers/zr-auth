@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Illuminate\Translation\FileLoader;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory;
+use Illuminate\Validation\Validator;
 use Symfony\Component\HttpFoundation\AcceptHeader;
 use Zeiras\Auth\Sessione;
 
@@ -370,7 +371,7 @@ final class Testi
      *
      * @return list<array{detail: string, regola: string, pointer: string}>
      */
-    private function errori(\Illuminate\Validation\Validator $validatore): array
+    private function errori(Validator $validatore): array
     {
         $errori = [];
 

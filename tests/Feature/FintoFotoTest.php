@@ -1,9 +1,13 @@
 <?php
 
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
 use Zeiras\Auth\Api;
+use Zeiras\Auth\Errori\BackofficeNonRisponde;
 use Zeiras\Auth\Errori\ErroreApi;
 use Zeiras\Auth\Sessione;
 use Zeiras\Auth\Testing\BackofficeFinto;
+use Zeiras\Auth\Testing\Finto\RichiestaSconosciuta;
 
 // #2870: il finto di io.foto.* e di foto_aggiornata_il in io.mostra, e Api::immagine / Api::caricaFile che lo chiamano. Che le risposte e gli errori
 // siano quelli del backoffice lo prova il FintoTest del backoffice (G67).
@@ -79,9 +83,9 @@ it('rifiuta peso, formato, lato e pixel totali con 422 sul file, un campo in pi�
 });
 
 /** Un form multipart col file e il gettone, da completare con il verbo: la richiesta che un browser manda a un backoffice di PHP. */
-function formFoto(string $gettone): Illuminate\Http\Client\PendingRequest
+function formFoto(string $gettone): PendingRequest
 {
-    return Illuminate\Support\Facades\Http::baseUrl(API)->acceptJson()->withToken($gettone)->attach('file', jpegFinto(), 'foto.jpg');
+    return Http::baseUrl(API)->acceptJson()->withToken($gettone)->attach('file', jpegFinto(), 'foto.jpg');
 }
 
 it('un PATCH multipart arriva senza il file, come in PHP (422 obbligatorio su #/file); il POST con _method=PATCH lo carica, e senza _method non è una rotta (#2870)', function () {
@@ -92,20 +96,20 @@ it('un PATCH multipart arriva senza il file, come in PHP (422 obbligatorio su #/
     expect(esito($patch))->toBe([422, 'dati_non_validi'])->and($patch->json('errors.0.pointer'))->toBe('#/file')->and($patch->json('errors.0.regola'))->toBe('obbligatorio')
         ->and(alFinto('GET', '/v1/io', gettone: $gettone)->json('data.utente.foto_aggiornata_il'))->toBeNull();
 
-    $grande = Illuminate\Support\Facades\Http::baseUrl(API)->acceptJson()->withToken($gettone)->attach('file', str_repeat('a', 2 * 1024 * 1024 + 70000), 'foto.jpg')->patch('/v1/io/foto');
+    $grande = Http::baseUrl(API)->acceptJson()->withToken($gettone)->attach('file', str_repeat('a', 2 * 1024 * 1024 + 70000), 'foto.jpg')->patch('/v1/io/foto');
     expect($grande->json('errors.0.regola'))->toBe('troppo_lungo');
 
     $post = formFoto($gettone)->post('/v1/io/foto', ['_method' => 'PATCH']);
     expect($post->status())->toBe(200)->and(array_keys($post->json('data')))->toBe(['aggiornata_il'])
         ->and(alFinto('GET', '/v1/io', gettone: $gettone)->json('data.utente.foto_aggiornata_il'))->toBe($post->json('data.aggiornata_il'));
 
-    expect(fn () => formFoto($gettone)->post('/v1/io/foto'))->toThrow(Zeiras\Auth\Testing\Finto\RichiestaSconosciuta::class)
-        ->and(fn () => formFoto($gettone)->post('/v1/io/foto', ['_method' => 'XYZ']))->toThrow(Zeiras\Auth\Testing\Finto\RichiestaSconosciuta::class)
-        ->and(fn () => formFoto($gettone)->post('/v1/io/foto', ['_method' => ['PATCH']]))->toThrow(Zeiras\Auth\Testing\Finto\RichiestaSconosciuta::class);
+    expect(fn () => formFoto($gettone)->post('/v1/io/foto'))->toThrow(RichiestaSconosciuta::class)
+        ->and(fn () => formFoto($gettone)->post('/v1/io/foto', ['_method' => 'XYZ']))->toThrow(RichiestaSconosciuta::class)
+        ->and(fn () => formFoto($gettone)->post('/v1/io/foto', ['_method' => ['PATCH']]))->toThrow(RichiestaSconosciuta::class);
 
     // Il verbo dichiarato vale per ogni verbo (anche in minuscolo), ma solo in un multipart: un POST in JSON con _method resta un POST.
     expect(formFoto($gettone)->post('/v1/io/foto', ['_method' => 'delete'])->status())->toBe(204)
-        ->and(fn () => alFinto('POST', '/v1/io/foto', ['_method' => 'DELETE'], gettone: $gettone))->toThrow(Zeiras\Auth\Testing\Finto\RichiestaSconosciuta::class);
+        ->and(fn () => alFinto('POST', '/v1/io/foto', ['_method' => 'DELETE'], gettone: $gettone))->toThrow(RichiestaSconosciuta::class);
 });
 
 it('elimina toglie la foto: 204, poi 404 foto_assente, e foto_aggiornata_il torna null; la foto di una persona non è di un\'altra (#2870, D.4)', function () {
@@ -128,11 +132,11 @@ it('elimina toglie la foto: 204, poi 404 foto_assente, e foto_aggiornata_il torn
 it('immagine() rifiuta un tipo che non è un\'immagine, un file oltre il tetto e una versione che non è un entity-tag (#2870, D.6)', function () {
     apriSessione(false);
 
-    Illuminate\Support\Facades\Http::fake([API.'/*' => Illuminate\Support\Facades\Http::response('<html>', 200, ['Content-Type' => 'text/html'])]);
-    expect(fn () => Api::persona()->immagine('/v1/io/foto/file'))->toThrow(Zeiras\Auth\Errori\BackofficeNonRisponde::class);
+    Http::fake([API.'/*' => Http::response('<html>', 200, ['Content-Type' => 'text/html'])]);
+    expect(fn () => Api::persona()->immagine('/v1/io/foto/file'))->toThrow(BackofficeNonRisponde::class);
 
-    Illuminate\Support\Facades\Http::fake([API.'/*' => Illuminate\Support\Facades\Http::response(str_repeat('a', Api::IMMAGINE_MASSIMA + 1), 200, ['Content-Type' => 'image/webp'])]);
-    expect(fn () => Api::persona()->immagine('/v1/io/foto/file'))->toThrow(Zeiras\Auth\Errori\BackofficeNonRisponde::class)
+    Http::fake([API.'/*' => Http::response(str_repeat('a', Api::IMMAGINE_MASSIMA + 1), 200, ['Content-Type' => 'image/webp'])]);
+    expect(fn () => Api::persona()->immagine('/v1/io/foto/file'))->toThrow(BackofficeNonRisponde::class)
         ->and(fn () => Api::persona()->immagine('/v1/io/foto/file', 'senza-virgolette'))->toThrow(InvalidArgumentException::class)
         ->and(fn () => Api::persona()->immagine('/v1/io/foto/file?x=1'))->toThrow(InvalidArgumentException::class);
 });
@@ -141,7 +145,7 @@ it('immagine() legge una copertina pesante quanto il backoffice può mandarla, c
     apriSessione(false);
     $percorso = '/v1/bookings/pubblico/pagine/'.str_repeat('a', 26).'/copertina';
 
-    Illuminate\Support\Facades\Http::fake([API.'/*' => Illuminate\Support\Facades\Http::response(str_repeat('a', $peso), 200, ['Content-Type' => 'image/webp', 'ETag' => '"copertina"'])]);
+    Http::fake([API.'/*' => Http::response(str_repeat('a', $peso), 200, ['Content-Type' => 'image/webp', 'ETag' => '"copertina"'])]);
     $esito = Api::persona()->immagine($percorso);
 
     expect(Api::IMMAGINE_MASSIMA)->toBeGreaterThan(1024 * 1024)

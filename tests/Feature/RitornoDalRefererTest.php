@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use Zeiras\Auth\Api;
 use Zeiras\Auth\Sessione;
 
@@ -18,7 +19,7 @@ beforeEach(function () {
     });
 });
 
-function scriviDa(?string $referer, string $metodo = 'POST', array $intestazioni = []): Illuminate\Testing\TestResponse
+function scriviDa(?string $referer, string $metodo = 'POST', array $intestazioni = []): TestResponse
 {
     $server = $referer === null ? [] : ['HTTP_REFERER' => $referer];
     foreach ($intestazioni as $nome => $valore) {

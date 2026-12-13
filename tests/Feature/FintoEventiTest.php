@@ -253,7 +253,7 @@ test('ordine=recenti dà dal più recente e il cursore porta gli stessi filtri e
 });
 
 test('un filtro non si cambia a metà: il cursore preso con altri filtri non vale (FE.4)', function () {
-    [, $gettone, , , ] = conEventiPerIFiltri();
+    [, $gettone] = conEventiPerIFiltri();
 
     $prima = alFinto('GET', '/v1/eventi?tipo=com.zeiras.workspace.membro.creato&limite=1', null, $gettone);
     $altro = alFinto('GET', '/v1/eventi?limite=1&cursore='.urlencode($prima->json('successivo')), null, $gettone);

@@ -2,6 +2,7 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Str;
@@ -37,22 +38,22 @@ trait StaffUtenti
 
     private const LIMITE_MASSIMO_DELLO_STAFF = 50;
 
-    /** @var array<string, array{motivo: string, nota: ?string, dal: \Carbon\CarbonImmutable}> le sospensioni, per utente */
+    /** @var array<string, array{motivo: string, nota: ?string, dal: CarbonImmutable}> le sospensioni, per utente */
     private array $sospensioniStaff = [];
 
-    /** @var array<string, array{staff: string, tipo: string, stato: string, creata: \Carbon\CarbonImmutable, byte: ?int, errore: ?string, utente: ?string, filtri: array<string, mixed>, file: ?string}> le esportazioni dello staff, per id */
+    /** @var array<string, array{staff: string, tipo: string, stato: string, creata: CarbonImmutable, byte: ?int, errore: ?string, utente: ?string, filtri: array<string, mixed>, file: ?string}> le esportazioni dello staff, per id */
     private array $esportazioniStaff = [];
 
-    /** @var array<string, list<\Carbon\CarbonImmutable>> le pagine lette nell'ultima ora, per persona dello staff */
+    /** @var array<string, list<CarbonImmutable>> le pagine lette nell'ultima ora, per persona dello staff */
     private array $lettureStaff = [];
 
-    /** @var array<string, list<\Carbon\CarbonImmutable>> le azioni sensibili dell'ultima ora, per persona dello staff */
+    /** @var array<string, list<CarbonImmutable>> le azioni sensibili dell'ultima ora, per persona dello staff */
     private array $azioniSensibiliStaff = [];
 
     /** @var array<string, array{paese?: ?string, nota_staff?: ?string}> i dati della scheda che il finto non ha altrove, per utente */
     private array $datiStaffSugliUtenti = [];
 
-    /** @var array<string, array{email: string, effettivo_il: \Carbon\CarbonImmutable, motivo: string}> il cambio di email in attesa, per utente (#2915, F5.5) */
+    /** @var array<string, array{email: string, effettivo_il: CarbonImmutable, motivo: string}> il cambio di email in attesa, per utente (#2915, F5.5) */
     private array $cambiEmailStaff = [];
 
     // ── Quello che il test prepara ─────────────────────────────────────────────────────
@@ -484,7 +485,7 @@ trait StaffUtenti
         }
     }
 
-    /** @param  array{motivo: string, nota: ?string, dal: \Carbon\CarbonImmutable}  $sospensione */
+    /** @param  array{motivo: string, nota: ?string, dal: CarbonImmutable}  $sospensione */
     private function formaDellaSospensione(array $sospensione): array
     {
         return ['motivo' => $sospensione['motivo'], 'nota' => $sospensione['nota'], 'dal' => self::iso($sospensione['dal'])];
@@ -599,7 +600,7 @@ trait StaffUtenti
     {
         $persona = $this->persone[$id];
         $accessi = array_filter($this->accessi, fn (array $accesso) => $accesso['utente'] === $id);
-        $ultimo = array_reduce($accessi, fn (?\Carbon\CarbonImmutable $corrente, array $accesso) => $corrente === null || $accesso['creato_il']->gt($corrente) ? $accesso['creato_il'] : $corrente);
+        $ultimo = array_reduce($accessi, fn (?CarbonImmutable $corrente, array $accesso) => $corrente === null || $accesso['creato_il']->gt($corrente) ? $accesso['creato_il'] : $corrente);
 
         return [
             'id' => $id,
@@ -705,9 +706,9 @@ trait StaffUtenti
         return isset($this->eliminazioniPersona[$id]) ? 'in_eliminazione' : (isset($this->sospensioniStaff[$id]) ? 'sospeso' : 'attivo');
     }
 
-    private function creataIlDellaPersona(string $id): \Carbon\CarbonImmutable
+    private function creataIlDellaPersona(string $id): CarbonImmutable
     {
-        return $this->persone[$id]['creato_il'] ?? \Carbon\CarbonImmutable::parse('2026-01-01T00:00:00.000Z');
+        return $this->persone[$id]['creato_il'] ?? CarbonImmutable::parse('2026-01-01T00:00:00.000Z');
     }
 
     /**
@@ -734,7 +735,7 @@ trait StaffUtenti
     private function contaLaLettura(array $chi): void
     {
         $adesso = now()->toImmutable();
-        $this->lettureStaff[$chi['id']] = array_values(array_filter($this->lettureStaff[$chi['id']] ?? [], fn (\Carbon\CarbonImmutable $quando) => $quando->gt($adesso->subHour())));
+        $this->lettureStaff[$chi['id']] = array_values(array_filter($this->lettureStaff[$chi['id']] ?? [], fn (CarbonImmutable $quando) => $quando->gt($adesso->subHour())));
 
         if (count($this->lettureStaff[$chi['id']]) >= self::LETTURE_ALL_ORA) {
             $this->scriviNelRegistroDelloStaff($chi, $this->operazioneInCorso, 'registro', null);
@@ -749,7 +750,7 @@ trait StaffUtenti
     private function contaUnaAzioneSensibile(array $chi): void
     {
         $adesso = now()->toImmutable();
-        $this->azioniSensibiliStaff[$chi['id']] = array_values(array_filter($this->azioniSensibiliStaff[$chi['id']] ?? [], fn (\Carbon\CarbonImmutable $quando) => $quando->gt($adesso->subHour())));
+        $this->azioniSensibiliStaff[$chi['id']] = array_values(array_filter($this->azioniSensibiliStaff[$chi['id']] ?? [], fn (CarbonImmutable $quando) => $quando->gt($adesso->subHour())));
 
         if (count($this->azioniSensibiliStaff[$chi['id']]) >= self::AZIONI_SENSIBILI_ALL_ORA) {
             throw new Problema('troppe_richieste', header: ['Retry-After' => (string) max(1, (int) ceil($this->azioniSensibiliStaff[$chi['id']][0]->addHour()->diffInSeconds($adesso, true)))]);

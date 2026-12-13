@@ -161,7 +161,7 @@ it("un verificatore sbagliato consuma il codice, e l'ingresso a un'app spenta o 
     expect(alFinto('POST', '/v1/ingressi', ['app' => 'pm', 'sfida' => sfidaDi($verificatore)], $gettone)->json('codice'))->toBe('servizio_non_disponibile');
 });
 
-it("lo scambio di una persona che non è più nel workspace è la stessa verifica_non_riuscita (T1.5)", function () {
+it('lo scambio di una persona che non è più nel workspace è la stessa verifica_non_riuscita (T1.5)', function () {
     [$finto, $studio] = fintoConPm();
     $bruno = $finto->persona('bruno@example.com', PASSWORD, nome: 'Bruno');
     $finto->membro($studio, $bruno, 'membro');
