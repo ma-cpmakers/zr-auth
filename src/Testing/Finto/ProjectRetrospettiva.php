@@ -307,6 +307,10 @@ trait ProjectRetrospettiva
             'sprint_id' => $sprint['id'], 'gruppi' => [],
             'schede' => array_values(array_map(fn (array $scheda) => self::formaDellaScheda($scheda, $chi), $retrospettiva['schede'])),
             'azioni_aperte' => array_column($aperte, 'id'),
+            'azioni_aperte_dettaglio' => array_map(fn (array $v) => [
+                'voce_id' => $v['id'], 'titolo' => $v['titolo'],
+                'sprint_id' => $v['retrospettiva_sprint_id'], 'sprint_nome' => $progetto['sprint'][$v['retrospettiva_sprint_id']]['nome'],
+            ], $aperte),
         ];
     }
 }
