@@ -18,12 +18,13 @@ jobs:
       # Cache di composer: il pacchetto non ha composer.lock, la chiave e' composer.json; il run risolve comunque le dipendenze (update).
       - name: Cache di Composer
         id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+          echo "impronta=composer-${RUNNER_OS}-$(sha256sum composer.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ runner.os }}-${{ hashFiles('composer.json') }}
-          restore-keys: composer-${{ runner.os }}-
+          key: ${{ steps.composer-cache.outputs.impronta }}
       - name: composer.json valido
         run: composer validate --strict
       # Pacchetto pubblico: un segreto qui dentro e' pubblicato. Il controllo e' grezzo apposta, e si lancia anche in locale.
