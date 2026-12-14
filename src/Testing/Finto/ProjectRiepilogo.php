@@ -22,19 +22,42 @@ trait ProjectRiepilogo
 
     private const CAMPI_DELLA_SOSTENIBILITA_DEL_RIEPILOGO = ['sostenibilita_obiettivi', 'sostenibilita_misura', 'sostenibilita_chi', 'sostenibilita_ultimo_controllo'];
 
+    /** La regola dei progetti attivi (#4807), una sola: né in Bozza né chiusi. Il Riepilogo e l'elenco dei progetti la usano insieme. */
+    private function eAttivoDiProject(array $progetto): bool
+    {
+        return ($progetto['chiuso_il'] ?? null) === null && ! in_array($this->statoDiProject($progetto), ['bozza', 'chiuso'], true);
+    }
+
+    /**
+     * Le attività aperte di chi chiama che contano per un numero del Riepilogo (`mie`, `scadono_oggi`, `in_ritardo`), nei soli progetti attivi
+     * (#4807): quelle di un progetto in Bozza o chiuso non entrano. Il giorno è quello della persona.
+     *
+     * @param  array{persona: string, accesso: string, workspace: string}  $chi
+     * @return list<array<string, mixed>>
+     */
+    private function attivitaDelNumero(array $chi, string $numero): array
+    {
+        $oggi = now()->toImmutable()->setTimezone($this->persone[$chi['persona']]['fuso_orario'] ?? 'Europe/Rome')->toDateString();
+        $attivi = array_column(array_filter($this->progettiDiProject, fn (array $progetto) => $progetto['workspace'] === $chi['workspace'] && $this->eAttivoDiProject($progetto)), 'id');
+
+        return array_values(array_filter($this->mieAttivitaDiProject($chi, ['stato' => 'aperte']), fn (array $voce) => in_array($voce['progetto']['id'], $attivi, true)
+            && match ($numero) {
+                'scadono_oggi' => $voce['fine'] === $oggi,
+                'in_ritardo' => $voce['fine'] !== null && $voce['fine'] < $oggi,
+                default => true,
+            }));
+    }
+
     /** @return array{int, array<string, mixed>} */
     private function mostraIlRiepilogoDiProject(Request $richiesta): array
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
-        $fuso = $this->persone[$chi['persona']]['fuso_orario'] ?? 'Europe/Rome';
-        $oggiDellaPersona = now()->toImmutable()->setTimezone($fuso)->toDateString();
         $oggi = self::oggiAcquistoCrm();
         $progetti = array_filter($this->progettiDiProject, fn (array $progetto) => $progetto['workspace'] === $chi['workspace']
             && ($progetto['chiuso_il'] ?? null) === null && $this->statoDiProject($progetto) !== 'chiuso');
         ksort($progetti);
         $forme = array_map(fn (array $progetto) => $this->voceProgetto($progetto, $chi), $progetti);
 
-        $aperte = $this->mieAttivitaDiProject($chi, ['stato' => 'aperte']);
         $fatte = $this->mieAttivitaDiProject($chi, ['stato' => 'fatte', 'fatte_negli_ultimi' => 14]);
         $inizio = CarbonImmutable::parse($oggi, 'UTC')->subDays(self::GIORNI_DEL_RIEPILOGO - 1)->toDateString();
         $inizioPrima = CarbonImmutable::parse($oggi, 'UTC')->subDays(2 * self::GIORNI_DEL_RIEPILOGO - 1)->toDateString();
@@ -70,9 +93,9 @@ trait ProjectRiepilogo
 
         return [200, ['data' => [
             'progetti_attivi' => count(array_filter($progetti, fn (array $progetto) => $this->statoDiProject($progetto) !== 'bozza')),
-            'mie_attivita' => count($aperte),
-            'scadono_oggi' => count(array_filter($aperte, fn (array $voce) => $voce['fine'] === $oggiDellaPersona)),
-            'in_ritardo' => count(array_filter($aperte, fn (array $voce) => $voce['fine'] !== null && $voce['fine'] < $oggiDellaPersona)),
+            'mie_attivita' => count($this->attivitaDelNumero($chi, 'mie')),
+            'scadono_oggi' => count($this->attivitaDelNumero($chi, 'scadono_oggi')),
+            'in_ritardo' => count($this->attivitaDelNumero($chi, 'in_ritardo')),
             'da_fare' => $this->daFareDelRiepilogo($chi, $progetti, $forme),
             'settimana' => [
                 'attivita_chiuse' => $ora,
