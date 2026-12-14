@@ -57,7 +57,7 @@ trait BookingsPrenotazioni
      * bookings.prenotazioni.elenca (PrenotazioniController::elenca, #2712): le prenotazioni messe con `prenotazione()`, del workspace del gettone, in ordine di `inizio` e
      * poi di id, a cursore, nella forma intera (`Prenotazione`) con `persona` letta dal contatto del CRM del finto (`nome` e `email` `null` se anonimizzato). Filtri `pagina`,
      * `calendario` (un id che il finto non ha dato è 404 `non_trovato`), `persona`, `stato`, `dal` e `al`. Con l'app `bookings` spenta (`conBookings` la accende) è 403
-     * `app_non_attiva`. Il finto non conosce i proprietari delle pagine né i docenti: ogni ruolo vede tutte le prenotazioni, `docente_id` è `null`, `posti` 1 e la durata un'ora.
+     * `app_non_attiva`. Il finto non conosce i proprietari delle pagine né i docenti: ogni ruolo vede tutte le prenotazioni, `docente_id`, `docente_nome` e `docente_membro_id` sono `null` (chiavi sempre presenti), `calendario_nome` è il nome del servizio dato a `prenotazione()`, `posti` 1 e la durata un'ora.
      *
      * @return array{int, array<string, mixed>}
      */
@@ -95,7 +95,8 @@ trait BookingsPrenotazioni
         $lista = 'bookings.prenotazioni.elenca:'.md5(json_encode([$chi['workspace'], $query]));
 
         return $this->paginaCrm($richiesta, $lista, $righe, fn (array $una, array $altra) => [$una['inizio'], $una['id']] <=> [$altra['inizio'], $altra['id']], fn (array $riga) => [
-            'id' => $riga['id'], 'calendario_id' => $riga['calendario'], 'pagina_id' => $riga['pagina'], 'docente_id' => null, 'acquisto_id' => null, 'consumo_id' => null,
+            'id' => $riga['id'], 'calendario_id' => $riga['calendario'], 'calendario_nome' => $riga['servizio'], 'pagina_id' => $riga['pagina'], 'docente_id' => null, 'docente_nome' => null, 'docente_membro_id' => null,
+            'acquisto_id' => null, 'consumo_id' => null,
             'inizio' => self::iso($riga['inizio']), 'fine' => self::iso($riga['inizio']->addHour()), 'posti' => 1,
             'persona_id' => $riga['persona'], 'persona' => $this->personaDellaPrenotazioneBookings($riga['persona']),
             'ospite_id' => null, 'collegamento' => 'scelto', 'risposte' => [], 'origine' => 'professionista', 'termini' => null, 'fuso_orario' => 'Europe/Rome',

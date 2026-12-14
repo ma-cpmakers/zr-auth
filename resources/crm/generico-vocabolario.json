@@ -11,7 +11,7 @@
   },
   "barra.clienti": {
     "it": "Clienti",
-    "en": "Customers",
+    "en": "Clients",
     "es": "Clientes"
   },
   "barra.aziende": {
@@ -226,7 +226,7 @@
   },
   "funzione.lead.descrizione": {
     "it": "Chi ti ha cercato e non ha ancora comprato: lo segui finché diventa cliente.",
-    "en": "People who reached out and have not bought yet: you follow them until they become customers.",
+    "en": "People who reached out and have not bought yet: you follow them until they become clients.",
     "es": "Quien te ha buscado y aún no ha comprado: lo sigues hasta que sea cliente."
   },
   "funzione.catalogo.nome": {
@@ -246,7 +246,7 @@
   },
   "funzione.preventivi.descrizione": {
     "it": "Le offerte ai tuoi clienti, dalla bozza all'accettazione. Richiede il Catalogo.",
-    "en": "Offers to your customers, from draft to acceptance. Needs the Catalogue.",
+    "en": "Offers to your clients, from draft to acceptance. Needs the Catalogue.",
     "es": "Las ofertas a tus clientes, del borrador a la aceptación. Requiere el Catálogo."
   },
   "funzione.acquisti.nome": {
@@ -256,7 +256,7 @@
   },
   "funzione.acquisti.descrizione": {
     "it": "Cosa ha comprato ogni cliente, con crediti e consumi. Richiede il Catalogo.",
-    "en": "What each customer has bought, with credits and usage. Needs the Catalogue.",
+    "en": "What each client has bought, with credits and usage. Needs the Catalogue.",
     "es": "Lo que ha comprado cada cliente, con créditos y consumos. Requiere el Catálogo."
   },
   "funzione.incassi.nome": {
