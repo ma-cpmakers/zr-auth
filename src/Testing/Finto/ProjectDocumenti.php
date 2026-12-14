@@ -931,6 +931,43 @@ trait ProjectDocumenti
         return $approvabili;
     }
 
+    /**
+     * Si approva solo ciò che si è visto: le versioni lette sono le stesse che approverebbe la decisione. Il 409 dice quali documenti del progetto non tornano,
+     * `{id, nome}` in ordine di id (nome = il titolo del documento); un id che non è del progetto non c'è.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  list<array{documento_id: string, versione: int}>  $daApprovare
+     * @param  list<array{documento_id: string, versione: int}>  $letti
+     */
+    private function controllaIDocumentiLetti(array $progetto, array $daApprovare, array $letti): void
+    {
+        $chiave = fn (array $voce) => strtolower($voce['documento_id']).'#'.$voce['versione'];
+        $attese = array_unique(array_map($chiave, $daApprovare));
+        $viste = array_unique(array_map($chiave, $letti));
+        sort($attese);
+        sort($viste);
+
+        if ($attese === $viste) {
+            return;
+        }
+
+        $diverse = array_diff(array_merge($attese, $viste), array_intersect($attese, $viste));
+        $ids = array_values(array_unique(array_map(fn (string $voce) => explode('#', $voce)[0], $diverse)));
+        sort($ids);
+        $documenti = [];
+
+        foreach ($ids as $id) {
+            $uno = $this->documentiDiProject[$progetto['id']][$id] ?? null;
+
+            if ($uno !== null) {
+                $base = self::modelliDiBase()[$uno['modello']];
+                $documenti[] = ['id' => $uno['id'], 'nome' => $base['titoli_per_metodo'][$progetto['tipo']][$uno['lingua']] ?? $base['titolo'][$uno['lingua']]];
+            }
+        }
+
+        throw new Problema('documenti_cambiati', estensioni: ['documenti' => $documenti]);
+    }
+
     /** @param array<string, mixed> $progetto */
     private function scadenzaDelMomento(array $progetto, string $momento, string $oggi): ?string
     {

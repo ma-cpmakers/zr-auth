@@ -302,15 +302,7 @@ trait ProjectGate
             $documenti = $approvato ? $this->documentiDaApprovare($suo, $gate) : [];
 
             if ($approvato) {
-                $chiave = fn (array $voce) => strtolower($voce['documento_id']).'#'.$voce['versione'];
-                $attese = array_unique(array_map($chiave, $documenti));
-                $viste = array_unique(array_map($chiave, $dati['documenti_letti'] ?? []));
-                sort($attese);
-                sort($viste);
-
-                if ($attese !== $viste) {
-                    throw new Problema('documenti_cambiati');
-                }
+                $this->controllaIDocumentiLetti($suo, $documenti, $dati['documenti_letti'] ?? []);
             }
 
             $comitato = $suo['decide'] === 'comitato';
