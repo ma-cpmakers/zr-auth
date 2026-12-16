@@ -370,6 +370,7 @@ return [
             'moduli_interesse_per_persona' => 'Ya tienes el máximo de :tetto solicitudes de interés en módulos. Espera una respuesta y repite.',
             'aperture_per_calendario' => 'Este calendario ya tiene el máximo de :tetto aperturas. Elimina una apertura y repite.',
             'blocchi_per_pagina' => 'Esta página ya tiene el máximo de :tetto bloqueos (una serie cuenta como uno). Elimina un bloqueo y repite.',
+            'blocchi_per_docente' => 'Ya tienes el máximo de :tetto bloqueos personales en esta página (una serie cuenta como uno). Elimina un bloqueo y repite.',
             'calendari_per_pagina' => 'Esta página ya tiene el máximo de :tetto calendarios. Elimina un calendario y repite.',
             'inviti_calendario_24h_per_membro' => 'Ya has invitado al máximo de :tetto destinatarios en las últimas 24 horas (`restano` dice cuántos te quedan). Espera y repite con menos destinatarios.',
             'lista_attesa_per_slot' => 'La lista de espera de este horario ya tiene el máximo de :tetto personas. Elige otro horario.',

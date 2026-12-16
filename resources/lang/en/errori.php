@@ -370,6 +370,7 @@ return [
             'moduli_interesse_per_persona' => 'You already have the maximum of :tetto requests of interest in modules. Wait for a reply and try again.',
             'aperture_per_calendario' => 'This calendar already has the maximum of :tetto openings. Delete an opening and try again.',
             'blocchi_per_pagina' => 'This page already has the maximum of :tetto blocks (a series counts as one). Delete a block and try again.',
+            'blocchi_per_docente' => 'You already have the maximum of :tetto personal blocks on this page (a series counts as one). Delete a block and try again.',
             'calendari_per_pagina' => 'This page already has the maximum of :tetto calendars. Delete a calendar and try again.',
             'inviti_calendario_24h_per_membro' => 'You have already invited the maximum of :tetto recipients in the last 24 hours (`restano` says how many you have left). Wait and try again with fewer recipients.',
             'lista_attesa_per_slot' => 'The waiting list for this time already has the maximum of :tetto people. Choose another time.',

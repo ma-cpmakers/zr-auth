@@ -370,6 +370,7 @@ return [
             'moduli_interesse_per_persona' => 'Hai già il massimo di :tetto richieste di interesse per i moduli. Aspetta una risposta e ripeti.',
             'aperture_per_calendario' => 'Questo calendario ha già il massimo di :tetto aperture. Elimina un\'apertura e ripeti.',
             'blocchi_per_pagina' => 'Questa pagina ha già il massimo di :tetto blocchi (una serie conta come uno). Elimina un blocco e ripeti.',
+            'blocchi_per_docente' => 'Hai già il massimo di :tetto blocchi personali in questa pagina (una serie conta come uno). Elimina un blocco e ripeti.',
             'calendari_per_pagina' => 'Questa pagina ha già il massimo di :tetto calendari. Elimina un calendario e ripeti.',
             'inviti_calendario_24h_per_membro' => 'Hai già invitato il massimo di :tetto destinatari nelle ultime 24 ore (`restano` dice quanti te ne restano). Aspetta e ripeti con meno destinatari.',
             'lista_attesa_per_slot' => 'La lista d\'attesa di questo orario ha già il massimo di :tetto persone. Scegli un altro orario.',
