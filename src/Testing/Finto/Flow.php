@@ -1904,7 +1904,7 @@ trait Flow
         $this->testi->validaQuery(self::query($richiesta), ['visibilita' => ['bail', 'required', 'string', Rule::in(self::FLOW_VISIBILITA)]] + $this->estraneiFlow(self::query($richiesta), ['visibilita']));
         $vista = (string) self::query($richiesta)['visibilita'];
 
-        if (preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $mese) !== 1) {
+        if (preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $mese) !== 1 || (int) substr($mese, 0, 4) < 2000) {
             throw new Problema('non_trovato');
         }
 
