@@ -809,6 +809,9 @@ final class BackofficeFinto
     /** Gli assistenti AI del catalogo, nell'ordine del catalogo (assistenti.attivazioni.elenca, #4289): `agente` è uno di questi codici. */
     private const ASSISTENTI = ['zed', 'kai', 'ivy', 'dex', 'rio'];
 
+    /** Gli agenti che un riepilogo può nominare (config/assistenti.php `agenti` del backoffice, A3 #4123): oggi il solo `zed`, come `Rule::in` della rotta vera. */
+    private const AGENTI_ASSISTENTI = ['zed'];
+
     private const CATALOGO = [
         'automations' => 'in_arrivo',
         'bookings' => 'in_arrivo',
