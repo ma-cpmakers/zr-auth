@@ -3106,6 +3106,18 @@ final class BackofficeFinto
         $this->boards[$board]['referente'] = $referente;
     }
 
+    /**
+     * L'ultima attività e la novità che board.board.elenca dà per una board (#4496). Il finto non le calcola: le scrive il test.
+     * `ultima_attivita` è `{utente: {id, nome}|null, azione, scheda: {id, titolo}, avvenuta_il}` o `null`; `novita` è vera se un altro ha fatto qualcosa dopo la visita.
+     *
+     * @param  array{utente: array{id: string, nome: string}|null, azione: string, scheda: array{id: string, titolo: string}, avvenuta_il: string}|null  $ultimaAttivita
+     */
+    public function attivitaDellaBoard(string $board, ?array $ultimaAttivita, bool $novita = false): void
+    {
+        $this->boards[$board]['ultima_attivita'] = $ultimaAttivita;
+        $this->boards[$board]['novita'] = $novita;
+    }
+
     /** Le schede non archiviate di una board: il `numero_schede` che la board dà (CS8). */
     private function schedeDellaBoard(string $board): int
     {
@@ -3139,6 +3151,8 @@ final class BackofficeFinto
                     'portata_in_progetto' => null,
                     'referente' => $board['referente'] ?? null,
                     'stato_lavoro' => $board['stato'] !== 'attiva' ? null : ($board['stato_lavoro'] ?? 'in_corso'),
+                    'ultima_attivita' => $board['ultima_attivita'] ?? null,
+                    'novita' => $board['novita'] ?? false,
                 ];
             }
         }

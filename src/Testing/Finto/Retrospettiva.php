@@ -134,11 +134,13 @@ trait Retrospettiva
             'portata_in_progetto' => null,
             'referente' => null,
             'stato_lavoro' => 'in_corso',
+            'ultima_attivita' => null,
+            'novita' => false,
             'tipi' => [],
             'retrospettiva_di' => $id,
             'liste' => $liste,
             'etichette' => [],
-            'io' => ['vista' => null],
+            'io' => ['vista' => null, 'visitata_il' => null],
         ]], ['Location' => "/v1/board/board/{$board}"]];
     }
 
