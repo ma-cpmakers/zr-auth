@@ -613,3 +613,29 @@ it('il futuro: disponibile parte dallo stesso saldo di nel_conto.importo, il sal
 
     expect($importo)->toBe(5700)->and($futuro['disponibile'])->toBe(5700);
 });
+
+it('le esportazioni di Finanze: il CSV dei conti scelti, tutto o niente, e il rapporto di un mese con la riga totale (#5159, #5160)', function () {
+    [, $gettoni] = studioConFinanze();
+    $casa = contoDelFinto($gettoni['anna'], 'comune', 'Casa');
+    $altro = contoDelFinto($gettoni['anna'], 'comune', '=Somma');
+
+    $file = alFinto('POST', '/v1/flow/conti/esportazione', ['conti' => [$altro['id'], $casa['id'], $casa['id']]], $gettoni['anna']);
+    expect($file->status())->toBe(200, $file->body())
+        ->and($file->header('Content-Type'))->toBe('text/csv; charset=utf-8')
+        ->and($file->header('Content-Disposition'))->toBe('attachment; filename="conti-'.gmdate('Y-m-d').'.csv"')
+        ->and(str_starts_with($file->body(), "\xEF\xBB\xBF"))->toBeTrue()
+        ->and(explode("\r\n", trim($file->body())))->toHaveCount(3)
+        ->and($file->body())->toContain(",'=Somma,");
+
+    expect(alFinto('POST', '/v1/flow/conti/esportazione', ['conti' => [$casa['id'], str_repeat('0', 26)]], $gettoni['anna'])->json('codice'))->toBe('non_trovato')
+        ->and(alFinto('POST', '/v1/flow/conti/esportazione', ['conti' => []], $gettoni['anna'])->status())->toBe(422);
+
+    $mese = gmdate('Y-m');
+    $rapporto = alFinto('GET', "/v1/flow/riepiloghi/{$mese}/esportazione?visibilita=comune", null, $gettoni['anna']);
+    expect($rapporto->status())->toBe(200, $rapporto->body())
+        ->and($rapporto->header('Content-Disposition'))->toBe('attachment; filename="rapporto-'.$mese.'-'.gmdate('Y-m-d').'.csv"')
+        ->and($rapporto->body())->toContain("{$mese},comune,totale,");
+
+    expect(alFinto('GET', '/v1/flow/riepiloghi/1999-12/esportazione?visibilita=comune', null, $gettoni['anna'])->json('codice'))->toBe('non_trovato')
+        ->and(alFinto('GET', "/v1/flow/riepiloghi/{$mese}/esportazione", null, $gettoni['anna'])->status())->toBe(422);
+});
