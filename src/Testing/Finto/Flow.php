@@ -1979,6 +1979,81 @@ trait Flow
     }
 
     /**
+     * flow.riepiloghi.esportazione.mostra (RiepiloghiController::esportazioneMostra, App\Flow\EsportazioneDelRiepilogo): le cifre di `flow.riepiloghi.mostra` in CSV, una riga per categoria e la riga
+     * `totale`; stessi controlli (visibilita obbligatoria, mese che non è `AAAA-MM` 404). Gli importi sono centesimi interi, i vuoti sono null.
+     *
+     * @return array{int, string, array<string, string>}
+     */
+    private function esportaRiepilogoFlow(Request $richiesta, string $mese): array
+    {
+        $riepilogo = $this->mostraRiepilogoFlow($richiesta, $mese)[1]['data'];
+        $righe = [];
+
+        foreach ($riepilogo['per_categoria'] as $riga) {
+            $righe[] = [$riepilogo['mese'], $riepilogo['visibilita'], 'categoria', $riga['categoria_id'], $riga['entrate'], $riga['uscite'], $riga['mese_precedente'], $riga['media_tre_mesi']];
+        }
+
+        $righe[] = [$riepilogo['mese'], $riepilogo['visibilita'], 'totale', null, $riepilogo['entrate'], $riepilogo['uscite'], null, null];
+
+        return $this->fileCsvFlow('rapporto-'.$mese, ['mese', 'visibilita', 'riga', 'categoria_id', 'entrate', 'uscite', 'mese_precedente', 'media_tre_mesi'], $righe);
+    }
+
+    /**
+     * flow.conti.esportazione.crea (ContiController::esportazioneCrea, App\Flow\EsportazioneDeiConti): i conti scelti in CSV, da 1 a 50 id nel corpo, una riga per conto nell'ordine dell'elenco (banca, nome,
+     * id). Tutto o niente: un id che non c'è, di un altro workspace o di un conto personale di un altro è 404 `non_trovato` per l'intera richiesta.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, string, array<string, string>}
+     */
+    private function esportaContiFlow(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conFlow($richiesta);
+        $campi = $this->testi->validaCorpo($corpo, [
+            'conti' => ['bail', 'required', 'array', 'min:1', 'max:'.self::FLOW_CONTI_TETTO],
+            'conti.*' => ['bail', 'required', 'string', 'size:26'],
+        ]);
+        $id = array_values(array_unique(array_map('strval', $campi['conti'])));
+        $conti = array_values(array_filter($this->flow['conti'], fn (array $conto) => $this->contoVisibileFlow($conto, $chi) && in_array($conto['id'], $id, true)));
+
+        if (count($conti) !== count($id)) {
+            throw new Problema('non_trovato');
+        }
+
+        usort($conti, fn (array $a, array $b) => [$a['banca'], $a['nome'], $a['id']] <=> [$b['banca'], $b['nome'], $b['id']]);
+
+        return $this->fileCsvFlow('conti', ['id', 'banca', 'nome', 'tipo', 'iban_ultime4', 'visibilita', 'titolare', 'saldo', 'saldo_il'], array_map(fn (array $conto) => [
+            $conto['id'], $conto['banca'], $conto['nome'], $conto['tipo'], $conto['iban_ultime4'], $conto['visibilita'],
+            $this->nomeFlow($conto['workspace'], $conto['titolare']), $conto['saldo'], $conto['saldo_il'] === null ? null : substr((string) $conto['saldo_il'], 0, 10),
+        ], $conti));
+    }
+
+    /**
+     * Il file di un'esportazione di Finanze (Esportazioni::risposta): BOM, righe CRLF, il nome `<nome>-<AAAA-MM-GG>.csv` con la data di oggi in UTC.
+     *
+     * @param  list<string>  $colonne
+     * @param  list<array<int, string|int|null>>  $righe
+     * @return array{int, string, array<string, string>}
+     */
+    private function fileCsvFlow(string $nome, array $colonne, array $righe): array
+    {
+        $cella = function (string|int|null $valore): string {
+            $testo = (string) $valore;
+            $testo = $testo !== '' && str_contains("=+-@\t\r\n", $testo[0]) ? "'".$testo : $testo;
+            $testo = preg_replace('/(?<=[;,\t\r\n])(?=[=+\-@])/', "'", $testo) ?? $testo;
+
+            return preg_match('/[",;\r\n]/', $testo) === 1 ? '"'.str_replace('"', '""', $testo).'"' : $testo;
+        };
+        $file = "\xEF\xBB\xBF".implode('', array_map(fn (array $celle) => implode(',', array_map($cella, $celle))."\r\n", [$colonne, ...$righe]));
+
+        return [200, $file, [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.$nome.'-'.gmdate('Y-m-d').'.csv"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, private',
+        ]];
+    }
+
+    /**
      * flow.previsioni.mostra (PrevisioniController::mostra, App\Flow\Previsione): «Questo mese spenderai» della vista (`visibilita`, obbligatoria; ogni altro parametro è 422 `campo_estraneo`). `mese` deve essere
      * il mese in corso di Roma: un altro è 422 `valore_non_ammesso` sul parametro `mese`, uno che non è `AAAA-MM` 404 `non_trovato`. Per categoria il massimo fra il già speso (da inizio mese a oggi compreso) e la media dei tre mesi
      * interi precedenti; con meno di tre mesi interi di storico `storico_insufficiente` e le stime `null`. Esclusi e trasferimenti non contano mai.
