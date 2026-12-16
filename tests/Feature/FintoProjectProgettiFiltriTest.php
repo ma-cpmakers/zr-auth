@@ -49,3 +49,18 @@ it('un valore che non conosce è 422 su quel parametro', function () {
         expect([$r->status(), $r->json('errors.0.parameter')])->toBe([422, $campo]);
     }
 });
+
+// #5223: `project.progetti.ricerca.crea` ammette `stato: "attivi"` come l'elenco; un valore che non conosce resta 422 su `#/stato`.
+it('la ricerca ammette stato=attivi e dà lo stesso insieme dell\'elenco', function () {
+    [$progetto, $gettone] = conUnProgettoInBozzaPerIFiltri();
+    $cerca = fn (array $corpo) => alFinto('POST', '/v1/project/progetti/ricerca', $corpo, $gettone);
+
+    $attivi = $cerca(['q' => 'sito', 'stato' => 'attivi']);
+    $bozza = $cerca(['q' => 'sito', 'stato' => 'bozza']);
+    $sconosciuto = $cerca(['q' => 'sito', 'stato' => 'tutti']);
+
+    expect($attivi->status())->toBe(200)
+        ->and(array_column($attivi->json('data'), 'id'))->toBe([])
+        ->and(array_column($bozza->json('data'), 'id'))->toBe([$progetto])
+        ->and([$sconosciuto->status(), $sconosciuto->json('errors.0.pointer')])->toBe([422, '#/stato']);
+});

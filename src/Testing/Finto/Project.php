@@ -217,7 +217,7 @@ trait Project
             'miei' => ['bail', 'nullable', 'boolean:strict'],
             'tipo' => ['bail', 'nullable', 'string', Rule::in(self::TIPI_DI_PROGETTO)],
             'area_id' => ['bail', 'nullable', 'string', 'max:64'],
-            'stato' => ['bail', 'nullable', 'string', Rule::in(self::STATI_DI_PROGETTO)],
+            'stato' => ['bail', 'nullable', 'string', Rule::in([...self::STATI_DI_PROGETTO, 'attivi'])],
         ]), []);
     }
 
