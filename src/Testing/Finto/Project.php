@@ -481,9 +481,11 @@ trait Project
             $f = $filtri();
             $parole = preg_split('/\s+/u', mb_strtolower((string) ($f['q'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
             // I progetti attivi con un'attività di chi chiama che conta per quel numero del Riepilogo (#4807).
-            $conAttivita = isset($f['con_attivita'])
-                ? array_unique(array_map(fn (array $voce) => $voce['progetto']['id'], $this->attivitaDelNumero($chi, $f['con_attivita'])))
+            // `attivita_nel_filtro` (#5222): quante sono, per progetto; senza `con_attivita` il campo c'è e vale null.
+            $conti = isset($f['con_attivita'])
+                ? array_count_values(array_map(fn (array $voce) => $voce['progetto']['id'], $this->attivitaDelNumero($chi, $f['con_attivita'])))
                 : null;
+            $conAttivita = $conti === null ? null : array_map('strval', array_keys($conti));
             $trovati = array_filter($this->progettiDiProject, function (array $progetto) use ($chi, $f, $parole, $conAttivita) {
                 if ($progetto['workspace'] !== $chi['workspace'] || (($f['miei'] ?? false) === true && ! self::eNelProgetto($progetto, $chi['persona']))) {
                     return false;
@@ -515,7 +517,7 @@ trait Project
                 return true;
             });
 
-            return array_values(array_map(fn (array $progetto) => $this->voceProgetto($progetto, $chi), $trovati));
+            return array_values(array_map(fn (array $progetto) => [...$this->voceProgetto($progetto, $chi), 'attivita_nel_filtro' => $conti === null ? null : ($conti[$progetto['id']] ?? null)], $trovati));
         };
 
         return $this->pagina($richiesta, $lista, 'id', $voci, $posizione,

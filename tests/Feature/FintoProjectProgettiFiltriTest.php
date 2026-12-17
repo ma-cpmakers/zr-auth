@@ -64,3 +64,12 @@ it('la ricerca ammette stato=attivi e dà lo stesso insieme dell\'elenco', funct
         ->and(array_column($bozza->json('data'), 'id'))->toBe([$progetto])
         ->and([$sconosciuto->status(), $sconosciuto->json('errors.0.pointer')])->toBe([422, '#/stato']);
 });
+
+it('ogni riga porta attivita_nel_filtro, null senza con_attivita (#5222)', function () {
+    [$progetto, $gettone] = conUnProgettoInBozzaPerIFiltri();
+    $riga = alFinto('GET', '/v1/project/progetti?stato=bozza', null, $gettone)->json('data.0');
+    $ricerca = alFinto('POST', '/v1/project/progetti/ricerca', ['q' => 'sito'], $gettone)->json('data.0');
+
+    expect($riga['id'])->toBe($progetto)->and($riga)->toHaveKey('attivita_nel_filtro')->and($riga['attivita_nel_filtro'])->toBeNull()
+        ->and($ricerca)->toHaveKey('attivita_nel_filtro')->and($ricerca['attivita_nel_filtro'])->toBeNull();
+});
