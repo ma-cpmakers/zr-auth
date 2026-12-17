@@ -199,3 +199,17 @@ it('di_prova non si cambia da nessuna API: staff.utenti.modifica con di_prova è
 
     expect(esitoProvaStaff(fn () => Api::staff($m['sara'])->patch("/v1/staff/utenti/{$m['giulia']['id']}", ['di_prova' => true])))->toBe([422, 'dati_non_validi', '#/di_prova']);
 });
+
+it('i conteggi dei workspace col proprietario (#5181): i soli suoi, senza parametro come prima, un ULID sconosciuto è tutto zero, altro è 422 su proprietario', function () {
+    $m = mondoDiProva($this->finto);
+    $conta = fn (array $query = []) => Api::staff($m['sara'])->get('/v1/staff/workspace/conteggi', $query)['data'];
+    $proprietari = collect(Api::staff($m['sara'])->get('/v1/staff/workspace', ['limite' => 50])['data'])->pluck('proprietario.id')->filter()->unique()->values();
+    $primo = (string) $proprietari->first();
+    $suoi = collect(Api::staff($m['sara'])->get('/v1/staff/workspace', ['limite' => 50, 'proprietario' => $primo])['data'])->count();
+
+    expect($conta())->toMatchArray(['tutti' => 2])
+        ->and($conta(['proprietario' => $primo])['tutti'])->toBe($suoi)->and($suoi)->toBeGreaterThan(0)
+        ->and($conta(['proprietario' => strtoupper($primo)])['tutti'])->toBe($suoi)
+        ->and($conta(['proprietario' => strtolower((string) \Illuminate\Support\Str::ulid())]))->toBe(['tutti' => 0, 'attivo' => 0, 'sospeso' => 0, 'in_eliminazione' => 0])
+        ->and(esitoProvaStaff(fn () => $conta(['proprietario' => 'Anna'])))->toBe([422, 'dati_non_validi', 'proprietario']);
+});
