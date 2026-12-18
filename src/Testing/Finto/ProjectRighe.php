@@ -26,6 +26,13 @@ trait ProjectRighe
         'es' => [['Inicio', 'Planificación', 'Ejecución', 'Cierre'], ['Gate 1 · inicio aprobado', 'Gate 2 · plan aprobado', 'Gate 3 · ejecución concluida', 'Gate 4 · cierre aprobado']],
     ];
 
+    /** I gate del piano di partenza di un progetto `prince2` (#5266: in PRINCE2 la parola gate non c'è), per lingua (`project.scheletro.limite` del backoffice). */
+    private const LIMITI_DI_FASE = [
+        'it' => ['Limite di fase 1 · avvio approvato', 'Limite di fase 2 · piano approvato', 'Limite di fase 3 · esecuzione conclusa', 'Limite di fase 4 · chiusura approvata'],
+        'en' => ['Stage boundary 1 · start approved', 'Stage boundary 2 · plan approved', 'Stage boundary 3 · execution complete', 'Stage boundary 4 · closure approved'],
+        'es' => ['Límite de fase 1 · inicio aprobado', 'Límite de fase 2 · plan aprobado', 'Límite de fase 3 · ejecución concluida', 'Límite de fase 4 · cierre aprobado'],
+    ];
+
     /** I nomi delle festività italiane, per lingua (lang/{lingua}/bookings.php del backoffice). */
     private const FESTIVITA_DI_PROJECT = [
         'it' => [
@@ -73,9 +80,14 @@ trait ProjectRighe
     ];
 
     /** @return array<string, array<string, mixed>> le righe con cui nasce un progetto: quattro fasi con un gate ciascuna */
-    private static function pianoDiPartenzaDiProject(string $lingua): array
+    private static function pianoDiPartenzaDiProject(string $lingua, string $tipo = ''): array
     {
         [$fasi, $gate] = self::SCHELETRO[$lingua] ?? self::SCHELETRO['it'];
+
+        if ($tipo === 'prince2') {
+            $gate = self::LIMITI_DI_FASE[$lingua] ?? self::LIMITI_DI_FASE['it'];
+        }
+
         $righe = [];
 
         foreach ($fasi as $i => $nome) {

@@ -541,7 +541,7 @@ trait Project
                 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'area_id' => strtolower($campi['area_id']), 'descrizione' => $campi['descrizione'] ?? null,
                 'obiettivo' => null, 'perche' => null, 'inizio' => null, 'fine_desiderata' => null, 'budget_massimo' => null, 'riserva' => null, 'valuta' => 'EUR',
                 'decide' => 'sponsor', 'avvio_chiuso_il' => null, 'stato' => $scrum ? 'nessuno_sprint' : 'bozza', 'chiusure' => [], 'versione_piano' => 1, 'indici_accesi' => false,
-                'righe' => $scrum ? [] : self::pianoDiPartenzaDiProject($lingua),
+                'righe' => $scrum ? [] : self::pianoDiPartenzaDiProject($lingua, $campi['tipo']),
                 'creato_il' => $ora, 'aggiornato_il' => $ora,
             ];
             $this->salvaProgetto($nuovo, $chi);
