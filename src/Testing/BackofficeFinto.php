@@ -35,6 +35,7 @@ use Zeiras\Auth\Testing\Finto\CrmElenchi;
 use Zeiras\Auth\Testing\Finto\CrmFatture;
 use Zeiras\Auth\Testing\Finto\CrmRate;
 use Zeiras\Auth\Testing\Finto\CrmEsiti;
+use Zeiras\Auth\Testing\Finto\CrmMercati;
 use Zeiras\Auth\Testing\Finto\CrmStati;
 use Zeiras\Auth\Testing\Finto\BoardFunzioni;
 use Zeiras\Auth\Testing\Finto\BoardPadri;
@@ -121,6 +122,7 @@ final class BackofficeFinto
     use CrmFatture;
     use CrmRate;
     use CrmEsiti;
+    use CrmMercati;
     use CrmStati;
     use CrmPersonalizzazione;
     use CrmPreventivi;
