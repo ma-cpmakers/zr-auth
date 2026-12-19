@@ -359,7 +359,7 @@ trait CrmCatalogo
         $riga = $this->rigaCrm('catalogo', $chi['workspace'], $id);
         $mercato = $this->mercatoDellaQueryCrm($richiesta, $chi['workspace']);
         $voce = $this->voceCatalogoCrm($riga, $mercato);
-        $etag = self::etagCrm($voce + ['__mercato' => $mercato]);
+        $etag = self::etagCrm($mercato === null ? $voce : $voce + ['__mercato' => $mercato]);
 
         if (self::trovaEtagCrm($richiesta->toPsrRequest()->getHeaderLine('If-None-Match'), $etag, true)) {
             return [304, null, ['ETag' => $etag]];

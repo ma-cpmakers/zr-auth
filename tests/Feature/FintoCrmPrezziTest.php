@@ -152,3 +152,15 @@ it('ogni scrittura di un prezzo è una riga modificata, col solo campo prezzi, n
     expect($righe)->toHaveCount(3)
         ->and($righe[0]['campi'])->toBe([['campo' => 'prezzi']]);
 });
+
+it('l\'ETag di una voce senza mercato_id è quello che If-Match accetta in modifica; con mercato_id è un altro (M2b)', function () {
+    [$voce, $mercato, $gettoni] = voceConMercatoNelFinto();
+    $etag = alFinto('GET', "/v1/crm/catalogo/{$voce}", null, $gettoni['bruno'])->header('ETag');
+    $delMercato = alFinto('GET', "/v1/crm/catalogo/{$voce}?mercato_id={$mercato}", null, $gettoni['bruno'])->header('ETag');
+    $vecchio = alFinto('PATCH', "/v1/crm/catalogo/{$voce}", ['descrizione' => 'Con un tag di un altro mercato'], $gettoni['bruno'], null, ['If-Match' => $delMercato]);
+    $buono = alFinto('PATCH', "/v1/crm/catalogo/{$voce}", ['descrizione' => 'Con il tag letto'], $gettoni['bruno'], null, ['If-Match' => $etag]);
+
+    expect($delMercato)->not->toBe($etag)
+        ->and($vecchio->status())->toBe(412)
+        ->and($buono->status())->toBe(200);
+});
