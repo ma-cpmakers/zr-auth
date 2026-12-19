@@ -2,6 +2,7 @@
 
 namespace Zeiras\Auth\Testing\Finto;
 
+use Closure;
 use Illuminate\Http\Client\Request;
 use Illuminate\Validation\Rule;
 
@@ -59,7 +60,7 @@ trait CrmMercati
             $predefinito = ($campi['predefinito'] ?? false) === true;
 
             if ($predefinito) {
-                $this->togliIlPredefinitoCrm($chi['workspace'], null);
+                $this->togliIlMercatoPredefinitoCrm($chi['workspace'], null);
             }
 
             $id = self::id();
@@ -122,7 +123,7 @@ trait CrmMercati
                 throw $this->erroreCrm('predefinito', 'regole.mercato_predefinito_fisso', Regola::VALORE_NON_AMMESSO);
             }
 
-            $this->togliIlPredefinitoCrm($chi['workspace'], $riga['id']);
+            $this->togliIlMercatoPredefinitoCrm($chi['workspace'], $riga['id']);
             $nuovi['predefinito'] = true;
         }
 
@@ -215,7 +216,7 @@ trait CrmMercati
     }
 
     /** Toglie il predefinito a chi lo ha (non a `$tranne`): uno solo per workspace. */
-    private function togliIlPredefinitoCrm(string $workspace, ?string $tranne): void
+    private function togliIlMercatoPredefinitoCrm(string $workspace, ?string $tranne): void
     {
         foreach ($this->righeCrm('mercati', $workspace) as $altro) {
             if ($altro['predefinito'] && $altro['id'] !== $tranne) {
@@ -244,5 +245,28 @@ trait CrmMercati
             'nome_es' => 'Predeterminado', 'paesi' => [], 'valuta' => $this->valutaCrm($workspace), 'predefinito' => true,
             'archiviata_il' => null, 'creato_il' => $ora, 'aggiornato_il' => $ora,
         ];
+    }
+
+    /** Un mercato del workspace, archiviato compreso (il predefinito nasce prima, come all'attivazione del CRM). */
+    private function mercatoEsisteCrm(string $workspace, string $id): bool
+    {
+        $this->seminaMercatiCrm($workspace);
+
+        return $this->esisteCrm('mercati', $workspace, $id);
+    }
+
+    /**
+     * Le regole di `mercato_id` in un contatto, un'azienda o una trattativa (Mercati::regola): un mercato del workspace del gettone; un id
+     * che non c'è e uno di un altro workspace hanno lo stesso 422 `non_trovato` su `#/mercato_id`.
+     *
+     * @return list<mixed>
+     */
+    private function regolaDelMercatoCrm(string $workspace): array
+    {
+        return ['bail', 'nullable', 'string', 'max:64', function (string $campo, mixed $id, Closure $fail) use ($workspace) {
+            if (! $this->mercatoEsisteCrm($workspace, (string) $id)) {
+                $this->rifiutaCrm($fail, $campo, Regola::NON_TROVATO, 'regole.mercato_non_esiste');
+            }
+        }];
     }
 }

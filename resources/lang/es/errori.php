@@ -403,6 +403,7 @@ return [
             'opzioni_per_campo' => 'Este campo ya tiene el máximo de :tetto opciones. Archiva una opción y repite.',
             'opzioni_totali_per_campo' => 'Este campo ya tiene el máximo de :tetto opciones, contando también las archivadas. No se pueden añadir más.',
             'stati_per_oggetto' => 'Este objeto ya tiene el máximo de :tetto estados, contando también los archivados. No se pueden crear más.',
+            'mercati_per_workspace' => 'El workspace ya tiene el máximo de :tetto mercados activos. Archiva un mercado y repite.',
             'sezioni_per_oggetto' => 'Este objeto ya tiene el máximo de :tetto secciones. Elimina una sección y repite.',
             'voci_catalogo_per_workspace' => 'El catálogo del workspace ya tiene el máximo de :tetto elementos, contando también los archivados. No se pueden crear más.',
             'esiti_per_tipo' => 'Este tipo de actividad ya tiene el máximo de :tetto resultados, contando también los archivados. No se pueden crear más.',

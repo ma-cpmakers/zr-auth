@@ -403,6 +403,7 @@ return [
             'opzioni_per_campo' => 'This field already has the maximum of :tetto options. Archive an option and try again.',
             'opzioni_totali_per_campo' => 'This field already has the maximum of :tetto options, counting archived ones too. No more can be added.',
             'stati_per_oggetto' => 'This object already has the maximum of :tetto statuses, counting archived ones too. No more can be created.',
+            'mercati_per_workspace' => 'The workspace already has the maximum of :tetto active markets. Archive a market and try again.',
             'sezioni_per_oggetto' => 'This object already has the maximum of :tetto sections. Delete a section and try again.',
             'voci_catalogo_per_workspace' => 'The catalog of the workspace already has the maximum of :tetto items, counting archived ones too. No more can be created.',
             'esiti_per_tipo' => 'This activity type already has the maximum of :tetto outcomes, counting archived ones too. No more can be created.',
