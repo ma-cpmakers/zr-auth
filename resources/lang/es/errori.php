@@ -783,6 +783,10 @@ return [
         'title' => 'Moneda en uso',
         'detail' => 'Este workspace tiene negociaciones con un importe (abiertas, ganadas, perdidas o archivadas) en la moneda actual. Cambiar la moneda no convierte los importes: los números siguen siendo los mismos. Para cambiarla igualmente, envía `senza_conversione: true` junto con `valuta`.',
     ],
+    'prezzo_esistente' => [
+        'title' => 'Precio ya escrito',
+        'detail' => 'Este elemento del catálogo ya tiene un precio para ese mercado: un solo precio por elemento y mercado. El método no ha escrito nada. El problema lleva `prezzo_id`, el id del precio existente: cámbialo con crm.catalogo.prezzi.modifica, o quítalo con crm.catalogo.prezzi.elimina si quieres escribir uno nuevo.',
+    ],
     'funzione_vincolata' => [
         'title' => 'Función vinculada',
         'detail' => 'Esta función del CRM no se puede activar o desactivar ahora: o está siempre activa, o necesita una función que está desactivada, o la necesita otra función activa. Nada cambia en cascada. Mira `richiede` y `attivo` en crm.funzioni.elenca, activa o desactiva antes la otra función con crm.funzioni.modifica y repite la petición. El método no ha escrito nada.',
