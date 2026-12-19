@@ -86,6 +86,7 @@ return [
     'paga_per_se_stesso' => "Un contatto non paga per sé stesso: paga_per_id dev'essere un altro contatto o un'azienda.",
     'email_doppia' => 'Questo indirizzo compare due volte nella lista.',
     'valuta_del_workspace' => "La valuta dev'essere quella del CRM del workspace (:valuta): la dà crm.impostazioni.mostra.",
+    'valuta_del_mercato' => "La valuta dev'essere quella del mercato della trattativa (:valuta).",
     'fase_della_pipeline' => "Nella pipeline non c'è una fase con questo id: gli id delle fasi li dà crm.pipeline.mostra.",
     'sposta_in' => "sposta_in è l'id di una fase della stessa pipeline, in una stringa.",
     'sposta_in_altra_fase' => "sposta_in dev'essere un'altra fase della stessa pipeline: non la fase che si elimina, né una fase di un'altra pipeline.",

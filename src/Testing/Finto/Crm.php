@@ -628,6 +628,43 @@ trait Crm
     }
 
     /**
+     * I totali aperti di un contatto, di un'azienda o di una fase, uno per valuta (ValoriAperti::di, M1.4c): calcolati alla lettura dalle
+     * trattative aperte non archiviate con un importo, mai la somma di valute diverse; in ordine di codice, senza le valute a somma zero.
+     *
+     * @param  'persona_id'|'organizzazione_id'|'fase_id'  $colonna
+     * @return list<array{importo: int, valuta: string}>
+     */
+    private function valoriApertiCrm(string $colonna, string $id): array
+    {
+        $somme = [];
+
+        foreach ($this->crm['trattative'] as $trattativa) {
+            if (($trattativa[$colonna] ?? null) === $id && self::contributoCrm($trattativa) !== null && $trattativa['importo'] !== null) {
+                $valuta = $this->valutaDellaRiga($trattativa);
+                $somme[$valuta] = ($somme[$valuta] ?? 0) + $trattativa['importo'];
+            }
+        }
+
+        ksort($somme);
+
+        return array_values(array_map(fn (string $valuta) => ['importo' => $somme[$valuta], 'valuta' => $valuta], array_keys(array_filter($somme))));
+    }
+
+    /** Il valore aperto di sempre (M1.4c): la sola valuta del workspace, in una voce `{importo, valuta}`. */
+    private function valoreApertoCrm(string $colonna, string $id, string $workspace): array
+    {
+        $valuta = $this->valutaCrm($workspace);
+
+        return ['importo' => array_column($this->valoriApertiCrm($colonna, $id), 'importo', 'valuta')[$valuta] ?? 0, 'valuta' => $valuta];
+    }
+
+    /** La valuta di una trattativa (M1.4a): quella della riga, e se non ne ha una, quella del workspace. */
+    private function valutaDellaRiga(array $riga): string
+    {
+        return $riga['valuta'] ?? $this->valutaCrm($riga['workspace']);
+    }
+
+    /**
      * Scrive dei campi su una riga, e se qualcuno cambia porta avanti il suo istante di aggiornamento (il salvataggio di Eloquent: una
      * riga che non cambia non si scrive). Dice se è cambiata.
      *
@@ -1087,7 +1124,7 @@ trait Crm
     {
         $chi = $this->conCrm($richiesta);
         $query = self::query($richiesta);
-        $ammessi = ['pipeline_id', 'responsabile_id', 'persona_id', 'organizzazione_id', 'q', 'titolo', 'nome', 'cognome', 'email', 'telefono', 'motivo_perdita', 'testo'];
+        $ammessi = ['pipeline_id', 'responsabile_id', 'persona_id', 'organizzazione_id', 'mercato_id', 'q', 'titolo', 'nome', 'cognome', 'email', 'telefono', 'motivo_perdita', 'testo'];
         $regole = array_intersect_key($this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), array_flip($ammessi)) + [
             'vinta_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
             'vinta_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['vinta_dal']) ? ['after_or_equal:vinta_dal'] : [])],
@@ -1102,7 +1139,8 @@ trait Crm
         $fuso = $query['fuso'] ?? 'UTC';
         $da = isset($query['vinta_dal']) ? CarbonImmutable::parse($query['vinta_dal'], $fuso)->startOfDay() : null;
         $primaDi = isset($query['vinta_al']) ? CarbonImmutable::parse($query['vinta_al'], $fuso)->addDay()->startOfDay() : null;
-        $numero = $senzaValore = $importo = 0;
+        $numero = $senzaValore = 0;
+        $perValuta = [];
 
         foreach ($this->righeCrm('trattative', $chi['workspace']) as $riga) {
             if ($riga['stato'] !== 'vinta' || ! $this->tieneCrm('trattative', $chi['workspace'], $filtri, $riga)
@@ -1112,10 +1150,23 @@ trait Crm
 
             $numero++;
             $senzaValore += $riga['importo'] === null ? 1 : 0;
-            $importo += $riga['importo'] ?? 0;
+
+            if ($riga['importo'] !== null) {
+                $valuta = $this->valutaDellaRiga($riga);
+                $perValuta[$valuta] = ($perValuta[$valuta] ?? 0) + $riga['importo'];
+            }
         }
 
-        return [200, ['data' => ['numero' => $numero, 'senza_valore' => $senzaValore, 'valore' => ['importo' => $importo, 'valuta' => $this->valutaCrm($chi['workspace'])]]]];
+        // Le valute non si sommano (M1.4c): `valore` è la sola valuta del workspace, `per_valuta` una voce per ogni valuta con un importo.
+        ksort($perValuta);
+        $valuta = $this->valutaCrm($chi['workspace']);
+
+        return [200, ['data' => [
+            'numero' => $numero,
+            'senza_valore' => $senzaValore,
+            'valore' => ['importo' => $perValuta[$valuta] ?? 0, 'valuta' => $valuta],
+            'per_valuta' => array_map(fn (string $codice) => ['importo' => $perValuta[$codice], 'valuta' => $codice], array_keys($perValuta)),
+        ]]];
     }
 
     /**
@@ -1144,35 +1195,66 @@ trait Crm
             }
 
             $fase = $this->crm['fasi'][$riga['fase_id']];
-            $voce = $somme[$riga['fase_id']] ?? ['fase' => $fase, 'aperte' => 0, 'valore_aperto' => 0, 'per_cento' => 0, 'senza_valore' => 0];
-            $voce['aperte']++;
+            // Le valute non si sommano mai (M1.4c): ogni fase tiene i suoi numeri per valuta della riga, come il GROUP BY del vero.
+            $voce = $somme[$riga['fase_id']] ?? ['fase' => $fase, 'valute' => []];
+            $valuta = $this->valutaDellaRiga($riga);
+            $parte = $voce['valute'][$valuta] ?? ['aperte' => 0, 'senza_valore' => 0, 'valore' => 0, 'per_cento' => 0];
+            $parte['aperte']++;
 
             if ($riga['importo'] === null) {
-                $voce['senza_valore']++;
+                $parte['senza_valore']++;
             } else {
-                $voce['valore_aperto'] += $riga['importo'];
-                $voce['per_cento'] += $riga['importo'] * ($riga['probabilita'] ?? $fase['probabilita']);
+                $parte['valore'] += $riga['importo'];
+                $parte['per_cento'] += $riga['importo'] * ($riga['probabilita'] ?? $fase['probabilita']);
             }
 
+            $voce['valute'][$valuta] = $parte;
             $somme[$riga['fase_id']] = $voce;
         }
 
         usort($somme, fn (array $una, array $altra) => [$una['fase']['pipeline_id'], $una['fase']['posizione'], $una['fase']['id']]
             <=> [$altra['fase']['pipeline_id'], $altra['fase']['posizione'], $altra['fase']['id']]);
-        $perFase = array_map(fn (array $voce) => [
-            'fase_id' => $voce['fase']['id'],
-            'aperte' => $voce['aperte'],
-            'valore_aperto' => $voce['valore_aperto'],
-            'ponderato' => intdiv($voce['per_cento'] + 50, 100),
-            'senza_valore' => $voce['senza_valore'],
-        ], $somme);
+        $valutaDelWorkspace = $this->valutaCrm($chi['workspace']);
+        $perFase = array_map(function (array $voce) use ($valutaDelWorkspace) {
+            ksort($voce['valute']);
+            $perValuta = [];
+
+            foreach ($voce['valute'] as $codice => $parte) {
+                if ($parte['aperte'] > $parte['senza_valore']) {
+                    $perValuta[] = ['valuta' => (string) $codice, 'valore_aperto' => $parte['valore'], 'ponderato' => intdiv($parte['per_cento'] + 50, 100)];
+                }
+            }
+
+            $propria = $voce['valute'][$valutaDelWorkspace] ?? ['valore' => 0, 'per_cento' => 0];
+
+            return [
+                'fase_id' => $voce['fase']['id'],
+                'aperte' => array_sum(array_column($voce['valute'], 'aperte')),
+                'valore_aperto' => $propria['valore'],
+                'ponderato' => intdiv($propria['per_cento'] + 50, 100),
+                'senza_valore' => array_sum(array_column($voce['valute'], 'senza_valore')),
+                'per_valuta' => $perValuta,
+            ];
+        }, $somme);
+        $totali = [];
+
+        foreach ($perFase as $fase) {
+            foreach ($fase['per_valuta'] as $voce) {
+                $totali[$voce['valuta']] ??= ['valuta' => $voce['valuta'], 'valore_aperto' => 0, 'ponderato' => 0];
+                $totali[$voce['valuta']]['valore_aperto'] += $voce['valore_aperto'];
+                $totali[$voce['valuta']]['ponderato'] += $voce['ponderato'];
+            }
+        }
+
+        ksort($totali);
 
         return [200, ['data' => [
-            'valuta' => $this->valutaCrm($chi['workspace']),
+            'valuta' => $valutaDelWorkspace,
             'aperte' => array_sum(array_column($perFase, 'aperte')),
             'valore_aperto' => array_sum(array_column($perFase, 'valore_aperto')),
             'ponderato' => array_sum(array_column($perFase, 'ponderato')),
             'senza_valore' => array_sum(array_column($perFase, 'senza_valore')),
+            'per_valuta' => array_values($totali),
             'per_fase' => $perFase,
         ]]];
     }
@@ -1768,7 +1850,8 @@ trait Crm
             'numero_contatti' => $riga['numero_contatti'],
             'ultima_attivita_il' => self::isoCrm($riga['ultima_attivita_il']),
             'trattative_aperte' => $riga['trattative_aperte'],
-            'valore_aperto' => ['importo' => $riga['valore_aperto'], 'valuta' => $this->valutaCrm($riga['workspace'])],
+            'valore_aperto' => $this->valoreApertoCrm('organizzazione_id', $riga['id'], $riga['workspace']),
+            'valori_aperti' => $this->valoriApertiCrm('organizzazione_id', $riga['id']),
             'trattative_aperte_senza_valore' => $riga['trattative_aperte_senza_valore'],
             'archiviata_il' => self::isoCrm($riga['archiviata_il']),
             'creata_il' => self::iso($riga['creata_il']),
@@ -2128,7 +2211,8 @@ trait Crm
             'ultima_attivita_il' => self::isoCrm($riga['ultima_attivita_il']),
             'prossima_scadenza' => $riga['prossima_scadenza'],
             'trattative_aperte' => $riga['trattative_aperte'],
-            'valore_aperto' => ['importo' => $riga['valore_aperto'], 'valuta' => $this->valutaCrm($riga['workspace'])],
+            'valore_aperto' => $this->valoreApertoCrm('persona_id', $riga['id'], $riga['workspace']),
+            'valori_aperti' => $this->valoriApertiCrm('persona_id', $riga['id']),
             'trattative_aperte_senza_valore' => $riga['trattative_aperte_senza_valore'],
             'archiviato_il' => self::isoCrm($riga['archiviata_il']),
             'anonimizzata_il' => self::isoCrm($riga['anonimizzata_il']),
@@ -3301,7 +3385,8 @@ trait Crm
             'probabilita' => $fase['probabilita'],
             'giorni_massimi' => $fase['giorni_massimi'],
             'trattative_aperte' => $fase['trattative_aperte'],
-            'valore_aperto' => ['importo' => $fase['valore_aperto'], 'valuta' => $this->valutaCrm($fase['workspace'])],
+            'valore_aperto' => $this->valoreApertoCrm('fase_id', $fase['id'], $fase['workspace']),
+            'valori_aperti' => $this->valoriApertiCrm('fase_id', $fase['id']),
             'valore_ponderato' => ['importo' => $ponderato, 'valuta' => $this->valutaCrm($fase['workspace'])],
             'trattative_aperte_senza_valore' => $senzaValore,
         ];
@@ -3733,7 +3818,7 @@ trait Crm
             'id' => $riga['id'],
             'titolo' => $riga['titolo'],
             'colore' => $riga['colore'] ?? null,
-            'valore' => $riga['importo'] === null ? null : ['importo' => $riga['importo'], 'valuta' => $this->valutaCrm($riga['workspace'])],
+            'valore' => $riga['importo'] === null ? null : ['importo' => $riga['importo'], 'valuta' => $this->valutaDellaRiga($riga)],
             'pipeline_id' => $riga['pipeline_id'],
             'fase_id' => $riga['fase_id'],
             'fase_giorni_massimi' => $this->soglieDelleFasiCrm($riga['fase_id']),
@@ -3776,9 +3861,18 @@ trait Crm
                 }
             }],
             'valore.importo' => ['bail', $obbligatorio, 'integer:strict', 'between:0,1000000000000'],
-            'valore.valuta' => ['bail', $obbligatorio, 'string', function (string $campo, mixed $valuta, Closure $fail) use ($workspace) {
-                if ($valuta !== $this->valutaCrm($workspace)) {
-                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_del_workspace', ['valuta' => $this->valutaCrm($workspace)]);
+            'valore.valuta' => ['bail', $obbligatorio, 'string', function (string $campo, mixed $valuta, Closure $fail) use ($workspace, $pulito, $nuova) {
+                // La valuta è quella del mercato della trattativa (M1.4); senza mercato, quella del workspace. In modifica, senza `mercato_id`
+                // nel corpo il mercato è quello della riga, che qui non si conosce: lo riguarda applicaTrattativa.
+                if (! $nuova && ! array_key_exists('mercato_id', $pulito)) {
+                    return;
+                }
+
+                $mercato = is_string($pulito['mercato_id'] ?? null) ? strtolower($pulito['mercato_id']) : null;
+                $ammessa = $this->valutaDelMercatoCrm($workspace, $mercato);
+
+                if ($valuta !== $ammessa) {
+                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, $mercato === null ? 'regole.valuta_del_workspace' : 'regole.valuta_del_mercato', ['valuta' => $ammessa]);
                 }
             }],
             'pipeline_id' => [...($nuova ? ['bail', 'required', 'string'] : ['bail', 'filled', 'string']), $this->regolaDellaPipeline($workspace)],
@@ -3853,6 +3947,7 @@ trait Crm
             $ora = self::adessoCrm();
             $this->crm['trattative'][$id] = [
                 'id' => $id, 'workspace' => $chi['workspace'], 'titolo' => $campi['titolo'], 'colore' => $campi['colore'] ?? null, 'importo' => $campi['valore']['importo'] ?? null,
+                'valuta' => ($campi['valore']['importo'] ?? null) === null ? null : $campi['valore']['valuta'],
                 'pipeline_id' => $pipeline['id'], 'fase_id' => $fase, 'persona_id' => $persona,
                 'organizzazione_id' => isset($campi['organizzazione_id']) ? strtolower($campi['organizzazione_id']) : null,
                 'mercato_id' => isset($campi['mercato_id']) ? strtolower($campi['mercato_id']) : null,
@@ -3932,6 +4027,7 @@ trait Crm
 
         if (array_key_exists('valore', $campi)) {
             $campi['importo'] = $campi['valore']['importo'] ?? null;
+            $campi['valuta'] = $campi['importo'] === null ? null : $campi['valore']['valuta'];
             unset($campi['valore']);
         }
 
@@ -3983,6 +4079,21 @@ trait Crm
                 $cambi[$campo] = ['prima' => $riga[$attributo] ?? null, 'dopo' => $campi[$attributo]];
                 $dopo[$attributo] = $campi[$attributo];
             }
+        }
+
+        // La valuta del valore è quella del mercato che la trattativa avrà dopo la scrittura: quello del corpo, o quello della riga (M1.4).
+        if (array_key_exists('importo', $campi) && $campi['valuta'] !== null) {
+            $mercato = array_key_exists('mercato_id', $campi) ? $campi['mercato_id'] : ($riga['mercato_id'] ?? null);
+            $ammessa = $this->valutaDelMercatoCrm($riga['workspace'], $mercato);
+
+            if ($campi['valuta'] !== $ammessa) {
+                throw $this->erroreCrm('valore.valuta', $mercato === null ? 'regole.valuta_del_workspace' : 'regole.valuta_del_mercato', Regola::VALORE_NON_AMMESSO, ['valuta' => $ammessa]);
+            }
+        }
+
+        // La valuta segue il valore: scritta con lui, tolta con lui; un importo che non cambia non riscrive niente, nemmeno la valuta.
+        if (array_key_exists('importo', $campi) && $campi['importo'] !== ($riga['importo'] ?? null)) {
+            $dopo['valuta'] = $campi['importo'] === null ? null : $campi['valuta'];
         }
 
         $stato = $campi['stato'] ?? $riga['stato'];

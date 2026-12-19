@@ -256,6 +256,24 @@ trait CrmMercati
     }
 
     /**
+     * La valuta in cui si scrive il valore di una trattativa del mercato dato (Trattative::valutaDelMercato, M1.4): quella del mercato, anche
+     * archiviato; senza mercato, o con uno che non c'è o è di un altro workspace (il suo 422 lo dà la regola di `mercato_id`), quella del workspace.
+     */
+    private function valutaDelMercatoCrm(string $workspace, ?string $mercatoId): string
+    {
+        if ($mercatoId !== null) {
+            $this->seminaMercatiCrm($workspace);
+            $riga = $this->crm['mercati'][$mercatoId] ?? null;
+
+            if ($riga !== null && $riga['workspace'] === $workspace) {
+                return $riga['valuta'];
+            }
+        }
+
+        return $this->valutaCrm($workspace);
+    }
+
+    /**
      * Le regole di `mercato_id` in un contatto, un'azienda o una trattativa (Mercati::regola): un mercato del workspace del gettone; un id
      * che non c'è e uno di un altro workspace hanno lo stesso 422 `non_trovato` su `#/mercato_id`.
      *
