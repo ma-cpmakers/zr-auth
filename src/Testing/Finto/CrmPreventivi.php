@@ -596,6 +596,7 @@ trait CrmPreventivi
             $nuovo = self::id();
             $this->crm['acquisti'][$nuovo] = [
                 'id' => $nuovo, 'workspace' => $workspace, 'persona_id' => $compratore['id'], 'voce_id' => $catalogo['id'] ?? null, 'preventivo_id' => $id,
+                'mercato_id' => $compratore['mercato_id'] ?? $this->mercatoPredefinitoCrm($workspace), 'valuta' => $riga['valuta'],
                 'voce_tipo' => $catalogo['tipo'] ?? 'servizio', 'voce_nome' => mb_substr($voce['descrizione'], 0, 160),
                 'voce_durata_minuti' => $catalogo['durata_minuti'] ?? null, 'voce_unita_incluse' => $catalogo['unita_incluse'] ?? null,
                 'voce_etichetta_unita' => $catalogo['etichetta_unita'] ?? null, 'voce_validita_mesi' => $catalogo['validita_mesi'] ?? null, 'voce_rinnovo' => $catalogo['rinnovo'] ?? null,
