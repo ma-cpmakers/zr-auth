@@ -1746,12 +1746,12 @@ trait Crm
             if ($tipo === 'persone' && $cambio['tipo_risorsa'] === 'trattative') {
                 return [
                     'id' => $cambio['id'], 'tipo' => $cambio['tipo'] === 'creata' ? 'trattativa.creata' : 'trattativa.'.self::esitoCrm($cambio),
-                    'autore_id' => $cambio['autore_id'], 'istante' => self::iso($cambio['istante']), 'campi' => [], 'importazione_id' => null,
+                    'autore_id' => $cambio['autore_id'], 'autore_chiave' => null, 'istante' => self::iso($cambio['istante']), 'campi' => [], 'importazione_id' => null,
                     'attivita_id' => null, 'scadenza_id' => null, 'altra_persona_id' => null, 'unione_id' => null, 'trattativa_id' => $cambio['risorsa'],
                 ];
             }
 
-            $voce = ['id' => $cambio['id'], 'tipo' => $cambio['tipo'], 'autore_id' => $cambio['autore_id'], 'istante' => self::iso($cambio['istante']), 'campi' => $cambio['campi']];
+            $voce = ['id' => $cambio['id'], 'tipo' => $cambio['tipo'], 'autore_id' => $cambio['autore_id'], 'autore_chiave' => null, 'istante' => self::iso($cambio['istante']), 'campi' => $cambio['campi']];
 
             // TrattativeController::cronologiaElenca (#1964): le righe di `fase_id` portano il nome della fase, anche tolta; null se non è di questo workspace.
             if ($tipo === 'trattative') {
