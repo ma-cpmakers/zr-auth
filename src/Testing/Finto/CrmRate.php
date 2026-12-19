@@ -134,15 +134,39 @@ trait CrmRate
         $oggi = self::oggiAcquistoCrm();
         $valuta = $this->valutaCrm($chi['workspace']);
         $righe = $this->righeCrm('rate', $chi['workspace']);
-        $nelPeriodo = array_filter($righe, fn (array $riga) => (! isset($query['scade_dal']) || $riga['scade_il'] >= $query['scade_dal']) && (! isset($query['scade_al']) || $riga['scade_il'] <= $query['scade_al']));
-        $scadute = array_filter($righe, fn (array $riga) => self::statoRataCrm($riga, $oggi) === 'scaduta');
         $residui = fn (array $insieme): int => array_sum(array_map(fn (array $riga) => self::residuoRataCrm($riga), $insieme));
+        // Le valute non si sommano mai (#5281, M2): ogni rata è nella valuta del suo acquisto, e gli acquisti di prima (senza valuta) in quella del CRM.
+        $dellaValuta = [];
 
-        return [200, ['data' => [
-            'da_incassare' => ['importo' => $residui($nelPeriodo), 'valuta' => $valuta],
-            'scaduto' => ['importo' => $residui($scadute), 'valuta' => $valuta],
-            'rate_scadute' => count($scadute),
-        ]]];
+        foreach ($righe as $riga) {
+            $dellaValuta[$this->valutaDellaRiga($this->crm['acquisti'][$riga['acquisto_id']])][] = $riga;
+        }
+
+        $conti = [];
+
+        foreach ($dellaValuta as $codice => $insieme) {
+            $nelPeriodo = array_filter($insieme, fn (array $riga) => (! isset($query['scade_dal']) || $riga['scade_il'] >= $query['scade_dal']) && (! isset($query['scade_al']) || $riga['scade_il'] <= $query['scade_al']));
+            $scadute = array_filter($insieme, fn (array $riga) => self::statoRataCrm($riga, $oggi) === 'scaduta');
+            $conti[(string) $codice] = [
+                'da_incassare' => ['importo' => $residui($nelPeriodo), 'valuta' => (string) $codice],
+                'scaduto' => ['importo' => $residui($scadute), 'valuta' => (string) $codice],
+                'rate_scadute' => count($scadute),
+                'presente' => $nelPeriodo !== [] || $scadute !== [],
+            ];
+        }
+
+        $conti += [$valuta => ['da_incassare' => ['importo' => 0, 'valuta' => $valuta], 'scaduto' => ['importo' => 0, 'valuta' => $valuta], 'rate_scadute' => 0, 'presente' => false]];
+        $perValuta = [];
+
+        foreach ($conti as $codice => $conto) {
+            if ($conto['presente']) {
+                $perValuta[] = ['valuta' => (string) $codice] + array_diff_key($conto, ['presente' => true]);
+            }
+        }
+
+        usort($perValuta, fn (array $a, array $b) => strcmp($a['valuta'], $b['valuta']));
+
+        return [200, ['data' => array_diff_key($conti[$valuta], ['presente' => true]) + ['per_valuta' => $perValuta]]];
     }
 
     /**
@@ -157,7 +181,7 @@ trait CrmRate
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
         $acquisto = $this->rigaCrm('acquisti', $chi['workspace'], $id);
         $this->pretendiLaVersioneCrm($richiesta, $this->voceAcquistoCrm($acquisto));
-        $campi = $this->testi->validaCorpo($corpo, $this->regoleDelPianoCrm($chi['workspace'], true));
+        $campi = $this->testi->validaCorpo($corpo, $this->regoleDelPianoCrm($chi['workspace'], true, $this->valutaDellaRiga($acquisto)));
         $this->controllaLaPersonaDelPagamentoCrm($acquisto);
         $nuove = $this->scriviIlPianoCrm($acquisto, $campi['rate']);
         $di = count($nuove);
@@ -181,9 +205,12 @@ trait CrmRate
             $campi = $this->testi->validaCorpo($corpo, [
                 'importo' => ['bail', 'required', 'array'],
                 'importo.importo' => ['bail', 'required', 'integer:strict', 'between:1,'.self::CRM_ACQUISTI_IMPORTO],
-                'importo.valuta' => ['bail', 'required', 'string', function (string $campo, mixed $valuta, Closure $fail) use ($chi) {
-                    if ($valuta !== $this->valutaCrm($chi['workspace'])) {
-                        $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_del_workspace', ['valuta' => $this->valutaCrm($chi['workspace'])]);
+                'importo.valuta' => ['bail', 'required', 'string', function (string $campo, mixed $valuta, Closure $fail) use ($rata) {
+                    // La valuta del pagamento è quella dell'acquisto della rata (#5281, M2), che non cambia dopo la creazione.
+                    $ammessa = $this->valutaDellaRiga($this->crm['acquisti'][$rata['acquisto_id']]);
+
+                    if ($valuta !== $ammessa) {
+                        $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_dell_acquisto', ['valuta' => $ammessa]);
                     }
                 }],
                 'pagato_il' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
@@ -296,7 +323,7 @@ trait CrmRate
      *
      * @return array<string, mixed>
      */
-    private function regoleDelPianoCrm(string $workspace, bool $obbligatorio): array
+    private function regoleDelPianoCrm(string $workspace, bool $obbligatorio, ?string $valutaDellAcquisto = null): array
     {
         return [
             'rate' => ['bail', $obbligatorio ? 'required' : 'sometimes', 'array', function (string $campo, mixed $rate, Closure $fail) {
@@ -310,9 +337,12 @@ trait CrmRate
             'rate.*.scade_il' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
             'rate.*.importo' => ['bail', 'required', 'array'],
             'rate.*.importo.importo' => ['bail', 'required', 'integer:strict', 'between:1,'.self::CRM_ACQUISTI_IMPORTO],
-            'rate.*.importo.valuta' => ['bail', 'required', 'string', function (string $campo, mixed $valuta, Closure $fail) use ($workspace) {
-                if ($valuta !== $this->valutaCrm($workspace)) {
-                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_del_workspace', ['valuta' => $this->valutaCrm($workspace)]);
+            'rate.*.importo.valuta' => ['bail', 'required', 'string', function (string $campo, mixed $valuta, Closure $fail) use ($workspace, $valutaDellAcquisto) {
+                // La valuta delle rate è quella dell'acquisto (#5281, M2); senza, quella del CRM del workspace.
+                $ammessa = $valutaDellAcquisto ?? $this->valutaCrm($workspace);
+
+                if ($valuta !== $ammessa) {
+                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_dell_acquisto', ['valuta' => $ammessa]);
                 }
             }],
             'rate.*.etichetta' => ['bail', 'sometimes', 'nullable', 'string', 'max:'.self::CRM_RATE_ETICHETTA, new SenzaCarattereNullo],
@@ -459,7 +489,7 @@ trait CrmRate
      */
     private function voceRataCrm(array $riga, ?int $di = null): array
     {
-        $valuta = $this->valutaCrm($riga['workspace']);
+        $valuta = $this->valutaDellaRiga($this->crm['acquisti'][$riga['acquisto_id']]);
         $di ??= count(array_filter($this->crm['rate'], fn (array $rata) => $rata['acquisto_id'] === $riga['acquisto_id'] && ! ($rata['eliminata'] ?? false)));
 
         return [
@@ -494,7 +524,7 @@ trait CrmRate
             'id' => $pagamento['id'],
             'rata_id' => $pagamento['rata_id'],
             'acquisto_id' => $pagamento['acquisto_id'],
-            'importo' => ['importo' => $pagamento['importo'], 'valuta' => $this->valutaCrm($pagamento['workspace'])],
+            'importo' => ['importo' => $pagamento['importo'], 'valuta' => $this->valutaDellaRiga($this->crm['acquisti'][$pagamento['acquisto_id']])],
             'pagato_il' => $pagamento['pagato_il'],
             'metodo' => $pagamento['metodo'],
             'riferimento' => $pagamento['riferimento'],

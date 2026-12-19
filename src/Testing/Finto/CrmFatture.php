@@ -36,6 +36,12 @@ trait CrmFatture
             $this->collegamentoDelleFattureCrm($chi['workspace']);
             $this->controllaLaPersonaDelPagamentoCrm($acquisto);
             $this->richiedeLiberaLaFatturaCrm($rata, $acquisto);
+
+            // I programmi collegati fatturano in euro (#5281, M2.3): un acquisto in un'altra valuta non si fattura, e non si converte.
+            if ($this->valutaDellaRiga($acquisto) !== 'EUR') {
+                throw new Problema('fatturazione_non_disponibile');
+            }
+
             $this->documentoDellaFatturaCrm($rata, $acquisto, $chi['workspace']);
 
             $id = self::id();

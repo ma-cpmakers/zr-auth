@@ -253,6 +253,20 @@ trait CrmMercati
         ];
     }
 
+    /** L'id del mercato predefinito del workspace (Mercati::predefinito): quello di un acquisto senza mercato e senza contatto con un mercato. */
+    private function mercatoPredefinitoCrm(string $workspace): ?string
+    {
+        $this->seminaMercatiCrm($workspace);
+
+        foreach ($this->righeCrm('mercati', $workspace) as $riga) {
+            if ($riga['predefinito']) {
+                return $riga['id'];
+            }
+        }
+
+        return null;
+    }
+
     /** Un mercato del workspace, archiviato compreso (il predefinito nasce prima, come all'attivazione del CRM). */
     private function mercatoEsisteCrm(string $workspace, string $id): bool
     {

@@ -40,6 +40,9 @@ trait CrmAcquisti
 
     private const CRM_ACQUISTI_IMPORTO = 1_000_000_000_000;
 
+    /** Le valute in cui si vende (Valute::AMMESSE): a queste si somma la valuta del CRM del workspace. */
+    private const CRM_ACQUISTI_VALUTE = ['EUR', 'MXN', 'ARS', 'COP', 'CLP', 'PEN', 'USD'];
+
     private const CRM_CONSUMO_NOTA = 500;
 
     /** Gli stati di un consumo (Consumo::STATI, #2656): quello a mano nasce `usato`. */
@@ -59,7 +62,7 @@ trait CrmAcquisti
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
 
         return $this->conIdempotenza($richiesta, 'crm.acquisti.crea', $chi, $corpo, function () use ($chi, $corpo) {
-            $campi = $this->testi->validaCorpo($corpo, $this->regoleDellAcquistoCrm($chi['workspace']));
+            $campi = $this->testi->validaCorpo($corpo, $this->regoleDellAcquistoCrm($chi['workspace'], $corpo));
 
             if (count($this->righeCrm('acquisti', $chi['workspace'])) >= self::CRM_ACQUISTI_TETTO) {
                 throw new Problema('limite_raggiunto', estensioni: ['limite' => self::CRM_ACQUISTI_TETTO], limite: 'acquisti_per_workspace');
@@ -77,7 +80,8 @@ trait CrmAcquisti
 
             $voce = $this->crm['catalogo'][strtolower((string) $campi['voce_id'])] ?? null;
             $voce = $voce !== null && $voce['workspace'] === $chi['workspace'] ? $voce : null;
-            $this->controllaAcquistoCrm($campi, $persona['archiviata_il'] !== null, $voce);
+            $valuta = $this->valutaDellAcquistoCrm($chi['workspace'], $campi);
+            $prezzo = $this->controllaAcquistoCrm($campi, $persona['archiviata_il'] !== null, $voce, $valuta, $chi['workspace']);
 
             $primo = array_filter($this->crm['acquisti'], fn (array $acquisto) => $acquisto['persona_id'] === $persona['id']) === [];
             $id = self::id();
@@ -86,9 +90,11 @@ trait CrmAcquisti
             $inizio = (string) ($campi['inizio_il'] ?? $giorno);
             $this->crm['acquisti'][$id] = [
                 'id' => $id, 'workspace' => $chi['workspace'], 'persona_id' => $persona['id'],
-                'voce_id' => $voce['id'], 'preventivo_id' => null, 'voce_tipo' => $voce['tipo'], 'voce_nome' => $voce['nome'], 'voce_durata_minuti' => $voce['durata_minuti'],
+                'voce_id' => $voce['id'], 'preventivo_id' => null,
+                'mercato_id' => isset($campi['mercato_id']) ? strtolower((string) $campi['mercato_id']) : ($persona['mercato_id'] ?? $this->mercatoPredefinitoCrm($chi['workspace'])),
+                'valuta' => $valuta, 'voce_tipo' => $voce['tipo'], 'voce_nome' => $voce['nome'], 'voce_durata_minuti' => $voce['durata_minuti'],
                 'voce_unita_incluse' => $voce['unita_incluse'], 'voce_etichetta_unita' => $voce['etichetta_unita'], 'voce_validita_mesi' => $voce['validita_mesi'],
-                'voce_rinnovo' => $voce['rinnovo'], 'prezzo_importo' => $voce['prezzo_importo'],
+                'voce_rinnovo' => $voce['rinnovo'], 'prezzo_importo' => $prezzo,
                 'acquistato_il' => $giorno, 'inizio_il' => $inizio, 'pagato_importo' => (int) ($campi['pagato']['importo'] ?? 0), 'metodo_pagamento' => $campi['metodo_pagamento'],
                 'documento' => $campi['documento'] ?? 'da_fare',
                 'valido_fino_al' => $voce['validita_mesi'] === null ? null : self::dopoMesiAcquistoCrm($inizio, $voce['validita_mesi']),
@@ -137,7 +143,7 @@ trait CrmAcquisti
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
         $riga = $this->rigaCrm('acquisti', $chi['workspace'], $id);
         $this->pretendiLaVersioneCrm($richiesta, $this->voceAcquistoCrm($riga));
-        $vietati = ['id', 'persona_id', 'voce_id', 'preventivo_id', 'voce', 'prezzo', 'acquistato_il', 'pagato', 'metodo_pagamento', 'valido_fino_al', 'rinnovo_il', 'crediti', 'stato', 'creato_il', 'aggiornato_il', 'creato_da'];
+        $vietati = ['id', 'persona_id', 'voce_id', 'mercato_id', 'valuta', 'preventivo_id', 'voce', 'prezzo', 'acquistato_il', 'pagato', 'metodo_pagamento', 'valido_fino_al', 'rinnovo_il', 'crediti', 'stato', 'creato_il', 'aggiornato_il', 'creato_da'];
         $campi = $this->modificaCrm($corpo, [
             'documento' => ['bail', 'filled', 'string', Rule::in(self::CRM_ACQUISTI_DOCUMENTI)],
             'inizio_il' => ['bail', 'filled', 'string', 'date_format:Y-m-d'],
@@ -298,13 +304,14 @@ trait CrmAcquisti
      */
     private function voceAcquistoCrm(array $riga): array
     {
-        $valuta = $this->valutaCrm($riga['workspace']);
+        $valuta = $this->valutaDellaRiga($riga);
 
         return [
             'id' => $riga['id'],
             'persona_id' => $riga['persona_id'],
             'voce_id' => $riga['voce_id'],
             'preventivo_id' => $riga['preventivo_id'] ?? null,
+            'mercato_id' => $riga['mercato_id'] ?? null,
             'voce' => [
                 'nome' => $riga['voce_nome'],
                 'tipo' => $riga['voce_tipo'],
@@ -353,16 +360,44 @@ trait CrmAcquisti
     }
 
     /**
-     * Le regole dei campi di un acquisto che nasce. Il pagato è `{importo, valuta}` (facoltativo, di partenza 0) nella valuta del CRM del
-     * workspace; i controlli che vogliono la voce, il contatto e il giorno di oggi si fanno dopo (`controllaAcquistoCrm`).
+     * Le valute di una vendita (Valute::AMMESSE + quella del CRM del workspace).
      *
+     * @return list<string>
+     */
+    private function valuteDellAcquistoCrm(string $workspace): array
+    {
+        return array_values(array_unique([...self::CRM_ACQUISTI_VALUTE, $this->valutaCrm($workspace)]));
+    }
+
+    /** La valuta di un acquisto che nasce (AcquistiController::valutaDelCorpo): la sua `valuta`, o quella del `prezzo`, o quella del workspace. */
+    private function valutaDellAcquistoCrm(string $workspace, array $corpo): string
+    {
+        foreach ([$corpo['valuta'] ?? null, $corpo['prezzo']['valuta'] ?? null] as $valuta) {
+            if (is_string($valuta) && $valuta !== '') {
+                return $valuta;
+            }
+        }
+
+        return $this->valutaCrm($workspace);
+    }
+
+    /**
+     * Le regole dei campi di un acquisto che nasce. Il pagato, il prezzo e le rate sono `{importo, valuta}` nella valuta dell'acquisto (la sua
+     * `valuta`, o quella del `prezzo`, o quella del CRM); i controlli che vogliono la voce, il contatto e il giorno di oggi si fanno dopo
+     * (`controllaAcquistoCrm`).
+     *
+     * @param  array<string, mixed>  $corpo
      * @return array<string, mixed>
      */
-    private function regoleDellAcquistoCrm(string $workspace): array
+    private function regoleDellAcquistoCrm(string $workspace, array $corpo): array
     {
+        $ammesse = $this->valuteDellAcquistoCrm($workspace);
+        $dellAcquisto = $this->valutaDellAcquistoCrm($workspace, $corpo);
+
         return [
             'persona_id' => ['bail', 'required', 'string', 'max:64'],
             'voce_id' => ['bail', 'required', 'string', 'max:64'],
+            'mercato_id' => $this->regolaDelMercatoCrm($workspace),
             'acquistato_il' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
             'inizio_il' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
             'pagato' => ['bail', 'sometimes', 'array', 'prohibits:rate', function (string $campo, mixed $pagato, Closure $fail) {
@@ -371,28 +406,45 @@ trait CrmAcquisti
                 }
             }],
             'pagato.importo' => ['bail', 'required_with:pagato', 'integer:strict', 'between:0,'.self::CRM_ACQUISTI_IMPORTO],
-            'pagato.valuta' => ['bail', 'required_with:pagato', 'string', function (string $campo, mixed $valuta, Closure $fail) use ($workspace) {
-                if ($valuta !== $this->valutaCrm($workspace)) {
-                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_del_workspace', ['valuta' => $this->valutaCrm($workspace)]);
+            'pagato.valuta' => ['bail', 'required_with:pagato', 'string', function (string $campo, mixed $valuta, Closure $fail) use ($dellAcquisto) {
+                if ($valuta !== $dellAcquisto) {
+                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_dell_acquisto', ['valuta' => $dellAcquisto]);
+                }
+            }],
+            'valuta' => ['bail', 'sometimes', 'string', Rule::in($ammesse)],
+            'prezzo' => ['bail', 'sometimes', 'array', function (string $campo, mixed $prezzo, Closure $fail) {
+                if ($prezzo === []) {
+                    $this->rifiutaCrm($fail, $campo, Regola::OBBLIGATORIO, 'validation.required', ['attribute' => $campo]);
+                }
+            }],
+            'prezzo.importo' => ['bail', 'required_with:prezzo', 'integer:strict', 'between:0,'.self::CRM_ACQUISTI_IMPORTO],
+            'prezzo.valuta' => ['bail', 'required_with:prezzo', 'string', Rule::in($ammesse), function (string $campo, mixed $valuta, Closure $fail) use ($corpo) {
+                $propria = $corpo['valuta'] ?? null;
+
+                if (is_string($propria) && $propria !== '' && $valuta !== $propria) {
+                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_dell_acquisto', ['valuta' => $propria]);
                 }
             }],
             'metodo_pagamento' => ['bail', 'required', 'string', Rule::in(self::CRM_ACQUISTI_METODI)],
             'documento' => ['bail', 'sometimes', 'string', Rule::in(self::CRM_ACQUISTI_DOCUMENTI)],
-        ] + $this->regoleDelPianoCrm($workspace, false);
+        ] + $this->regoleDelPianoCrm($workspace, false, $dellAcquisto);
     }
 
     /**
      * I controlli che vogliono lo stato del momento (AcquistiController::controlla): il contatto non è archiviato, la voce c'è ed è `attiva`,
-     * il pagato non supera il prezzo, la data non è dopo oggi e con `da_pagare` il pagato è zero. Tutti gli errori insieme, sul pointer del campo.
+     * il pagato non supera il prezzo (quello esplicito, o quello della voce), la data non è dopo oggi e con `da_pagare` il pagato è zero. Una
+     * vendita in una valuta diversa da quella del CRM, senza `prezzo` e con un prezzo della voce sopra zero, non ha un prezzo: i prezzi non si
+     * convertono. Tutti gli errori insieme, sul pointer del campo. Dà il prezzo della vendita.
      *
      * @param  array<string, mixed>  $campi
      * @param  array<string, mixed>|null  $voce
      */
-    private function controllaAcquistoCrm(array $campi, bool $contattoArchiviato, ?array $voce): void
+    private function controllaAcquistoCrm(array $campi, bool $contattoArchiviato, ?array $voce, string $valuta, string $workspace): ?int
     {
         $errori = [];
         $pagato = (int) ($campi['pagato']['importo'] ?? 0);
         $errore = fn (string $pointer, string $testo, string $regola) => ['detail' => $testo, 'regola' => $regola, 'pointer' => $pointer];
+        $prezzo = isset($campi['prezzo']) ? (int) $campi['prezzo']['importo'] : ($voce['prezzo_importo'] ?? null);
 
         if ($contattoArchiviato) {
             $errori[] = $errore('#/persona_id', $this->testi->testo('regole.acquisto_contatto_archiviato'), Regola::VALORE_NON_AMMESSO);
@@ -402,7 +454,9 @@ trait CrmAcquisti
             $errori[] = $errore('#/voce_id', $this->testi->testo('validation.exists', ['attribute' => 'voce_id']), Regola::NON_TROVATO);
         } elseif ($voce['stato'] !== 'attiva') {
             $errori[] = $errore('#/voce_id', $this->testi->testo('regole.acquisto_voce_non_attiva'), Regola::VALORE_NON_AMMESSO);
-        } elseif ($pagato > ($voce['prezzo_importo'] ?? 0)) {
+        } elseif (! isset($campi['prezzo']) && ($prezzo ?? 0) > 0 && $valuta !== $this->valutaCrm($workspace)) {
+            $errori[] = $errore('#/valuta', $this->testi->testo('regole.acquisto_valuta_senza_prezzo', ['valuta' => $this->valutaCrm($workspace)]), Regola::VALORE_NON_AMMESSO);
+        } elseif ($pagato > ($prezzo ?? 0)) {
             $errori[] = $errore('#/pagato/importo', $this->testi->testo('regole.acquisto_oltre_il_prezzo'), Regola::FUORI_INTERVALLO);
         }
 
@@ -417,6 +471,8 @@ trait CrmAcquisti
         if ($errori !== []) {
             throw new Problema('dati_non_validi', $errori);
         }
+
+        return $prezzo;
     }
 
     /** Oggi nel fuso del workspace, `AAAA-MM-GG` (Acquisti::oggi). */
