@@ -21,6 +21,9 @@ trait CrmAcquisti
     /** Gli acquisti per workspace (`zeiras.crm.acquisti_per_workspace`). */
     private const CRM_ACQUISTI_TETTO = 100000;
 
+    /** Il titolo del compito che una vendita collegata a una trattativa lascia al team quando non sa da sola cosa farne (AcquistiController::DA_VERIFICARE, #5302). */
+    private const CRM_ACQUISTI_DA_VERIFICARE = 'Vendita da verificare';
+
     /** Il fuso di un workspace la cui azienda non ne ha scelto uno (Acquisti::FUSO). */
     private const CRM_ACQUISTI_FUSO = 'Europe/Rome';
 
@@ -81,7 +84,9 @@ trait CrmAcquisti
             $voce = $this->crm['catalogo'][strtolower((string) $campi['voce_id'])] ?? null;
             $voce = $voce !== null && $voce['workspace'] === $chi['workspace'] ? $voce : null;
             $valuta = $this->valutaDellAcquistoCrm($chi['workspace'], $campi);
-            $prezzo = $this->controllaAcquistoCrm($campi, $persona['archiviata_il'] !== null, $voce, $valuta, $chi['workspace']);
+            // Il finto non ha chiavi di servizio: con una persona un id che non si risolve è sempre 422 (T4.2), e `trattativa_non_trovata` è false.
+            $trattativa = isset($campi['trattativa_id']) ? $this->trattativaDellAcquistoCrm($chi['workspace'], (string) $campi['trattativa_id']) : null;
+            $prezzo = $this->controllaAcquistoCrm($campi, $persona['archiviata_il'] !== null, $voce, $valuta, $chi['workspace'], isset($campi['trattativa_id']) && $trattativa === null);
 
             $primo = array_filter($this->crm['acquisti'], fn (array $acquisto) => $acquisto['persona_id'] === $persona['id']) === [];
             $id = self::id();
@@ -90,7 +95,7 @@ trait CrmAcquisti
             $inizio = (string) ($campi['inizio_il'] ?? $giorno);
             $this->crm['acquisti'][$id] = [
                 'id' => $id, 'workspace' => $chi['workspace'], 'persona_id' => $persona['id'],
-                'voce_id' => $voce['id'], 'preventivo_id' => null,
+                'voce_id' => $voce['id'], 'preventivo_id' => null, 'trattativa_id' => $trattativa['id'] ?? null,
                 'mercato_id' => isset($campi['mercato_id']) ? strtolower((string) $campi['mercato_id']) : ($persona['mercato_id'] ?? $this->mercatoPredefinitoCrm($chi['workspace'])),
                 'valuta' => $valuta, 'voce_tipo' => $voce['tipo'], 'voce_nome' => $voce['nome'], 'voce_durata_minuti' => $voce['durata_minuti'],
                 'voce_unita_incluse' => $voce['unita_incluse'], 'voce_etichetta_unita' => $voce['etichetta_unita'], 'voce_validita_mesi' => $voce['validita_mesi'],
@@ -120,6 +125,12 @@ trait CrmAcquisti
             // Con una validità l'acquisto ha la sua scadenza «Fine abbonamento / validità» (#2568).
             $this->nasceLaScadenzaDiUnAcquistoCrm($this->crm['acquisti'][$id], $persona, $chi['persona']);
 
+            // Ciò che la vendita fa alla trattativa che porta (#5302), nella stessa scrittura; poi il contatto com'è dopo una eventuale vittoria.
+            if ($trattativa !== null) {
+                $this->lasciaLaTrattativaCrm($chi, $trattativa, $campi, $voce, $prezzo);
+                $persona = $this->crm['persone'][$persona['id']];
+            }
+
             // Il primo acquisto fa «cliente» il contatto (D10): la cronologia è quella di una modifica a mano. Dal secondo non cambia più.
             if ($primo && in_array($persona['stato'], ['lead', 'qualificato', 'perso'], true)) {
                 $this->applicaPersona($persona['id'], ['stato' => 'cliente'], $chi['persona']);
@@ -127,7 +138,7 @@ trait CrmAcquisti
 
             $acquisto = $this->voceAcquistoCrm($this->crm['acquisti'][$id]);
 
-            return [201, ['data' => $acquisto], ['Location' => "/v1/crm/acquisti/{$id}", 'ETag' => self::etagCrm($acquisto)]];
+            return [201, ['data' => $acquisto + ['trattativa_non_trovata' => false]], ['Location' => "/v1/crm/acquisti/{$id}", 'ETag' => self::etagCrm($acquisto)]];
         });
     }
 
@@ -143,7 +154,7 @@ trait CrmAcquisti
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
         $riga = $this->rigaCrm('acquisti', $chi['workspace'], $id);
         $this->pretendiLaVersioneCrm($richiesta, $this->voceAcquistoCrm($riga));
-        $vietati = ['id', 'persona_id', 'voce_id', 'mercato_id', 'valuta', 'preventivo_id', 'voce', 'prezzo', 'acquistato_il', 'pagato', 'metodo_pagamento', 'valido_fino_al', 'rinnovo_il', 'crediti', 'stato', 'creato_il', 'aggiornato_il', 'creato_da'];
+        $vietati = ['id', 'persona_id', 'voce_id', 'mercato_id', 'valuta', 'preventivo_id', 'trattativa_id', 'voce', 'prezzo', 'acquistato_il', 'pagato', 'metodo_pagamento', 'valido_fino_al', 'rinnovo_il', 'crediti', 'stato', 'creato_il', 'aggiornato_il', 'creato_da'];
         $campi = $this->modificaCrm($corpo, [
             'documento' => ['bail', 'filled', 'string', Rule::in(self::CRM_ACQUISTI_DOCUMENTI)],
             'inizio_il' => ['bail', 'filled', 'string', 'date_format:Y-m-d'],
@@ -311,6 +322,7 @@ trait CrmAcquisti
             'persona_id' => $riga['persona_id'],
             'voce_id' => $riga['voce_id'],
             'preventivo_id' => $riga['preventivo_id'] ?? null,
+            'trattativa_id' => $riga['trattativa_id'] ?? null,
             'mercato_id' => $riga['mercato_id'] ?? null,
             'voce' => [
                 'nome' => $riga['voce_nome'],
@@ -425,9 +437,52 @@ trait CrmAcquisti
                     $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_dell_acquisto', ['valuta' => $propria]);
                 }
             }],
+            // La trattativa che ha chiuso la vendita (#5302): facoltativa, di questo workspace; si risolve dopo (un id che non c'è è 422 sul campo).
+            'trattativa_id' => ['bail', 'nullable', 'string', 'max:64'],
             'metodo_pagamento' => ['bail', 'required', 'string', Rule::in(self::CRM_ACQUISTI_METODI)],
             'documento' => ['bail', 'sometimes', 'string', Rule::in(self::CRM_ACQUISTI_DOCUMENTI)],
         ] + $this->regoleDelPianoCrm($workspace, false, $dellAcquisto);
+    }
+
+    /** La trattativa di questo workspace con quell'id (anche archiviata), o null (Trattativa::find sotto il filtro del workspace). @return array<string, mixed>|null */
+    private function trattativaDellAcquistoCrm(string $workspace, string $id): ?array
+    {
+        $riga = $this->crm['trattative'][strtolower($id)] ?? null;
+
+        return $riga !== null && $riga['workspace'] === $workspace && ! ($riga['eliminata'] ?? false) ? $riga : null;
+    }
+
+    /**
+     * Ciò che la vendita fa alla trattativa che porta (AcquistiController::lasciaLaTrattativa, #5302). Il compratore è il contatto della trattativa,
+     * che non è archiviata, e non è persa: se è aperta e il pagato copre il prezzo diventa `vinta` (già vinta resta com'è; con il pagato che non
+     * basta resta aperta e collegata). In ogni altro caso lo stato non cambia e nasce per il team un compito «Vendita da verificare», sul compratore
+     * e sulla trattativa, con il responsabile della trattativa. Il valore della trattativa non si tocca mai.
+     *
+     * @param  array{workspace: string, persona: string}  $chi
+     * @param  array<string, mixed>  $trattativa
+     * @param  array<string, mixed>  $campi
+     * @param  array<string, mixed>|null  $voce
+     */
+    private function lasciaLaTrattativaCrm(array $chi, array $trattativa, array $campi, ?array $voce, ?int $prezzo): void
+    {
+        $compratore = strtolower((string) $campi['persona_id']);
+        $pagato = (int) ($campi['pagato']['importo'] ?? 0);
+        $suo = $trattativa['archiviata_il'] === null && $trattativa['persona_id'] !== null && $trattativa['persona_id'] === $compratore;
+
+        if (! $suo || $trattativa['stato'] === 'persa') {
+            $id = $this->nasceAttivitaCrm($chi, [
+                'tipo' => 'compito', 'titolo' => self::CRM_ACQUISTI_DA_VERIFICARE, 'responsabile_id' => $trattativa['responsabile_id'],
+                'persona_id' => $compratore, 'trattativa_id' => $trattativa['id'],
+            ]);
+            // Il responsabile della trattativa può mancare: l'attività allora non ne ha uno (nasceAttivitaCrm ripiega sull'autore).
+            $this->crm['attivita'][$id]['responsabile_id'] = $trattativa['responsabile_id'];
+
+            return;
+        }
+
+        if ($trattativa['stato'] === 'aperta' && $pagato > 0 && $pagato >= (int) $prezzo) {
+            $this->applicaTrattativa($trattativa, ['stato' => 'vinta'], $chi['persona']);
+        }
     }
 
     /**
@@ -439,9 +494,9 @@ trait CrmAcquisti
      * @param  array<string, mixed>  $campi
      * @param  array<string, mixed>|null  $voce
      */
-    private function controllaAcquistoCrm(array $campi, bool $contattoArchiviato, ?array $voce, string $valuta, string $workspace): ?int
+    private function controllaAcquistoCrm(array $campi, bool $contattoArchiviato, ?array $voce, string $valuta, string $workspace, bool $trattativaMancante = false): ?int
     {
-        $errori = [];
+        $errori = $trattativaMancante ? [['detail' => $this->testi->testo('validation.exists', ['attribute' => $this->testi->nome('trattativa_id')]), 'regola' => Regola::NON_TROVATO, 'pointer' => '#/trattativa_id']] : [];
         $pagato = (int) ($campi['pagato']['importo'] ?? 0);
         $errore = fn (string $pointer, string $testo, string $regola) => ['detail' => $testo, 'regola' => $regola, 'pointer' => $pointer];
         $prezzo = isset($campi['prezzo']) ? (int) $campi['prezzo']['importo'] : ($voce['prezzo_importo'] ?? null);
