@@ -158,6 +158,7 @@ final class Problema extends RuntimeException
         'fase_non_vuota' => 409,
         'ultima_fase' => 409,
         'valuta_in_uso' => 409,
+        'prezzo_esistente' => 409,
         'funzione_vincolata' => 409,
         'personalizzazione_con_dati' => 409,
         'pacchetto_gia_installato' => 409,

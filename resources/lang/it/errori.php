@@ -783,6 +783,10 @@ return [
         'title' => 'Valuta in uso',
         'detail' => 'In questo workspace ci sono trattative con un importo (aperte, vinte, perse o archiviate) nella valuta di adesso. Cambiare la valuta non converte gli importi: restano gli stessi numeri. Per cambiarla comunque manda `senza_conversione: true` insieme a `valuta`.',
     ],
+    'prezzo_esistente' => [
+        'title' => 'Prezzo già scritto',
+        'detail' => "Questa voce del catalogo ha già un prezzo per quel mercato: un solo prezzo per voce e mercato. Il metodo non ha scritto niente. Il problema porta `prezzo_id`, l'id del prezzo che c'è già: cambialo con crm.catalogo.prezzi.modifica, o toglilo con crm.catalogo.prezzi.elimina se ne vuoi scrivere uno nuovo.",
+    ],
     'funzione_vincolata' => [
         'title' => 'Funzione vincolata',
         'detail' => "Questa funzione del CRM non si può accendere o spegnere adesso: o è sempre attiva, o richiede una funzione che è spenta, o è richiesta da un'altra funzione accesa. Nessuna funzione cambia a cascata. Guarda `richiede` e `attivo` in crm.funzioni.elenca, accendi o spegni prima l'altra funzione con crm.funzioni.modifica e ripeti la richiesta. Il metodo non ha scritto niente.",

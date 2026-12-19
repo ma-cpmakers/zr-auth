@@ -783,6 +783,10 @@ return [
         'title' => 'Currency in use',
         'detail' => 'This workspace has deals with an amount (open, won, lost or archived) in the current currency. Changing the currency does not convert the amounts: the numbers stay the same. To change it anyway, send `senza_conversione: true` together with `valuta`.',
     ],
+    'prezzo_esistente' => [
+        'title' => 'Price already set',
+        'detail' => 'This catalogue item already has a price for that market: one price per item and market. The method wrote nothing. The problem carries `prezzo_id`, the id of the existing price: change it with crm.catalogo.prezzi.modifica, or remove it with crm.catalogo.prezzi.elimina to write a new one.',
+    ],
     'funzione_vincolata' => [
         'title' => 'Linked function',
         'detail' => 'This CRM function cannot be turned on or off right now: it is either always on, or it needs a function that is off, or another function that is on needs it. Nothing changes in cascade. Check `richiede` and `attivo` in crm.funzioni.elenca, turn the other function on or off first with crm.funzioni.modifica, then try again. The method wrote nothing.',
