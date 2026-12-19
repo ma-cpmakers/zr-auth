@@ -143,6 +143,12 @@ trait CrmMercati
             }
         }
 
+        // Come la valuta del workspace (M1.7): con una trattativa del mercato con un importo sopra zero, la valuta non si
+        // cambia e non si scrive niente (MercatiController: Mercato::haValori).
+        if (array_key_exists('valuta', $nuovi) && $this->mercatoConValoriCrm($chi['workspace'], $riga['id'])) {
+            throw new Problema('valuta_in_uso');
+        }
+
         $this->salvaCrm('mercati', $riga['id'], $nuovi);
 
         return [200, ['data' => $this->voceMercatoCrm($this->crm['mercati'][$riga['id']])]];
@@ -253,6 +259,18 @@ trait CrmMercati
         $this->seminaMercatiCrm($workspace);
 
         return $this->esisteCrm('mercati', $workspace, $id);
+    }
+
+    /** Il mercato ha una trattativa con un importo sopra zero (Mercato::haValori). */
+    private function mercatoConValoriCrm(string $workspace, string $mercato): bool
+    {
+        foreach ($this->crm['trattative'] as $trattativa) {
+            if ($trattativa['workspace'] === $workspace && ($trattativa['mercato_id'] ?? null) === $mercato && ($trattativa['importo'] ?? 0) > 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

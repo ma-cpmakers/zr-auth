@@ -208,3 +208,24 @@ it('il riepilogo delle vinte ha per_valuta e accetta il filtro mercato_id; valor
         ->and($delMercato->json('data.per_valuta'))->toBe([['importo' => 5000, 'valuta' => 'MXN']])
         ->and($delMercato->json('data.valore'))->toBe(['importo' => 0, 'valuta' => 'EUR']);
 });
+
+it('la valuta di un mercato con una trattativa con un importo è 409 valuta_in_uso e non scrive niente (M1.7)', function () {
+    [, $gettoni] = studioColCrm();
+    $admin = $gettoni['bruno'];
+    $pipeline = alFinto('POST', '/v1/crm/pipeline', ['nome' => 'Vendite', 'fasi' => [['nome' => 'Contatto', 'probabilita' => 50]]], $admin)->json('data.id');
+    $conTrattativa = alFinto('POST', '/v1/crm/mercati', mercatoDelFinto('mx'), $admin)->json('data.id');
+    $libero = alFinto('POST', '/v1/crm/mercati', mercatoDelFinto('co', ['valuta' => 'COP', 'paesi' => ['CO']]), $admin)->json('data.id');
+    alFinto('POST', '/v1/crm/trattative', ['titolo' => 'Fornitura', 'pipeline_id' => $pipeline, 'mercato_id' => $conTrattativa, 'valore' => ['importo' => 1000, 'valuta' => 'MXN']], $admin);
+
+    $trattativa = alFinto('PATCH', "/v1/crm/mercati/{$conTrattativa}", ['valuta' => 'USD'], $admin);
+    $stessa = alFinto('PATCH', "/v1/crm/mercati/{$conTrattativa}", ['valuta' => 'MXN'], $admin);
+    $nonCambiata = alFinto('GET', "/v1/crm/mercati/{$conTrattativa}", null, $admin);
+    $senzaValori = alFinto('PATCH', "/v1/crm/mercati/{$libero}", ['valuta' => 'USD'], $admin);
+
+    expect($trattativa->status())->toBe(409)
+        ->and($trattativa->json('codice'))->toBe('valuta_in_uso')
+        ->and($stessa->status())->toBe(200)
+        ->and($nonCambiata->json('data.valuta'))->toBe('MXN')
+        ->and($senzaValori->status())->toBe(200)
+        ->and($senzaValori->json('data.valuta'))->toBe('USD');
+});
