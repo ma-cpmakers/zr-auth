@@ -506,4 +506,5 @@ return [
     'tema_colori_su_tema_pronto' => 'I colori sono di un tema personalizzato: un tema pronto non li porta. Togli sfondo e principale, o manda nome personalizzato.',
     'sessione_dei_luoghi' => 'Questa sessione non è aperta: è chiusa, è scaduta (dura 30 minuti) o non è tua. Genera un ULID nuovo e ricomincia dai suggerimenti.',
     'ricerca_per_telefono' => 'La ricerca per telefono dà una sola pagina, con al più 100 contatti: il campo :attribute non si manda.',
+    'acquisto_da_verificare' => 'Vendita da verificare',
 ];
