@@ -229,3 +229,26 @@ it('la valuta di un mercato con una trattativa con un importo è 409 valuta_in_u
         ->and($senzaValori->status())->toBe(200)
         ->and($senzaValori->json('data.valuta'))->toBe('USD');
 });
+
+it('il mercato verso un\'altra valuta vuole il valore: 422 su #/valore senza, e la cronologia dice le due valute con (M1.4d)', function () {
+    [$gettone, $mercato, $pipeline] = crmConMercatoInPesos();
+    $id = alFinto('POST', '/v1/crm/trattative', ['titolo' => 'Fornitura', 'pipeline_id' => $pipeline, 'valore' => ['importo' => 1000, 'valuta' => 'EUR']], $gettone)->json('data.id');
+
+    $senza = alFinto('PATCH', "/v1/crm/trattative/{$id}", ['mercato_id' => $mercato], $gettone);
+    $intatta = alFinto('GET', "/v1/crm/trattative/{$id}", null, $gettone);
+    $con = alFinto('PATCH', "/v1/crm/trattative/{$id}", ['mercato_id' => $mercato, 'valore' => ['importo' => 1000, 'valuta' => 'MXN']], $gettone);
+    $voci = collect(alFinto('GET', "/v1/crm/trattative/{$id}/cronologia", null, $gettone)->json('data.0.campi'));
+
+    expect($senza->status())->toBe(422)
+        ->and($senza->json('errors.0.pointer'))->toBe('#/valore')
+        ->and($intatta->json('data.valore'))->toBe(['importo' => 1000, 'valuta' => 'EUR'])
+        ->and($intatta->json('data.mercato_id'))->toBeNull()
+        ->and($con->status())->toBe(200)
+        ->and($con->json('data.valore'))->toBe(['importo' => 1000, 'valuta' => 'MXN'])
+        ->and($voci->firstWhere('campo', 'valore'))->toBe(['campo' => 'valore', 'prima' => 1000, 'dopo' => 1000, 'prima_valuta' => 'EUR', 'dopo_valuta' => 'MXN']);
+
+    $togliendolo = alFinto('PATCH', "/v1/crm/trattative/{$id}", ['mercato_id' => null, 'valore' => null], $gettone);
+
+    expect($togliendolo->status())->toBe(200)
+        ->and($togliendolo->json('data.valore'))->toBeNull();
+});

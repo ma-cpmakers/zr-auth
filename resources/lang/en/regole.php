@@ -86,6 +86,7 @@ return [
     'email_doppia' => 'This address appears twice in the list.',
     'valuta_del_workspace' => "The currency must be the one of the workspace's CRM (:valuta): crm.impostazioni.mostra gives it.",
     'valuta_del_mercato' => "The currency must be the one of the deal's market (:valuta).",
+    'valore_col_mercato' => 'The market has another currency (:valuta): send the value too, in the new currency (or null to remove it).',
     'fase_della_pipeline' => 'The pipeline has no stage with this id: crm.pipeline.mostra gives the stage ids.',
     'sposta_in' => 'sposta_in is the id of a stage of the same pipeline, as a string.',
     'sposta_in_altra_fase' => 'sposta_in must be another stage of the same pipeline: not the stage being deleted, nor a stage of another pipeline.',

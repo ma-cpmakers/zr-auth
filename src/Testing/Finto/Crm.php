@@ -4068,6 +4068,18 @@ trait Crm
             $this->contattoCollegabileCrm($campi['persona_id']);
         }
 
+        // Il mercato cambia verso un'altra valuta (M1.4d): chi lo cambia dice anche il valore, nella valuta nuova (o null per toglierlo); prima di scrivere.
+        $valutaDiPrima = ($riga['importo'] ?? null) === null ? null : ($riga['valuta'] ?? $this->valutaDelMercatoCrm($riga['workspace'], null));
+        $mercatoNuovo = array_key_exists('mercato_id', $campi) && $campi['mercato_id'] !== ($riga['mercato_id'] ?? null);
+
+        if ($mercatoNuovo && $valutaDiPrima !== null && ! array_key_exists('importo', $campi)) {
+            $ammessa = $this->valutaDelMercatoCrm($riga['workspace'], $campi['mercato_id']);
+
+            if ($ammessa !== $valutaDiPrima) {
+                throw $this->erroreCrm('valore', 'regole.valore_col_mercato', Regola::OBBLIGATORIO, ['valuta' => $ammessa]);
+            }
+        }
+
         $ora = self::adessoCrm();
         $prima = self::contributoCrm($riga);
         $dopo = $riga;
@@ -4091,9 +4103,16 @@ trait Crm
             }
         }
 
-        // La valuta segue il valore: scritta con lui, tolta con lui; un importo che non cambia non riscrive niente, nemmeno la valuta.
-        if (array_key_exists('importo', $campi) && $campi['importo'] !== ($riga['importo'] ?? null)) {
+        // La valuta segue il valore: scritta con lui, tolta con lui; con un `valore` nel corpo vale la valuta data, anche se l'importo non cambia (M1.4d).
+        if (array_key_exists('importo', $campi)) {
             $dopo['valuta'] = $campi['importo'] === null ? null : $campi['valuta'];
+        }
+
+        // La cronologia ricorda le due valute: `valore` entra nei cambi anche se è cambiata la sola valuta (mercato nuovo, cifra uguale).
+        $valutaDopo = ($dopo['importo'] ?? null) === null ? null : ($dopo['valuta'] ?? $this->valutaDelMercatoCrm($riga['workspace'], null));
+
+        if (isset($cambi['valore']) || $valutaDiPrima !== $valutaDopo) {
+            $cambi['valore'] = ['prima' => $riga['importo'] ?? null, 'dopo' => $dopo['importo'] ?? null, 'prima_valuta' => $valutaDiPrima, 'dopo_valuta' => $valutaDopo];
         }
 
         $stato = $campi['stato'] ?? $riga['stato'];
