@@ -104,6 +104,7 @@ trait Crm
         ['GET', '#^/v1/crm/pagamenti$#', 'crm.pagamenti.elenca'],
         ['GET', '#^/v1/crm/pagamenti/riepilogo$#', 'crm.pagamenti.riepilogo.mostra'],
         ['POST', '#^/v1/crm/pagamenti/([^/]+)/annullamento$#', 'crm.pagamenti.annullamento.crea'],
+        ['POST', '#^/v1/crm/abbonamenti/eventi$#', 'crm.abbonamenti.eventi.crea'],
         ['GET', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.elenca'],
         ['POST', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.crea'],
         ['PATCH', '#^/v1/crm/scadenze/tipi/([^/]+)$#', 'crm.scadenze.tipi.modifica'],
@@ -326,7 +327,7 @@ trait Crm
      *
      * @var array{organizzazioni: array<string, array<string, mixed>>, persone: array<string, array<string, mixed>>, trattative: array<string, array<string, mixed>>, pipeline: array<string, array<string, mixed>>, motivi: array<string, array<string, mixed>>, esiti: array<string, array<string, mixed>>, mercati: array<string, array<string, mixed>>, elenchi: array<string, array<string, mixed>>, catalogo: array<string, array<string, mixed>>, prezzi: array<string, array<string, mixed>>, acquisti: array<string, array<string, mixed>>, consumi: array<string, array<string, mixed>>, fasi: array<string, array<string, mixed>>, attivita: array<string, array<string, mixed>>, note: array<string, array<string, mixed>>, cambi: list<array<string, mixed>>, valute: array<string, string>, importazioni: array<string, array<string, mixed>>, valori: array<string, array<string, array<string, mixed>>>}
      */
-    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'mercati' => [], 'elenchi' => [], 'catalogo' => [], 'prezzi' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => [], 'riferimenti_esterni' => []];
+    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'mercati' => [], 'elenchi' => [], 'catalogo' => [], 'prezzi' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => [], 'riferimenti_esterni' => [], 'abbonamenti_eventi' => []];
 
     /**
      * Esegue un metodo `crm.*`.
@@ -434,6 +435,7 @@ trait Crm
             'crm.scadenze.elimina' => $this->eliminaScadenzaCrm($richiesta, $parametri[0]),
             'crm.scadenze.rinnovo.crea' => $this->rinnovaScadenzaCrm($richiesta, $corpo, $parametri[0]),
             'crm.scadenze.chiusura.crea' => $this->chiudiScadenzaCrm($richiesta, $corpo, $parametri[0]),
+            'crm.abbonamenti.eventi.crea' => $this->creaEventoAbbonamentoCrm($richiesta, $corpo),
             'crm.preventivi.elenca' => $this->elencaPreventiviCrm($richiesta),
             'crm.preventivi.crea' => $this->creaPreventivoCrm($richiesta, $corpo),
             'crm.preventivi.mostra' => $this->mostraCrm($richiesta, 'preventivi', $parametri[0]),

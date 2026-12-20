@@ -1154,4 +1154,8 @@ return [
         'title' => 'Referencia externa cerrada',
         'detail' => 'Esta referencia externa sigue ocupada por un recurso archivado o anonimizado: no se reutiliza y la respuesta no dice cuál. No se ha escrito nada. Usa otra referencia.',
     ],
+    'abbonamento_sconosciuto' => [
+        'title' => 'Suscripción desconocida',
+        'detail' => 'Ninguna venta de este workspace lleva la suscripción externa indicada (o ninguna estaba en curso en la fecha del evento). No se ha escrito nada. Revisa `sistema` e `id`, o registra antes la venta con `abbonamento_esterno`.',
+    ],
 ];

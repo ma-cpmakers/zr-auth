@@ -1154,4 +1154,8 @@ return [
         'title' => 'Riferimento esterno chiuso',
         'detail' => 'Questo riferimento esterno resta occupato da una risorsa archiviata o anonimizzata: non si riusa e la risposta non dice quale. Non si è scritto niente. Usa un altro riferimento.',
     ],
+    'abbonamento_sconosciuto' => [
+        'title' => 'Abbonamento sconosciuto',
+        'detail' => 'Nessuna vendita di questo workspace porta l\'abbonamento esterno indicato (o nessuna era in corso alla data dell\'evento). Non si è scritto niente. Controlla `sistema` e `id`, o registra prima la vendita con `abbonamento_esterno`.',
+    ],
 ];

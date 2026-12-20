@@ -1154,4 +1154,8 @@ return [
         'title' => 'External reference closed',
         'detail' => 'This external reference stays taken by an archived or anonymised resource: it is not reused and the response does not say which one. Nothing was written. Use another reference.',
     ],
+    'abbonamento_sconosciuto' => [
+        'title' => 'Unknown subscription',
+        'detail' => 'No sale in this workspace carries the given external subscription (or none was running on the event date). Nothing was written. Check `sistema` and `id`, or record the sale first with `abbonamento_esterno`.',
+    ],
 ];
