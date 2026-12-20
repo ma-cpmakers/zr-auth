@@ -101,7 +101,7 @@ trait CrmAbbonamenti
 
             if ($haMosso) {
                 $this->crm['acquisti'][$acquisto['id']]['valido_fino_al'] = $nuovo;
-                $this->crm['acquisti'][$acquisto['id']]['aggiornato_il'] = self::adessoCrm();
+                $this->crm['acquisti'][$acquisto['id']]['aggiornato_il'] = self::dopoCrm($acquisto['aggiornato_il']);
             }
 
             $evento = [
@@ -154,7 +154,7 @@ trait CrmAbbonamenti
                 $responsabile = array_keys(array_filter($membri, fn (mixed $ruolo) => $ruolo === 'proprietario'))[0] ?? null;
             }
 
-            $this->nasceAttivitaCrm(['workspace' => $chi['workspace'], 'persona' => null], [
+            $this->nasceAttivitaCrm($chi, [
                 'tipo' => 'compito', 'titolo' => self::CRM_ABBONAMENTI_TITOLO[$this->testi->lingua()] ?? self::CRM_ABBONAMENTI_TITOLO['it'], 'note' => null,
                 'scadenza' => self::oggiAcquistoCrm(), 'ora' => null, 'fuso_orario' => null, 'persona_id' => $persona['id'], 'fatta' => false,
                 ...($responsabile === null ? [] : ['responsabile_id' => $responsabile]),

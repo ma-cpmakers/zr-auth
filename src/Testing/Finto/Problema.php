@@ -168,6 +168,7 @@ final class Problema extends RuntimeException
         'conto_senza_titolare' => 409,
         'saldo_dalla_banca' => 409,
         'persona_anonimizzata' => 409,
+        'abbonamento_sconosciuto' => 409,
         'annullamento_scaduto' => 409,
         'modificato_dopo' => 409,
         'unione_non_valida' => 409,
