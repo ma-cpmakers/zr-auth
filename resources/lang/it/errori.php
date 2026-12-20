@@ -1146,4 +1146,12 @@ return [
         'title' => 'Chiave già in rotazione',
         'detail' => 'Questa chiave è già stata ruotata: la nuova è in uso e la vecchia vale solo fino alla sua scadenza. Il metodo non ha scritto niente.',
     ],
+    'riferimento_esterno_diverso' => [
+        'title' => 'Riferimento esterno già usato con un altro corpo',
+        'detail' => 'Questo riferimento esterno è già di una risorsa del workspace, creata con un corpo diverso da questo: il suo id è nella risposta, in `persona_id`, `acquisto_id` o `pagamento_id` secondo la risorsa. Non si è scritto niente. Per lo stesso riferimento rimanda lo stesso corpo di prima (e ottieni la risorsa com\'è adesso), oppure usa un altro riferimento.',
+    ],
+    'riferimento_esterno_chiuso' => [
+        'title' => 'Riferimento esterno chiuso',
+        'detail' => 'Questo riferimento esterno resta occupato da una risorsa archiviata o anonimizzata: non si riusa e la risposta non dice quale. Non si è scritto niente. Usa un altro riferimento.',
+    ],
 ];
