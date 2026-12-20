@@ -116,6 +116,25 @@ it('il pagamento di una rata è nella valuta dell\'acquisto, e il riepilogo dell
         ->and($riepilogo->json('data.per_valuta.1.da_incassare'))->toBe(['importo' => 60000, 'valuta' => 'MXN']);
 });
 
+it('il riepilogo dei pagamenti non somma le valute: in testa quella del workspace, per_valuta una voce per valuta (M2.2)', function () {
+    [$gettoni, $persona, $voce] = venditaDelFinto();
+    $pesos = alFinto('POST', '/v1/crm/acquisti', acquistoDelFinto($persona, $voce, ['prezzo' => ['importo' => 100000, 'valuta' => 'MXN']]), $gettoni['anna'])->json('data.id');
+    $euro = alFinto('POST', '/v1/crm/acquisti', acquistoDelFinto($persona, $voce), $gettoni['anna'])->json('data.id');
+    $rataPesos = alFinto('GET', '/v1/crm/rate?acquisto_id='.$pesos, null, $gettoni['anna'])->json('data.0.id');
+    $rataEuro = alFinto('GET', '/v1/crm/rate?acquisto_id='.$euro, null, $gettoni['anna'])->json('data.0.id');
+    alFinto('POST', "/v1/crm/rate/{$rataPesos}/pagamenti", ['importo' => ['importo' => 40000, 'valuta' => 'MXN'], 'metodo' => 'bonifico'], $gettoni['anna']);
+    alFinto('POST', "/v1/crm/rate/{$rataEuro}/pagamenti", ['importo' => ['importo' => 500, 'valuta' => 'EUR'], 'metodo' => 'bonifico'], $gettoni['anna']);
+
+    $riepilogo = alFinto('GET', '/v1/crm/pagamenti/riepilogo', null, $gettoni['anna'])->json('data');
+
+    expect($riepilogo['incassato'])->toBe(['importo' => 500, 'valuta' => 'EUR'])
+        ->and($riepilogo['pagamenti'])->toBe(1)
+        ->and($riepilogo['per_valuta'])->toBe([
+            ['valuta' => 'EUR', 'incassato' => ['importo' => 500, 'valuta' => 'EUR'], 'pagamenti' => 1],
+            ['valuta' => 'MXN', 'incassato' => ['importo' => 40000, 'valuta' => 'MXN'], 'pagamenti' => 1],
+        ]);
+});
+
 it('la fattura di un acquisto in pesos è 409 fatturazione_non_disponibile, quella in euro no (M2.3)', function () {
     [$gettoni, $persona, $voce] = venditaDelFinto();
     $partenza = alFinto('POST', '/v1/crm/integrazioni/fatturazione/autorizzazione', ['programma' => 'fatture_in_cloud'], $gettoni['anna'])->json('data.stato');
