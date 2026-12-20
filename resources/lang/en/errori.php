@@ -781,7 +781,7 @@ return [
     ],
     'valuta_in_uso' => [
         'title' => 'Currency in use',
-        'detail' => 'This workspace has deals with an amount (open, won, lost or archived) in the current currency. Changing the currency does not convert the amounts: the numbers stay the same. To change it anyway, send `senza_conversione: true` together with `valuta`.',
+        'detail' => 'There are amounts (of deals, open, won, lost or archived, or per-market catalogue prices) in the current currency. Changing the currency does not convert the amounts: the numbers stay the same. For the workspace CRM currency, to change it anyway send `senza_conversione: true` together with `valuta`; the currency of a market that has amounts or prices cannot be changed.',
     ],
     'prezzo_esistente' => [
         'title' => 'Price already set',
