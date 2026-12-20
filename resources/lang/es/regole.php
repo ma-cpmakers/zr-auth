@@ -88,6 +88,7 @@ return [
     'valuta_dell_acquisto' => 'La moneda debe ser la de la compra (:valuta).',
     'acquisto_valuta_senza_prezzo' => 'Una compra en una moneda distinta de la del catálogo (:valuta) necesita su `prezzo` {importo, valuta}: los precios no se convierten.',
     'valuta_del_mercato' => 'La moneda debe ser la del mercado de la negociación (:valuta).',
+    'valore_col_mercato' => 'El mercado tiene otra moneda (:valuta): envía también el valor, en la moneda nueva (o null para quitarlo).',
     'fase_della_pipeline' => 'La pipeline no tiene una fase con este id: los ids de las fases los da crm.pipeline.mostra.',
     'sposta_in' => 'sposta_in es el id de una fase de la misma pipeline, como cadena.',
     'sposta_in_altra_fase' => 'sposta_in debe ser otra fase de la misma pipeline: no la fase que se elimina, ni una fase de otra pipeline.',

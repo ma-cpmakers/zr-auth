@@ -89,6 +89,7 @@ return [
     'valuta_dell_acquisto' => "La valuta dev'essere quella dell'acquisto (:valuta).",
     'acquisto_valuta_senza_prezzo' => "Un acquisto in un'altra valuta da quella del catalogo (:valuta) vuole il suo `prezzo` {importo, valuta}: i prezzi non si convertono.",
     'valuta_del_mercato' => "La valuta dev'essere quella del mercato della trattativa (:valuta).",
+    'valore_col_mercato' => "Il mercato ha un'altra valuta (:valuta): con il mercato manda anche il valore, nella valuta nuova (o null per toglierlo).",
     'fase_della_pipeline' => "Nella pipeline non c'è una fase con questo id: gli id delle fasi li dà crm.pipeline.mostra.",
     'sposta_in' => "sposta_in è l'id di una fase della stessa pipeline, in una stringa.",
     'sposta_in_altra_fase' => "sposta_in dev'essere un'altra fase della stessa pipeline: non la fase che si elimina, né una fase di un'altra pipeline.",
