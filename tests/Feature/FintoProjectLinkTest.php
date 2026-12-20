@@ -60,7 +60,7 @@ it('un link per chiunque dà il gettone di 43 caratteri e il codice di 6 cifre s
 
     expect($nato->status())->toBe(201)
         ->and($nato->header('Cache-Control'))->toContain('no-store')
-        ->and(array_keys($nato->json('data')))->toBe(['id', 'cosa', 'documento_id', 'versione', 'titolo', 'per', 'scade_il', 'con_codice', 'scarica_pdf', 'importi', 'stato', 'creato_da', 'creato_il', 'mio', 'gettone', 'codice'])
+        ->and(array_keys($nato->json('data')))->toBe(['id', 'cosa', 'documento_id', 'versione', 'titolo', 'per', 'scade_il', 'con_codice', 'scarica_pdf', 'importi', 'stato', 'revocato_il', 'creato_da', 'creato_il', 'mio', 'gettone', 'codice'])
         ->and(strlen($nato->json('data.gettone')))->toBe(43)
         ->and($nato->json('data.codice'))->toMatch('/^[0-9]{6}$/')
         ->and([$nato->json('data.stato'), $nato->json('data.mio'), $nato->json('data.creato_da')])->toBe(['attivo', true, ['nome' => 'Anna Bianchi', 'rimosso' => false]]);
@@ -72,7 +72,8 @@ it('un link per chiunque dà il gettone di 43 caratteri e il codice di 6 cifre s
         ->and(array_keys($elenco->json()))->toBe(['data', 'successivo', 'scelte'])
         ->and(array_keys($elenco->json('scelte')))->toBe(['puo_creare', 'cosa', 'importi', 'scadenza_giorni', 'apertura', 'codice', 'documenti'])
         ->and($elenco->getBody()->getContents())->not->toContain($nato->json('data.gettone'))
-        ->and(array_keys($anteprima->json('data')))->toBe(['cosa', 'titolo', 'condiviso_da', 'azienda', 'scade_il', 'contenuto'])
+        ->and(array_keys($anteprima->json('data')))->toBe(['cosa', 'titolo', 'condiviso_da', 'azienda', 'scade_il', 'fuso_orario', 'contenuto'])
+        ->and($anteprima->json('data.fuso_orario'))->toBe('Europe/Rome')
         ->and($anteprima->json('data.condiviso_da'))->toBe('Anna Bianchi');
 
     $perMembri = alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'gantt', 'per' => 'membri'], $anna);
@@ -90,7 +91,7 @@ it('le scelte del workspace valgono per la scadenza e il codice; i corpi che non
     expect($predefinito->json('data.con_codice'))->toBeTrue()
         ->and($trentaGiorni)->toBeGreaterThan(29)->toBeLessThan(31)
         ->and($crea(['cosa' => 'gantt', 'per' => 'chiunque', 'scadenza_giorni' => null])->json('data.scade_il'))->toBeNull()
-        ->and($crea(['cosa' => 'gantt', 'per' => 'chiunque', 'scade_il' => now()->addDays(3)->format('Y-m-d')])->json('data.scade_il'))->toEndWith('T23:59:59.999Z');
+        ->and($crea(['cosa' => 'gantt', 'per' => 'chiunque', 'scade_il' => now()->addDays(3)->format('Y-m-d')])->json('data.scade_il'))->toBe(Carbon::parse(now()->addDays(3)->format('Y-m-d'), 'Europe/Rome')->endOfDay()->utc()->format('Y-m-d\TH:i:s.v\Z'));
 
     foreach ([
         [['cosa' => 'documento', 'per' => 'chiunque'], '#/documento_id'],
@@ -398,9 +399,9 @@ it('link.modifica con scade_il: null la toglie a un link per chiunque, una data 
 
     expect($perChiunque['scade_il'])->toBeString();
 
-    // Una data valida resta com'è: la fine di quel giorno.
+    // Una data valida resta com'è: la fine di quel giorno nel fuso dell’azienda (#4897).
     $dopo = $modifica($perChiunque['id'], ['scade_il' => now()->addDays(5)->format('Y-m-d')]);
-    expect([$dopo->status(), $dopo->json('data.scade_il')])->toBe([200, now()->addDays(5)->format('Y-m-d').'T23:59:59.999Z']);
+    expect([$dopo->status(), $dopo->json('data.scade_il')])->toBe([200, Carbon::parse(now()->addDays(5)->format('Y-m-d'), 'Europe/Rome')->endOfDay()->utc()->format('Y-m-d\TH:i:s.v\Z')]);
 
     // Il corpo vuoto resta com'è: 422 su `#` (almeno un campo), e la scadenza non cambia.
     $vuoto = $modifica($perChiunque['id'], []);
@@ -457,4 +458,42 @@ it('la pagina del link ha l’intestazione dell’azienda del workspace, e il lo
     $sconosciuto = $logo(['gettone' => str_repeat('d', 43)]);
     expect([$sconosciuto->status(), $sconosciuto->json('codice')])->toBe([404, 'link_non_valido'])
         ->and($logo([])->status())->toBe(422);
+});
+
+it('link.revoca.crea tiene il link nell’elenco con stato revocato e revocato_il, la pagina pubblica non lo apre più, la seconda revoca dà lo stesso istante, e un altro è 404 (#4717)', function () {
+    [, , $progetto, $anna, $bruno] = conUnProgettoPerILink();
+    $perChiunque = alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'gantt', 'per' => 'chiunque', 'con_codice' => false], $anna)->json('data');
+    $revoca = fn (string $id, string $gettone) => alFinto('POST', "/v1/project/progetti/{$progetto}/link/{$id}/revoca", [], $gettone);
+
+    expect($perChiunque['revocato_il'])->toBeNull()
+        ->and(apriUnLinkDiProject(['gettone' => $perChiunque['gettone']])->status())->toBe(200)
+        ->and($revoca($perChiunque['id'], $bruno)->status())->toBe(404);
+
+    $prima = $revoca($perChiunque['id'], $anna);
+    expect([$prima->status(), $prima->json('data.stato')])->toBe([200, 'revocato'])
+        ->and($prima->json('data.revocato_il'))->toBeString();
+
+    $seconda = $revoca($perChiunque['id'], $anna);
+    expect($seconda->json('data.revocato_il'))->toBe($prima->json('data.revocato_il'));
+
+    $aperto = apriUnLinkDiProject(['gettone' => $perChiunque['gettone']]);
+    $nellElenco = collect(alFinto('GET', "/v1/project/progetti/{$progetto}/link", [], $anna)->json('data'))->firstWhere('id', $perChiunque['id']);
+
+    expect([$aperto->status(), $aperto->json('codice')])->toBe([404, 'link_non_valido'])
+        ->and($nellElenco['stato'])->toBe('revocato');
+});
+
+it('il finto legge la scadenza e «oggi» nel fuso dell’azienda, non in Europe/Rome (#4897)', function () {
+    [, $studio, $progetto, $anna] = conUnProgettoPerILink();
+    expect(alFinto('PATCH', "/v1/aziende/{$studio['azienda_id']}", ['fuso_orario' => 'America/New_York'], $anna)->status())->toBe(200);
+    // A New York è ancora il 7, in UTC e a Roma già l'8.
+    $this->travelTo(Carbon::parse('2027-01-08 02:00:00', 'UTC'));
+    $gettone = alFinto('POST', '/v1/gettoni', ['workspace_id' => $studio['id']], entraNelFinto('anna@example.com')['gettone']['gettone'])->json('data.gettone');
+    $crea = fn (string $giorno) => alFinto('POST', "/v1/project/progetti/{$progetto}/link", ['cosa' => 'gantt', 'per' => 'chiunque', 'scade_il' => $giorno], $gettone);
+
+    expect($crea('2027-01-07')->status())->toBe(422);
+    $nato = $crea('2027-01-08');
+
+    expect($nato->json('data.scade_il'))->toBe('2027-01-09T04:59:59.999Z')
+        ->and(alFinto('GET', "/v1/project/progetti/{$progetto}/link/{$nato->json('data.id')}/anteprima", null, $gettone)->json('data.fuso_orario'))->toBe('America/New_York');
 });

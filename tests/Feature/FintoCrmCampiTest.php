@@ -29,10 +29,10 @@ function campiDellaSezione(string $gettone, string $oggetto, string $sezione): a
     return array_values(array_column(array_filter($campi, fn (array $campo) => $campo['sezione_id'] === $sezione), 'chiave'));
 }
 
-it('crm.campi.elenca e crm.sezioni.elenca danno il catalogo degli standard: persona 24 campi in 6 sezioni, organizzazione 17 in 4, trattativa 11 in 2 (FC.2)', function () {
+it('crm.campi.elenca e crm.sezioni.elenca danno il catalogo degli standard: persona 25 campi in 6 sezioni, organizzazione 17 in 4, trattativa 11 in 2 (FC.2)', function () {
     [, $gettoni] = studioColCrm();
 
-    foreach ([['persona', 24, 6], ['organizzazione', 17, 4], ['trattativa', 11, 2]] as [$oggetto, $campi, $sezioni]) {
+    foreach ([['persona', 25, 6], ['organizzazione', 17, 4], ['trattativa', 11, 2]] as [$oggetto, $campi, $sezioni]) {
         $elencoCampi = alFinto('GET', "/v1/crm/campi?oggetto={$oggetto}", null, $gettoni['carla']);
         $elencoSezioni = alFinto('GET', "/v1/crm/sezioni?oggetto={$oggetto}", null, $gettoni['carla']);
 
@@ -62,7 +62,7 @@ it('crm.campi.elenca e crm.sezioni.elenca danno il catalogo degli standard: pers
         ])
         ->and($persona['organizzazione_id']['sistema'])->toBe('organizzazione')
         ->and($persona['ruolo'])->not->toHaveKey('sistema')
-        ->and(array_intersect_key($persona['reparto'], array_flip(['visibilita', 'sezione_id', 'posizione', 'in_campi'])))->toBe(['visibilita' => 'nascosto', 'sezione_id' => 'persona.lavoro', 'posizione' => 2, 'in_campi' => true])
+        ->and(array_intersect_key($persona['reparto'], array_flip(['visibilita', 'sezione_id', 'posizione', 'in_campi'])))->toBe(['visibilita' => 'nascosto', 'sezione_id' => 'persona.lavoro', 'posizione' => 3, 'in_campi' => true])
         ->and($persona->where('indispensabile', true)->keys()->all())->toBe(['nome', 'cognome', 'email']);
 });
 
@@ -75,7 +75,7 @@ it('gli elenchi vanno a pagine con un cursore legato all\'oggetto, e un parametr
 
     expect($prima->json('data'))->toHaveCount(10)
         ->and($seconda->json('data'))->toHaveCount(10)
-        ->and($terza->json('data'))->toHaveCount(4)
+        ->and($terza->json('data'))->toHaveCount(5)
         ->and($terza->json('successivo'))->toBeNull()
         ->and([...$prima->json('data'), ...$seconda->json('data'), ...$terza->json('data')])->toBe($tutti);
 
@@ -341,30 +341,30 @@ it('crm.campi.modifica: la sezione e il posto; senza posizione un campo che camb
     $this->freezeTime();
     [, $gettoni] = studioColCrm();
 
-    expect(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['ruolo', 'reparto']);
+    expect(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['ruolo', 'professione', 'reparto']);
 
     $this->travel(5)->seconds();
     $inFondo = alFinto('PATCH', '/v1/crm/campi/persona.titolo', ['sezione_id' => 'persona.lavoro'], $gettoni['anna']);
 
     expect($inFondo->json('data.sezione_id'))->toBe('persona.lavoro')
-        ->and($inFondo->json('data.posizione'))->toBe(3)
-        ->and(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['ruolo', 'reparto', 'titolo'])
+        ->and($inFondo->json('data.posizione'))->toBe(4)
+        ->and(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['ruolo', 'professione', 'reparto', 'titolo'])
         ->and(campiDellaSezione($gettoni['anna'], 'persona', 'persona.dati_personali'))->toBe(['secondo_nome', 'genere', 'data_nascita', 'luogo_nascita', 'cittadinanza']);
 
     $primo = alFinto('PATCH', '/v1/crm/campi/persona.titolo', ['posizione' => 1], $gettoni['anna']);
     $reparto = collect(alFinto('GET', '/v1/crm/campi?oggetto=persona', null, $gettoni['anna'])->json('data'))->keyBy('chiave')['reparto'];
 
     expect($primo->json('data.posizione'))->toBe(1)
-        ->and(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['titolo', 'ruolo', 'reparto'])
-        ->and($reparto['posizione'])->toBe(3)
+        ->and(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['titolo', 'ruolo', 'professione', 'reparto'])
+        ->and($reparto['posizione'])->toBe(4)
         ->and($reparto['aggiornato_il'])->toBe('2026-10-13T00:00:00.000Z');
 
     // Oltre la fine è in fondo, e lo stesso posto non cambia niente.
     $oltre = alFinto('PATCH', '/v1/crm/campi/persona.titolo', ['posizione' => 50], $gettoni['anna']);
     $stesso = alFinto('PATCH', '/v1/crm/campi/persona.titolo', ['posizione' => 50], $gettoni['anna']);
 
-    expect($oltre->json('data.posizione'))->toBe(3)
-        ->and(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['ruolo', 'reparto', 'titolo'])
+    expect($oltre->json('data.posizione'))->toBe(4)
+        ->and(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['ruolo', 'professione', 'reparto', 'titolo'])
         ->and($stesso->json('data'))->toBe($oltre->json('data'));
 
     // L'elenco dei campi segue l'ordine delle sezioni.
@@ -405,7 +405,7 @@ it('crm.campi.modifica: un campo indispensabile non si nasconde e non lascia «P
     $altroOggetto = alFinto('PATCH', '/v1/crm/campi/persona.ruolo', ['sezione_id' => 'organizzazione.altro'], $gettoni['anna']);
 
     expect($altroOggetto->json('errors.0.regola'))->toBe('non_trovato')
-        ->and(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['ruolo', 'reparto']);
+        ->and(campiDellaSezione($gettoni['anna'], 'persona', 'persona.lavoro'))->toBe(['ruolo', 'professione', 'reparto']);
 });
 
 it('crm.campi.modifica: il nome `it` è unico fra i campi dell\'oggetto col nome che hanno adesso, e un campo che non c\'è è 404 dopo il corpo (CP.2)', function () {
@@ -1140,4 +1140,21 @@ it('crm.persone: avvisi dice quali campi data con avvisa mancano o sono scaduti,
             ->and($righe[$valido->json('data.id')]['avvisi'])->toBe([])
             ->and(alFinto('GET', '/v1/crm/persone/'.$senza->json('data.id'), null, $token)->json('data.avvisi'))->toBe([['campo' => $certificato, 'motivo' => 'manca']]);
     }
+});
+
+it('«Professione» è uno standard dei contatti accanto a ruolo, il suo nome è preso, e il CSV dei contatti ha la colonna dopo ruolo (#2713, T4.1, T4.2)', function () {
+    [, $gettoni] = studioColCrm();
+    $professione = collect(alFinto('GET', '/v1/crm/campi?oggetto=persona', null, $gettoni['anna'])->json('data'))->keyBy('chiave')['professione'];
+
+    expect(array_intersect_key($professione, array_flip(['origine', 'tipo', 'visibilita', 'sezione_id', 'posizione', 'indispensabile', 'in_campi'])))
+        ->toBe(['origine' => 'standard', 'tipo' => 'testo', 'visibilita' => 'visibile', 'sezione_id' => 'persona.lavoro', 'posizione' => 2, 'indispensabile' => false, 'in_campi' => false])
+        ->and($professione['nome'])->toBe(['it' => 'Professione', 'en' => 'Profession', 'es' => 'Profesión'])
+        ->and(esito(alFinto('POST', '/v1/crm/campi', ['oggetto' => 'persona', 'nome' => ['it' => ' PROFESSIONE '], 'tipo' => 'testo'], $gettoni['anna'])))->toBe([422, 'dati_non_validi']);
+
+    alFinto('POST', '/v1/crm/persone', ['nome' => 'Anna', 'cognome' => 'Rossi', 'ruolo' => 'Direttrice', 'professione' => 'Avvocata'], $gettoni['anna']);
+    $righe = array_map(fn (string $riga) => str_getcsv($riga, escape: ''), preg_split('/\r\n/', trim(ltrim(alFinto('GET', '/v1/crm/persone/esportazione', null, $gettoni['anna'])->body(), "\xEF\xBB\xBF")), -1, PREG_SPLIT_NO_EMPTY));
+    $colonne = array_combine($righe[0], $righe[1]);
+
+    expect(array_slice($righe[0], 0, 6))->toBe(['id', 'nome', 'cognome', 'ruolo', 'professione', 'stato'])
+        ->and(array_intersect_key($colonne, array_flip(['ruolo', 'professione'])))->toBe(['ruolo' => 'Direttrice', 'professione' => 'Avvocata']);
 });

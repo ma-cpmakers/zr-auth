@@ -73,11 +73,11 @@ it('aziende.workspace.elenca dà solo i workspace dell\'azienda di cui la person
     $prima = alFinto('GET', "/v1/aziende/{$studio['azienda_id']}/workspace?limite=1", gettone: $bruno);
     $dopo = alFinto('GET', "/v1/aziende/{$studio['azienda_id']}/workspace?limite=1&cursore=".urlencode($prima->json('successivo')), gettone: $bruno);
 
-    expect(array_map(senzaIlResto(...), $intero->json('data')))->toBe([[...$secondo, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'amministratore', 'eliminazione_il' => null], [...$studio, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'membro', 'eliminazione_il' => null]])
+    expect(array_map(senzaIlResto(...), $intero->json('data')))->toBe([[...$secondo, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'tema' => null, 'ruolo' => 'amministratore', 'eliminazione_il' => null], [...$studio, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'tema' => null, 'ruolo' => 'membro', 'eliminazione_il' => null]])
         ->and($intero->json('successivo'))->toBeNull()
-        ->and(array_map(senzaIlResto(...), $prima->json('data')))->toBe([[...$secondo, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'amministratore', 'eliminazione_il' => null]])
+        ->and(array_map(senzaIlResto(...), $prima->json('data')))->toBe([[...$secondo, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'tema' => null, 'ruolo' => 'amministratore', 'eliminazione_il' => null]])
         ->and($prima->json('successivo'))->not->toBeNull()
-        ->and(array_map(senzaIlResto(...), $dopo->json('data')))->toBe([[...$studio, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'ruolo' => 'membro', 'eliminazione_il' => null]])
+        ->and(array_map(senzaIlResto(...), $dopo->json('data')))->toBe([[...$studio, 'colore' => 'neutral', 'aspetto_pubblico' => null, 'tema' => null, 'ruolo' => 'membro', 'eliminazione_il' => null]])
         ->and($dopo->json('successivo'))->toBeNull();
 
 });

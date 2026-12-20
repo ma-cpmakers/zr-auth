@@ -230,6 +230,7 @@ return [
         'ordina' => 'ordinamento',
         'limite' => 'limite',
         'cursore' => 'cursore',
+        'sessione' => 'sessione',
         'q' => 'testo cercato',
         'rate' => 'rate',
         'rate.*.scade_il' => 'scadenza della rata',

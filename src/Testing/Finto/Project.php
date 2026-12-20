@@ -58,6 +58,9 @@ trait Project
 
     private const STATI_DI_PROGETTO = ['bozza', 'in_pianificazione', 'in_corso', 'in_chiusura', 'chiuso', 'nessuno_sprint', 'sprint_in_preparazione', 'sprint_in_corso'];
 
+    /** I numeri del Riepilogo che `con_attivita` apre in `project.progetti.elenca` (#4807). */
+    private const CON_ATTIVITA_DI_PROJECT = ['mie', 'scadono_oggi', 'in_ritardo'];
+
     private const PROGETTI_PER_WORKSPACE = 500;
 
     private const RUOLI_DI_PROJECT = ['proprietario', 'amministratore', 'membro'];
@@ -180,7 +183,7 @@ trait Project
     {
         $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
         $query = self::query($richiesta);
-        $lista = 'project.progetti.elenca:'.json_encode([($query['miei'] ?? null) === 'true', $query['tipo'] ?? null, $query['area_id'] ?? null, $query['stato'] ?? null]);
+        $lista = 'project.progetti.elenca:'.json_encode([($query['miei'] ?? null) === 'true', $query['tipo'] ?? null, $query['area_id'] ?? null, $query['stato'] ?? null, $query['con_attivita'] ?? null]);
 
         return $this->paginaDiProgetti($richiesta, $lista, $chi, function () use ($query) {
             return ['miei' => ($query['miei'] ?? null) === 'true'] + $query;
@@ -193,7 +196,8 @@ trait Project
             }],
             'tipo' => ['sometimes', 'string', Rule::in(self::TIPI_DI_PROGETTO)],
             'area_id' => ['sometimes', 'string', 'max:64'],
-            'stato' => ['sometimes', 'string', Rule::in(self::STATI_DI_PROGETTO)],
+            'stato' => ['sometimes', 'string', Rule::in([...self::STATI_DI_PROGETTO, 'attivi'])],
+            'con_attivita' => ['sometimes', 'string', Rule::in(self::CON_ATTIVITA_DI_PROJECT)],
         ]);
     }
 
@@ -213,7 +217,7 @@ trait Project
             'miei' => ['bail', 'nullable', 'boolean:strict'],
             'tipo' => ['bail', 'nullable', 'string', Rule::in(self::TIPI_DI_PROGETTO)],
             'area_id' => ['bail', 'nullable', 'string', 'max:64'],
-            'stato' => ['bail', 'nullable', 'string', Rule::in(self::STATI_DI_PROGETTO)],
+            'stato' => ['bail', 'nullable', 'string', Rule::in([...self::STATI_DI_PROGETTO, 'attivi'])],
         ]), []);
     }
 
@@ -476,7 +480,13 @@ trait Project
         $voci = function () use ($chi, $filtri) {
             $f = $filtri();
             $parole = preg_split('/\s+/u', mb_strtolower((string) ($f['q'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-            $trovati = array_filter($this->progettiDiProject, function (array $progetto) use ($chi, $f, $parole) {
+            // I progetti attivi con un'attività di chi chiama che conta per quel numero del Riepilogo (#4807).
+            // `attivita_nel_filtro` (#5222): quante sono, per progetto; senza `con_attivita` il campo c'è e vale null.
+            $conti = isset($f['con_attivita'])
+                ? array_count_values(array_map(fn (array $voce) => $voce['progetto']['id'], $this->attivitaDelNumero($chi, $f['con_attivita'])))
+                : null;
+            $conAttivita = $conti === null ? null : array_map('strval', array_keys($conti));
+            $trovati = array_filter($this->progettiDiProject, function (array $progetto) use ($chi, $f, $parole, $conAttivita) {
                 if ($progetto['workspace'] !== $chi['workspace'] || (($f['miei'] ?? false) === true && ! self::eNelProgetto($progetto, $chi['persona']))) {
                     return false;
                 }
@@ -484,8 +494,16 @@ trait Project
                 // Lo stato di un progetto col piano lo dicono i gate.
                 $progetto['stato'] = $this->statoDiProject($progetto);
 
+                if (($f['stato'] ?? null) === 'attivi' && ! $this->eAttivoDiProject($progetto)) {
+                    return false;
+                }
+
+                if ($conAttivita !== null && ! in_array($progetto['id'], $conAttivita, true)) {
+                    return false;
+                }
+
                 foreach (['tipo', 'area_id', 'stato'] as $campo) {
-                    if (isset($f[$campo]) && $progetto[$campo] !== ($campo === 'area_id' ? strtolower($f[$campo]) : $f[$campo])) {
+                    if (($campo !== 'stato' || ($f['stato'] ?? null) !== 'attivi') && isset($f[$campo]) && $progetto[$campo] !== ($campo === 'area_id' ? strtolower($f[$campo]) : $f[$campo])) {
                         return false;
                     }
                 }
@@ -499,7 +517,7 @@ trait Project
                 return true;
             });
 
-            return array_values(array_map(fn (array $progetto) => $this->voceProgetto($progetto, $chi), $trovati));
+            return array_values(array_map(fn (array $progetto) => [...$this->voceProgetto($progetto, $chi), 'attivita_nel_filtro' => $conti === null ? null : ($conti[$progetto['id']] ?? null)], $trovati));
         };
 
         return $this->pagina($richiesta, $lista, 'id', $voci, $posizione,
@@ -754,7 +772,7 @@ trait Project
         $this->soloChiGestisceIlProgetto($suo, $chi);
         $sua = $suo['nomine'][strtolower($nomina)] ?? throw new Problema('non_trovato');
 
-        if ($sua['funzione'] === 'pm_responsabile') {
+        if (in_array($sua['funzione'], ['pm_responsabile', 'product_owner'], true)) {
             throw new Problema('responsabile_non_eliminabile');
         }
 
@@ -1352,9 +1370,10 @@ trait Project
             default => [],
         };
 
-        // La descrizione di un progetto Scrum la legge ogni accesso.
+        // La descrizione di un progetto Scrum la legge ogni accesso, e così `attivita_totali`: le voci di primo livello non epiche.
         if ($scrum) {
-            $nascosti = array_diff([...$nascosti, ...self::CAMPI_DEL_PIANO], ['descrizione']);
+            $nascosti = array_diff([...$nascosti, ...self::CAMPI_DEL_PIANO], ['descrizione', 'attivita_totali']);
+            $voce['attivita_totali'] = count(array_filter($progetto['voci'] ?? [], fn (array $v) => ! $v['eliminata'] && $v['padre_id'] === null && $v['tipo'] !== 'epica'));
         }
 
         return array_merge($voce, array_fill_keys($nascosti, null));

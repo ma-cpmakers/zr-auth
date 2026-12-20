@@ -727,15 +727,19 @@ trait Staff
 
     /**
      * staff.workspace.conteggi.mostra (#2995): quanti workspace, per stato, solo numeri. `in_eliminazione` ha l'eliminazione programmata viva. Una persona `solo_uat` conta i workspace
-     * il cui proprietario ha un'email `uat+*@castroandpartners.com`, non quelli con lo slug `uat-`.
+     * il cui proprietario ha un'email `uat+*@castroandpartners.com`, non quelli con lo slug `uat-`. Il parametro `proprietario` (#5181, ULID) conta i soli workspace di quella persona.
      *
      * @return array{int, array<string, mixed>}
      */
     private function contaIWorkspaceDelloStaff(Request $richiesta): array
     {
         [, $chi] = $this->autenticaLoStaff($richiesta, ['superadmin', 'supporto']);
-        $escludi = $this->escludiLaProva($this->testi->validaQuery(self::query($richiesta), ['prova' => $this->regolaDellaProva()]));
-        $workspace = array_filter(array_keys($this->workspace), fn (string $id) => (! $chi['solo_uat'] || $this->proprietarioDiProva($id)) && ! ($escludi && $this->workspaceDiProva($id)));
+        $query = $this->testi->validaQuery(self::query($richiesta), ['prova' => $this->regolaDellaProva(), 'proprietario' => ['bail', 'sometimes', 'required', 'string', 'ulid']]);
+        $escludi = $this->escludiLaProva($query);
+        $proprietario = isset($query['proprietario']) ? strtolower((string) $query['proprietario']) : null;
+        // Con `proprietario` (#5181) contano i soli workspace di cui quella persona è oggi il proprietario vivo, quello che la riga dell'elenco dice; uno sconosciuto dà tutti zero, mai 404.
+        $workspace = array_filter(array_keys($this->workspace), fn (string $id) => (! $chi['solo_uat'] || $this->proprietarioDiProva($id)) && ! ($escludi && $this->workspaceDiProva($id))
+            && ($proprietario === null || ($this->rigaDelWorkspace($id)['proprietario']['id'] ?? null) === $proprietario));
 
         $inEliminazione = array_filter($workspace, fn (string $id) => isset($this->eliminazioni[$id]) && $this->eliminazioni[$id]->isFuture());
         $sospesi = array_filter($workspace, fn (string $id) => isset($this->sospensioniWorkspace[$id]) && ! in_array($id, $inEliminazione, true));

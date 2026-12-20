@@ -49,7 +49,7 @@ final class Regola
 
     private const DI_TIPO = ['String', 'Integer', 'Boolean', 'Array', 'List', 'Numeric', 'Decimal', 'Json'];
 
-    private const DI_OBBLIGO = ['Required', 'RequiredWith', 'RequiredWithAll', 'RequiredWithout', 'RequiredWithoutAll', 'RequiredIf', 'RequiredUnless', 'Filled', 'Present'];
+    private const DI_OBBLIGO = ['Required', 'RequiredWith', 'RequiredWithAll', 'RequiredWithout', 'RequiredWithoutAll', 'RequiredIf', 'RequiredUnless', 'Filled', 'Present', 'PresentIf', 'PresentUnless', 'PresentWith', 'PresentWithAll'];
 
     private const DI_FORMATO = ['Email', 'Url', 'ActiveUrl', 'Regex', 'NotRegex', 'Ulid', 'Uuid', 'Date', 'DateFormat', 'Digits', 'DigitsBetween', 'Timezone', 'AlphaDash', 'AlphaNum', 'Alpha', 'Ascii', 'Base64', 'Cursore', 'Sequenza', 'SenzaCarattereNullo'];
 

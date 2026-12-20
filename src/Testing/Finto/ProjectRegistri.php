@@ -52,6 +52,29 @@ trait ProjectRegistri
         return $suo;
     }
 
+    /**
+     * I numeri dei registri (#5089): le righe di stakeholder.elenca (derivate comprese), i rischi e le questioni vivi, e i rischi alti
+     * (punteggio da 12) che non sono né chiusi né avvenuti. Li legge chi gestisce il progetto, come le tre elenca.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function conteggiDeiRegistri(Request $richiesta, string $progetto): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoDelWorkspace($chi['workspace'], $progetto);
+        $this->soloChiGestisceIlProgetto($suo, $chi);
+        $rischi = $this->vociDelRegistro($suo['id'], 'rischi');
+        $alti = array_filter($rischi, fn (array $voce) => (int) ($voce['dati']['probabilita'] ?? 0) * (int) ($voce['dati']['impatto'] ?? 0) >= 12
+            && ! in_array($voce['dati']['stato'] ?? null, ['chiuso', 'avvenuto'], true));
+
+        return [200, ['data' => [
+            'stakeholder' => count($this->listaDegliStakeholder($suo)),
+            'rischi' => count($rischi),
+            'rischi_alti' => count($alti),
+            'questioni' => count($this->vociDelRegistro($suo['id'], 'questioni')),
+        ]]];
+    }
+
     /** @return array{int, array<string, mixed>} */
     private function elencaRegistro(Request $richiesta, string $progetto, string $registro): array
     {

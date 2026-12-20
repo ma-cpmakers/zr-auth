@@ -35,7 +35,7 @@ it('un workspace che non ha scelto ha il pack generico: tutte le funzioni accese
     $vocabolario = alFinto('GET', '/v1/crm/vocabolario', null, $gettoni['carla']);
 
     expect($vocabolario->json('data'))->toHaveCount(78)
-        ->and($vocabolario->json('data.0'))->toBe(['chiave' => crmValore('barra.dashboard'), 'testo' => 'Dashboard', 'testi' => ['it' => 'Dashboard', 'en' => 'Dashboard', 'es' => 'Panel'], 'personalizzato' => false]);
+        ->and($vocabolario->json('data.0'))->toBe(['chiave' => crmValore('barra.dashboard'), 'testo' => 'Panoramica', 'testi' => ['it' => 'Panoramica', 'en' => 'Overview', 'es' => 'Resumen'], 'personalizzato' => false]);
 
     $passi = alFinto('GET', '/v1/crm/primi-passi', null, $gettoni['carla'])->json('data');
 
@@ -240,8 +240,8 @@ it('i testi seguono la lingua della persona del gettone: per una persona spagnol
 
     expect($pacchetto['nome'])->toBe('General')
         ->and($pacchetto['descrizione'])->toStartWith('El CRM tal cual')
-        ->and($dashboard['testo'])->toBe('Panel')
-        ->and($dashboard['testi']['it'])->toBe('Dashboard');
+        ->and($dashboard['testo'])->toBe('Resumen')
+        ->and($dashboard['testi']['it'])->toBe('Panoramica');
 });
 
 it('il pacchetto personal_trainer: l\'anteprima dice i nomi e le chiavi, e l\'installazione scrive pipeline, motivi, tipi di scadenza e catalogo in bozza (#2680)', function () {
@@ -249,13 +249,13 @@ it('il pacchetto personal_trainer: l\'anteprima dice i nomi e le chiavi, e l\'in
 
     $anteprima = alFinto('GET', '/v1/crm/personalizzazioni/personal_trainer', null, $gettoni['carla'])->json('data.anteprima');
 
-    expect($anteprima['vocabolario_chiavi'])->toHaveCount(36)
+    expect($anteprima['vocabolario_chiavi'])->toHaveCount(34)
         ->and($anteprima['pipeline'])->toBe(['Potenziali clienti', 'Personal training'])
         ->and($anteprima['campi'])->toBe([])
         ->and($anteprima['catalogo_bozza'])->toHaveCount(9)->and($anteprima['catalogo_bozza'][8])->toBe('Lezione di prova')
         ->and($anteprima['tipi_scadenza'])->toBe(['Certificato medico', 'Fine abbonamento', 'Tesseramento', 'Pacchetto in scadenza'])
         ->and($anteprima['funzioni_attive'])->toBe(['clienti', 'pipeline', 'attivita', 'lead', 'catalogo', 'acquisti', 'incassi', 'scadenze', 'documenti'])
-        ->and($anteprima['barra'])->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'da_fare', 'catalogo', 'incassi', 'scadenze'])
+        ->and($anteprima['barra'])->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'aziende', 'da_fare', 'catalogo', 'incassi', 'scadenze'])
         ->and($anteprima['primi_passi'])->toBe(['primo_prodotto', 'primi_clienti', 'primo_potenziale_cliente', 'prima_attivita'])
         ->and($anteprima['pipeline_dettaglio'][0])->toBe(['pipeline' => 'Potenziali clienti', 'nome' => 'Lead', 'probabilita' => 10, 'esempio' => ['titolo' => 'Lead', 'riga' => '10%', 'probabilita' => 10]])
         ->and(array_column($anteprima['catalogo_dettaglio'], 'nome'))->toBe($anteprima['catalogo_bozza'])
@@ -345,11 +345,11 @@ it('#3549 la barra ha una voce per ogni funzione accesa, in ogni pacchetto, e ne
     expect(alFinto('POST', '/v1/crm/personalizzazione/installazione', ['pack' => 'personal_trainer'], $gettoni['anna'])->status())->toBe(201);
     $barra = fn () => alFinto('GET', '/v1/crm/personalizzazione', null, $gettoni['anna'])->json('data.barra');
 
-    expect($barra())->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'da_fare', 'catalogo', 'incassi', 'scadenze']);
+    expect($barra())->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'aziende', 'da_fare', 'catalogo', 'incassi', 'scadenze']);
 
     alFinto('PATCH', '/v1/crm/funzioni/preventivi', ['attivo' => true], $gettoni['anna']);
-    expect($barra())->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'da_fare', 'catalogo', 'preventivi', 'incassi', 'scadenze']);
+    expect($barra())->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'aziende', 'da_fare', 'catalogo', 'preventivi', 'incassi', 'scadenze']);
 
     alFinto('PATCH', '/v1/crm/funzioni/incassi', ['attivo' => false], $gettoni['anna']);
-    expect($barra())->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'da_fare', 'catalogo', 'preventivi', 'scadenze']);
+    expect($barra())->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'aziende', 'da_fare', 'catalogo', 'preventivi', 'scadenze']);
 });

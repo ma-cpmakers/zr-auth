@@ -147,14 +147,15 @@ trait Flow
         $chi = $this->conFlow($richiesta);
         $grezzi = self::query($richiesta);
         $vista = $grezzi['visibilita'] ?? null;
+        $archiviati = ($grezzi['archiviati'] ?? null) === 'true';
 
         return $this->pagina(
             $richiesta,
-            'flow.conti.elenca:'.(is_string($vista) ? $vista : ''),
+            'flow.conti.elenca:'.(is_string($vista) ? $vista : '').':'.($archiviati ? 'archiviati' : ''),
             'id',
             fn () => array_map(
                 fn (array $conto) => $this->voceContoFlow($conto, $chi),
-                array_values(array_filter($this->flow['conti'], fn (array $conto) => $this->contoVisibileFlow($conto, $chi) && ($vista === null || $conto['visibilita'] === $vista))),
+                array_values(array_filter($this->flow['conti'], fn (array $conto) => $this->contoVisibileFlow($conto, $chi) && ($vista === null || $conto['visibilita'] === $vista) && (($conto['archiviazione'] ?? null) !== null) === $archiviati)),
             ),
             fn (array $voce) => [$voce['banca'], $voce['nome'], $voce['id']],
             function (string $id) use ($chi) {
@@ -165,7 +166,7 @@ trait Flow
             false,
             self::LIMITE_MASSIMO,
             null,
-            ['visibilita' => ['bail', 'sometimes', 'string', Rule::in(self::FLOW_VISIBILITA)]] + $this->estraneiFlow($grezzi, ['limite', 'cursore', 'visibilita']),
+            ['visibilita' => ['bail', 'sometimes', 'string', Rule::in(self::FLOW_VISIBILITA)], 'archiviati' => ['bail', 'sometimes', 'string', Rule::in(['true', 'false'])]] + $this->estraneiFlow($grezzi, ['limite', 'cursore', 'visibilita', 'archiviati']),
         );
     }
 
@@ -198,7 +199,7 @@ trait Flow
             $campi = $this->testi->validaCorpo($corpo, $this->regoleContoFlow(true));
             $this->coppiaDelSaldoFlow($campi);
 
-            if (count(array_filter($this->flow['conti'], fn (array $conto) => $conto['workspace'] === $chi['workspace'] && ! $conto['archiviato'])) >= self::FLOW_CONTI_TETTO) {
+            if (count(array_filter($this->flow['conti'], fn (array $conto) => $conto['workspace'] === $chi['workspace'] && ! $conto['archiviato'] && ($conto['archiviazione'] ?? null) === null)) >= self::FLOW_CONTI_TETTO) {
                 throw new Problema('limite_raggiunto', estensioni: ['limite' => self::FLOW_CONTI_TETTO], limite: 'conti_visibili_per_persona');
             }
 
@@ -206,7 +207,7 @@ trait Flow
             $this->flow['conti'][$id] = [
                 'id' => $id, 'workspace' => $chi['workspace'], 'titolare' => $chi['persona'], 'banca' => $campi['banca'], 'nome' => $campi['nome'], 'tipo' => $campi['tipo'], 'visibilita' => $campi['visibilita'],
                 'iban_ultime4' => $campi['iban_ultime4'] ?? null, 'saldo' => $campi['saldo'] ?? null, 'saldo_il' => $campi['saldo_il'] ?? null, 'formato_importazione' => $campi['formato_importazione'] ?? null,
-                'creato_il' => self::istanteFlow(), 'archiviato' => false,
+                'creato_il' => self::istanteFlow(), 'archiviato' => false, 'archiviazione' => null,
             ];
             $voce = $this->voceContoFlow($this->flow['conti'][$id], $chi);
 
@@ -224,7 +225,7 @@ trait Flow
     private function modificaContoFlow(Request $richiesta, array $corpo, string $id): array
     {
         $chi = $this->conFlow($richiesta);
-        $conto = $this->contoFlow($chi, $id, true);
+        $conto = $this->scrivibileContoFlow($this->contoFlow($chi, $id, true));
         $this->pretendiLaVersioneCrm($richiesta, $this->voceContoFlow($conto, $chi));
         $campi = $this->modificaCrm($corpo, $this->regoleContoFlow(false));
         $this->coppiaDelSaldoFlow($campi);
@@ -260,7 +261,7 @@ trait Flow
     private function eliminaContoFlow(Request $richiesta, string $id): array
     {
         $chi = $this->conFlow($richiesta);
-        $conto = $this->contoFlow($chi, $id, true);
+        $conto = $this->scrivibileContoFlow($this->contoFlow($chi, $id, true));
         $this->flow['conti'][$conto['id']]['archiviato'] = true;
 
         foreach (['movimenti', 'importazioni'] as $tipo) {
@@ -272,6 +273,51 @@ trait Flow
         }
 
         return [204, null];
+    }
+
+    /**
+     * flow.conti.archiviazione.crea e .elimina (ContiController::archiviazioneCrea e archiviazioneElimina, #4296): archivia o ripristina un conto, 200 col conto intero e l'`ETag`. Chi può è chi modifica il
+     * conto (un conto personale di un altro è 404, uno comune di un altro 403 `permesso_negato`); nessun `If-Match`, nessun corpo. Già archiviato (o già ripristinato): non cambia niente. Ripristinando con 50
+     * conti non archiviati: 409 `limite_raggiunto` e il conto resta archiviato.
+     *
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function archiviazioneContoFlow(Request $richiesta, string $id, bool $archivia): array
+    {
+        $chi = $this->conFlow($richiesta);
+        $conto = $this->contoFlow($chi, $id, true);
+        $archiviato = ($conto['archiviazione'] ?? null) !== null;
+
+        if ($archivia && ! $archiviato) {
+            $this->flow['conti'][$conto['id']]['archiviazione'] = self::istanteFlow();
+        }
+
+        if (! $archivia && $archiviato) {
+            if (count(array_filter($this->flow['conti'], fn (array $altro) => $altro['workspace'] === $chi['workspace'] && ! $altro['archiviato'] && ($altro['archiviazione'] ?? null) === null)) >= self::FLOW_CONTI_TETTO) {
+                throw new Problema('limite_raggiunto', estensioni: ['limite' => self::FLOW_CONTI_TETTO], limite: 'conti_visibili_per_persona');
+            }
+
+            $this->flow['conti'][$conto['id']]['archiviazione'] = null;
+        }
+
+        $voce = $this->voceContoFlow($this->flow['conti'][$conto['id']], $chi);
+
+        return [200, ['data' => $voce], ['ETag' => self::etagCrm($voce)]];
+    }
+
+    /**
+     * Un conto archiviato non si cambia, non si elimina e non ci si carica né scrive niente: 409 `conto_archiviato` (Conti::scrivibile).
+     *
+     * @param  array<string, mixed>  $conto
+     * @return array<string, mixed>
+     */
+    private function scrivibileContoFlow(array $conto): array
+    {
+        if (($conto['archiviazione'] ?? null) !== null) {
+            throw new Problema('conto_archiviato');
+        }
+
+        return $conto;
     }
 
     /**
@@ -376,6 +422,7 @@ trait Flow
             'movimenti_fino_al' => $date === [] ? null : max($date),
             'formato_importazione' => $conto['formato_importazione'] === null ? null : (object) $conto['formato_importazione'],
             'collegamento' => $this->formaDelCollegamentoFlow($conto, $chi),
+            'archiviato_il' => ($conto['archiviazione'] ?? null) === null ? null : self::iso($conto['archiviazione']),
             'creato_il' => self::iso($conto['creato_il']),
         ];
     }
@@ -488,7 +535,7 @@ trait Flow
     {
         $chi = $this->conFlow($richiesta);
         $esegue = function () use ($chi, $corpo, $conto) {
-            $conto = $this->contoFlow($chi, $conto);
+            $conto = $this->scrivibileContoFlow($this->contoFlow($chi, $conto));
             // Il freno si conta prima di validare il corpo (#4017).
             $this->frena('freni:flow.conti.importazioni.crea:'.(($corpo['prova'] ?? null) === true ? 'prova:' : '').$chi['persona'], self::FRENI[($corpo['prova'] ?? null) === true ? 'flow_importazioni_prova_persona' : 'flow_importazioni_persona'], self::ORA);
             $campi = $this->testi->validaCorpo($corpo, [
@@ -551,7 +598,7 @@ trait Flow
     private function annullaImportazioneFlow(Request $richiesta, array $corpo, string $conto, string $importazione): array
     {
         $chi = $this->conFlow($richiesta);
-        $conto = $this->contoFlow($chi, $conto);
+        $conto = $this->scrivibileContoFlow($this->contoFlow($chi, $conto));
         $this->frena('freni:flow.conti.importazioni.annullamento.crea:'.$chi['persona'], self::FRENI['flow_annullamenti_persona'], self::ORA);
         $this->testi->validaCorpo($corpo, []);
         $riga = $this->flow['importazioni'][strtolower($importazione)] ?? null;
@@ -908,7 +955,7 @@ trait Flow
         return $this->conIdempotenza($richiesta, 'flow.movimenti.crea', $chi, $corpo, function () use ($chi, $corpo) {
             $this->frena('freni:flow.movimenti.crea:'.$chi['persona'], self::FRENI['flow_movimenti_persona'], self::ORA);
             $campi = $this->testi->validaCorpo($corpo, $this->regoleMovimentoFlow(true));
-            $conto = $this->contoFlow($chi, $campi['conto_id']);
+            $conto = $this->scrivibileContoFlow($this->contoFlow($chi, $campi['conto_id']));
             $this->tettoMovimentiFlow($conto, 1);
             [$categoria, $fonte, $regola] = isset($campi['categoria_id']) ? [$campi['categoria_id'], 'utente', null] : $this->categoriaDiUnaRigaFlow($this->regoleDelContoFlow($conto), $campi['descrizione']);
             $id = self::id();
@@ -936,7 +983,7 @@ trait Flow
             throw new Problema('limite_raggiunto', estensioni: ['limite' => self::FLOW_MOVIMENTI_TETTO_CONTO, 'ambito' => 'conto'], limite: 'movimenti_per_conto');
         }
 
-        $dellaVista = array_column(array_filter($this->flow['conti'], fn (array $altro) => $altro['workspace'] === $conto['workspace'] && ! $altro['archiviato'] && $altro['visibilita'] === $conto['visibilita']
+        $dellaVista = array_column(array_filter($this->flow['conti'], fn (array $altro) => $altro['workspace'] === $conto['workspace'] && ! $altro['archiviato'] && ($altro['archiviazione'] ?? null) === null && $altro['visibilita'] === $conto['visibilita']
             && ($conto['visibilita'] === 'comune' || $altro['titolare'] === $conto['titolare'])), 'id');
 
         if (count(array_filter($vivi, fn (array $movimento) => in_array($movimento['conto'], $dellaVista, true))) + $nuovi > self::FLOW_MOVIMENTI_TETTO_VISTA) {
@@ -957,6 +1004,7 @@ trait Flow
         $movimento = $this->movimentoFlow($chi, $id);
         $this->pretendiLaVersioneCrm($richiesta, $this->voceMovimentoFlow($movimento));
         $campi = $this->modificaCrm($corpo, $this->regoleMovimentoFlow(false));
+        $this->scrivibileContoFlow($this->flow['conti'][$movimento['conto']]);
 
         if ($movimento['origine'] === 'importazione') {
             $errori = [];
@@ -1035,6 +1083,7 @@ trait Flow
     {
         $chi = $this->conFlow($richiesta);
         $movimento = $this->movimentoFlow($chi, $id);
+        $this->scrivibileContoFlow($this->flow['conti'][$movimento['conto']]);
 
         if ($movimento['origine'] === 'importazione') {
             throw new Problema('movimento_importato');
@@ -1102,7 +1151,7 @@ trait Flow
             $this->contoFlow($chi, (string) $filtri['conto']);
         }
 
-        $conti = array_keys(array_filter($this->flow['conti'], fn (array $conto) => $this->contoVisibileFlow($conto, $chi) && $conto['visibilita'] === $filtri['visibilita']));
+        $conti = array_keys(array_filter($this->flow['conti'], fn (array $conto) => $this->contoVisibileFlow($conto, $chi) && ($conto['archiviazione'] ?? null) === null && $conto['visibilita'] === $filtri['visibilita']));
         $voci = [];
 
         foreach ($this->flow['movimenti'] as $movimento) {
@@ -1292,7 +1341,7 @@ trait Flow
         $this->frena('freni:flow.regole.applicazioni.crea:'.$chi['persona'], self::FRENI['flow_regole_applicazioni_persona'], self::ORA);
         $this->testi->validaCorpo($corpo, []);
         $regole = $this->regoleDellaVistaFlow($regola['workspace'], $regola['visibilita'], $regola['creata_da']);
-        $conti = array_keys(array_filter($this->flow['conti'], fn (array $conto) => ! $conto['archiviato'] && $conto['workspace'] === $regola['workspace'] && $conto['visibilita'] === $regola['visibilita']
+        $conti = array_keys(array_filter($this->flow['conti'], fn (array $conto) => ! $conto['archiviato'] && ($conto['archiviazione'] ?? null) === null && $conto['workspace'] === $regola['workspace'] && $conto['visibilita'] === $regola['visibilita']
             && ($regola['visibilita'] === 'comune' || $conto['titolare'] === $regola['creata_da'])));
         $da = [];
 
@@ -1855,7 +1904,7 @@ trait Flow
         $this->testi->validaQuery(self::query($richiesta), ['visibilita' => ['bail', 'required', 'string', Rule::in(self::FLOW_VISIBILITA)]] + $this->estraneiFlow(self::query($richiesta), ['visibilita']));
         $vista = (string) self::query($richiesta)['visibilita'];
 
-        if (preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $mese) !== 1) {
+        if (preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $mese) !== 1 || (int) substr($mese, 0, 4) < 2000) {
             throw new Problema('non_trovato');
         }
 
@@ -1927,6 +1976,81 @@ trait Flow
             'per_categoria' => $righe,
             'ultimi_mesi' => array_map(fn (string $chiave) => ['mese' => $chiave, 'entrate' => $mesi[$chiave]['entrate'], 'uscite' => $mesi[$chiave]['uscite']], array_keys($mesi)),
         ]]];
+    }
+
+    /**
+     * flow.riepiloghi.esportazione.mostra (RiepiloghiController::esportazioneMostra, App\Flow\EsportazioneDelRiepilogo): le cifre di `flow.riepiloghi.mostra` in CSV, una riga per categoria e la riga
+     * `totale`; stessi controlli (visibilita obbligatoria, mese che non è `AAAA-MM` 404). Gli importi sono centesimi interi, i vuoti sono null.
+     *
+     * @return array{int, string, array<string, string>}
+     */
+    private function esportaRiepilogoFlow(Request $richiesta, string $mese): array
+    {
+        $riepilogo = $this->mostraRiepilogoFlow($richiesta, $mese)[1]['data'];
+        $righe = [];
+
+        foreach ($riepilogo['per_categoria'] as $riga) {
+            $righe[] = [$riepilogo['mese'], $riepilogo['visibilita'], 'categoria', $riga['categoria_id'], $riga['entrate'], $riga['uscite'], $riga['mese_precedente'], $riga['media_tre_mesi']];
+        }
+
+        $righe[] = [$riepilogo['mese'], $riepilogo['visibilita'], 'totale', null, $riepilogo['entrate'], $riepilogo['uscite'], null, null];
+
+        return $this->fileCsvFlow('rapporto-'.$mese, ['mese', 'visibilita', 'riga', 'categoria_id', 'entrate', 'uscite', 'mese_precedente', 'media_tre_mesi'], $righe);
+    }
+
+    /**
+     * flow.conti.esportazione.crea (ContiController::esportazioneCrea, App\Flow\EsportazioneDeiConti): i conti scelti in CSV, da 1 a 50 id nel corpo, una riga per conto nell'ordine dell'elenco (banca, nome,
+     * id). Tutto o niente: un id che non c'è, di un altro workspace o di un conto personale di un altro è 404 `non_trovato` per l'intera richiesta.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, string, array<string, string>}
+     */
+    private function esportaContiFlow(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conFlow($richiesta);
+        $campi = $this->testi->validaCorpo($corpo, [
+            'conti' => ['bail', 'required', 'array', 'min:1', 'max:'.self::FLOW_CONTI_TETTO],
+            'conti.*' => ['bail', 'required', 'string', 'size:26'],
+        ]);
+        $id = array_values(array_unique(array_map('strval', $campi['conti'])));
+        $conti = array_values(array_filter($this->flow['conti'], fn (array $conto) => $this->contoVisibileFlow($conto, $chi) && in_array($conto['id'], $id, true)));
+
+        if (count($conti) !== count($id)) {
+            throw new Problema('non_trovato');
+        }
+
+        usort($conti, fn (array $a, array $b) => [$a['banca'], $a['nome'], $a['id']] <=> [$b['banca'], $b['nome'], $b['id']]);
+
+        return $this->fileCsvFlow('conti', ['id', 'banca', 'nome', 'tipo', 'iban_ultime4', 'visibilita', 'titolare', 'saldo', 'saldo_il'], array_map(fn (array $conto) => [
+            $conto['id'], $conto['banca'], $conto['nome'], $conto['tipo'], $conto['iban_ultime4'], $conto['visibilita'],
+            $this->nomeFlow($conto['workspace'], $conto['titolare']), $conto['saldo'], $conto['saldo_il'] === null ? null : substr((string) $conto['saldo_il'], 0, 10),
+        ], $conti));
+    }
+
+    /**
+     * Il file di un'esportazione di Finanze (Esportazioni::risposta): BOM, righe CRLF, il nome `<nome>-<AAAA-MM-GG>.csv` con la data di oggi in UTC.
+     *
+     * @param  list<string>  $colonne
+     * @param  list<array<int, string|int|null>>  $righe
+     * @return array{int, string, array<string, string>}
+     */
+    private function fileCsvFlow(string $nome, array $colonne, array $righe): array
+    {
+        $cella = function (string|int|null $valore): string {
+            $testo = (string) $valore;
+            $testo = $testo !== '' && str_contains("=+-@\t\r\n", $testo[0]) ? "'".$testo : $testo;
+            $testo = preg_replace('/(?<=[;,\t\r\n])(?=[=+\-@])/', "'", $testo) ?? $testo;
+
+            return preg_match('/[",;\r\n]/', $testo) === 1 ? '"'.str_replace('"', '""', $testo).'"' : $testo;
+        };
+        $file = "\xEF\xBB\xBF".implode('', array_map(fn (array $celle) => implode(',', array_map($cella, $celle))."\r\n", [$colonne, ...$righe]));
+
+        return [200, $file, [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.$nome.'-'.gmdate('Y-m-d').'.csv"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, private',
+        ]];
     }
 
     /**
@@ -2089,7 +2213,7 @@ trait Flow
      */
     private function contoDellaVistaFlow(array $conto, array $chi, string $vista): bool
     {
-        return $conto['workspace'] === $chi['workspace'] && ! $conto['archiviato'] && $conto['visibilita'] === $vista && ($vista === 'comune' || $conto['titolare'] === $chi['persona']);
+        return $conto['workspace'] === $chi['workspace'] && ! $conto['archiviato'] && ($conto['archiviazione'] ?? null) === null && $conto['visibilita'] === $vista && ($vista === 'comune' || $conto['titolare'] === $chi['persona']);
     }
 
     /**

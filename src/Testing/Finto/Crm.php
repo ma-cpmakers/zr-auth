@@ -32,6 +32,12 @@ trait Crm
         ['GET', '#^/v1/crm/persone/unioni/([^/]+)$#', 'crm.persone.unioni.mostra'],
         ['POST', '#^/v1/crm/persone/unioni/([^/]+)/annullamento$#', 'crm.persone.unioni.annullamento.crea'],
         ['GET', '#^/v1/crm/persone/esportazione$#', 'crm.persone.esportazione.mostra'],
+        ['GET', '#^/v1/crm/trattative/esportazione$#', 'crm.trattative.esportazione.mostra'],
+        ['POST', '#^/v1/crm/trattative/esportazione/ricerca$#', 'crm.trattative.esportazione.ricerca.crea'],
+        ['GET', '#^/v1/crm/preventivi/esportazione$#', 'crm.preventivi.esportazione.mostra'],
+        ['GET', '#^/v1/crm/attivita/esportazione$#', 'crm.attivita.esportazione.mostra'],
+        ['GET', '#^/v1/crm/catalogo/esportazione$#', 'crm.catalogo.esportazione.mostra'],
+        ['POST', '#^/v1/crm/catalogo/esportazione/ricerca$#', 'crm.catalogo.esportazione.ricerca.crea'],
         ['POST', '#^/v1/crm/persone$#', 'crm.persone.crea'],
         ['GET', '#^/v1/crm/persone/([^/]+)$#', 'crm.persone.mostra'],
         ['PATCH', '#^/v1/crm/persone/([^/]+)$#', 'crm.persone.modifica'],
@@ -56,6 +62,10 @@ trait Crm
         ['GET', '#^/v1/crm/motivi$#', 'crm.motivi.elenca'],
         ['POST', '#^/v1/crm/motivi$#', 'crm.motivi.crea'],
         ['PATCH', '#^/v1/crm/motivi/([^/]+)$#', 'crm.motivi.modifica'],
+        ['GET', '#^/v1/crm/mercati$#', 'crm.mercati.elenca'],
+        ['POST', '#^/v1/crm/mercati$#', 'crm.mercati.crea'],
+        ['GET', '#^/v1/crm/mercati/([^/]+)$#', 'crm.mercati.mostra'],
+        ['PATCH', '#^/v1/crm/mercati/([^/]+)$#', 'crm.mercati.modifica'],
         ['GET', '#^/v1/crm/esiti$#', 'crm.esiti.elenca'],
         ['POST', '#^/v1/crm/esiti$#', 'crm.esiti.crea'],
         ['PATCH', '#^/v1/crm/esiti/([^/]+)$#', 'crm.esiti.modifica'],
@@ -87,6 +97,7 @@ trait Crm
         ['GET', '#^/v1/crm/rate/([^/]+)$#', 'crm.rate.mostra'],
         ['GET', '#^/v1/crm/rate/([^/]+)/pagamenti$#', 'crm.rate.pagamenti.elenca'],
         ['POST', '#^/v1/crm/rate/([^/]+)/pagamenti$#', 'crm.rate.pagamenti.crea'],
+        ['GET', '#^/v1/crm/pagamenti/riepilogo$#', 'crm.pagamenti.riepilogo.mostra'],
         ['POST', '#^/v1/crm/pagamenti/([^/]+)/annullamento$#', 'crm.pagamenti.annullamento.crea'],
         ['GET', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.elenca'],
         ['POST', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.crea'],
@@ -109,6 +120,8 @@ trait Crm
         ['POST', '#^/v1/crm/preventivi/([^/]+)/accettazione$#', 'crm.preventivi.accettazione.crea'],
         ['POST', '#^/v1/crm/preventivi/([^/]+)/revisione$#', 'crm.preventivi.revisione.crea'],
         ['GET', '#^/v1/crm/preventivi/([^/]+)/richieste$#', 'crm.preventivi.richieste.elenca'],
+        ['GET', '#^/v1/crm/preventivi/([^/]+)/versioni$#', 'crm.preventivi.versioni.elenca'],
+        ['POST', '#^/v1/crm/preventivi/([^/]+)/link$#', 'crm.preventivi.link.crea'],
         ['DELETE', '#^/v1/crm/preventivi/([^/]+)/link$#', 'crm.preventivi.link.elimina'],
         ['GET', '#^/v1/crm/preventivi/([^/]+)/pdf$#', 'crm.preventivi.pdf.mostra'],
         ['GET', '#^/v1/crm/modelli$#', 'crm.modelli.elenca'],
@@ -116,6 +129,8 @@ trait Crm
         ['POST', '#^/v1/crm/modelli/([^/]+)/testo$#', 'crm.modelli.testo.crea'],
         ['GET', '#^/v1/crm/documenti$#', 'crm.documenti.elenca'],
         ['POST', '#^/v1/crm/documenti$#', 'crm.documenti.crea'],
+        ['GET', '#^/v1/crm/documenti/link$#', 'crm.documenti.link.elenca'],
+        ['GET', '#^/v1/bookings/prenotazioni$#', 'bookings.prenotazioni.elenca'],
         ['POST', '#^/v1/crm/documenti/link$#', 'crm.documenti.link.crea'],
         ['DELETE', '#^/v1/crm/documenti/link/([^/]+)$#', 'crm.documenti.link.elimina'],
         ['POST', '#^/v1/crm/documenti/([^/]+)/revoca$#', 'crm.documenti.revoca.crea'],
@@ -154,6 +169,7 @@ trait Crm
         ['POST', '#^/v1/crm/trattative/ricerca$#', 'crm.trattative.ricerca.crea'],
         ['POST', '#^/v1/crm/trattative/conteggi$#', 'crm.trattative.conteggi.crea'],
         ['GET', '#^/v1/crm/trattative/riepilogo$#', 'crm.trattative.riepilogo.mostra'],
+        ['GET', '#^/v1/crm/trattative/vinte/riepilogo$#', 'crm.trattative.vinte.riepilogo.mostra'],
         ['POST', '#^/v1/crm/trattative$#', 'crm.trattative.crea'],
         ['GET', '#^/v1/crm/trattative/([^/]+)$#', 'crm.trattative.mostra'],
         ['PATCH', '#^/v1/crm/trattative/([^/]+)$#', 'crm.trattative.modifica'],
@@ -245,7 +261,7 @@ trait Crm
     private const CRM_ORDINI = [
         'persone' => ['nome' => 'nome', 'creato_il' => 'creato_il', 'aggiornato_il' => 'aggiornato_il', 'ultima_attivita_il' => 'ultima_attivita_il', 'prossima_scadenza' => 'prossima_scadenza'],
         'organizzazioni' => ['nome' => 'nome', 'creata_il' => 'creata_il', 'aggiornata_il' => 'aggiornata_il', 'ultima_attivita_il' => 'ultima_attivita_il'],
-        'trattative' => ['posizione' => 'posizione', 'titolo' => 'titolo', 'valore' => 'importo', 'chiusura_prevista' => 'chiusura_prevista', 'creata_il' => 'creata_il'],
+        'trattative' => ['posizione' => 'posizione', 'titolo' => 'titolo', 'valore' => 'importo', 'chiusura_prevista' => 'chiusura_prevista', 'creata_il' => 'creata_il', 'chiusa_il' => 'chiusa_il'],
         'attivita' => ['scadenza' => 'scadenza', 'creata_il' => 'creata_il', 'svolta_il' => 'svolta_il'],
     ];
 
@@ -303,9 +319,9 @@ trait Crm
      * Lo stato del CRM, per tipo e per id: ogni riga porta il suo `workspace`. Le righe eliminate (fasi, attività, note) restano con
      * `eliminata`, come nell'archivio di sistema; le `cambi` sono le righe delle cronologie di contatti, aziende e trattative.
      *
-     * @var array{organizzazioni: array<string, array<string, mixed>>, persone: array<string, array<string, mixed>>, trattative: array<string, array<string, mixed>>, pipeline: array<string, array<string, mixed>>, motivi: array<string, array<string, mixed>>, esiti: array<string, array<string, mixed>>, elenchi: array<string, array<string, mixed>>, catalogo: array<string, array<string, mixed>>, acquisti: array<string, array<string, mixed>>, consumi: array<string, array<string, mixed>>, fasi: array<string, array<string, mixed>>, attivita: array<string, array<string, mixed>>, note: array<string, array<string, mixed>>, cambi: list<array<string, mixed>>, valute: array<string, string>, importazioni: array<string, array<string, mixed>>, valori: array<string, array<string, array<string, mixed>>>}
+     * @var array{organizzazioni: array<string, array<string, mixed>>, persone: array<string, array<string, mixed>>, trattative: array<string, array<string, mixed>>, pipeline: array<string, array<string, mixed>>, motivi: array<string, array<string, mixed>>, esiti: array<string, array<string, mixed>>, mercati: array<string, array<string, mixed>>, elenchi: array<string, array<string, mixed>>, catalogo: array<string, array<string, mixed>>, acquisti: array<string, array<string, mixed>>, consumi: array<string, array<string, mixed>>, fasi: array<string, array<string, mixed>>, attivita: array<string, array<string, mixed>>, note: array<string, array<string, mixed>>, cambi: list<array<string, mixed>>, valute: array<string, string>, importazioni: array<string, array<string, mixed>>, valori: array<string, array<string, array<string, mixed>>>}
      */
-    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'elenchi' => [], 'catalogo' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => []];
+    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'mercati' => [], 'elenchi' => [], 'catalogo' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => []];
 
     /**
      * Esegue un metodo `crm.*`.
@@ -362,6 +378,10 @@ trait Crm
             'crm.vocabolario.modifica' => $this->modificaVocabolarioCrm($richiesta, $corpo),
             'crm.primi-passi.elenca' => $this->elencaPrimiPassiCrm($richiesta),
             'crm.primi-passi.modifica' => $this->modificaPassoCrm($richiesta, $corpo, $parametri[0]),
+            'crm.mercati.elenca' => $this->elencaMercatiCrm($richiesta),
+            'crm.mercati.crea' => $this->creaMercatoCrm($richiesta, $corpo),
+            'crm.mercati.mostra' => $this->mostraMercatoCrm($richiesta, $parametri[0]),
+            'crm.mercati.modifica' => $this->modificaMercatoCrm($richiesta, $corpo, $parametri[0]),
             'crm.esiti.elenca' => $this->elencaEsitiCrm($richiesta),
             'crm.esiti.crea' => $this->creaEsitoCrm($richiesta, $corpo),
             'crm.esiti.modifica' => $this->modificaEsitoCrm($richiesta, $corpo, $parametri[0]),
@@ -386,6 +406,7 @@ trait Crm
             'crm.acquisti.consumi.crea' => $this->creaConsumoCrm($richiesta, $corpo, $parametri[0]),
             'crm.acquisti.piano.crea' => $this->creaPianoCrm($richiesta, $corpo, $parametri[0]),
             'crm.rate.elenca' => $this->elencaRateCrm($richiesta),
+            'crm.pagamenti.riepilogo.mostra' => $this->riepilogoPagamentiCrm($richiesta),
             'crm.rate.riepilogo.mostra' => $this->riepilogoRateCrm($richiesta),
             'crm.fatture.crea' => $this->creaFatturaCrm($richiesta, $corpo),
             'crm.rate.fattura.pdf.mostra' => $this->pdfDellaFatturaCrm($richiesta, 'rate', $parametri[0]),
@@ -413,6 +434,8 @@ trait Crm
             'crm.preventivi.accettazione.crea' => $this->accettaPreventivoCrm($richiesta, $corpo, $parametri[0]),
             'crm.preventivi.revisione.crea' => $this->rivediPreventivoCrm($richiesta, $corpo, $parametri[0]),
             'crm.preventivi.richieste.elenca' => $this->elencaRichiestePreventivoCrm($richiesta, $parametri[0]),
+            'crm.preventivi.versioni.elenca' => $this->elencaVersioniPreventivoCrm($richiesta, $parametri[0]),
+            'crm.preventivi.link.crea' => $this->creaLinkDelPreventivoCrm($richiesta, $corpo, $parametri[0]),
             'crm.preventivi.link.elimina' => $this->revocaLinkDelPreventivoCrm($richiesta, $parametri[0]),
             'crm.preventivi.pdf.mostra' => $this->mostraPdfPreventivoCrm($richiesta, $parametri[0]),
             'crm.modelli.elenca' => $this->elencaModelliCrm($richiesta),
@@ -420,6 +443,8 @@ trait Crm
             'crm.modelli.testo.crea' => $this->testoDelModelloPerChiFirmaCrm($richiesta, $corpo, $parametri[0]),
             'crm.documenti.elenca' => $this->elencaDocumentiCrm($richiesta),
             'crm.documenti.crea' => $this->creaDocumentoCrm($richiesta, $corpo),
+            'crm.documenti.link.elenca' => $this->elencaLinkDocumentoCrm($richiesta),
+            'bookings.prenotazioni.elenca' => $this->elencaPrenotazioniBookings($richiesta),
             'crm.documenti.link.crea' => $this->creaLinkDocumentoCrm($richiesta, $corpo),
             'crm.documenti.link.elimina' => $this->eliminaLinkDocumentoCrm($richiesta, $parametri[0]),
             'crm.documenti.revoca.crea' => $this->revocaDocumentoCrm($richiesta, $corpo, $parametri[0]),
@@ -452,8 +477,15 @@ trait Crm
             'crm.trattative.spostamento.crea' => $this->spostaTrattativaCrm($richiesta, $corpo, $parametri[0]),
             'crm.trattative.elenca' => $this->elencaCrm($richiesta, 'trattative', $operazione),
             'crm.trattative.ricerca.crea' => $this->ricercaCrm($richiesta, $corpo, 'trattative', $operazione),
+            'crm.trattative.esportazione.mostra' => $this->esportaElencoCrm($richiesta, 'trattative'),
+            'crm.trattative.esportazione.ricerca.crea' => $this->esportaRicercaTrattativeCrm($richiesta, $corpo),
+            'crm.preventivi.esportazione.mostra' => $this->esportaElencoCrm($richiesta, 'preventivi'),
+            'crm.attivita.esportazione.mostra' => $this->esportaElencoCrm($richiesta, 'attivita'),
+            'crm.catalogo.esportazione.mostra' => $this->esportaElencoCrm($richiesta, 'catalogo'),
+            'crm.catalogo.esportazione.ricerca.crea' => $this->esportaRicercaCatalogoCrm($richiesta, $corpo),
             'crm.trattative.conteggi.crea' => $this->conteggiCrm($richiesta, $corpo, 'trattative'),
             'crm.trattative.riepilogo.mostra' => $this->riepilogoTrattativeCrm($richiesta),
+            'crm.trattative.vinte.riepilogo.mostra' => $this->riepilogoVinteCrm($richiesta),
             'crm.trattative.cronologia.elenca' => $this->cronologiaCrm($richiesta, 'trattative', $parametri[0], $operazione),
             'crm.attivita.crea' => $this->creaAttivitaCrm($richiesta, $corpo),
             'crm.attivita.mostra' => $this->mostraCrm($richiesta, 'attivita', $parametri[0]),
@@ -596,6 +628,43 @@ trait Crm
     }
 
     /**
+     * I totali aperti di un contatto, di un'azienda o di una fase, uno per valuta (ValoriAperti::di, M1.4c): calcolati alla lettura dalle
+     * trattative aperte non archiviate con un importo, mai la somma di valute diverse; in ordine di codice, senza le valute a somma zero.
+     *
+     * @param  'persona_id'|'organizzazione_id'|'fase_id'  $colonna
+     * @return list<array{importo: int, valuta: string}>
+     */
+    private function valoriApertiCrm(string $colonna, string $id): array
+    {
+        $somme = [];
+
+        foreach ($this->crm['trattative'] as $trattativa) {
+            if (($trattativa[$colonna] ?? null) === $id && self::contributoCrm($trattativa) !== null && $trattativa['importo'] !== null) {
+                $valuta = $this->valutaDellaRiga($trattativa);
+                $somme[$valuta] = ($somme[$valuta] ?? 0) + $trattativa['importo'];
+            }
+        }
+
+        ksort($somme);
+
+        return array_values(array_map(fn (string $valuta) => ['importo' => $somme[$valuta], 'valuta' => $valuta], array_keys(array_filter($somme))));
+    }
+
+    /** Il valore aperto di sempre (M1.4c): la sola valuta del workspace, in una voce `{importo, valuta}`. */
+    private function valoreApertoCrm(string $colonna, string $id, string $workspace): array
+    {
+        $valuta = $this->valutaCrm($workspace);
+
+        return ['importo' => array_column($this->valoriApertiCrm($colonna, $id), 'importo', 'valuta')[$valuta] ?? 0, 'valuta' => $valuta];
+    }
+
+    /** La valuta di una trattativa (M1.4a): quella della riga, e se non ne ha una, quella del workspace. */
+    private function valutaDellaRiga(array $riga): string
+    {
+        return $riga['valuta'] ?? $this->valutaCrm($riga['workspace']);
+    }
+
+    /**
      * Scrive dei campi su una riga, e se qualcuno cambia porta avanti il suo istante di aggiornamento (il salvataggio di Eloquent: una
      * riga che non cambia non si scrive). Dice se è cambiata.
      *
@@ -614,7 +683,7 @@ trait Crm
         }
 
         if ($cambiata) {
-            $colonna = in_array($tipo, ['persone', 'motivi', 'stati', 'esiti', 'elenchi', 'acquisti', 'rate', 'pagamenti', 'preventivi', 'scadenzeTipi', 'profili', 'indirizzi'], true) ? 'aggiornato_il' : 'aggiornata_il';
+            $colonna = in_array($tipo, ['persone', 'motivi', 'stati', 'esiti', 'mercati', 'elenchi', 'acquisti', 'rate', 'pagamenti', 'preventivi', 'scadenzeTipi', 'profili', 'indirizzi'], true) ? 'aggiornato_il' : 'aggiornata_il';
             $riga[$colonna] = self::dopoCrm($riga[$colonna]);
             $this->crm[$tipo][$id] = $riga;
         }
@@ -805,6 +874,7 @@ trait Crm
             'id' => $this->regolaDelFiltroPerId(),
             'stato' => $this->regolaDelleVociCrm('stato', self::CRM_STATI),
             'responsabile_id' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'mercato_id' => ['sometimes', 'nullable', 'string', 'max:64'],
             ...($tipo === 'persone' ? ['organizzazione_id' => ['sometimes', 'nullable', 'string', 'max:64'], 'archiviati' => $siONo] : ['archiviate' => $siONo]),
             ...array_fill_keys(self::CRM_VIETATI[$tipo], ['prohibited']),
         ];
@@ -815,7 +885,7 @@ trait Crm
 
         $filtri = [
             'stati' => self::vociCrm($testo('stato')), 'responsabile' => self::idCrm($testo('responsabile_id')),
-            'archiviate' => $vero($tipo === 'persone' ? 'archiviati' : 'archiviate'), 'ricerca' => null, 'id' => self::idDelFiltroCrm($testo('id')),
+            'archiviate' => $vero($tipo === 'persone' ? 'archiviati' : 'archiviate'), 'ricerca' => null, 'mercato' => self::idCrm($testo('mercato_id')), 'id' => self::idDelFiltroCrm($testo('id')),
             ...($tipo === 'persone' ? ['email' => null, 'organizzazione' => self::idCrm($testo('organizzazione_id'))] : []),
         ];
 
@@ -838,7 +908,7 @@ trait Crm
             if ($tipo === 'persone') {
                 $voce = $this->vocePersona($riga);
                 $celle[] = [
-                    $voce['id'], $voce['nome'], $voce['cognome'], $voce['ruolo'], $voce['stato'],
+                    $voce['id'], $voce['nome'], $voce['cognome'], $voce['ruolo'], $voce['professione'], $voce['stato'],
                     implode('; ', array_column($voce['email'], 'indirizzo')), implode('; ', array_column($voce['telefoni'], 'numero')),
                     $voce['organizzazione_id'], $voce['organizzazione']['nome'] ?? null, $voce['responsabile_id'], $nome($voce['responsabile_id']), $voce['creato_il'],
                 ];
@@ -853,7 +923,7 @@ trait Crm
         }
 
         $intestazione = $tipo === 'persone'
-            ? ['id', 'nome', 'cognome', 'ruolo', 'stato', 'email', 'telefoni', 'organizzazione_id', 'organizzazione', 'responsabile_id', 'responsabile', 'creato_il']
+            ? ['id', 'nome', 'cognome', 'ruolo', 'professione', 'stato', 'email', 'telefoni', 'organizzazione_id', 'organizzazione', 'responsabile_id', 'responsabile', 'creato_il']
             : ['id', 'nome', 'sito', 'telefono', ...self::CRM_INDIRIZZO, 'stato', 'responsabile_id', 'responsabile', 'numero_contatti', 'creata_il'];
         $file = "\xEF\xBB\xBF".implode('', array_map(self::rigaCsvCrm(...), [$intestazione, ...$celle]));
 
@@ -896,14 +966,14 @@ trait Crm
         $filtri = match ($tipo) {
             'persone' => [
                 'stati' => self::vociCrm($testo('stato')), 'responsabile' => self::idCrm($testo('responsabile_id')), 'archiviate' => $vero('archiviati') === true,
-                'ricerca' => null, 'email' => null, 'organizzazione' => self::idCrm($testo('organizzazione_id')), 'id' => self::idDelFiltroCrm($testo('id')),
+                'ricerca' => null, 'email' => null, 'organizzazione' => self::idCrm($testo('organizzazione_id')), 'mercato' => self::idCrm($testo('mercato_id')), 'id' => self::idDelFiltroCrm($testo('id')),
                 'non_frequentante' => $vero('non_frequentante') === true,
             ],
             'organizzazioni' => [
                 'stati' => self::vociCrm($testo('stato')), 'responsabile' => self::idCrm($testo('responsabile_id')), 'archiviate' => $vero('archiviate') === true,
-                'ricerca' => null, 'id' => self::idDelFiltroCrm($testo('id')),
+                'ricerca' => null, 'mercato' => self::idCrm($testo('mercato_id')), 'id' => self::idDelFiltroCrm($testo('id')),
             ],
-            'trattative' => [...self::filtriDelleTrattativeCrm($query), 'archiviate' => $vero('archiviate') === true],
+            'trattative' => [...self::filtriDelleTrattativeCrm($query), ...self::periodoDiChiusuraCrm($query), 'archiviate' => $vero('archiviate') === true],
             default => [
                 'responsabile' => self::idCrm($testo('responsabile_id')), 'persona' => self::idCrm($testo('persona_id')),
                 'organizzazione' => self::idCrm($testo('organizzazione_id')), 'trattativa' => self::idCrm($testo('trattativa_id')), 'fatta' => $vero('fatta'),
@@ -932,7 +1002,7 @@ trait Crm
                 'persone' => [
                     'id' => $this->regolaDelFiltroPerId(), 'stato' => $voci('stato', self::CRM_STATI),
                     'responsabile_id' => ['sometimes', 'nullable', 'string', 'max:64'], 'organizzazione_id' => ['sometimes', 'nullable', 'string', 'max:64'],
-                    'archiviati' => $siONo,
+                    'mercato_id' => ['sometimes', 'nullable', 'string', 'max:64'], 'archiviati' => $siONo,
                     // PersoneElencaRequest: `true` vuole l'app Bookings accesa nel workspace.
                     'non_frequentante' => ['bail', ...$siONo, function (string $campo, mixed $valore, Closure $fail) use ($chi) {
                         if ($valore === 'true' && ! $this->appAttiva($chi['workspace'], 'bookings')) {
@@ -942,9 +1012,9 @@ trait Crm
                 ],
                 'organizzazioni' => [
                     'id' => $this->regolaDelFiltroPerId(), 'stato' => $voci('stato', self::CRM_STATI),
-                    'responsabile_id' => ['sometimes', 'nullable', 'string', 'max:64'], 'archiviate' => $siONo,
+                    'responsabile_id' => ['sometimes', 'nullable', 'string', 'max:64'], 'mercato_id' => ['sometimes', 'nullable', 'string', 'max:64'], 'archiviate' => $siONo,
                 ],
-                'trattative' => [...$this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), 'archiviate' => $siONo],
+                'trattative' => [...$this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), ...self::regoleDelPeriodoDiChiusuraCrm($query), 'archiviate' => $siONo],
                 default => [
                     'tipo' => $voci('tipo', self::CRM_TIPI_ATTIVITA),
                     ...array_map(fn (array $regole) => ['sometimes', ...$regole], $this->regoleDegliIdDelleAttivita($chi['workspace'])),
@@ -974,9 +1044,43 @@ trait Crm
         return [
             'pipeline' => self::idCrm($testo('pipeline_id')), 'fase' => self::idCrm($testo('fase_id')), 'stati' => self::vociCrm($testo('stato')), 'colori' => self::vociCrm($testo('colore')),
             'responsabile' => self::idCrm($testo('responsabile_id')), 'persona' => self::idCrm($testo('persona_id')),
-            'organizzazione' => self::idCrm($testo('organizzazione_id')), 'chiusa_dal' => $testo('chiusa_dal'),
+            'organizzazione' => self::idCrm($testo('organizzazione_id')), 'mercato' => self::idCrm($testo('mercato_id')), 'chiusa_dal' => $testo('chiusa_dal'),
             'ricerca' => null, 'id' => self::idDelFiltroCrm($testo('id')),
         ];
+    }
+
+    /** `chiusa_al` e `fuso` (#4825): li leggono `elenca` e l'esportazione, non il riepilogo. @return array{chiusa_al: ?string, fuso: ?string} */
+    private static function periodoDiChiusuraCrm(array $query): array
+    {
+        $testo = fn (string $parametro) => isset($query[$parametro]) && is_string($query[$parametro]) && $query[$parametro] !== '' ? $query[$parametro] : null;
+
+        return ['chiusa_al' => $testo('chiusa_al'), 'fuso' => $testo('fuso')];
+    }
+
+    /** Le regole del periodo di chiusura (PeriodoNelFuso del backoffice). */
+    private static function regoleDelPeriodoDiChiusuraCrm(array $query): array
+    {
+        return [
+            'chiusa_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'chiusa_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['chiusa_dal']) ? ['after_or_equal:chiusa_dal'] : [])],
+            'fuso' => ['bail', 'sometimes', 'string', 'timezone:all'],
+        ];
+    }
+
+    /** Se la chiusura sta fra i due giorni, interi e compresi, del `fuso` (di serie `UTC`); chi non è chiusa esce appena c'è un estremo. */
+    private static function chiusaNelPeriodoCrm(mixed $chiusa, array $filtri): bool
+    {
+        $dal = $filtri['chiusa_dal'] ?? null;
+        $al = $filtri['chiusa_al'] ?? null;
+        $fuso = $filtri['fuso'] ?? 'UTC';
+
+        if ($dal === null && $al === null) {
+            return true;
+        }
+
+        return $chiusa !== null
+            && ($dal === null || $chiusa->greaterThanOrEqualTo(CarbonImmutable::parse($dal, $fuso)))
+            && ($al === null || $chiusa->lessThan(CarbonImmutable::parse($al, $fuso)->addDay()->startOfDay()));
     }
 
     /**
@@ -1011,6 +1115,61 @@ trait Crm
     }
 
     /**
+     * crm.trattative.vinte.riepilogo.mostra (#4821): le vinte non archiviate nel periodo `vinta_dal`/`vinta_al`, estremi compresi, nel
+     * `fuso` dato (di serie UTC): quante, quante senza valore e la somma. Un parametro che non è un filtro è 422 `campo_estraneo`.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function riepilogoVinteCrm(Request $richiesta): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $query = self::query($richiesta);
+        $ammessi = ['pipeline_id', 'responsabile_id', 'persona_id', 'organizzazione_id', 'mercato_id', 'q', 'titolo', 'nome', 'cognome', 'email', 'telefono', 'motivo_perdita', 'testo'];
+        $regole = array_intersect_key($this->regoleDeiFiltriDelleTrattativeCrm($chi['workspace']), array_flip($ammessi)) + [
+            'vinta_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'vinta_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['vinta_dal']) ? ['after_or_equal:vinta_dal'] : [])],
+            'fuso' => ['bail', 'sometimes', 'string', 'timezone:all'],
+        ];
+        $estranei = array_diff(array_map('strval', array_keys($query)), array_keys($regole));
+        $this->testi->validaQuery($query, $regole + array_fill_keys($estranei, [function (string $campo, mixed $valore, Closure $fail) {
+            $this->rifiutaCrm($fail, $campo, Regola::CAMPO_ESTRANEO, 'validation.prohibited', ['attribute' => $campo]);
+        }]));
+
+        $filtri = [...self::filtriDelleTrattativeCrm($query), 'archiviate' => false];
+        $fuso = $query['fuso'] ?? 'UTC';
+        $da = isset($query['vinta_dal']) ? CarbonImmutable::parse($query['vinta_dal'], $fuso)->startOfDay() : null;
+        $primaDi = isset($query['vinta_al']) ? CarbonImmutable::parse($query['vinta_al'], $fuso)->addDay()->startOfDay() : null;
+        $numero = $senzaValore = 0;
+        $perValuta = [];
+
+        foreach ($this->righeCrm('trattative', $chi['workspace']) as $riga) {
+            if ($riga['stato'] !== 'vinta' || ! $this->tieneCrm('trattative', $chi['workspace'], $filtri, $riga)
+                || ($da !== null && $riga['chiusa_il']->lessThan($da)) || ($primaDi !== null && $riga['chiusa_il']->greaterThanOrEqualTo($primaDi))) {
+                continue;
+            }
+
+            $numero++;
+            $senzaValore += $riga['importo'] === null ? 1 : 0;
+
+            if ($riga['importo'] !== null) {
+                $valuta = $this->valutaDellaRiga($riga);
+                $perValuta[$valuta] = ($perValuta[$valuta] ?? 0) + $riga['importo'];
+            }
+        }
+
+        // Le valute non si sommano (M1.4c): `valore` è la sola valuta del workspace, `per_valuta` una voce per ogni valuta con un importo.
+        ksort($perValuta);
+        $valuta = $this->valutaCrm($chi['workspace']);
+
+        return [200, ['data' => [
+            'numero' => $numero,
+            'senza_valore' => $senzaValore,
+            'valore' => ['importo' => $perValuta[$valuta] ?? 0, 'valuta' => $valuta],
+            'per_valuta' => array_map(fn (string $codice) => ['importo' => $perValuta[$codice], 'valuta' => $codice], array_keys($perValuta)),
+        ]]];
+    }
+
+    /**
      * crm.trattative.riepilogo.mostra (Trattative::riepilogo, #1869): le aperte non archiviate dei filtri di `elenca`, in totale e per
      * fase. Il ponderato di una fase è la somma di valore × probabilità (della trattativa, o della fase) diviso 100, arrotondato una
      * volta con la metà in su; il totale è la somma delle fasi. Un parametro che non è un filtro è 422 `campo_estraneo`.
@@ -1036,35 +1195,66 @@ trait Crm
             }
 
             $fase = $this->crm['fasi'][$riga['fase_id']];
-            $voce = $somme[$riga['fase_id']] ?? ['fase' => $fase, 'aperte' => 0, 'valore_aperto' => 0, 'per_cento' => 0, 'senza_valore' => 0];
-            $voce['aperte']++;
+            // Le valute non si sommano mai (M1.4c): ogni fase tiene i suoi numeri per valuta della riga, come il GROUP BY del vero.
+            $voce = $somme[$riga['fase_id']] ?? ['fase' => $fase, 'valute' => []];
+            $valuta = $this->valutaDellaRiga($riga);
+            $parte = $voce['valute'][$valuta] ?? ['aperte' => 0, 'senza_valore' => 0, 'valore' => 0, 'per_cento' => 0];
+            $parte['aperte']++;
 
             if ($riga['importo'] === null) {
-                $voce['senza_valore']++;
+                $parte['senza_valore']++;
             } else {
-                $voce['valore_aperto'] += $riga['importo'];
-                $voce['per_cento'] += $riga['importo'] * ($riga['probabilita'] ?? $fase['probabilita']);
+                $parte['valore'] += $riga['importo'];
+                $parte['per_cento'] += $riga['importo'] * ($riga['probabilita'] ?? $fase['probabilita']);
             }
 
+            $voce['valute'][$valuta] = $parte;
             $somme[$riga['fase_id']] = $voce;
         }
 
         usort($somme, fn (array $una, array $altra) => [$una['fase']['pipeline_id'], $una['fase']['posizione'], $una['fase']['id']]
             <=> [$altra['fase']['pipeline_id'], $altra['fase']['posizione'], $altra['fase']['id']]);
-        $perFase = array_map(fn (array $voce) => [
-            'fase_id' => $voce['fase']['id'],
-            'aperte' => $voce['aperte'],
-            'valore_aperto' => $voce['valore_aperto'],
-            'ponderato' => intdiv($voce['per_cento'] + 50, 100),
-            'senza_valore' => $voce['senza_valore'],
-        ], $somme);
+        $valutaDelWorkspace = $this->valutaCrm($chi['workspace']);
+        $perFase = array_map(function (array $voce) use ($valutaDelWorkspace) {
+            ksort($voce['valute']);
+            $perValuta = [];
+
+            foreach ($voce['valute'] as $codice => $parte) {
+                if ($parte['aperte'] > $parte['senza_valore']) {
+                    $perValuta[] = ['valuta' => (string) $codice, 'valore_aperto' => $parte['valore'], 'ponderato' => intdiv($parte['per_cento'] + 50, 100)];
+                }
+            }
+
+            $propria = $voce['valute'][$valutaDelWorkspace] ?? ['valore' => 0, 'per_cento' => 0];
+
+            return [
+                'fase_id' => $voce['fase']['id'],
+                'aperte' => array_sum(array_column($voce['valute'], 'aperte')),
+                'valore_aperto' => $propria['valore'],
+                'ponderato' => intdiv($propria['per_cento'] + 50, 100),
+                'senza_valore' => array_sum(array_column($voce['valute'], 'senza_valore')),
+                'per_valuta' => $perValuta,
+            ];
+        }, $somme);
+        $totali = [];
+
+        foreach ($perFase as $fase) {
+            foreach ($fase['per_valuta'] as $voce) {
+                $totali[$voce['valuta']] ??= ['valuta' => $voce['valuta'], 'valore_aperto' => 0, 'ponderato' => 0];
+                $totali[$voce['valuta']]['valore_aperto'] += $voce['valore_aperto'];
+                $totali[$voce['valuta']]['ponderato'] += $voce['ponderato'];
+            }
+        }
+
+        ksort($totali);
 
         return [200, ['data' => [
-            'valuta' => $this->valutaCrm($chi['workspace']),
+            'valuta' => $valutaDelWorkspace,
             'aperte' => array_sum(array_column($perFase, 'aperte')),
             'valore_aperto' => array_sum(array_column($perFase, 'valore_aperto')),
             'ponderato' => array_sum(array_column($perFase, 'ponderato')),
             'senza_valore' => array_sum(array_column($perFase, 'senza_valore')),
+            'per_valuta' => array_values($totali),
             'per_fase' => $perFase,
         ]]];
     }
@@ -1094,8 +1284,8 @@ trait Crm
                 }
             }],
             ...match ($tipo) {
-                'persone' => ['responsabile_id' => ['nullable', 'string', 'max:64'], 'organizzazione_id' => ['nullable', 'string', 'max:64'], 'archiviati' => ['nullable', 'boolean:strict']],
-                'organizzazioni' => ['responsabile_id' => ['nullable', 'string', 'max:64'], 'archiviate' => ['nullable', 'boolean:strict']],
+                'persone' => ['responsabile_id' => ['nullable', 'string', 'max:64'], 'organizzazione_id' => ['nullable', 'string', 'max:64'], 'mercato_id' => ['nullable', 'string', 'max:64'], 'archiviati' => ['nullable', 'boolean:strict']],
+                'organizzazioni' => ['responsabile_id' => ['nullable', 'string', 'max:64'], 'mercato_id' => ['nullable', 'string', 'max:64'], 'archiviate' => ['nullable', 'boolean:strict']],
                 default => [...$this->regoleDegliIdDelleTrattative($chi['workspace']), 'chiusa_dal' => ['nullable', 'string', 'date_format:Y-m-d'], 'archiviate' => ['nullable', 'boolean:strict'],
                     'colore' => ['nullable', 'array', 'list', 'max:'.(count(self::CRM_COLORI_TRATTATIVA) + 1)],
                     'colore.*' => ['bail', 'string', Rule::in([...self::CRM_COLORI_TRATTATIVA, 'nessuno']), function (string $campo, mixed $colore, Closure $fail) use ($grezzi) {
@@ -1123,16 +1313,16 @@ trait Crm
             'persone' => [
                 'stati' => self::vociCrm($campi['stato'] ?? []), 'responsabile' => self::idCrm($testo('responsabile_id')), 'archiviate' => $campi['archiviati'] ?? false,
                 'ricerca' => $ricerca, 'email' => $testo('email') === null ? null : mb_strtolower((string) $testo('email')),
-                'organizzazione' => self::idCrm($testo('organizzazione_id')), 'id' => [],
+                'organizzazione' => self::idCrm($testo('organizzazione_id')), 'mercato' => self::idCrm($testo('mercato_id')), 'id' => [],
             ],
             'organizzazioni' => [
                 'stati' => self::vociCrm($campi['stato'] ?? []), 'responsabile' => self::idCrm($testo('responsabile_id')), 'archiviate' => $campi['archiviate'] ?? false,
-                'ricerca' => $ricerca, 'id' => [],
+                'ricerca' => $ricerca, 'mercato' => self::idCrm($testo('mercato_id')), 'id' => [],
             ],
             default => [
                 'pipeline' => self::idCrm($testo('pipeline_id')), 'fase' => self::idCrm($testo('fase_id')), 'stati' => self::vociCrm($campi['stato'] ?? []), 'colori' => self::vociCrm($campi['colore'] ?? []),
                 'responsabile' => self::idCrm($testo('responsabile_id')), 'persona' => self::idCrm($testo('persona_id')),
-                'organizzazione' => self::idCrm($testo('organizzazione_id')), 'chiusa_dal' => $testo('chiusa_dal'), 'archiviate' => $campi['archiviate'] ?? false,
+                'organizzazione' => self::idCrm($testo('organizzazione_id')), 'mercato' => self::idCrm($testo('mercato_id')), 'chiusa_dal' => $testo('chiusa_dal'), 'archiviate' => $campi['archiviate'] ?? false,
                 'ricerca' => $ricerca, 'id' => [],
             ],
         };
@@ -1300,7 +1490,8 @@ trait Crm
 
         if ($tipo !== 'attivita') {
             $comuni = $comuni && ($riga['archiviata_il'] !== null) === $filtri['archiviate']
-                && ($filtri['stati'] === [] || in_array($riga['stato'], $filtri['stati'], true)) && $uguale('responsabile', 'responsabile_id');
+                && ($filtri['stati'] === [] || in_array($riga['stato'], $filtri['stati'], true)) && $uguale('responsabile', 'responsabile_id')
+                && $uguale('mercato', 'mercato_id');
         }
 
         return $comuni && match ($tipo) {
@@ -1312,7 +1503,7 @@ trait Crm
             'organizzazioni' => array_filter($parole, fn (string $parola) => ! $contiene($riga['nome'], $parola)
                 && array_filter(self::formeDelTermineCrm($parola), fn (string $forma) => $contiene($riga['partita_iva'] ?? null, $forma) || $contiene($riga['dominio'] ?? null, $forma)) === []) === [],
             'trattative' => $uguale('pipeline', 'pipeline_id') && $uguale('fase', 'fase_id') && $uguale('persona', 'persona_id') && $uguale('organizzazione', 'organizzazione_id')
-                && ($filtri['chiusa_dal'] === null || ($riga['chiusa_il'] !== null && $riga['chiusa_il']->greaterThanOrEqualTo(CarbonImmutable::parse($filtri['chiusa_dal'].' 00:00:00', 'UTC'))))
+                && self::chiusaNelPeriodoCrm($riga['chiusa_il'], $filtri)
                 && self::coloreTieneCrm($filtri['colori'] ?? [], $riga['colore'] ?? null)
                 && array_filter($parole, fn (string $parola) => ! $contiene($riga['titolo'], $parola)) === [],
             default => $uguale('responsabile', 'responsabile_id') && $uguale('persona', 'persona_id') && $uguale('organizzazione', 'organizzazione_id')
@@ -1422,6 +1613,8 @@ trait Crm
             'persona_id' => $this->regolaDiUnIdCrm(fn (string $id) => $this->esisteCrm('persone', $workspace, $id), 'regole.contatto_non_esiste'),
             'organizzazione_id' => $this->regolaDiUnIdCrm(fn (string $id) => $this->esisteCrm('organizzazioni', $workspace, $id), 'regole.azienda_non_esiste'),
             'responsabile_id' => $this->regolaDiUnIdCrm(fn (string $id) => isset($this->membri[$workspace][$id]), 'regole.responsabile_del_workspace'),
+            // Il mercato (M1.3, #5280): come gli altri id, uno che non c'è o di un altro workspace è 422 `non_trovato` sul suo campo.
+            'mercato_id' => $this->regolaDiUnIdCrm(fn (string $id) => $this->mercatoEsisteCrm($workspace, $id), 'regole.mercato_non_esiste'),
         ];
     }
 
@@ -1653,10 +1846,12 @@ trait Crm
             'indirizzo' => $riga['indirizzo'],
             'stato' => $riga['stato'],
             'responsabile_id' => $riga['responsabile_id'],
+            'mercato_id' => $riga['mercato_id'] ?? null,
             'numero_contatti' => $riga['numero_contatti'],
             'ultima_attivita_il' => self::isoCrm($riga['ultima_attivita_il']),
             'trattative_aperte' => $riga['trattative_aperte'],
-            'valore_aperto' => ['importo' => $riga['valore_aperto'], 'valuta' => $this->valutaCrm($riga['workspace'])],
+            'valore_aperto' => $this->valoreApertoCrm('organizzazione_id', $riga['id'], $riga['workspace']),
+            'valori_aperti' => $this->valoriApertiCrm('organizzazione_id', $riga['id']),
             'trattative_aperte_senza_valore' => $riga['trattative_aperte_senza_valore'],
             'archiviata_il' => self::isoCrm($riga['archiviata_il']),
             'creata_il' => self::iso($riga['creata_il']),
@@ -1691,6 +1886,8 @@ trait Crm
             ]),
             'stato' => ['filled', 'string', Rule::in(self::CRM_STATI)],
             'responsabile_id' => $this->regolaDelResponsabile($workspace),
+            // Il mercato (#5280, M1.2): uno del workspace, archiviato compreso; omesso resta null.
+            'mercato_id' => $this->regolaDelMercatoCrm($workspace),
         ];
     }
 
@@ -1846,6 +2043,7 @@ trait Crm
             'telefono' => $campi['telefono'] ?? null, 'indirizzo' => self::indirizzoCrm($campi['indirizzo'] ?? null),
             'stato' => $campi['stato'] ?? self::CRM_STATI[0],
             'responsabile_id' => isset($campi['responsabile_id']) ? strtolower($campi['responsabile_id']) : $chi['persona'],
+            'mercato_id' => isset($campi['mercato_id']) ? strtolower($campi['mercato_id']) : null,
             'numero_contatti' => 0, 'ultima_attivita_il' => null, 'trattative_aperte' => 0, 'valore_aperto' => 0, 'trattative_aperte_senza_valore' => 0,
             'archiviata_il' => null, 'creata_il' => $ora, 'aggiornata_il' => $ora, 'creata_da' => $chi['persona'], 'stato_dettaglio' => null,
         ];
@@ -1906,12 +2104,12 @@ trait Crm
         $nuovi = [];
         $tipi = [];
 
-        foreach (['nome', 'sito', 'partita_iva', 'dominio', 'telefono', 'indirizzo', 'stato', 'responsabile_id'] as $campo) {
+        foreach (['nome', 'sito', 'partita_iva', 'dominio', 'telefono', 'indirizzo', 'stato', 'responsabile_id', 'mercato_id'] as $campo) {
             if (! array_key_exists($campo, $campi)) {
                 continue;
             }
 
-            $nuovo = $campo === 'responsabile_id' ? strtolower((string) $campi[$campo]) : $campi[$campo];
+            $nuovo = $campo === 'responsabile_id' || ($campo === 'mercato_id' && $campi[$campo] !== null) ? strtolower((string) $campi[$campo]) : $campi[$campo];
 
             if (($riga[$campo] ?? null) !== $nuovo) {
                 $nuovi[$campo] = $nuovo;
@@ -1942,9 +2140,9 @@ trait Crm
 
         $voci = [];
 
-        foreach (['nome', 'sito', 'partita_iva', 'dominio', 'telefono', 'indirizzo', 'stato', 'responsabile_id'] as $campo) {
+        foreach (['nome', 'sito', 'partita_iva', 'dominio', 'telefono', 'indirizzo', 'stato', 'responsabile_id', 'mercato_id'] as $campo) {
             if (isset($cambi[$campo])) {
-                $voci[] = in_array($campo, ['stato', 'responsabile_id'], true) ? ['campo' => $campo, ...$cambi[$campo]] : ['campo' => $campo];
+                $voci[] = in_array($campo, ['stato', 'responsabile_id', 'mercato_id'], true) ? ['campo' => $campo, ...$cambi[$campo]] : ['campo' => $campo];
             }
         }
 
@@ -1998,6 +2196,7 @@ trait Crm
             'professione' => $riga['professione'] ?? null,
             'organizzazione_id' => $riga['organizzazione_id'],
             'organizzazione' => $azienda === null ? null : ['id' => $azienda['id'], 'nome' => $azienda['nome'], 'archiviata_il' => self::isoCrm($azienda['archiviata_il'])],
+            'mercato_id' => $riga['mercato_id'] ?? null,
             'unito_in' => $this->unitoInCrm($riga['id']),
             'paga_per' => $this->chiPagaCrm($riga),
             'minorenne' => $this->minorenneDelContattoCrm($riga),
@@ -2012,7 +2211,8 @@ trait Crm
             'ultima_attivita_il' => self::isoCrm($riga['ultima_attivita_il']),
             'prossima_scadenza' => $riga['prossima_scadenza'],
             'trattative_aperte' => $riga['trattative_aperte'],
-            'valore_aperto' => ['importo' => $riga['valore_aperto'], 'valuta' => $this->valutaCrm($riga['workspace'])],
+            'valore_aperto' => $this->valoreApertoCrm('persona_id', $riga['id'], $riga['workspace']),
+            'valori_aperti' => $this->valoriApertiCrm('persona_id', $riga['id']),
             'trattative_aperte_senza_valore' => $riga['trattative_aperte_senza_valore'],
             'archiviato_il' => self::isoCrm($riga['archiviata_il']),
             'anonimizzata_il' => self::isoCrm($riga['anonimizzata_il']),
@@ -2100,6 +2300,8 @@ trait Crm
             'ruolo' => ['nullable', 'string', 'max:120', new NomeScritto],
             'professione' => ['nullable', 'string', 'max:120', new NomeScritto],
             'organizzazione_id' => ['bail', 'nullable', 'string', 'max:64', $this->regolaCheEsiste($workspace, 'organizzazioni', 'regole.organizzazione_non_esiste')],
+            // Il mercato del contatto (#5280, M1.2): uno del workspace, archiviato compreso; omesso resta null, mai ricavato dal paese.
+            'mercato_id' => $this->regolaDelMercatoCrm($workspace),
             // Chi paga per il contatto (M8, #2710): un contatto o un'azienda del workspace; sé stesso lo rifiuta applicaPersona.
             'paga_per_id' => ['bail', 'nullable', 'string', 'max:64', function (string $campo, mixed $id, Closure $fail) use ($workspace) {
                 if (! $this->esisteCrm('persone', $workspace, $id) && ! $this->esisteCrm('organizzazioni', $workspace, $id)) {
@@ -2233,6 +2435,7 @@ trait Crm
             'ruolo' => $campi['ruolo'] ?? null,
             'professione' => $campi['professione'] ?? null,
             'organizzazione_id' => isset($campi['organizzazione_id']) ? strtolower($campi['organizzazione_id']) : null,
+            'mercato_id' => isset($campi['mercato_id']) ? strtolower($campi['mercato_id']) : null,
             'paga_per_id' => isset($campi['paga_per_id']) ? strtolower($campi['paga_per_id']) : null,
             'stato' => $campi['stato'] ?? self::CRM_STATI[0],
             'responsabile_id' => isset($campi['responsabile_id']) ? strtolower($campi['responsabile_id']) : $autore,
@@ -2317,16 +2520,16 @@ trait Crm
             throw $this->erroreCrm('paga_per_id', 'regole.paga_per_se_stesso', Regola::NON_VALIDA);
         }
 
-        foreach (['nome', 'cognome', 'ruolo', 'professione', 'organizzazione_id', 'paga_per_id', 'stato', 'responsabile_id', 'base_giuridica', 'spazio_cliente', 'fonte'] as $campo) {
+        foreach (['nome', 'cognome', 'ruolo', 'professione', 'organizzazione_id', 'mercato_id', 'paga_per_id', 'stato', 'responsabile_id', 'base_giuridica', 'spazio_cliente', 'fonte'] as $campo) {
             if (! array_key_exists($campo, $campi)) {
                 continue;
             }
 
-            $nuovo = in_array($campo, ['responsabile_id', 'organizzazione_id', 'paga_per_id'], true) && $campi[$campo] !== null ? strtolower((string) $campi[$campo]) : $campi[$campo];
+            $nuovo = in_array($campo, ['responsabile_id', 'organizzazione_id', 'mercato_id', 'paga_per_id'], true) && $campi[$campo] !== null ? strtolower((string) $campi[$campo]) : $campi[$campo];
 
-            if ($riga[$campo] !== $nuovo) {
+            if (($riga[$campo] ?? null) !== $nuovo) {
                 $nuovi[$campo] = $nuovo;
-                $cambi[$campo] = ['prima' => $riga[$campo], 'dopo' => $nuovo];
+                $cambi[$campo] = ['prima' => $riga[$campo] ?? null, 'dopo' => $nuovo];
             }
         }
 
@@ -2397,10 +2600,10 @@ trait Crm
         $dopo = $this->crm['persone'][$id];
         $this->contaIContattiCrm($riga['organizzazione_id'], $riga['archiviata_il'] === null, $dopo['organizzazione_id'], $dopo['archiviata_il'] === null);
 
-        $valori = ['organizzazione_id' => 'organizzazione_id', 'stato' => 'stato', 'responsabile_id' => 'responsabile_id', 'base_giuridica' => 'base_giuridica', 'consenso_marketing' => 'consenso_marketing.dato'];
+        $valori = ['organizzazione_id' => 'organizzazione_id', 'mercato_id' => 'mercato_id', 'stato' => 'stato', 'responsabile_id' => 'responsabile_id', 'base_giuridica' => 'base_giuridica', 'consenso_marketing' => 'consenso_marketing.dato'];
         $voci = [];
 
-        foreach (['nome', 'cognome', 'ruolo', 'professione', 'organizzazione_id', 'paga_per_id', 'email', 'telefoni', 'stato', 'responsabile_id', 'base_giuridica', 'consenso_marketing', 'spazio_cliente'] as $campo) {
+        foreach (['nome', 'cognome', 'ruolo', 'professione', 'organizzazione_id', 'mercato_id', 'paga_per_id', 'email', 'telefoni', 'stato', 'responsabile_id', 'base_giuridica', 'consenso_marketing', 'spazio_cliente'] as $campo) {
             if (isset($cambi[$campo])) {
                 $voci[] = isset($valori[$campo]) ? ['campo' => $valori[$campo], ...$cambi[$campo]] : ['campo' => $campo];
             }
@@ -3182,7 +3385,8 @@ trait Crm
             'probabilita' => $fase['probabilita'],
             'giorni_massimi' => $fase['giorni_massimi'],
             'trattative_aperte' => $fase['trattative_aperte'],
-            'valore_aperto' => ['importo' => $fase['valore_aperto'], 'valuta' => $this->valutaCrm($fase['workspace'])],
+            'valore_aperto' => $this->valoreApertoCrm('fase_id', $fase['id'], $fase['workspace']),
+            'valori_aperti' => $this->valoriApertiCrm('fase_id', $fase['id']),
             'valore_ponderato' => ['importo' => $ponderato, 'valuta' => $this->valutaCrm($fase['workspace'])],
             'trattative_aperte_senza_valore' => $senzaValore,
         ];
@@ -3614,7 +3818,7 @@ trait Crm
             'id' => $riga['id'],
             'titolo' => $riga['titolo'],
             'colore' => $riga['colore'] ?? null,
-            'valore' => $riga['importo'] === null ? null : ['importo' => $riga['importo'], 'valuta' => $this->valutaCrm($riga['workspace'])],
+            'valore' => $riga['importo'] === null ? null : ['importo' => $riga['importo'], 'valuta' => $this->valutaDellaRiga($riga)],
             'pipeline_id' => $riga['pipeline_id'],
             'fase_id' => $riga['fase_id'],
             'fase_giorni_massimi' => $this->soglieDelleFasiCrm($riga['fase_id']),
@@ -3631,6 +3835,7 @@ trait Crm
             'chiusa_il' => self::isoCrm($riga['chiusa_il']),
             'chiusura_prevista' => $riga['chiusura_prevista'],
             'responsabile_id' => $riga['responsabile_id'],
+            'mercato_id' => $riga['mercato_id'] ?? null,
             'archiviata_il' => self::isoCrm($riga['archiviata_il']),
             'creata_il' => self::iso($riga['creata_il']),
             'aggiornata_il' => self::iso($riga['aggiornata_il']),
@@ -3656,9 +3861,18 @@ trait Crm
                 }
             }],
             'valore.importo' => ['bail', $obbligatorio, 'integer:strict', 'between:0,1000000000000'],
-            'valore.valuta' => ['bail', $obbligatorio, 'string', function (string $campo, mixed $valuta, Closure $fail) use ($workspace) {
-                if ($valuta !== $this->valutaCrm($workspace)) {
-                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_del_workspace', ['valuta' => $this->valutaCrm($workspace)]);
+            'valore.valuta' => ['bail', $obbligatorio, 'string', function (string $campo, mixed $valuta, Closure $fail) use ($workspace, $pulito, $nuova) {
+                // La valuta è quella del mercato della trattativa (M1.4); senza mercato, quella del workspace. In modifica, senza `mercato_id`
+                // nel corpo il mercato è quello della riga, che qui non si conosce: lo riguarda applicaTrattativa.
+                if (! $nuova && ! array_key_exists('mercato_id', $pulito)) {
+                    return;
+                }
+
+                $mercato = is_string($pulito['mercato_id'] ?? null) ? strtolower($pulito['mercato_id']) : null;
+                $ammessa = $this->valutaDelMercatoCrm($workspace, $mercato);
+
+                if ($valuta !== $ammessa) {
+                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, $mercato === null ? 'regole.valuta_del_workspace' : 'regole.valuta_del_mercato', ['valuta' => $ammessa]);
                 }
             }],
             'pipeline_id' => [...($nuova ? ['bail', 'required', 'string'] : ['bail', 'filled', 'string']), $this->regolaDellaPipeline($workspace)],
@@ -3678,6 +3892,7 @@ trait Crm
             }],
             'persona_id' => ['bail', 'nullable', 'string', 'max:64', $this->regolaCheEsiste($workspace, 'persone', 'regole.contatto_non_esiste')],
             'organizzazione_id' => ['bail', 'nullable', 'string', 'max:64', $this->regolaCheEsiste($workspace, 'organizzazioni', 'regole.azienda_non_esiste')],
+            'mercato_id' => $this->regolaDelMercatoCrm($workspace),
             'probabilita' => ['nullable', 'integer:strict', 'between:0,100'],
             'responsabile_id' => $this->regolaDelResponsabile($workspace),
             'chiusura_prevista' => ['nullable', 'string', 'date_format:Y-m-d'],
@@ -3732,8 +3947,10 @@ trait Crm
             $ora = self::adessoCrm();
             $this->crm['trattative'][$id] = [
                 'id' => $id, 'workspace' => $chi['workspace'], 'titolo' => $campi['titolo'], 'colore' => $campi['colore'] ?? null, 'importo' => $campi['valore']['importo'] ?? null,
+                'valuta' => ($campi['valore']['importo'] ?? null) === null ? null : $campi['valore']['valuta'],
                 'pipeline_id' => $pipeline['id'], 'fase_id' => $fase, 'persona_id' => $persona,
                 'organizzazione_id' => isset($campi['organizzazione_id']) ? strtolower($campi['organizzazione_id']) : null,
+                'mercato_id' => isset($campi['mercato_id']) ? strtolower($campi['mercato_id']) : null,
                 'probabilita' => $campi['probabilita'] ?? null, 'in_fase_dal' => $ora, 'stato' => 'aperta', 'motivo_perdita' => null, 'motivo_perdita_id' => null, 'chiusa_il' => null,
                 'chiusura_prevista' => $campi['chiusura_prevista'] ?? null,
                 'responsabile_id' => isset($campi['responsabile_id']) ? strtolower($campi['responsabile_id']) : $chi['persona'],
@@ -3810,10 +4027,11 @@ trait Crm
 
         if (array_key_exists('valore', $campi)) {
             $campi['importo'] = $campi['valore']['importo'] ?? null;
+            $campi['valuta'] = $campi['importo'] === null ? null : $campi['valore']['valuta'];
             unset($campi['valore']);
         }
 
-        foreach (['pipeline_id', 'fase_id', 'persona_id', 'organizzazione_id', 'responsabile_id', 'motivo_perdita_id'] as $campo) {
+        foreach (['pipeline_id', 'fase_id', 'persona_id', 'organizzazione_id', 'responsabile_id', 'motivo_perdita_id', 'mercato_id'] as $campo) {
             if (isset($campi[$campo])) {
                 $campi[$campo] = strtolower($campi[$campo]);
             }
@@ -3856,11 +4074,26 @@ trait Crm
         $cambi = [];
         $tipi = [];
 
-        foreach (['titolo' => 'titolo', 'colore' => 'colore', 'valore' => 'importo', 'persona_id' => 'persona_id', 'organizzazione_id' => 'organizzazione_id', 'responsabile_id' => 'responsabile_id', 'probabilita' => 'probabilita', 'chiusura_prevista' => 'chiusura_prevista'] as $campo => $attributo) {
-            if (array_key_exists($attributo, $campi) && $campi[$attributo] !== $riga[$attributo]) {
-                $cambi[$campo] = ['prima' => $riga[$attributo], 'dopo' => $campi[$attributo]];
+        foreach (['titolo' => 'titolo', 'colore' => 'colore', 'valore' => 'importo', 'persona_id' => 'persona_id', 'organizzazione_id' => 'organizzazione_id', 'responsabile_id' => 'responsabile_id', 'mercato_id' => 'mercato_id', 'probabilita' => 'probabilita', 'chiusura_prevista' => 'chiusura_prevista'] as $campo => $attributo) {
+            if (array_key_exists($attributo, $campi) && $campi[$attributo] !== ($riga[$attributo] ?? null)) {
+                $cambi[$campo] = ['prima' => $riga[$attributo] ?? null, 'dopo' => $campi[$attributo]];
                 $dopo[$attributo] = $campi[$attributo];
             }
+        }
+
+        // La valuta del valore è quella del mercato che la trattativa avrà dopo la scrittura: quello del corpo, o quello della riga (M1.4).
+        if (array_key_exists('importo', $campi) && $campi['valuta'] !== null) {
+            $mercato = array_key_exists('mercato_id', $campi) ? $campi['mercato_id'] : ($riga['mercato_id'] ?? null);
+            $ammessa = $this->valutaDelMercatoCrm($riga['workspace'], $mercato);
+
+            if ($campi['valuta'] !== $ammessa) {
+                throw $this->erroreCrm('valore.valuta', $mercato === null ? 'regole.valuta_del_workspace' : 'regole.valuta_del_mercato', Regola::VALORE_NON_AMMESSO, ['valuta' => $ammessa]);
+            }
+        }
+
+        // La valuta segue il valore: scritta con lui, tolta con lui; un importo che non cambia non riscrive niente, nemmeno la valuta.
+        if (array_key_exists('importo', $campi) && $campi['importo'] !== ($riga['importo'] ?? null)) {
+            $dopo['valuta'] = $campi['importo'] === null ? null : $campi['valuta'];
         }
 
         $stato = $campi['stato'] ?? $riga['stato'];
@@ -3932,10 +4165,10 @@ trait Crm
             $this->toccaPipelineCrm($dopo['pipeline_id']);
         }
 
-        $valori = ['colore', 'valore', 'persona_id', 'organizzazione_id', 'responsabile_id', 'probabilita', 'chiusura_prevista', 'stato', 'motivo_perdita_id', 'pipeline_id', 'fase_id'];
+        $valori = ['colore', 'valore', 'persona_id', 'organizzazione_id', 'responsabile_id', 'mercato_id', 'probabilita', 'chiusura_prevista', 'stato', 'motivo_perdita_id', 'pipeline_id', 'fase_id'];
         $voci = [];
 
-        foreach (['titolo', 'colore', 'valore', 'persona_id', 'organizzazione_id', 'responsabile_id', 'probabilita', 'chiusura_prevista', 'stato', 'motivo_perdita', 'motivo_perdita_id', 'pipeline_id', 'fase_id'] as $campo) {
+        foreach (['titolo', 'colore', 'valore', 'persona_id', 'organizzazione_id', 'responsabile_id', 'mercato_id', 'probabilita', 'chiusura_prevista', 'stato', 'motivo_perdita', 'motivo_perdita_id', 'pipeline_id', 'fase_id'] as $campo) {
             if (isset($cambi[$campo])) {
                 $voci[] = in_array($campo, $valori, true) ? ['campo' => $campo, ...$cambi[$campo]] : ['campo' => $campo];
             }

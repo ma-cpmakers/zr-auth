@@ -17,7 +17,7 @@ trait ProjectScrum
     /** Le responsabilità di chi cambia la scala di stima: ne basta una. */
     private const PER_LA_SCALA = ['developer', 'scrum_master'];
 
-    /** I campi del piano: di un progetto Scrum non si scrivono e valgono `null`. `avvio_chiuso_il` no: la procedura di avvio c'è anche in Scrum. */
+    /** I campi del piano: di un progetto Scrum non si scrivono e valgono `null`, salvo `attivita_totali`, che conta le sue voci. `avvio_chiuso_il` no: la procedura di avvio c'è anche in Scrum. */
     private const CAMPI_DEL_PIANO = [
         'obiettivo', 'perche', 'inizio', 'fine_desiderata', 'budget_massimo', 'valuta', 'decide', 'attivita_totali',
         'versione_piano', 'fine_prevista', 'avanzamento', 'fase_corrente', 'chiusure', 'stato_piano', 'piano_iniziale_in_vigore',

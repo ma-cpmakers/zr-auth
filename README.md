@@ -860,6 +860,12 @@ $this->post('/accedi', ['email' => 'anna@example.com', 'password' => $password])
   resto dell'indirizzo, lo `stato` di 10 minuti usa-e-getta e la sfida PKCE sono quelli del backoffice. Una persona nuova
   vuole `termini_accettati`; con Google e LinkedIn nasce anche a registrazione chiusa (dal backoffice del 10/10, #1554), con
   Facebook solo se la registrazione la ammette (`consenti()`).
+- **I luoghi.** `luoghi.suggerimenti.crea` e `luoghi.dettaglio.crea` (#2517) suggeriscono un indirizzo e rendono il luogo scelto nella forma dell'indirizzo del CRM. Google Places finto non chiama nessuno: di
+  norma conosce due luoghi («Via Roma 12, Milano», `precisione` `indirizzo`, e «Milano», `citta`), e `luoghiDiGoogle([['id' => …, 'descrizione' => …, 'indirizzo' => [le dieci chiavi]]])` dice quali conosce;
+  i suggerimenti sono quelli la cui descrizione ha ogni parola del `testo` (al più cinque, `paese` li restringe). Una compilazione è una `sessione` (un ULID che genera chi chiama): il dettaglio la chiude,
+  e un suggerimento o un dettaglio con una sessione chiusa o mai vista è `422` su `#/sessione`; un `id` sconosciuto è `404` `non_trovato`. I tetti sono quelli del backoffice: 15 suggerimenti per sessione, 15 sessioni
+  al giorno per persona e 30 per workspace, 250 richieste a Google in tutto, `429` `troppe_richieste` con `Retry-After`. `spegniGoogleLuoghi()` toglie la chiave: `503` `servizio_non_disponibile`, senza consumare
+  nessun tetto.
 - **Il VIES.** `crm.profili-fatturazione.verifica-vies.crea` verifica la partita IVA UE di un profilo. Il VIES finto non chiama nessuno: di norma
   ogni numero è `non_valida`, `viesValide(['IT01234567897' => ['nome' => 'Rossi Srl', 'indirizzo' => "Via Roma 1\n20121 Milano"]])` dice quali
   riconosce (e la `proposta` che dà, mai scritta sul profilo; `[]` per un paese che non dà nome e indirizzo), e `guastaVies()` lo fa non

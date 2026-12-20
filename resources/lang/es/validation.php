@@ -229,6 +229,7 @@ return [
         'ordina' => 'orden',
         'limite' => 'límite',
         'cursore' => 'cursor',
+        'sessione' => 'sesión',
         'q' => 'texto de búsqueda',
         'rate' => 'cuotas',
         'rate.*.scade_il' => 'vencimiento de la cuota',

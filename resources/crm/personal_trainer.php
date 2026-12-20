@@ -85,6 +85,7 @@ return [
         'dashboard' => null,
         'potenziali_clienti' => 'pipeline',
         'clienti' => null,
+        'aziende' => null,
         'da_fare' => null,
         'catalogo' => 'catalogo',
     ],

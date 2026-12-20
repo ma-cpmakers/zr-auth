@@ -213,7 +213,7 @@ trait ProjectDocumenti
             'inizio' => $cella('data', $progetto['inizio']),
             'fine' => $cella('data', $riassunti['fine_prevista']),
             'budget' => $cella('importo', ['importo' => self::bacDiProject($progetto), 'valuta' => $progetto['valuta']], in_array($accesso, ['gestisce', 'sponsor'], true)),
-            'obiettivo' => $cella('testo', $progetto['obiettivo'] ?? null, in_array($accesso, ['gestisce', 'sponsor', 'membro'], true)),
+            'obiettivo' => $cella('html', self::inHtml($progetto['obiettivo'] ?? null), in_array($accesso, ['gestisce', 'sponsor', 'membro'], true)),
             'prossimogate' => $cella('data', null),
             'rischialti' => $cella('numero', 0, in_array($accesso, ['gestisce', 'sponsor'], true)),
             'sponsor' => $cella('persona', null),
@@ -931,6 +931,43 @@ trait ProjectDocumenti
         return $approvabili;
     }
 
+    /**
+     * Si approva solo ciò che si è visto: le versioni lette sono le stesse che approverebbe la decisione. Il 409 dice quali documenti del progetto non tornano,
+     * `{id, nome}` in ordine di id (nome = il titolo del documento); un id che non è del progetto non c'è.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @param  list<array{documento_id: string, versione: int}>  $daApprovare
+     * @param  list<array{documento_id: string, versione: int}>  $letti
+     */
+    private function controllaIDocumentiLetti(array $progetto, array $daApprovare, array $letti): void
+    {
+        $chiave = fn (array $voce) => strtolower($voce['documento_id']).'#'.$voce['versione'];
+        $attese = array_unique(array_map($chiave, $daApprovare));
+        $viste = array_unique(array_map($chiave, $letti));
+        sort($attese);
+        sort($viste);
+
+        if ($attese === $viste) {
+            return;
+        }
+
+        $diverse = array_diff(array_merge($attese, $viste), array_intersect($attese, $viste));
+        $ids = array_values(array_unique(array_map(fn (string $voce) => explode('#', $voce)[0], $diverse)));
+        sort($ids);
+        $documenti = [];
+
+        foreach ($ids as $id) {
+            $uno = $this->documentiDiProject[$progetto['id']][$id] ?? null;
+
+            if ($uno !== null) {
+                $base = self::modelliDiBase()[$uno['modello']];
+                $documenti[] = ['id' => $uno['id'], 'nome' => $base['titoli_per_metodo'][$progetto['tipo']][$uno['lingua']] ?? $base['titolo'][$uno['lingua']]];
+            }
+        }
+
+        throw new Problema('documenti_cambiati', estensioni: ['documenti' => $documenti]);
+    }
+
     /** @param array<string, mixed> $progetto */
     private function scadenzaDelMomento(array $progetto, string $momento, string $oggi): ?string
     {
@@ -1077,5 +1114,26 @@ trait ProjectDocumenti
         }
 
         return $file;
+    }
+
+    /**
+     * Il valore di una cella `html` è HTML chiuso (#4781): un testo vecchio senza tag diventa paragrafi (escape, riga vuota = paragrafo,
+     * a capo = `br`). Un testo che ha già dei tag resta com'è: il finto non lo ripulisce, lo fa il backoffice.
+     */
+    private static function inHtml(?string $testo): ?string
+    {
+        if ($testo === null || preg_match('/<\/?[a-zA-Z][^>]*>/', $testo) === 1) {
+            return $testo;
+        }
+
+        $html = '';
+
+        foreach (preg_split('/\n[ \t]*\n+/', trim(str_replace("\r\n", "\n", $testo))) ?: [] as $paragrafo) {
+            if (trim($paragrafo) !== '') {
+                $html .= '<p>'.str_replace("\n", '<br>', str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], trim($paragrafo))).'</p>';
+            }
+        }
+
+        return $html;
     }
 }

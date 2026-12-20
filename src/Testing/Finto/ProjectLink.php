@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * I link di condivisione di un progetto (#4590, zr-project R-26, spec 05 §7): `project.progetti.link.elenca`, `.crea`, `.modifica`,
- * `.anteprima.mostra` ed `.elimina`, e la lettura senza gettone di accesso, `project.pubblico.link.lettura.crea` e `.file.lettura.crea`. Il link dà
+ * `.anteprima.mostra`, `.elimina` e `.revoca.crea` (#4717), e la lettura senza gettone di accesso, `project.pubblico.link.lettura.crea` e `.file.lettura.crea`. Il link dà
  * in sola lettura un documento emesso, il Gantt, la WBS, le risorse o i costi, e non dà mai più di ciò che vede chi lo crea. Il finto tiene del
  * gettone e del codice solo l'impronta (SHA-256), come il backoffice (HMAC); li dà una volta sola, nella risposta di `crea`.
  *
@@ -75,7 +75,7 @@ trait ProjectLink
             'per' => ['bail', 'required', 'string', Rule::in(self::LINK_PER)],
             'documento_id' => ['bail', 'sometimes', 'required', 'string'],
             'scadenza_giorni' => ['bail', 'sometimes', 'nullable', 'integer:strict', Rule::in([7, 30, 90])],
-            'scade_il' => ['bail', 'sometimes', 'required', 'date_format:Y-m-d', 'after:today'],
+            'scade_il' => ['bail', 'sometimes', 'required', 'date_format:Y-m-d', 'after:'.$this->oggiDelLinkDiProject($chi['workspace'])],
             'con_codice' => ['sometimes', 'required', 'boolean:strict'],
             'scarica_pdf' => ['sometimes', 'required', 'boolean:strict'],
         ]);
@@ -116,7 +116,7 @@ trait ProjectLink
             'impronta' => $gettone === null ? null : hash('sha256', $gettone), 'impronta_codice' => $codice === null ? null : hash('sha256', $codice),
             'con_codice' => $conCodice, 'scarica_pdf' => $campi['scarica_pdf'] ?? false, 'importi' => $scelte['link_importi'] && in_array($accesso, ['gestisce', 'sponsor'], true),
             'accesso_creatore' => $accesso, 'titolo' => $documento === null ? null : $this->titoloDelDocumentoDiProject($suo, $documento),
-            'creato_da' => $chi['persona'], 'scade_il' => $chiunque ? $this->scadenzaDelLinkDiProject($campi, $scelte) : null,
+            'creato_da' => $chi['persona'], 'scade_il' => $chiunque ? $this->scadenzaDelLinkDiProject($campi, $scelte, $chi['workspace']) : null,
             'creato_il' => now()->toImmutable()->startOfMillisecond(), 'archiviato' => false,
         ];
         $this->linkDiProject[$suo['id']][$id] = $link;
@@ -141,7 +141,7 @@ trait ProjectLink
         $suo = $this->progettoColPiano($chi['workspace'], $progetto);
         $campi = $this->modificaCrm($corpo, [
             'aggiorna' => ['bail', 'sometimes', 'required', Rule::in([true])],
-            'scade_il' => ['bail', 'sometimes', 'nullable', 'date_format:Y-m-d', 'after:today'],
+            'scade_il' => ['bail', 'sometimes', 'nullable', 'date_format:Y-m-d', 'after:'.$this->oggiDelLinkDiProject($chi['workspace'])],
         ]);
         $uno = $this->linkDelChiDiProject($suo, $chi, $link);
 
@@ -159,7 +159,7 @@ trait ProjectLink
                 throw $this->erroreCrm('scade_il', 'validation.in', 'valore_non_ammesso', ['attribute' => 'scade_il']);
             }
 
-            $uno['scade_il'] = $campi['scade_il'] === null ? null : CarbonImmutable::parse($campi['scade_il'], 'UTC')->endOfDay();
+            $uno['scade_il'] = $campi['scade_il'] === null ? null : $this->fineDelGiornoDelLinkDiProject($campi['scade_il'], $chi['workspace']);
         }
 
         $this->linkDiProject[$suo['id']][$uno['id']] = $uno;
@@ -181,6 +181,24 @@ trait ProjectLink
         ];
 
         return [204, null, ['Annullamento' => $scrittura]];
+    }
+
+    /**
+     * Revocare un link senza toglierlo dall'elenco: stato «revocato» e `revocato_il`, la pagina pubblica non lo apre più; ripetuto dà lo stesso
+     * istante. Non si annulla. @return array{int, array<string, mixed>}
+     */
+    private function revocaLinkDiProject(Request $richiesta, string $progetto, string $link): array
+    {
+        $chi = $this->conAppProject($richiesta, self::RUOLI_DI_PROJECT);
+        $suo = $this->progettoColPiano($chi['workspace'], $progetto);
+        $uno = $this->linkDelChiDiProject($suo, $chi, $link);
+
+        if (($uno['revocato_il'] ?? null) === null) {
+            $uno['revocato_il'] = now()->toImmutable()->startOfMillisecond();
+            $this->linkDiProject[$suo['id']][$uno['id']] = $uno;
+        }
+
+        return [200, ['data' => $this->voceDiLinkDiProject($uno, $suo, $chi['persona'])]];
     }
 
     /**
@@ -275,6 +293,22 @@ trait ProjectLink
         ]];
     }
 
+    /** Il fuso dell'azienda del workspace, o Europe/Rome (#4897): in quello si leggono `scade_il` e «oggi». */
+    private function fusoDelLinkDiProject(string $workspace): string
+    {
+        return ($this->voceAzienda($this->workspace[$workspace]['azienda_id'])['fuso_orario'] ?? null) ?: 'Europe/Rome';
+    }
+
+    private function oggiDelLinkDiProject(string $workspace): string
+    {
+        return now($this->fusoDelLinkDiProject($workspace))->toDateString();
+    }
+
+    private function fineDelGiornoDelLinkDiProject(string $giorno, string $workspace): CarbonImmutable
+    {
+        return CarbonImmutable::parse($giorno, $this->fusoDelLinkDiProject($workspace))->endOfDay()->utc();
+    }
+
     /**
      * L'intestazione della pagina: la carta intestata dell'azienda del workspace (ContenutoDelLink::azienda), solo ciò che l'azienda mostra di sé.
      *
@@ -302,7 +336,7 @@ trait ProjectLink
         $dove = $this->gettoniDeiLink[hash('sha256', $dati['gettone'])] ?? null;
         $link = $dove === null ? null : $this->linkDiProject[$dove['progetto']][$dove['id']];
 
-        if ($link === null || $link['archiviato'] || ($link['scade_il'] !== null && $link['scade_il']->lte(now()))
+        if ($link === null || $link['archiviato'] || ($link['revocato_il'] ?? null) !== null || ($link['scade_il'] !== null && $link['scade_il']->lte(now()))
             || ! $this->appAttiva($link['workspace'], 'project')) {
             throw new Problema('link_non_valido');
         }
@@ -473,10 +507,10 @@ trait ProjectLink
      * @param  array<string, mixed>  $campi
      * @param  array<string, mixed>  $scelte
      */
-    private function scadenzaDelLinkDiProject(array $campi, array $scelte): ?CarbonImmutable
+    private function scadenzaDelLinkDiProject(array $campi, array $scelte, string $workspace): ?CarbonImmutable
     {
         if (isset($campi['scade_il'])) {
-            return CarbonImmutable::parse($campi['scade_il'], 'UTC')->endOfDay();
+            return $this->fineDelGiornoDelLinkDiProject($campi['scade_il'], $workspace);
         }
 
         $giorni = array_key_exists('scadenza_giorni', $campi) ? $campi['scadenza_giorni'] : $scelte['link_scadenza_giorni'];
@@ -516,7 +550,8 @@ trait ProjectLink
             'id' => $link['id'], 'cosa' => $link['cosa'], 'documento_id' => $link['documento_id'], 'versione' => $link['versione'], 'titolo' => $link['titolo'],
             'per' => $link['per'], 'scade_il' => $link['scade_il'] === null ? null : self::iso($link['scade_il']), 'con_codice' => $link['con_codice'],
             'scarica_pdf' => $link['scarica_pdf'], 'importi' => $link['importi'],
-            'stato' => $link['scade_il'] !== null && $link['scade_il']->lte(now()) ? 'scaduto' : 'attivo',
+            'stato' => ($link['revocato_il'] ?? null) !== null ? 'revocato' : ($link['scade_il'] !== null && $link['scade_il']->lte(now()) ? 'scaduto' : 'attivo'),
+            'revocato_il' => ($link['revocato_il'] ?? null) === null ? null : self::iso($link['revocato_il']),
             'creato_da' => $this->autoreDiDocumento($progetto, $link['creato_da']), 'creato_il' => self::iso($link['creato_il']), 'mio' => $link['creato_da'] === $chi,
         ];
     }
@@ -557,7 +592,7 @@ trait ProjectLink
      *
      * @param  array<string, mixed>  $link
      * @param  array<string, mixed>  $progetto
-     * @return array{cosa: string, titolo: string, condiviso_da: string|null, scade_il: string|null, contenuto: array<string, mixed>}
+     * @return array{cosa: string, titolo: string, condiviso_da: string|null, azienda: array<string, mixed>, scade_il: string|null, fuso_orario: string, contenuto: array<string, mixed>}
      */
     private function contenutoDelLinkDiProject(array $link, array $progetto): array
     {
@@ -575,6 +610,7 @@ trait ProjectLink
             'condiviso_da' => $this->autoreDiDocumento($progetto, $link['creato_da'])['nome'],
             'azienda' => $this->aziendaDelLinkDiProject($progetto),
             'scade_il' => $link['scade_il'] === null ? null : self::iso($link['scade_il']),
+            'fuso_orario' => $this->fusoDelLinkDiProject($progetto['workspace']),
             'contenuto' => $contenuto,
         ];
     }

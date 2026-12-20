@@ -1,8 +1,8 @@
 {
   "barra.dashboard": {
-    "it": "Dashboard",
-    "en": "Dashboard",
-    "es": "Panel"
+    "it": "Panoramica",
+    "en": "Overview",
+    "es": "Resumen"
   },
   "barra.potenziali_clienti": {
     "it": "Potenziali clienti",
@@ -226,7 +226,7 @@
   },
   "funzione.lead.descrizione": {
     "it": "Chi ti ha cercato e non ha ancora comprato: lo segui finché diventa cliente.",
-    "en": "People who reached out and have not bought yet: you follow them until they become customers.",
+    "en": "People who reached out and have not bought yet: you follow them until they become clients.",
     "es": "Quien te ha buscado y aún no ha comprado: lo sigues hasta que sea cliente."
   },
   "funzione.catalogo.nome": {
@@ -246,7 +246,7 @@
   },
   "funzione.preventivi.descrizione": {
     "it": "Le offerte ai tuoi clienti, dalla bozza all'accettazione. Richiede il Catalogo.",
-    "en": "Offers to your customers, from draft to acceptance. Needs the Catalogue.",
+    "en": "Offers to your clients, from draft to acceptance. Needs the Catalogue.",
     "es": "Las ofertas a tus clientes, del borrador a la aceptación. Requiere el Catálogo."
   },
   "funzione.acquisti.nome": {
@@ -300,9 +300,9 @@
     "es": "Los bienes que vendes o sigues en el tiempo. Próximamente."
   },
   "dashboard.titolo": {
-    "it": "Dashboard",
-    "en": "Dashboard",
-    "es": "Panel"
+    "it": "Panoramica",
+    "en": "Overview",
+    "es": "Resumen"
   },
   "dashboard.primi_passi": {
     "it": "Primi passi",

@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
  */
 trait Todo
 {
-    private const TODO_VISTE = ['oggi', 'settimana', 'tutti', 'fatti'];
+    private const TODO_VISTE = ['oggi', 'settimana', 'tutti', 'fatti', 'visibili'];
 
     private const TODO_COLORI = ['pine', 'citrus', 'coral', 'sky', 'plum', 'neutral'];
 
@@ -409,8 +409,18 @@ trait Todo
         }
 
         $this->pretendiLaVersioneCrm($richiesta, $this->versioneTodo($corrente, 'aggiornato_il'));
-        $campi = $this->modificaTodo($corpo, $this->regoleElementoTodo(false), ['titolo', 'lista_id', 'giorno', 'ora', 'ripetizione', 'tag', 'note', 'colore', 'indirizzo', 'assegnato_a', 'scheda_id', 'dopo_id']);
+        $campi = $this->modificaTodo($corpo, $this->regoleElementoTodo(false), ['titolo', 'lista_id', 'giorno', 'ora', 'ripetizione', 'tag', 'note', 'colore', 'indirizzo', 'assegnato_a', 'scheda_id', 'dopo_id', 'stato']);
         $cambi = [];
+
+        // Lo stato di un to-do fatto non si cambia da qui: si riapre col completamento (#4498).
+        if (array_key_exists('stato', $campi)) {
+            if ($corrente['fatto_il'] !== null) {
+                throw new Problema('transizione_non_valida');
+            }
+
+            $cambi['in_corso'] = $campi['stato'] === 'in_corso';
+        }
+
 
         if (array_key_exists('titolo', $campi)) {
             $cambi['titolo'] = trim((string) $campi['titolo']);
@@ -569,7 +579,7 @@ trait Todo
 
         if ($corrente['fatto_il'] === null) {
             $ora = $this->dopoTodo($corrente['aggiornato_il']);
-            $this->todoElementi[$id] = [...$corrente, 'fatto_il' => $ora, 'aggiornato_il' => $ora];
+            $this->todoElementi[$id] = [...$corrente, 'fatto_il' => $ora, 'in_corso' => false, 'aggiornato_il' => $ora];
             // Se si ripete, il prossimo nasce qui (TodoRipetizione::generaLaProssima, #2922).
             $successivo = $this->generaLaProssimaTodo($this->todoElementi[$id], $chi);
         }
@@ -767,7 +777,10 @@ trait Todo
             'indirizzo' => ['bail', 'sometimes', 'nullable', 'string', 'max:'.self::TODO_INDIRIZZO, new SenzaCarattereNullo],
             'fatto_il' => [$this->rifiutaIlCampoTodo('regole.campo_di_un_altro_metodo', ['metodo' => 'board.todo.elementi.completamento.crea'])],
             'posizione' => [$this->rifiutaIlCampoTodo('regole.todo_posizione')],
-            ...($creazione ? [] : ['dopo_id' => ['bail', 'sometimes', 'nullable', 'string', 'max:64']]),
+            // `fatto` lo dà il completamento (#4498); un to-do nasce aperto.
+            ...($creazione
+                ? ['stato' => [$this->rifiutaIlCampoTodo('regole.campo_di_un_altro_metodo', ['metodo' => 'board.todo.elementi.modifica'])]]
+                : ['dopo_id' => ['bail', 'sometimes', 'nullable', 'string', 'max:64'], 'stato' => ['bail', 'sometimes', 'required', 'string', Rule::in(['aperto', 'in_corso'])]]),
         ];
     }
 
@@ -783,6 +796,7 @@ trait Todo
             'id' => $e['id'], 'lista_id' => $e['lista'], 'scheda_id' => $e['scheda'] ?? null, 'assegnato_a' => $e['assegnato'] ?? null, 'titolo' => $e['titolo'],
             ...($intero ? ['note' => $e['note'] ?? ''] : []),
             'fatto_il' => $e['fatto_il'] === null ? null : self::iso($e['fatto_il']),
+            'stato' => $e['fatto_il'] !== null ? 'fatto' : (($e['in_corso'] ?? false) ? 'in_corso' : 'aperto'),
             ...($intero ? ['archiviato_il' => ($e['archiviazione'] ?? null) === null ? null : self::iso($e['archiviazione'])] : []),
             'giorno' => $e['giorno'], 'ora' => $e['ora'],
             'ripetizione' => $e['ripetizione'] ?? null,
@@ -1321,6 +1335,11 @@ trait Todo
 
         $dellaLista = $this->todoListe[$e['lista']];
 
+        // `visibili` (#4499): ogni to-do aperto delle liste che la persona legge, già filtrate da chi chiama.
+        if ($vista === 'visibili') {
+            return $e['fatto_il'] === null;
+        }
+
         if ($dellaLista['tipo'] === 'progetto' ? $e['assegnato'] !== $persona : ($dellaLista['persona'] !== $persona || $e['persona'] !== $persona)) {
             return false;
         }
@@ -1351,6 +1370,7 @@ trait Todo
         return match ($modo) {
             'oggi', 'settimana', 'giorno' => [$giorno, $ora, $posizione, $e['id']],
             'tutti' => [$this->todoListe[$e['lista']]['tipo'] === 'personale' ? '0' : '1', sprintf('%012d', $this->todoListe[$e['lista']]['posizione']), $posizione, $e['id']],
+            'visibili' => [$this->todoListe[$e['lista']]['tipo'] === 'personale' ? '0' : '1', sprintf('%012d', $this->todoListe[$e['lista']]['posizione']), self::iso($this->todoListe[$e['lista']]['creata_il']), $e['lista'], $posizione, $e['id']],
             // Prima la lista `progetto` della scheda, poi i to-do personali collegati.
             'scheda' => [$this->todoListe[$e['lista']]['tipo'] === 'progetto' ? '0' : '1', $posizione, $e['id']],
             // Il più recente per primo: l'istante in millisecondi, capovolto.

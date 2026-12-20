@@ -81,6 +81,14 @@ return [
         'title' => 'Turnstile check failed',
         'detail' => 'The Turnstile check did not pass: have the person do it again and retry with the new response.',
     ],
+    'sfida_non_valida' => [
+        'title' => 'Challenge not passed',
+        'detail' => 'The answer to the challenge is wrong: show the question to the person and try again with the same challenge, or ask for a new one. After three wrong answers the challenge is no longer valid.',
+    ],
+    'sfida_scaduta' => [
+        'title' => 'Challenge expired',
+        'detail' => 'The challenge has expired, was already used or does not exist: ask for a new one with sfide.crea and try again.',
+    ],
     'richiesta_in_corso' => [
         'title' => 'Request in progress',
         'detail' => 'A request with the same Idempotency-Key is still in progress: wait a few seconds and repeat it unchanged.',
@@ -174,8 +182,8 @@ return [
         'detail' => 'The role is already taken, or the person you appoint already has it: `nomina_id` says which appointment. To replace the holder of a single role, repeat with `sostituisci` set to true. The method wrote nothing.',
     ],
     'responsabile_non_eliminabile' => [
-        'title' => 'Lead project manager cannot be removed',
-        'detail' => 'The lead project manager cannot be removed, neither the appointment nor the resource: a project always has one. To change it, appoint another with `sostituisci` set to true. The method wrote nothing.',
+        'title' => 'Person in charge cannot be removed',
+        'detail' => 'The person in charge of the project cannot be removed, only replaced: the lead project manager (neither the appointment nor the resource) and, in a Scrum project, the Product Owner. To change it, appoint another with `sostituisci` set to true. The method wrote nothing.',
     ],
     'risorsa_esistente' => [
         'title' => 'Resource already there',
@@ -351,6 +359,7 @@ return [
             'attese_in_entrata_per_scheda' => 'This card is already waited for by the maximum of :tetto cards, counting completed or archived ones too. Remove a wait and try again.',
             'collegamenti_crm_per_scheda' => 'This card already has the maximum of :tetto links to CRM records. Remove one and try again.',
             'viste_per_board' => 'This board already has the maximum of :tetto views of this scope (`ambito` says which: personal per person, shared per board). Delete a view and try again.',
+            'viste_per_pagina' => 'This page already has the maximum of :tetto views of this scope (`ambito` says which: personal per person, shared per page). Delete a view and try again.',
             'sprint_pianificati_per_board' => 'This board already has the maximum of :tetto planned sprint: start it or delete it before planning another.',
             'todo_aperti_per_lista' => 'This to-do list already has the maximum of :tetto open to-dos. Complete or archive a to-do, or use another list, and try again.',
             'todo_liste_personali_per_persona' => 'You already have the maximum of :tetto personal to-do lists. Archive a list and try again.',
@@ -361,6 +370,7 @@ return [
             'moduli_interesse_per_persona' => 'You already have the maximum of :tetto requests of interest in modules. Wait for a reply and try again.',
             'aperture_per_calendario' => 'This calendar already has the maximum of :tetto openings. Delete an opening and try again.',
             'blocchi_per_pagina' => 'This page already has the maximum of :tetto blocks (a series counts as one). Delete a block and try again.',
+            'blocchi_per_docente' => 'You already have the maximum of :tetto personal blocks on this page (a series counts as one). Delete a block and try again.',
             'calendari_per_pagina' => 'This page already has the maximum of :tetto calendars. Delete a calendar and try again.',
             'inviti_calendario_24h_per_membro' => 'You have already invited the maximum of :tetto recipients in the last 24 hours (`restano` says how many you have left). Wait and try again with fewer recipients.',
             'lista_attesa_per_slot' => 'The waiting list for this time already has the maximum of :tetto people. Choose another time.',
@@ -393,6 +403,7 @@ return [
             'opzioni_per_campo' => 'This field already has the maximum of :tetto options. Archive an option and try again.',
             'opzioni_totali_per_campo' => 'This field already has the maximum of :tetto options, counting archived ones too. No more can be added.',
             'stati_per_oggetto' => 'This object already has the maximum of :tetto statuses, counting archived ones too. No more can be created.',
+            'mercati_per_workspace' => 'The workspace already has the maximum of :tetto active markets. Archive a market and try again.',
             'sezioni_per_oggetto' => 'This object already has the maximum of :tetto sections. Delete a section and try again.',
             'voci_catalogo_per_workspace' => 'The catalog of the workspace already has the maximum of :tetto items, counting archived ones too. No more can be created.',
             'esiti_per_tipo' => 'This activity type already has the maximum of :tetto outcomes, counting archived ones too. No more can be created.',
@@ -417,6 +428,7 @@ return [
             'allegati_per_voce' => 'This backlog item already has the maximum of :tetto files. Delete a file and try again.',
             'registrazioni_per_riga' => 'This plan row already has the maximum of :tetto time entries. Delete one and try again.',
             'allegati_quota_per_workspace' => 'The files on the workspace\'s cards, plan rows and backlog items already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
+            'chiavi_per_workspace' => 'The workspace already has the maximum of :tetto active service keys. Revoke a key you no longer use and try again.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -585,7 +597,7 @@ return [
     ],
     'persona_presente' => [
         'title' => 'Person already added',
-        'detail' => 'This member is already a person of the venue (even if they left: remove their row first with `bookings.pagine.persone.elimina`). Read the list with `bookings.pagine.persone.elenca`. Nothing was written.',
+        'detail' => 'This member is already an active person of the venue. Read the list with `bookings.pagine.persone.elenca`. Nothing was written.',
     ],
     'orario_non_disponibile' => [
         'title' => 'Time not available',
@@ -679,6 +691,10 @@ return [
         'title' => 'Already suspended',
         'detail' => 'This person or this workspace is already suspended, and the request changed nothing.',
     ],
+    'aggiunta_gia_fatta' => [
+        'title' => 'Addition already made',
+        'detail' => 'This summary has already received its late entries and takes only one: the request changed nothing.',
+    ],
     'utente_mai_acceduto' => [
         'title' => 'Person never signed in',
         'detail' => 'This person has never signed in to Zeiras, so there is no session for staff to work on. The method wrote nothing.',
@@ -727,9 +743,13 @@ return [
         'title' => 'Document already revoked',
         'detail' => 'This document is already revoked and a revocation cannot be undone: if the client gives consent again, have a new document signed with crm.documenti.crea. Nothing was written.',
     ],
+    'gia_firmato' => [
+        'title' => 'Document already signed',
+        'detail' => 'This document has already been signed with this link: a link is good for one signature and yours went through. The problem carries firmato_il and fuso_orario to show when. Nothing was written.',
+    ],
     'impronta_non_corrispondente' => [
-        'title' => 'The text is not the one read',
-        'detail' => 'The fingerprint you sent is not the one of the text the server compiles from the same data (template, version, language, contact and signer): the signer may have read a different text, and no document was signed. Read the text again with crm.modelli.testo.crea (or with the link reading), show it again to the signer and repeat the signature with its fingerprint. The method has written nothing.',
+        'title' => 'The document has been updated',
+        'detail' => 'The document has been updated: read it again before signing. The fingerprint you sent is not the one of the text the server compiles from the same data (template, version, language, contact and signer): the signer may have read a different text, and no document was signed. Read the text again with crm.modelli.testo.crea (or with the link reading), show it again to the signer and repeat the signature with its fingerprint. The method has written nothing.',
     ],
     'ultima_opzione' => [
         'title' => 'Last option',
@@ -794,6 +814,10 @@ return [
     'saldo_dalla_banca' => [
         'title' => 'Balance written by the bank',
         'detail' => 'The account comes from a bank connection and its balance is written by the bank on every read: it cannot be changed from here. The account has not changed. Do not send `saldo` or `saldo_il` for this account; the other fields can be changed as usual.',
+    ],
+    'conto_archiviato' => [
+        'title' => 'Account archived',
+        'detail' => 'This account is archived: restore it before changing it or loading movements into it. The account has not changed.',
     ],
     'accettazione_richiesta' => [
         'title' => 'Acceptance required',
@@ -981,7 +1005,7 @@ return [
     ],
     'transizione_non_valida' => [
         'title' => 'Invalid state transition',
-        'detail' => 'The requested state cannot be reached from the state the resource is in now: for a board, active goes to closed, closed goes to active or to trash, and trash goes to closed. A deal moves between stages only while it is open and not archived. A bank connection can be synced only while it is active, and renewed only when its consent needs renewing.',
+        'detail' => 'The requested state cannot be reached from the state the resource is in now: for a board, active goes to closed, closed goes to active or to trash, and trash goes to closed. A deal moves between stages only while it is open and not archived. A bank connection can be synced only while it is active, and renewed only when its consent needs renewing. A completed to-do is reopened with `board.todo.elementi.completamento.elimina` before you change its state.',
     ],
     'cursore_scaduto' => [
         'title' => 'Cursor expired',
@@ -1105,5 +1129,17 @@ return [
     'nessun_destinatario' => [
         'title' => 'No recipients',
         'detail' => 'This slot has no confirmed booking: there is nobody to write to. The method wrote nothing and the send does not count towards the daily limit.',
+    ],
+    'api_non_attiva' => [
+        'title' => 'API not open',
+        'detail' => "Zeiras' API is not open in this workspace: service keys cannot be created. Zeiras staff opens it, not the workspace. The method wrote nothing.",
+    ],
+    'ambito_non_consentito' => [
+        'title' => 'Scope not allowed',
+        'detail' => 'This service key cannot call this method: it only opens the read methods of the modules in its scopes. The method wrote nothing.',
+    ],
+    'chiave_gia_in_rotazione' => [
+        'title' => 'Key already rotating',
+        'detail' => 'This key has already been rotated: the new one is in use and the old one is valid only until it expires. The method wrote nothing.',
     ],
 ];

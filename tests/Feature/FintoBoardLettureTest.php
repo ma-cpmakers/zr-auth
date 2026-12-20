@@ -73,7 +73,7 @@ it('board.board.elenca dà le board attive con la cartella e il conto delle sche
     $attive = alFinto('GET', '/v1/board/board', null, $gettone);
 
     expect(array_column($attive->json('data'), 'nome'))->toBe(['Lancio'])
-        ->and(array_keys($attive->json('data.0')))->toBe(['id', 'nome', 'cartella_id', 'metodo', 'funzione_attiva', 'creata_il', 'aggiornata_il', 'numero_schede', 'descrizione', 'sfondo', 'stato', 'applica_regole', 'chiusa_il', 'nel_cestino_il', 'cancellata_il', 'portata_in_progetto'])
+        ->and(array_keys($attive->json('data.0')))->toBe(['id', 'nome', 'cartella_id', 'metodo', 'funzione_attiva', 'creata_il', 'aggiornata_il', 'numero_schede', 'descrizione', 'sfondo', 'stato', 'applica_regole', 'chiusa_il', 'nel_cestino_il', 'cancellata_il', 'portata_in_progetto', 'referente', 'stato_lavoro', 'ultima_attivita', 'novita'])
         ->and($attive->json('data.0.cartella_id'))->toBe($marketing['id'])
         ->and($attive->json('data.0.numero_schede'))->toBe(1);
 
@@ -383,4 +383,16 @@ it('board e schede portano portata_in_progetto, null finché non sono portate in
     foreach ($letture as $lettura) {
         expect($lettura)->toHaveKey('portata_in_progetto')->and($lettura['portata_in_progetto'])->toBeNull();
     }
+});
+
+it('board.board.elenca dà ultima_attivita e novita (#4496): null e false di default, quelle che scrive il test dopo', function () {
+    [$finto, $studio, , , $gettone] = conLeBoard();
+    $lancio = $finto->board($studio, 'Lancio', $finto->cartella($studio, 'Marketing'));
+
+    expect(alFinto('GET', '/v1/board/board', null, $gettone)->json('data.0'))->toMatchArray(['ultima_attivita' => null, 'novita' => false]);
+
+    $attivita = ['utente' => ['id' => 'u1', 'nome' => 'Anna Rossi'], 'azione' => 'scheda.trasferita', 'scheda' => ['id' => 's1', 'titolo' => 'Listino'], 'avvenuta_il' => '2026-12-16T10:00:00.000Z'];
+    $finto->attivitaDellaBoard($lancio['id'], $attivita, true);
+
+    expect(alFinto('GET', '/v1/board/board', null, $gettone)->json('data.0'))->toMatchArray(['ultima_attivita' => $attivita, 'novita' => true]);
 });

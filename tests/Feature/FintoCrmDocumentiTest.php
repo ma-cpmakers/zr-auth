@@ -10,10 +10,21 @@ function chiaveDiCreazione(string $valore): array
     return ['Idempotency-Key' => $valore];
 }
 
-/** @return array<string, mixed> il corpo di una firma in presenza */
-function firmaDelFinto(string $persona, array $in = []): array
+/**
+ * Il corpo di una firma in presenza. Dal #3011 l'impronta del testo letto è obbligatoria: se il test non la dà (né `null` apposta) è quella di testo.crea,
+ * letta col gettone che firma.
+ *
+ * @return array<string, mixed>
+ */
+function firmaDelFinto(string $persona, array $in = [], ?string $gettone = null): array
 {
-    return $in + ['persona_id' => $persona, 'modello' => 'consenso_immagini', 'versione' => 2, 'lingua' => 'it', 'firmatario' => ['nome' => 'Giulia', 'cognome' => 'Bianchi', 'legame' => 'se_stesso'], 'tratto' => ['tipo' => 'spunta']];
+    $corpo = $in + ['persona_id' => $persona, 'modello' => 'consenso_immagini', 'versione' => 2, 'lingua' => 'it', 'firmatario' => ['nome' => 'Giulia', 'cognome' => 'Bianchi', 'legame' => 'se_stesso'], 'tratto' => ['tipo' => 'spunta']];
+
+    if (! array_key_exists('impronta', $corpo) && $gettone !== null) {
+        $corpo['impronta'] = alFinto('POST', "/v1/crm/modelli/{$corpo['modello']}/testo", ['persona_id' => $persona, 'lingua' => $corpo['lingua'], 'firmatario' => $corpo['firmatario']], $gettone)->json('data.impronta') ?? str_repeat('0', 64);
+    }
+
+    return $corpo;
 }
 
 it('un contatto minorenne si firma da un genitore o da un tutore; la data di nascita è il valore del campo data_nascita (Documenti::minorenne)', function () {
@@ -26,7 +37,7 @@ it('un contatto minorenne si firma da un genitore o da un tutore; la data di nas
     $adesso = now('Europe/Rome');
     Closure::bind($scrivi, $finto, $finto::class)($minorenne, $adesso->copy()->subYears(17)->format('Y-m-d'));
     Closure::bind($scrivi, $finto, $finto::class)($maggiorenne, $adesso->copy()->subYears(18)->format('Y-m-d'));
-    $firma = fn (string $persona, string $legame) => alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['firmatario' => ['nome' => 'Mara', 'cognome' => 'Verdi', 'legame' => $legame]]), $gettoni['anna'], intestazioni: chiaveDiCreazione("k-{$persona}-{$legame}"));
+    $firma = fn (string $persona, string $legame) => alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['firmatario' => ['nome' => 'Mara', 'cognome' => 'Verdi', 'legame' => $legame]], $gettoni['anna']), $gettoni['anna'], intestazioni: chiaveDiCreazione("k-{$persona}-{$legame}"));
 
     $rifiutata = $firma($minorenne, 'se_stesso');
 
@@ -51,7 +62,7 @@ it('il testo del documento lo compila il finto, dal modello e dal contatto: i qu
         ->and(array_keys($modello))->toBe(['id', 'chiave', 'nome', 'versione', 'revocabile', 'lingua', 'testo', 'impronta'])
         ->and(alFinto('GET', '/v1/crm/modelli/iscrizione?versione=3', null, $gettoni['carla'])->status())->toBe(404);
 
-    $firmato = alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['modello' => 'iscrizione']), $gettoni['carla'], intestazioni: chiaveDiCreazione('k-1'));
+    $firmato = alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['modello' => 'iscrizione'], $gettoni['carla']), $gettoni['carla'], intestazioni: chiaveDiCreazione('k-1'));
 
     expect($firmato->status())->toBe(201)
         ->and($firmato->header('Location'))->toBe('')
@@ -62,7 +73,7 @@ it('il testo del documento lo compila il finto, dal modello e dal contatto: i qu
 it('il membro vede un documento ridotto, e il PDF è del proprietario e degli amministratori', function () {
     [, $gettoni] = studioColCrm();
     $persona = alFinto('POST', '/v1/crm/persone', ['nome' => 'Giulia'], $gettoni['anna'])->json('data.id');
-    $documento = alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona), $gettoni['carla'], intestazioni: chiaveDiCreazione('k-1'))->json('data.id');
+    $documento = alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, [], $gettoni['carla']), $gettoni['carla'], intestazioni: chiaveDiCreazione('k-1'))->json('data.id');
 
     $intero = alFinto('GET', "/v1/crm/documenti?persona_id={$persona}", null, $gettoni['anna'])->json('data.0');
     $ridotto = alFinto('GET', "/v1/crm/documenti?persona_id={$persona}", null, $gettoni['carla'])->json('data.0');
@@ -79,7 +90,7 @@ it('il membro vede un documento ridotto, e il PDF è del proprietario e degli am
 
 it('un contatto con un documento firmato non si unisce: contatto_non_unibile con blocchi [documenti], come nel backoffice', function () {
     [$gettoni, $resta, $unito] = duePersoneDoppie();
-    alFinto('POST', '/v1/crm/documenti', firmaDelFinto($unito), $gettoni['anna'], intestazioni: chiaveDiCreazione('k-1'));
+    alFinto('POST', '/v1/crm/documenti', firmaDelFinto($unito, [], $gettoni['anna']), $gettoni['anna'], intestazioni: chiaveDiCreazione('k-1'));
 
     $unione = alFinto('POST', '/v1/crm/persone/unioni', corpoDellUnione($gettoni, $resta, $unito), $gettoni['anna']);
 
@@ -107,7 +118,7 @@ it('un tratto con un a capo nel base64, più largo di 1000 pixel o con i dati tr
     ob_start();
     imagepng($rumore);
     $intero = (string) ob_get_clean();
-    $provaCon = fn (string $immagine) => alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['tratto' => ['tipo' => 'immagine', 'immagine' => $immagine]]), $gettoni['anna'], intestazioni: chiaveDiCreazione('k-'.md5($immagine)));
+    $provaCon = fn (string $immagine) => alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['tratto' => ['tipo' => 'immagine', 'immagine' => $immagine]], $gettoni['anna']), $gettoni['anna'], intestazioni: chiaveDiCreazione('k-'.md5($immagine)));
     $valido = base64_encode($png(10, 10));
 
     foreach ([substr($valido, 0, 12)."\n".substr($valido, 12), base64_encode($png(1001, 1)), base64_encode(substr($intero, 0, (int) (strlen($intero) * 0.6)))] as $storto) {
@@ -122,7 +133,7 @@ it('un tratto con un a capo nel base64, più largo di 1000 pixel o con i dati tr
 it('dopo l\'oblio del contatto il documento non ha più firmatario né impronta (null), e restano modello, versione, stato e data', function () {
     [, $gettoni] = studioColCrm();
     $persona = alFinto('POST', '/v1/crm/persone', ['nome' => 'Giulia', 'cognome' => 'Bianchi'], $gettoni['anna'])->json('data.id');
-    alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona), $gettoni['anna'], intestazioni: chiaveDiCreazione('k-1'));
+    alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, [], $gettoni['anna']), $gettoni['anna'], intestazioni: chiaveDiCreazione('k-1'));
 
     $oblio = alFinto('POST', "/v1/crm/persone/{$persona}/anonimizzazione", null, $gettoni['anna']);
     $elenco = alFinto('GET', "/v1/crm/documenti?persona_id={$persona}", null, $gettoni['anna']);
@@ -133,17 +144,25 @@ it('dopo l\'oblio del contatto il documento non ha più firmatario né impronta 
         ->and($elenco->json('data.0.firmatario'))->toMatchArray(['nome' => '', 'cognome' => '']);
 });
 
-it('la firma legata al testo letto (#3039): l\'impronta uguale a quella di testo.crea è 201, un\'altra è 409 impronta_non_corrispondente senza documento, una malformata è 422', function () {
+it('la firma legata al testo letto (#3039, obbligatoria dal #3011): l\'impronta uguale a quella di testo.crea è 201, un\'altra è 409 impronta_non_corrispondente senza documento, una malformata o assente è 422', function () {
     [, $gettoni] = studioColCrm();
     $persona = alFinto('POST', '/v1/crm/persone', ['nome' => 'Pia', 'cognome' => 'Verdi'], $gettoni['anna'])->json('data.id');
     $genitore = ['nome' => 'Mara', 'cognome' => 'Verdi', 'legame' => 'genitore'];
     $letta = alFinto('POST', '/v1/crm/modelli/consenso_immagini/testo', ['persona_id' => $persona, 'lingua' => 'it', 'firmatario' => $genitore], $gettoni['anna'])->json('data.impronta');
     $senza = alFinto('POST', '/v1/crm/modelli/consenso_immagini/testo', ['persona_id' => $persona, 'lingua' => 'it', 'firmatario' => ['nome' => 'Pia', 'cognome' => 'Verdi', 'legame' => 'se_stesso']], $gettoni['anna'])->json('data.impronta');
-    $firma = fn (string $impronta, string $chiave) => alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['firmatario' => $genitore, 'impronta' => $impronta]), $gettoni['anna'], intestazioni: chiaveDiCreazione($chiave));
+    $firma = fn (string $impronta, string $chiave) => alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['firmatario' => $genitore, 'impronta' => $impronta], $gettoni['anna']), $gettoni['anna'], intestazioni: chiaveDiCreazione($chiave));
+
+    // Senza il campo, con `null` e con una stringa vuota (#3011): 422 sul campo e niente nasce.
+    $nessuna = firmaDelFinto($persona, ['firmatario' => $genitore]);
+    $assenze = array_map(fn (array $corpo) => alFinto('POST', '/v1/crm/documenti', $corpo, $gettoni['anna'], intestazioni: chiaveDiCreazione('k-fl-0'.md5(json_encode($corpo)))), [$nessuna, $nessuna + ['impronta' => null], $nessuna + ['impronta' => '']]);
 
     $diversa = $firma($senza, 'k-fl-1');
     $malformata = $firma(strtoupper($letta), 'k-fl-2');
     $uguale = $firma($letta, 'k-fl-3');
+
+    foreach ($assenze as $assenza) {
+        expect($assenza->status())->toBe(422)->and($assenza->json('errors.0.pointer'))->toBe('#/impronta');
+    }
 
     expect($diversa->status())->toBe(409)->and($diversa->json('codice'))->toBe('impronta_non_corrispondente')
         ->and($malformata->status())->toBe(422)->and($malformata->json('errors.0.pointer'))->toBe('#/impronta')
@@ -157,7 +176,7 @@ it('nome e cognome di chi firma (#3040): al più 80 caratteri, solo lettere, spa
     $firmatario = ['nome' => 'Mara', 'cognome' => 'Verdi', 'legame' => 'se_stesso'];
     $firmatario[$campo] = $valore;
 
-    $r = alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['firmatario' => $firmatario]), $gettoni['anna'], intestazioni: chiaveDiCreazione('k-nm-'.md5($campo.$valore)));
+    $r = alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['firmatario' => $firmatario], $gettoni['anna']), $gettoni['anna'], intestazioni: chiaveDiCreazione('k-nm-'.md5($campo.$valore)));
 
     expect($r->status())->toBe($stato);
 
@@ -176,7 +195,7 @@ it('nome di chi firma (#3040): un segno combinante o un riempitivo invisibile al
     $persona = alFinto('POST', '/v1/crm/persone', ['nome' => 'Pia', 'cognome' => 'Verdi'], $gettoni['anna'])->json('data.id');
 
     foreach (["\u{0301}Verdi", "Ve\u{3164}rdi", '..', "Ve\u{FE0F}rdi", 'b'.str_repeat("\u{0301}", 5).'b'] as $i => $cognome) {
-        $r = alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['firmatario' => ['nome' => 'Mara', 'cognome' => $cognome, 'legame' => 'se_stesso']]), $gettoni['anna'], intestazioni: chiaveDiCreazione("k-nm2-{$i}"));
+        $r = alFinto('POST', '/v1/crm/documenti', firmaDelFinto($persona, ['firmatario' => ['nome' => 'Mara', 'cognome' => $cognome, 'legame' => 'se_stesso']], $gettoni['anna']), $gettoni['anna'], intestazioni: chiaveDiCreazione("k-nm2-{$i}"));
 
         expect($r->status())->toBe(422)->and($r->json('errors.0.pointer'))->toBe('#/firmatario/cognome');
     }

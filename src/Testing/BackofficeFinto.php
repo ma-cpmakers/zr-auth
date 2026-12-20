@@ -28,11 +28,14 @@ use Zeiras\Auth\Testing\Finto\Provenienza;
 use Zeiras\Auth\Testing\Finto\CrmAcquisti;
 use Zeiras\Auth\Testing\Finto\CrmAvanzate;
 use Zeiras\Auth\Testing\Finto\CrmCampi;
+use Zeiras\Auth\Testing\Finto\CrmEsportazioni;
+use Zeiras\Auth\Testing\Finto\CrmViste;
 use Zeiras\Auth\Testing\Finto\CrmCatalogo;
 use Zeiras\Auth\Testing\Finto\CrmElenchi;
 use Zeiras\Auth\Testing\Finto\CrmFatture;
 use Zeiras\Auth\Testing\Finto\CrmRate;
 use Zeiras\Auth\Testing\Finto\CrmEsiti;
+use Zeiras\Auth\Testing\Finto\CrmMercati;
 use Zeiras\Auth\Testing\Finto\CrmStati;
 use Zeiras\Auth\Testing\Finto\BoardFunzioni;
 use Zeiras\Auth\Testing\Finto\BoardPadri;
@@ -55,6 +58,7 @@ use Zeiras\Auth\Testing\Finto\NotifichePreferenze;
 use Zeiras\Auth\Testing\Finto\Problema;
 use Zeiras\Auth\Testing\Finto\Regola;
 use Zeiras\Auth\Testing\Finto\RichiestaSconosciuta;
+use Zeiras\Auth\Testing\Finto\Riepiloghi;
 use Zeiras\Auth\Testing\Finto\Retrospettiva;
 use Zeiras\Auth\Testing\Finto\Staff;
 use Zeiras\Auth\Testing\Finto\StaffAssistenza;
@@ -106,6 +110,8 @@ final class BackofficeFinto
     use PrivacyCancellazioni;
     use NotifichePreferenze;
     use Crm;
+    use CrmEsportazioni;
+    use CrmViste;
     use Flow;
     use Fornitori;
     use CrmAcquisti;
@@ -116,6 +122,7 @@ final class BackofficeFinto
     use CrmFatture;
     use CrmRate;
     use CrmEsiti;
+    use CrmMercati;
     use CrmStati;
     use CrmPersonalizzazione;
     use CrmPreventivi;
@@ -131,6 +138,7 @@ final class BackofficeFinto
     use SchedeCrm;
     use Retrospettiva;
     use Staff;
+    use Riepiloghi;
     use StaffAssistenza;
     use StaffUtenti;
     use StaffWorkspace;
@@ -177,6 +185,9 @@ final class BackofficeFinto
     private const CLIENT_DELL_APP = ['bookings' => ['bookings'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board'], 'project' => ['project']];
 
     private const CLIENT_DI_SISTEMA = ['monitor', 'uat'];
+
+    /** Le app in cui si entra anche spente, per la vetrina (`zeiras.ingressi_a_modulo_spento` del backoffice, #4859). */
+    private const APP_CON_VETRINA = ['project', 'crm', 'bookings'];
 
     /** Il solo client che scambia il codice di `ingressi.staff.crea` (#3445): nemmeno un client di sistema. */
     private const CLIENT_DELLO_STAFF = 'superadmin';
@@ -292,6 +303,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/staff/([^/]+)/totp/reimpostazione$#', 'staff.totp.reimpostazione.crea'],
         ['POST', '#^/v1/accessi$#', 'accessi.crea'],
         ['POST', '#^/v1/accessi/codici$#', 'accessi.codici.crea'],
+        ['POST', '#^/v1/sfide$#', 'sfide.crea'],
         ['POST', '#^/v1/accessi/codici/verifica$#', 'accessi.codici.verifica.crea'],
         ['POST', '#^/v1/accessi/link$#', 'accessi.link.crea'],
         ['GET', '#^/v1/accessi$#', 'accessi.elenca'],
@@ -310,6 +322,8 @@ final class BackofficeFinto
         ['DELETE', '#^/v1/accessi/([^/]+)$#', 'accessi.elimina'],
         ['GET', '#^/v1/ricerca$#', 'ricerca.elenca'],
         ['POST', '#^/v1/ricerca$#', 'ricerca.crea'],
+        ['POST', '#^/v1/luoghi/suggerimenti$#', 'luoghi.suggerimenti.crea'],
+        ['POST', '#^/v1/luoghi/dettaglio$#', 'luoghi.dettaglio.crea'],
         ['GET', '#^/v1/board/cartelle$#', 'board.cartelle.elenca'],
         ['GET', '#^/v1/project/modelli-documento$#', 'project.modelli-documento.elenca'],
         ['GET', '#^/v1/project/modelli-documento/([^/]+)/anteprima$#', 'project.modelli-documento.anteprima.mostra'],
@@ -408,6 +422,7 @@ final class BackofficeFinto
         ['POST', '#^/v1/project/progetti/([^/]+)/rischi$#', 'project.progetti.rischi.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/rischi/([^/]+)$#', 'project.progetti.rischi.modifica'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/rischi/([^/]+)$#', 'project.progetti.rischi.elimina'],
+        ['GET', '#^/v1/project/progetti/([^/]+)/registri/conteggi$#', 'project.progetti.registri.conteggi.mostra'],
         ['GET', '#^/v1/project/progetti/([^/]+)/questioni$#', 'project.progetti.questioni.elenca'],
         ['POST', '#^/v1/project/progetti/([^/]+)/questioni$#', 'project.progetti.questioni.crea'],
         ['PATCH', '#^/v1/project/progetti/([^/]+)/questioni/([^/]+)$#', 'project.progetti.questioni.modifica'],
@@ -567,6 +582,7 @@ final class BackofficeFinto
         ['PATCH', '#^/v1/project/progetti/([^/]+)/link/([^/]+)$#', 'project.progetti.link.modifica'],
         ['GET', '#^/v1/project/progetti/([^/]+)/link/([^/]+)/anteprima$#', 'project.progetti.link.anteprima.mostra'],
         ['DELETE', '#^/v1/project/progetti/([^/]+)/link/([^/]+)$#', 'project.progetti.link.elimina'],
+        ['POST', '#^/v1/project/progetti/([^/]+)/link/([^/]+)/revoca$#', 'project.progetti.link.revoca.crea'],
         ['POST', '#^/v1/project/pubblico/link/lettura$#', 'project.pubblico.link.lettura.crea'],
         ['POST', '#^/v1/project/pubblico/link/file/lettura$#', 'project.pubblico.link.file.lettura.crea'],
         ['POST', '#^/v1/project/pubblico/link/logo/lettura$#', 'project.pubblico.link.logo.lettura.crea'],
@@ -632,6 +648,10 @@ final class BackofficeFinto
         ['GET', '#^/v1/board/todo/tag$#', 'board.todo.tag.elenca'],
         ['GET', '#^/v1/board/board/([^/]+)/ruoli$#', 'board.board.ruoli.elenca'],
         ['PATCH', '#^/v1/board/board/([^/]+)/ruoli$#', 'board.board.ruoli.modifica'],
+        ['GET', '#^/v1/viste$#', 'viste.elenca'],
+        ['POST', '#^/v1/viste$#', 'viste.crea'],
+        ['PATCH', '#^/v1/viste/([^/]+)$#', 'viste.modifica'],
+        ['DELETE', '#^/v1/viste/([^/]+)$#', 'viste.elimina'],
         ['GET', '#^/v1/board/board/([^/]+)/viste$#', 'board.board.viste.elenca'],
         ['POST', '#^/v1/board/board/([^/]+)/viste$#', 'board.board.viste.crea'],
         ['PATCH', '#^/v1/board/board/([^/]+)/viste/([^/]+)$#', 'board.board.viste.modifica'],
@@ -646,6 +666,11 @@ final class BackofficeFinto
         ['DELETE', '#^/v1/io/provider/([^/]+)$#', 'io.provider.elimina'],
         ['GET', '#^/v1/app$#', 'app.elenca'],
         ['PATCH', '#^/v1/app/([^/]+)$#', 'app.modifica'],
+        ['GET', '#^/v1/assistenti/attivazioni$#', 'assistenti.attivazioni.elenca'],
+        ['GET', '#^/v1/assistenti/riepiloghi$#', 'assistenti.riepiloghi.elenca'],
+        ['POST', '#^/v1/assistenti/riepiloghi$#', 'assistenti.riepiloghi.crea'],
+        ['GET', '#^/v1/assistenti/riepiloghi/([^/]+)$#', 'assistenti.riepiloghi.mostra'],
+        ['POST', '#^/v1/assistenti/riepiloghi/([^/]+)/voci$#', 'assistenti.riepiloghi.voci.crea'],
         ['POST', '#^/v1/gettoni$#', 'gettoni.crea'],
         ['POST', '#^/v1/ingressi$#', 'ingressi.crea'],
         ['POST', '#^/v1/ingressi/clienti$#', 'ingressi.clienti.crea'],
@@ -674,6 +699,8 @@ final class BackofficeFinto
         ['PATCH', '#^/v1/io/notifiche/([^/]+)/lettura$#', 'io.notifiche.lettura.modifica'],
         ['GET', '#^/v1/aziende/([^/]+)$#', 'aziende.mostra'],
         ['PATCH', '#^/v1/aziende/([^/]+)$#', 'aziende.modifica'],
+        ['GET', '#^/v1/aziende/([^/]+)/profilo$#', 'aziende.profilo.mostra'],
+        ['PATCH', '#^/v1/aziende/([^/]+)/profilo$#', 'aziende.profilo.modifica'],
         ['GET', '#^/v1/aziende/([^/]+)/workspace$#', 'aziende.workspace.elenca'],
         ['GET', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.mostra'],
         ['PATCH', '#^/v1/aziende/([^/]+)/logo$#', 'aziende.logo.modifica'],
@@ -709,9 +736,12 @@ final class BackofficeFinto
         ['DELETE', '#^/v1/moduli/([^/]+)/interesse$#', 'moduli.interesse.elimina'],
         ['GET', '#^/v1/flow/conti$#', 'flow.conti.elenca'],
         ['POST', '#^/v1/flow/conti$#', 'flow.conti.crea'],
+        ['POST', '#^/v1/flow/conti/esportazione$#', 'flow.conti.esportazione.crea'],
         ['GET', '#^/v1/flow/conti/([^/]+)$#', 'flow.conti.mostra'],
         ['PATCH', '#^/v1/flow/conti/([^/]+)$#', 'flow.conti.modifica'],
         ['DELETE', '#^/v1/flow/conti/([^/]+)$#', 'flow.conti.elimina'],
+        ['POST', '#^/v1/flow/conti/([^/]+)/archiviazione$#', 'flow.conti.archiviazione.crea'],
+        ['DELETE', '#^/v1/flow/conti/([^/]+)/archiviazione$#', 'flow.conti.archiviazione.elimina'],
         ['GET', '#^/v1/flow/conti/([^/]+)/importazioni$#', 'flow.conti.importazioni.elenca'],
         ['POST', '#^/v1/flow/conti/([^/]+)/importazioni$#', 'flow.conti.importazioni.crea'],
         ['POST', '#^/v1/flow/conti/([^/]+)/importazioni/([^/]+)/annullamento$#', 'flow.conti.importazioni.annullamento.crea'],
@@ -747,6 +777,7 @@ final class BackofficeFinto
         ['GET', '#^/v1/flow/bilancio$#', 'flow.bilancio.mostra'],
         ['PATCH', '#^/v1/flow/bilancio/entrate$#', 'flow.bilancio.entrate.modifica'],
         ['GET', '#^/v1/flow/riepiloghi/([^/]+)$#', 'flow.riepiloghi.mostra'],
+        ['GET', '#^/v1/flow/riepiloghi/([^/]+)/esportazione$#', 'flow.riepiloghi.esportazione.mostra'],
         ['GET', '#^/v1/flow/previsioni/([^/]+)$#', 'flow.previsioni.mostra'],
         ['GET', '#^/v1/flow/membri/([^/]+)/uscita$#', 'flow.membri.uscita.mostra'],
         ['GET', '#^/v1/flow/futuro$#', 'flow.futuro.mostra'],
@@ -779,6 +810,12 @@ final class BackofficeFinto
      * Il catalogo delle app (config/catalogo.php del backoffice, D15): lo stato di ogni app, per codice. `crm` è disponibile per
      * ogni workspace, come in produzione dal 12/10 (l'anteprima aperta a tutti, #1856); `flow` (Finanze) lo è senza anteprima (#3550, zr-pm-07 09/11).
      */
+    /** Gli assistenti AI del catalogo, nell'ordine del catalogo (assistenti.attivazioni.elenca, #4289): `agente` è uno di questi codici. */
+    private const ASSISTENTI = ['zed', 'kai', 'ivy', 'dex', 'rio'];
+
+    /** Gli agenti che un riepilogo può nominare (config/assistenti.php `agenti` del backoffice, A3 #4123): oggi il solo `zed`, come `Rule::in` della rotta vera. */
+    private const AGENTI_ASSISTENTI = ['zed'];
+
     private const CATALOGO = [
         'automations' => 'in_arrivo',
         'bookings' => 'in_arrivo',
@@ -872,7 +909,7 @@ final class BackofficeFinto
      * I freni del backoffice (config zeiras.freni): per email, richieste in un minuto ai metodi senza gettone; `gettone`,
      * chiamate in un minuto per gettone (FrenoPerGettone); `gettoni`, gettoni di gettoni.crea in un'ora per persona.
      */
-    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'azienda_logo' => 20, 'project_modelli' => 120, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60, 'presenza_gettone' => 10];
+    private const FRENI = ['accessi' => 5, 'accessi_codici' => 5, 'accessi_codici_verifiche' => 5, 'codici' => 5, 'registrazioni' => 5, 'verifiche' => 5, 'recuperi' => 5, 'reimpostazioni' => 5, 'gettone' => 600, 'gettoni' => 60, 'inviti_per_email' => 5, 'inviti_per_workspace' => 50, 'inviti_per_persona_al_giorno' => 100, 'link_per_persona_al_giorno' => 20, 'link_per_workspace' => 10, 'link_accettazioni_per_persona' => 20, 'link_verifiche_per_codice' => 30, 'inviti_verifiche_per_codice' => 30, 'io_inviti_verifiche_per_persona' => 30, 'legale_accettazioni_per_persona' => 60, 'moduli_interesse_per_persona' => 60, 'io_fornitori_nascosti_per_persona' => 120, 'io_provider_partenza_per_persona' => 20, 'io_provider_arrivo_per_persona' => 20, 'io_provider_elimina_per_persona' => 20, 'io_foto_modifica_per_persona' => 20, 'io_foto_elimina_per_persona' => 20, 'workspace' => 10, 'provider_elenco' => 120, 'provider_globale' => 120, 'provider_partenza' => 60, 'provider_arrivo_globale' => 120, 'provider_arrivo' => 60, 'provider_stato' => 5, 'board_collegamenti_persona' => 60, 'board_crm_persona' => 60, 'board_promemoria_persona' => 60, 'board_todo_liste_persona' => 60, 'board_todo_elementi_persona' => 1000, 'ricerca_minuto' => 120, 'ricerca_giorno' => 2000, 'azienda_modifiche' => 20, 'azienda_logo' => 20, 'project_modelli' => 120, 'accessi_massimo' => 30, 'accessi_per_ip' => 5, 'eliminazioni_persona' => 5, 'preventivi_pubblici_letture_per_token' => 30, 'preventivi_pubblici_accettazioni_per_token' => 10, 'preventivi_pubblici_richieste_per_token' => 10, 'documenti_pubblici_letture_per_token' => 30, 'documenti_pubblici_firme_per_token' => 10, 'notifiche_disiscrizione_per_token' => 30, 'flow_conti_persona' => 60, 'flow_annullamenti_persona' => 60, 'flow_importazioni_persona' => 30, 'flow_importazioni_prova_persona' => 120, 'flow_movimenti_persona' => 300, 'flow_regole_persona' => 60, 'flow_regole_applicazioni_persona' => 30, 'flow_fisse_persona' => 60, 'flow_collegamenti_persona' => 20, 'flow_sincronizzazioni_persona' => 30, 'flow_rinnovi_persona' => 20, 'flow_bilancio_persona' => 120, 'flow_ricorrenti_persona' => 120, 'flow_avvisi_persona' => 120, 'flow_cancellazioni_persona' => 5, 'io_finanze_cancellazione_per_persona' => 5, 'io_finanze_conservati_per_persona' => 60, 'presenza_gettone' => 10, 'luoghi_sessioni_workspace' => 30, 'luoghi_sessioni_persona' => 15, 'luoghi_suggerimenti_sessione' => 15, 'luoghi_google_giorno' => 250];
 
     /** La palette del colore del workspace (Workspace::COLORI, #2010). */
     private const COLORI = ['pine', 'citrus', 'coral', 'sky', 'plum', 'neutral'];
@@ -1030,6 +1067,9 @@ final class BackofficeFinto
     /** @var array<string, array{tema: string, sfondo: ?string, principale: ?string}> l'aspetto delle pagine pubbliche scelto per workspace (#4211): senza una riga è `null`, quello di partenza */
     private array $aspetti = [];
 
+    /** @var array<string, array{nome: string, sfondo: string|null, principale: string|null}> il tema del portale di ogni workspace (#4699): oggetto intero, mai a pezzi */
+    private array $temi = [];
+
     /** @var array<string, CarbonImmutable> quando si archivia ogni workspace di cui il proprietario ha chiesto l'eliminazione, per id: il finto non archivia alla scadenza */
     private array $eliminazioni = [];
 
@@ -1047,6 +1087,13 @@ final class BackofficeFinto
 
     /** @var array<string, array{partita_iva: ?string, settore: ?string, persone: ?string, sito: ?string, paese: ?string, valuta: ?string, fuso_orario: ?string, lingua: ?string, indirizzo: ?array<string, ?string>, email: ?string, telefono: ?string, logo_aggiornato_il: ?string}> i dati di ogni azienda, per id: `null` se non dati */
     private array $datiAziende = [];
+
+    /**
+     * Il profilo di ogni azienda che l'ha scritto (#4179): azienda => i cinque testi e `confermato_il`. Un'azienda che non c'è qui ha il profilo vuoto, e la lettura non lo crea.
+     *
+     * @var array<string, array<string, string|CarbonInterface|null>>
+     */
+    private array $profiliAziende = [];
 
     /** @var array<string, array<string, string>> il ruolo, per workspace e per persona */
     private array $membri = [];
@@ -1170,6 +1217,15 @@ final class BackofficeFinto
     /** Il tetto alle esportazioni del CRM in corso è pieno (occupaEsportazioni()): le due esportazioni rispondono `429` `troppe_richieste`. */
     private bool $esportazioniOccupate = false;
 
+    /** @var ?list<array{id: string, descrizione: string, indirizzo: array<string, mixed>}> i luoghi che il finto di Google conosce (luoghiDiGoogle()); `null` i due di prova */
+    private ?array $luoghiDiGoogle = null;
+
+    /** La chiave di Google non c'è (spegniGoogleLuoghi()): `luoghi.*` rispondono `503` senza consumare nessun tetto. */
+    private bool $luoghiSpenti = false;
+
+    /** @var array<string, array{suggerimenti: int, scade: CarbonImmutable, chiusa: bool}> le sessioni di compilazione dei luoghi, per workspace, persona e ULID */
+    private array $sessioniDeiLuoghi = [];
+
     /** @var array<string, array{id: string, email: string, verificata: bool, nome: ?string}> il profilo che il provider dà per un codice (identitaDelProvider()), per slug e codice */
     private array $profili = [];
 
@@ -1218,6 +1274,9 @@ final class BackofficeFinto
 
     /** Turnstile in utenti.crea: spento (null), `acceso`, o `guasto` (Cloudflare non risponde). */
     private ?string $turnstile = null;
+
+    /** @var array<string, array{risposta: string, errori: int}> le sfide vive (#4815), per id: la risposta giusta e le risposte sbagliate già date. */
+    private array $sfide = [];
 
     /** L'obbligo di Turnstile anche con un invito (ZR_INVITO_TURNSTILE del backoffice): spento di default (accendiTurnstileSullInvito()). */
     private bool $invitoTurnstile = false;
@@ -1578,6 +1637,28 @@ final class BackofficeFinto
         return $this;
     }
 
+    /**
+     * I luoghi che il finto di Google Places conosce (#2517), per `luoghi.suggerimenti.crea` e `luoghi.dettaglio.crea`: ognuno con l'`id` che dà il suggerimento, la `descrizione` e l'`indirizzo` che
+     * rende il dettaglio (le dieci chiavi del CRM). I suggerimenti sono i luoghi la cui descrizione ha ogni parola del testo, senza maiuscole né accenti, al più cinque; `paese` tiene solo quelli di
+     * quel paese. Senza questa chiamata i luoghi sono due: «Via Roma 12, Milano» e «Milano».
+     *
+     * @param  list<array{id: string, descrizione: string, indirizzo: array<string, mixed>}>  $luoghi
+     */
+    public function luoghiDiGoogle(array $luoghi): self
+    {
+        $this->luoghiDiGoogle = $luoghi;
+
+        return $this;
+    }
+
+    /** La chiave di Google non c'è (#2517): `luoghi.suggerimenti.crea` e `luoghi.dettaglio.crea` sono `503` `servizio_non_disponibile`, senza consumare nessun tetto. `spegniGoogleLuoghi(false)` la rimette. */
+    public function spegniGoogleLuoghi(bool $spenti = true): self
+    {
+        $this->luoghiSpenti = $spenti;
+
+        return $this;
+    }
+
     /** Il provider non risponde: l'arrivo (`accessi.provider.crea`) è `503 servizio_non_disponibile`. */
     public function guastaProvider(string $provider): self
     {
@@ -1854,7 +1935,7 @@ final class BackofficeFinto
     /** I metodi che chi non ha accettato i documenti legali può chiamare (Accettazione::ESENTI del backoffice, #1699). */
     private const APERTI_SENZA_ACCETTAZIONE = ['legale.documenti.elenca', 'legale.accettazioni.crea', 'io.mostra', 'accessi.corrente.elimina', 'accessi.elimina'];
 
-    private const SENZA_GETTONE = ['accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'project.pubblico.link.lettura.crea', 'project.pubblico.link.file.lettura.crea', 'project.pubblico.link.logo.lettura.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
+    private const SENZA_GETTONE = ['sfide.crea', 'accessi.crea', 'accessi.codici.crea', 'accessi.codici.verifica.crea', 'accessi.link.crea', 'accessi.provider.elenca', 'accessi.provider.autorizzazioni.crea', 'accessi.provider.crea', 'accessi.provider.conferme.crea', 'utenti.crea', 'io.email.codice.crea', 'io.email.verifica.crea', 'ingressi.scambio.crea', 'link.verifica.crea', 'inviti.verifica.crea', 'preventivi.pubblici.lettura.crea', 'preventivi.pubblici.accettazione.crea', 'preventivi.pubblici.richieste.crea', 'documenti.pubblici.lettura.crea', 'documenti.pubblici.firma.crea', 'project.pubblico.link.lettura.crea', 'project.pubblico.link.file.lettura.crea', 'project.pubblico.link.logo.lettura.crea', 'password.recupero.crea', 'password.reimpostazione.crea', 'notifiche.disiscrizione.crea', 'notifiche.disiscrizione.verifica.crea', 'contatti.crea', 'privacy.cancellazioni.crea', 'privacy.cancellazioni.mostra', 'privacy.cancellazioni.conferma.crea'];
 
     /**
      * Come Cliente::riconosci del backoffice: una firma che non torna (client sconosciuto, IP che non è un IP, istante lontano più di 30
@@ -2016,6 +2097,7 @@ final class BackofficeFinto
                 'staff.registro.elenca' => $this->elencaIlRegistroDelloStaff($richiesta),
                 'staff.registro.ricerca.crea' => $this->cercaNelRegistroDelloStaff($richiesta, $corpo),
                 'staff.registro.esportazioni.crea' => $this->esportaIlRegistroDelloStaff($richiesta, $corpo),
+                'sfide.crea' => $this->creaSfida(),
                 'accessi.crea' => $this->creaAccesso($corpo),
                 'accessi.codici.crea' => $this->creaCodiceDiAccesso($corpo),
                 'accessi.codici.verifica.crea' => $this->verificaCodiceDiAccesso($richiesta, $corpo),
@@ -2047,6 +2129,8 @@ final class BackofficeFinto
                 'io.provider.elimina' => $this->scollegaProvider($richiesta, $parametri[0]),
                 'ricerca.elenca' => $this->elencaRicerca($richiesta),
                 'ricerca.crea' => $this->creaRicerca($richiesta, $corpo),
+                'luoghi.suggerimenti.crea' => $this->suggerisciILuoghi($richiesta, $corpo),
+                'luoghi.dettaglio.crea' => $this->dettaglioDelLuogo($richiesta, $corpo),
                 'board.cartelle.elenca' => $this->elencaCartelle($richiesta),
                 'project.modelli-documento.elenca' => $this->elencaModelli($richiesta),
                 'project.modelli-documento.mostra' => $this->mostraModello($richiesta, $parametri[0]),
@@ -2086,6 +2170,7 @@ final class BackofficeFinto
                 'project.progetti.link.modifica' => $this->modificaLinkDiProject($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'project.progetti.link.anteprima.mostra' => $this->mostraAnteprimaDelLinkDiProject($richiesta, $parametri[0], $parametri[1]),
                 'project.progetti.link.elimina' => $this->eliminaLinkDiProject($richiesta, $parametri[0], $parametri[1]),
+                'project.progetti.link.revoca.crea' => $this->revocaLinkDiProject($richiesta, $parametri[0], $parametri[1]),
                 'project.pubblico.link.lettura.crea' => $this->leggiIlLinkDiProject($corpo),
                 'project.pubblico.link.file.lettura.crea' => $this->leggiIlFileDelLinkDiProject($corpo),
                 'project.pubblico.link.logo.lettura.crea' => $this->leggiIlLogoDelLinkDiProject($corpo),
@@ -2219,6 +2304,7 @@ final class BackofficeFinto
                 'project.progetti.rischi.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'rischi'),
                 'project.progetti.rischi.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'rischi'),
                 'project.progetti.rischi.elimina' => $this->eliminaVoceDiRegistro($richiesta, $parametri[0], $parametri[1], 'rischi'),
+                'project.progetti.registri.conteggi.mostra' => $this->conteggiDeiRegistri($richiesta, $parametri[0]),
                 'project.progetti.questioni.elenca' => $this->elencaRegistro($richiesta, $parametri[0], 'questioni'),
                 'project.progetti.questioni.crea' => $this->creaVoceDiRegistro($richiesta, $corpo, $parametri[0], 'questioni'),
                 'project.progetti.questioni.modifica' => $this->modificaVoceDiRegistro($richiesta, $corpo, $parametri[0], $parametri[1], 'questioni'),
@@ -2371,12 +2457,21 @@ final class BackofficeFinto
                 'board.todo.elementi.promemoria.elimina' => $this->eliminaPromemoriaTodo($richiesta, $parametri[0], $parametri[1]),
                 'board.todo.riepilogo.mostra' => $this->riepilogoTodo($richiesta),
                 'board.todo.tag.elenca' => $this->tagTodo($richiesta),
+                'viste.elenca' => $this->elencaVisteDeiModuli($richiesta),
+                'viste.crea' => $this->creaVistaDelModulo($richiesta, $corpo),
+                'viste.modifica' => $this->modificaVistaDelModulo($richiesta, $corpo, $parametri[0]),
+                'viste.elimina' => $this->eliminaVistaDelModulo($richiesta, $parametri[0]),
                 'board.board.viste.elenca' => $this->elencaViste($richiesta, $parametri[0]),
                 'board.board.viste.crea' => $this->creaVista($richiesta, $corpo, $parametri[0]),
                 'board.board.viste.modifica' => $this->modificaVista($richiesta, $corpo, $parametri[0], $parametri[1]),
                 'board.board.viste.elimina' => $this->eliminaVista($richiesta, $parametri[0], $parametri[1]),
                 'app.elenca' => $this->elencaApp($richiesta),
                 'app.modifica' => $this->modificaApp($richiesta, $corpo, $parametri[0]),
+                'assistenti.attivazioni.elenca' => $this->elencaAttivazioniDegliAssistenti($richiesta),
+                'assistenti.riepiloghi.elenca' => $this->elencaRiepiloghi($richiesta),
+                'assistenti.riepiloghi.crea' => $this->creaRiepilogo($richiesta, $corpo),
+                'assistenti.riepiloghi.mostra' => $this->mostraRiepilogo($richiesta, $parametri[0]),
+                'assistenti.riepiloghi.voci.crea' => $this->aggiungiAlRiepilogo($richiesta, $corpo, $parametri[0]),
                 'gettoni.crea' => $this->creaGettone($richiesta, $corpo),
                 'ingressi.crea' => $this->creaIngresso($richiesta, $corpo),
                 'ingressi.clienti.crea' => $this->creaIngressoCliente($richiesta, $corpo),
@@ -2399,9 +2494,12 @@ final class BackofficeFinto
                 'moduli.interesse.elimina' => $this->togliAvvisoModulo($richiesta, $parametri[0]),
                 'flow.conti.elenca' => $this->elencaContiFlow($richiesta),
                 'flow.conti.crea' => $this->creaContoFlow($richiesta, $corpo),
+                'flow.conti.esportazione.crea' => $this->esportaContiFlow($richiesta, $corpo),
                 'flow.conti.mostra' => $this->mostraContoFlow($richiesta, $parametri[0]),
                 'flow.conti.modifica' => $this->modificaContoFlow($richiesta, $corpo, $parametri[0]),
                 'flow.conti.elimina' => $this->eliminaContoFlow($richiesta, $parametri[0]),
+                'flow.conti.archiviazione.crea' => $this->archiviazioneContoFlow($richiesta, $parametri[0], true),
+                'flow.conti.archiviazione.elimina' => $this->archiviazioneContoFlow($richiesta, $parametri[0], false),
                 'flow.conti.importazioni.elenca' => $this->elencaImportazioniFlow($richiesta, $parametri[0]),
                 'flow.conti.importazioni.crea' => $this->creaImportazioneFlow($richiesta, $corpo, $parametri[0]),
                 'flow.conti.importazioni.annullamento.crea' => $this->annullaImportazioneFlow($richiesta, $corpo, $parametri[0], $parametri[1]),
@@ -2436,6 +2534,7 @@ final class BackofficeFinto
                 'flow.avvisi.modifica' => $this->modificaAvvisoFlow($richiesta, $corpo, $parametri[0]),
                 'flow.bilancio.mostra' => $this->mostraBilancioFlow($richiesta),
                 'flow.riepiloghi.mostra' => $this->mostraRiepilogoFlow($richiesta, $parametri[0]),
+                'flow.riepiloghi.esportazione.mostra' => $this->esportaRiepilogoFlow($richiesta, $parametri[0]),
                 'flow.previsioni.mostra' => $this->mostraPrevisioneFlow($richiesta, $parametri[0]),
                 'flow.membri.uscita.mostra' => $this->mostraUscitaFlow($richiesta, $parametri[0]),
                 'flow.futuro.mostra' => $this->mostraFuturoFlow($richiesta),
@@ -2468,6 +2567,8 @@ final class BackofficeFinto
                 'io.email.verifica.crea' => $this->verificaEmail($corpo),
                 'aziende.mostra' => $this->mostraAzienda($richiesta, $parametri[0]),
                 'aziende.modifica' => $this->modificaAzienda($richiesta, $corpo, $parametri[0]),
+                'aziende.profilo.mostra' => $this->mostraProfiloAzienda($richiesta, $parametri[0]),
+                'aziende.profilo.modifica' => $this->modificaProfiloAzienda($richiesta, $corpo, $parametri[0]),
                 'aziende.workspace.elenca' => $this->elencaWorkspaceDellAzienda($richiesta, $parametri[0]),
                 'aziende.logo.mostra' => $this->mostraLogoDellAzienda($richiesta, $parametri[0]),
                 'aziende.logo.modifica' => $this->modificaLogoDellAzienda($richiesta, $parametri[0]),
@@ -2724,6 +2825,129 @@ final class BackofficeFinto
     }
 
     /**
+     * luoghi.suggerimenti.crea (LuoghiController::suggerimentiCrea, #2517): i suggerimenti per `testo` (da 3 a 200 caratteri) nel corpo, mai nell'indirizzo, con la `sessione` (un ULID che genera chi chiama)
+     * e `meta.resta`, le sessioni rimaste oggi (il minimo fra workspace e persona). Il corpo si valida prima; la chiave assente è 503 prima di ogni tetto; poi la sessione chiusa è 422 su `sessione`, la
+     * prima chiamata di una sessione conta per workspace (30) e per persona (15) al giorno, ogni sessione ha 15 suggerimenti, e in tutto 250 richieste a Google al giorno: oltre, 429 `troppe_richieste`.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function suggerisciILuoghi(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+        $campi = $this->testi->validaStretta($corpo, [
+            'testo' => ['bail', 'required', 'string', 'min:3', 'max:200'],
+            'paese' => ['nullable', 'string', 'regex:/^[A-Z]{2}$/'],
+            'sessione' => ['bail', 'required', 'string', 'ulid'],
+        ]);
+
+        $this->luoghiSpenti && throw new Problema('servizio_non_disponibile');
+
+        $chiave = $chi['workspace'].'|'.$chi['persona'].'|'.Str::lower((string) $campi['sessione']);
+        $ora = CarbonImmutable::now();
+        $sessione = $this->sessioniDeiLuoghi[$chiave] ?? null;
+
+        if ($sessione !== null && ($sessione['chiusa'] || $sessione['scade'] <= $ora)) {
+            unset($this->sessioniDeiLuoghi[$chiave]);
+            $sessione = $sessione['chiusa'] ? throw $this->sessioneDeiLuoghiSconosciuta() : null;
+        }
+
+        if ($sessione === null) {
+            $this->frena('luoghi.workspace:'.$chi['workspace'], self::FRENI['luoghi_sessioni_workspace'], 86400);
+            $this->frena('luoghi.persona:'.$chi['persona'], self::FRENI['luoghi_sessioni_persona'], 86400);
+            $sessione = ['suggerimenti' => 0, 'scade' => $ora->addMinutes(30), 'chiusa' => false];
+        }
+
+        if ($sessione['suggerimenti'] >= self::FRENI['luoghi_suggerimenti_sessione']) {
+            throw new Problema('troppe_richieste', header: ['Retry-After' => (string) max(1, $ora->diffInSeconds($sessione['scade']))]);
+        }
+
+        $this->frena('luoghi.google', self::FRENI['luoghi_google_giorno'], 86400);
+        $sessione['suggerimenti']++;
+        $this->sessioniDeiLuoghi[$chiave] = $sessione;
+
+        $parole = preg_split('/\s+/u', Str::lower(Str::ascii(trim((string) $campi['testo']))), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $voci = [];
+
+        foreach ($this->luoghiNoti() as $luogo) {
+            $testo = Str::lower(Str::ascii($luogo['descrizione']));
+
+            if (array_filter($parole, fn (string $parola) => ! str_contains($testo, $parola)) === []
+                && (($campi['paese'] ?? null) === null || ($luogo['indirizzo']['paese'] ?? null) === $campi['paese'])) {
+                $voci[] = ['id' => $luogo['id'], 'descrizione' => $luogo['descrizione']];
+            }
+        }
+
+        $resta = max(0, min(
+            self::FRENI['luoghi_sessioni_workspace'] - $this->freni->attempts('luoghi.workspace:'.$chi['workspace']),
+            self::FRENI['luoghi_sessioni_persona'] - $this->freni->attempts('luoghi.persona:'.$chi['persona']),
+        ));
+
+        return [200, ['data' => array_slice($voci, 0, 5), 'meta' => ['resta' => $resta]]];
+    }
+
+    /**
+     * luoghi.dettaglio.crea (LuoghiController::dettaglioCrea, #2517): l'indirizzo del luogo scelto, nella forma del CRM, e chiude la sessione. Una sessione chiusa, scaduta, mai aperta o di un'altra
+     * persona è 422 su `sessione`; un `id` che il finto non conosce è 404 `non_trovato` e la sessione resta aperta. Conta nel tetto di 250 richieste a Google al giorno.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function dettaglioDelLuogo(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+        $campi = $this->testi->validaStretta($corpo, [
+            'id' => ['bail', 'required', 'string', 'regex:/^[A-Za-z0-9_-]{1,255}$/'],
+            'sessione' => ['bail', 'required', 'string', 'ulid'],
+        ]);
+
+        $this->luoghiSpenti && throw new Problema('servizio_non_disponibile');
+
+        $chiave = $chi['workspace'].'|'.$chi['persona'].'|'.Str::lower((string) $campi['sessione']);
+        $sessione = $this->sessioniDeiLuoghi[$chiave] ?? null;
+
+        if ($sessione === null || $sessione['chiusa'] || $sessione['scade'] <= CarbonImmutable::now()) {
+            throw $this->sessioneDeiLuoghiSconosciuta();
+        }
+
+        $this->frena('luoghi.google', self::FRENI['luoghi_google_giorno'], 86400);
+
+        foreach ($this->luoghiNoti() as $luogo) {
+            if ($luogo['id'] === $campi['id']) {
+                $this->sessioniDeiLuoghi[$chiave]['chiusa'] = true;
+
+                return [200, ['data' => $luogo['indirizzo']]];
+            }
+        }
+
+        throw new Problema('non_trovato');
+    }
+
+    private function sessioneDeiLuoghiSconosciuta(): Problema
+    {
+        return new Problema('dati_non_validi', [['detail' => $this->testi->testo('regole.sessione_dei_luoghi'), 'regola' => 'non_trovato', 'pointer' => '#/sessione']]);
+    }
+
+    /**
+     * I luoghi del finto di Google: quelli di luoghiDiGoogle(), o i due di prova.
+     *
+     * @return list<array{id: string, descrizione: string, indirizzo: array<string, mixed>}>
+     */
+    private function luoghiNoti(): array
+    {
+        return $this->luoghiDiGoogle ?? [
+            ['id' => 'finto-via-roma-12-milano', 'descrizione' => 'Via Roma 12, Milano MI, Italia', 'indirizzo' => [
+                'via' => 'Via Roma 12', 'cap' => '20121', 'citta' => 'Milano', 'provincia' => 'MI', 'paese' => 'IT', 'testo' => null,
+                'lat' => 45.4642, 'lng' => 9.19, 'place_id' => 'finto-via-roma-12-milano', 'precisione' => 'indirizzo',
+            ]],
+            ['id' => 'finto-milano', 'descrizione' => 'Milano MI, Italia', 'indirizzo' => [
+                'via' => null, 'cap' => null, 'citta' => 'Milano', 'provincia' => 'MI', 'paese' => 'IT', 'testo' => null,
+                'lat' => 45.4642, 'lng' => 9.19, 'place_id' => 'finto-milano', 'precisione' => 'citta',
+            ]],
+        ];
+    }
+
+    /**
      * ricerca.crea (RicercaController::crea): la stessa ricerca con `q` nel corpo, e in più, nella prima pagina, le schede del workspace
      * (il titolo: ogni parola del termine, in qualsiasi ordine, le prime otto distinte; non quelle di una board chiusa o nel cestino; prima i titoli che cominciano con la prima parola, poi le più recenti) al più dieci, prima di board e cartelle. Ogni
      * voce porta `contesto` e `indirizzo`. Il finto non modella il CRM: contatti, aziende e opportunità non compaiono mai. Il freno per
@@ -2872,6 +3096,30 @@ final class BackofficeFinto
             fn (string $id) => isset($this->cartelle[$id]) ? self::posizioneBoard($ordina)($this->cartelle[$id]) : null, $ordina === '-aggiornata_il', regole: self::REGOLA_ORDINA_BOARD);
     }
 
+    /**
+     * Il referente e lo stato del lavoro che board.board.elenca dà per una board (#4495). Il finto non li calcola: li scrive il test.
+     * `stato_lavoro` vale per una board `attiva`; una chiusa o nel cestino ha `null`.
+     *
+     * @param  array{id: string, nome: string}|null  $referente
+     */
+    public function lavoroDellaBoard(string $board, string $statoLavoro = 'in_corso', ?array $referente = null): void
+    {
+        $this->boards[$board]['stato_lavoro'] = $statoLavoro;
+        $this->boards[$board]['referente'] = $referente;
+    }
+
+    /**
+     * L'ultima attività e la novità che board.board.elenca dà per una board (#4496). Il finto non le calcola: le scrive il test.
+     * `ultima_attivita` è `{utente: {id, nome}|null, azione, scheda: {id, titolo}, avvenuta_il}` o `null`; `novita` è vera se un altro ha fatto qualcosa dopo la visita.
+     *
+     * @param  array{utente: array{id: string, nome: string}|null, azione: string, scheda: array{id: string, titolo: string}, avvenuta_il: string}|null  $ultimaAttivita
+     */
+    public function attivitaDellaBoard(string $board, ?array $ultimaAttivita, bool $novita = false): void
+    {
+        $this->boards[$board]['ultima_attivita'] = $ultimaAttivita;
+        $this->boards[$board]['novita'] = $novita;
+    }
+
     /** Le schede non archiviate di una board: il `numero_schede` che la board dà (CS8). */
     private function schedeDellaBoard(string $board): int
     {
@@ -2903,6 +3151,10 @@ final class BackofficeFinto
                     'nel_cestino_il' => $board['nel_cestino_il'] === null ? null : self::iso($board['nel_cestino_il']),
                     'cancellata_il' => $board['nel_cestino_il'] === null ? null : self::iso($board['nel_cestino_il']->addDays(30)),
                     'portata_in_progetto' => null,
+                    'referente' => $board['referente'] ?? null,
+                    'stato_lavoro' => $board['stato'] !== 'attiva' ? null : ($board['stato_lavoro'] ?? 'in_corso'),
+                    'ultima_attivita' => $board['ultima_attivita'] ?? null,
+                    'novita' => $board['novita'] ?? false,
                 ];
             }
         }
@@ -3826,7 +4078,7 @@ final class BackofficeFinto
      */
     private function creaAccesso(array $corpo): array
     {
-        $dati = $this->testi->valida($corpo, self::credenziali() + ['turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE]]);
+        $dati = $this->testi->valida($corpo, self::credenziali() + ['turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE]] + self::regoleSfida());
         $email = self::normalizza($dati['email']);
         // Come il backoffice (#1447): la coppia (email, IP firmato) frena al sesto tentativo in un minuto. L'email: oltre il quinto è
         // 429, come prima; solo col gradino acceso (accendiGradinoAccessi(), l'interruttore ZR_ACCESSI_TURNSTILE del backoffice, spento di
@@ -3840,7 +4092,10 @@ final class BackofficeFinto
             throw new Problema('troppe_richieste', header: ['Retry-After' => (string) $this->freni->availableIn($freno)]);
         }
 
-        if ($this->gradinoAccessi && $tentativi > self::FRENI['accessi']) {
+        // La sfida (#4815) vale sempre, anche sotto il gradino: chi la porta la deve superare, e con lei il widget non si chiama.
+        if (self::haLaSfida($dati['sfida'] ?? null)) {
+            $this->controllaAntiRobot(null, $dati['sfida']);
+        } elseif ($this->gradinoAccessi && $tentativi > self::FRENI['accessi']) {
             $this->controllaTurnstile($dati['turnstile'] ?? null);
         }
 
@@ -5150,14 +5405,16 @@ final class BackofficeFinto
         $porte = $this->testi->valida($corpo, [
             'invito' => ['sometimes', 'nullable', 'string', 'max:255'],
             'link' => ['sometimes', 'nullable', 'string', 'max:255', 'prohibits:invito'],
-        ]);
+        ] + self::regoleSfida());
         $invito = $porte['invito'] ?? null;
         $link = $porte['link'] ?? null;
         // Dal corpo pulito come lo legge il backoffice, dopo TrimStrings e ConvertEmptyStringsToNull.
         $turnstile = Testi::pulisci($corpo)['turnstile'] ?? null;
 
-        if ($link !== null || $invito === null || $this->invitoTurnstile || (is_string($turnstile) && $turnstile !== '')) {
-            $this->controllaTurnstile($turnstile);
+        $sfida = $porte['sfida'] ?? null;
+
+        if ($link !== null || $invito === null || $this->invitoTurnstile || (is_string($turnstile) && $turnstile !== '') || self::haLaSfida($sfida)) {
+            $this->controllaAntiRobot($turnstile, $sfida);
         }
 
         // Un invito per un'altra email, scaduto, revocato o sconosciuto è la stessa 422.
@@ -5193,7 +5450,7 @@ final class BackofficeFinto
             'turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE],
             'invito' => ['sometimes', 'nullable', 'string', 'max:255'],
             'link' => ['sometimes', 'nullable', 'string', 'max:255'],
-        ]);
+        ] + self::regoleSfida());
 
         // Un link che non vale, a registrazione chiusa, risponde come uno vero senza far nascere niente (UtentiController).
         if ($link !== null && $this->linkDelCodice($link) === null && ! $this->consente($email)) {
@@ -5238,6 +5495,78 @@ final class BackofficeFinto
         }
 
         return [202, ['data' => ['email' => $email, ...$this->tempiDeiCodici()]]];
+    }
+
+    /**
+     * `sfide.crea` (#4815): una somma da mostrare alla persona al posto del widget. L'id è un ULID, la risposta giusta non esce mai;
+     * `scade_il` è a cinque minuti, ma il finto non fa passare il tempo: una sfida si perde solo consumandola.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function creaSfida(): array
+    {
+        $a = random_int(2, 9);
+        $b = random_int(2, 9);
+        $id = self::id();
+        $this->sfide[$id] = ['risposta' => (string) ($a + $b), 'errori' => 0];
+
+        return [201, ['data' => [
+            'id' => $id,
+            'domanda' => $this->testi->testo('sfide.domanda', ['a' => $a, 'b' => $b]),
+            'scade_il' => CarbonImmutable::now()->addSeconds(300)->utc()->format('Y-m-d\TH:i:s\Z'),
+        ]]];
+    }
+
+    /** Se il corpo porta una sfida (#4815): un oggetto con id e risposta stringhe. */
+    private static function haLaSfida(mixed $sfida): bool
+    {
+        return is_array($sfida) && is_string($sfida['id'] ?? null) && is_string($sfida['risposta'] ?? null);
+    }
+
+    /**
+     * Le regole del campo `sfida`, come AntiRobot::regole del backoffice.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function regoleSfida(): array
+    {
+        return [
+            'sfida' => ['sometimes', 'nullable', 'array'],
+            'sfida.id' => ['required_with:sfida', 'string', 'size:26'],
+            'sfida.risposta' => ['required_with:sfida', 'string', 'max:32'],
+        ];
+    }
+
+    /**
+     * Il controllo anti-robot come AntiRobot::controlla: con una sfida vale solo lei, e il widget non si interroga, anche a Turnstile
+     * spento. Giusta, la sfida si consuma; sbagliata è 422 sfida_non_valida su `#/sfida` e alla terza si consuma; scaduta, consumata o
+     * mai esistita è 422 sfida_scaduta, uguale nei tre casi.
+     */
+    private function controllaAntiRobot(mixed $turnstile, mixed $sfida): void
+    {
+        if (! self::haLaSfida($sfida)) {
+            $this->controllaTurnstile($turnstile);
+
+            return;
+        }
+
+        $id = (string) $sfida['id'];
+
+        if (! isset($this->sfide[$id])) {
+            throw new Problema('sfida_scaduta');
+        }
+
+        if (hash_equals($this->sfide[$id]['risposta'], trim((string) $sfida['risposta']))) {
+            unset($this->sfide[$id]);
+
+            return;
+        }
+
+        if (++$this->sfide[$id]['errori'] >= 3) {
+            unset($this->sfide[$id]);
+        }
+
+        throw new Problema('sfida_non_valida', [['detail' => $this->testi->testo('errori.sfida_non_valida.detail'), 'regola' => 'non_valida', 'pointer' => '#/sfida']]);
     }
 
     /**
@@ -6373,6 +6702,98 @@ final class BackofficeFinto
         return [200, ['data' => [...$this->voceAzienda($azienda), 'ruolo' => $piuAlto, 'accordo_trattamento_dati_da_accettare' => $this->accordoDaAccettare($azienda)]]];
     }
 
+    /** I cinque testi del profilo di un'azienda (AziendaProfilo::TESTI), in quest'ordine. */
+    private const TESTI_PROFILO = ['cosa_vendi', 'a_chi', 'dove_lavori', 'come_scrivi', 'non_parlare'];
+
+    /**
+     * aziende.profilo.mostra (AziendeController::profiloMostra): il profilo dell'azienda a ogni membro di almeno un suo workspace, qualunque il ruolo e
+     * il gettone della persona. Un'azienda che non ha un profilo scritto risponde coi cinque testi e `confermato_il` a null, senza scrivere niente.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function mostraProfiloAzienda(Request $richiesta, string $azienda): array
+    {
+        $this->ruoliNellAzienda($this->autentica($richiesta)['persona'], $azienda);
+
+        return [200, ['data' => $this->voceProfilo($azienda)]];
+    }
+
+    /**
+     * aziende.profilo.modifica (AziendeController::profiloModifica): come aziende.modifica, nello stesso ordine: l'azienda (404, uguale per un'altra e per una
+     * che non c'è, prima del corpo), il ruolo (403 a chi è solo membro o ospite), il corpo (422, JSON Merge Patch: ne serve almeno un campo, `null` toglie un
+     * testo, al più 2.000 caratteri, `confermato` ammette solo `true`), il freno (quello di aziende.modifica, per persona) e la scrittura. `confermato: true`
+     * scrive `confermato_il` la prima volta e poi non lo sposta. Risponde con la forma di aziende.profilo.mostra. Non emette eventi.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaProfiloAzienda(Request $richiesta, array $corpo, string $azienda): array
+    {
+        $persona = $this->autentica($richiesta)['persona'];
+        $ruoli = $this->ruoliNellAzienda($persona, $azienda);
+
+        if (! in_array('proprietario', $ruoli, true) && ! in_array('amministratore', $ruoli, true)) {
+            throw new Problema('permesso_negato');
+        }
+
+        $regole = ['confermato' => ['sometimes', 'bail', 'boolean:strict', 'accepted']];
+
+        foreach (self::TESTI_PROFILO as $testo) {
+            $regole[$testo] = ['sometimes', 'nullable', 'bail', 'string', 'max:2000'];
+        }
+
+        $campi = $this->testi->validaStretta($corpo, $regole);
+
+        if ($campi === []) {
+            throw new Problema('dati_non_validi', [[
+                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_keys($regole))]),
+                'regola' => 'obbligatorio',
+                'pointer' => '#',
+            ]]);
+        }
+
+        $this->frena('freni:persona:aziende.profilo.modifica:'.$persona, self::FRENI['azienda_modifiche'], self::ORA);
+
+        $conferma = ($campi['confermato'] ?? false) === true;
+        $testi = array_intersect_key($campi, array_flip(self::TESTI_PROFILO));
+        $profilo = $this->profiliAziende[$azienda] ?? null;
+
+        // Un profilo che nasce senza testo né conferma (solo `null`) non ha niente da tenere: la riga non nasce.
+        if ($profilo === null && array_filter($testi, fn (mixed $testo) => $testo !== null) === [] && ! $conferma) {
+            return [200, ['data' => $this->voceProfilo($azienda)]];
+        }
+
+        $profilo ??= [...array_fill_keys(self::TESTI_PROFILO, null), 'confermato_il' => null];
+        $profilo = [...$profilo, ...$testi];
+
+        if ($conferma && $profilo['confermato_il'] === null) {
+            $profilo['confermato_il'] = now()->toImmutable()->startOfMillisecond();
+        }
+
+        $this->profiliAziende[$azienda] = $profilo;
+
+        return [200, ['data' => $this->voceProfilo($azienda)]];
+    }
+
+    /**
+     * Lo schema AziendaProfilo: i cinque testi e `confermato_il`, tutti null se l'azienda non ha scritto il profilo.
+     *
+     * @return array<string, string|null>
+     */
+    private function voceProfilo(string $azienda): array
+    {
+        $profilo = $this->profiliAziende[$azienda] ?? [];
+        $voce = [];
+
+        foreach (self::TESTI_PROFILO as $testo) {
+            $voce[$testo] = $profilo[$testo] ?? null;
+        }
+
+        $confermato = $profilo['confermato_il'] ?? null;
+
+        return [...$voce, 'confermato_il' => $confermato instanceof CarbonInterface ? self::iso($confermato) : null];
+    }
+
     /**
      * aziende.workspace.elenca (AziendeController::workspaceElenca): i workspace dell'azienda di cui la persona è membro,
      * ognuno col ruolo che ha lì, in ordine di nome e poi di id, a pagine. I parametri della lista si controllano prima
@@ -6645,6 +7066,35 @@ final class BackofficeFinto
     }
 
     /**
+     * assistenti.attivazioni.elenca (AttivazioniController::elenca, #4289): gli assistenti AI del catalogo nell'ordine del catalogo, ognuno nel workspace
+     * del gettone. Il finto non ha né le accensioni né le chiavi degli assistenti: ognuno è `spento`, senza messaggi diretti, senza canali e senza una
+     * chiave valida (`nessuna_chiave`), come un assistente che nessuno ha mai acceso. Il filtro `agente` restringe a un assistente, e un codice fuori
+     * dal catalogo è 422 sul parametro. Lo leggono i tre ruoli; l'ospite no (403, dalla guardia del workspace).
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaAttivazioniDegliAssistenti(Request $richiesta): array
+    {
+        $this->delWorkspace($richiesta);
+        $posizione = fn (string $agente) => [sprintf('%02d', (int) array_search($agente, self::ASSISTENTI, true))];
+
+        return $this->pagina($richiesta, 'assistenti.attivazioni.elenca', 'agente',
+            function () use ($richiesta): array {
+                $filtro = self::query($richiesta)['agente'] ?? null;
+
+                return array_map(fn (string $agente) => [
+                    'agente' => $agente,
+                    'stato' => 'spento',
+                    'slack' => ['messaggi_diretti' => false, 'canali_permessi' => []],
+                    'chiave' => ['valida' => false, 'motivo' => 'nessuna_chiave'],
+                ], $filtro === null ? self::ASSISTENTI : [$filtro]);
+            },
+            fn (array $voce) => $posizione($voce['agente']),
+            fn (string $agente) => in_array($agente, self::ASSISTENTI, true) ? $posizione($agente) : null,
+            regole: ['agente' => ['sometimes', 'string', 'max:40', Rule::in(self::ASSISTENTI)]]);
+    }
+
+    /**
      * app.elenca (AppController::elenca): le app del catalogo in ordine di codice, ognuna col suo stato nel workspace del
      * gettone: `attivo` se il catalogo la dà disponibile e il workspace l'ha attivata (app.modifica, attivaApp()), se no
      * quello del catalogo. Il cursore porta il codice, e la pagina dopo parte dal
@@ -6719,7 +7169,7 @@ final class BackofficeFinto
         ]);
         $app = (string) $campi['app'];
 
-        if (! $this->appAttiva($workspace, $app)) {
+        if (! $this->siEntra($workspace, $app)) {
             throw new Problema('app_non_attiva');
         }
 
@@ -6819,7 +7269,7 @@ final class BackofficeFinto
         }
 
         if ($accesso === null || $accesso['chiuso'] || ! $this->scadenza($accesso)->gt(now())
-            || ! isset($this->membri[$ingresso['workspace']][$accesso['utente']]) || ! $this->appAttiva($ingresso['workspace'], $ingresso['app'])
+            || ! isset($this->membri[$ingresso['workspace']][$accesso['utente']]) || ! $this->siEntra($ingresso['workspace'], $ingresso['app'])
             // Come gettoni.crea, lo scambio non riapre un workspace con l'eliminazione programmata (#2682): il codice è già consumato.
             || isset($this->eliminazioni[$ingresso['workspace']])) {
             throw new Problema('verifica_non_riuscita', verifica: 'ingresso');
@@ -6841,10 +7291,10 @@ final class BackofficeFinto
         $dati = $this->testi->validaStretta($corpo, [
             'email' => self::REGOLE_EMAIL,
             'turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE],
-        ]);
+        ] + self::regoleSfida());
         $email = self::normalizza($dati['email']);
         $this->frena('recuperi:'.$email, self::FRENI['recuperi'], self::MINUTO);
-        $this->controllaTurnstile($dati['turnstile'] ?? null);
+        $this->controllaAntiRobot($dati['turnstile'] ?? null, $dati['sfida'] ?? null);
 
         // I freni contano ogni email, con o senza account (RecuperoPassword::chiedi).
         foreach (self::INVII as $freno => [$invii]) {
@@ -6984,6 +7434,14 @@ final class BackofficeFinto
         return ((self::CATALOGO[$app] ?? null) === 'disponibile' || isset($this->anteprime[$workspace][$app])) && isset($this->attive[$workspace][$app]);
     }
 
+    /** Se si può entrare nell'app (AppNelWorkspace::siEntraNel): attiva, o spenta ma disponibile e con una vetrina (#4859). */
+    private function siEntra(string $workspace, string $app): bool
+    {
+        return in_array($app, self::APP_CON_VETRINA, true)
+            ? (self::CATALOGO[$app] === 'disponibile' || isset($this->anteprime[$workspace][$app]))
+            : $this->appAttiva($workspace, $app);
+    }
+
     /** @return array{codice: string, stato: string, nome: array<string, string>} un'app come la dà il backoffice (Forme::app) */
     private function voceApp(string $codice, string $stato): array
     {
@@ -7038,6 +7496,12 @@ final class BackofficeFinto
     private function elencaMembri(Request $richiesta): array
     {
         $workspace = $this->delWorkspace($richiesta);
+
+        // #4784: `workspace_id` è del solo bearer di regia (`zp_`, che il finto non ha): col gettone, che il workspace lo porta già, è 422 sul parametro, dopo la guardia.
+        if (array_key_exists('workspace_id', self::query($richiesta))) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.prohibited', ['attribute' => 'workspace_id']), 'regola' => Regola::CAMPO_VIETATO, 'parameter' => 'workspace_id']]);
+        }
+
         $voci = [];
 
         foreach (array_keys($this->membri[$workspace]) as $persona) {
@@ -7072,6 +7536,7 @@ final class BackofficeFinto
             'aspetto_pubblico.sfondo' => ['nullable', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'aspetto_pubblico.principale' => ['nullable', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
         ];
+        $regole += $this->regoleDelTema($corpo['tema'] ?? null);
         $campi = $this->testi->validaCorpo($corpo, $regole);
 
         if ($campi === []) {
@@ -7110,7 +7575,67 @@ final class BackofficeFinto
             }
         }
 
+        // Il tema del portale (#4699): un oggetto intero che sostituisce il vecchio, `null` lo toglie; i colori si salvano minuscoli e un tema pronto non li porta.
+        if (array_key_exists('tema', $campi)) {
+            if ($campi['tema'] === null) {
+                unset($this->temi[$workspace]);
+            } else {
+                $personalizzato = $campi['tema']['nome'] === 'personalizzato';
+                $this->temi[$workspace] = [
+                    'nome' => (string) $campi['tema']['nome'],
+                    'sfondo' => $personalizzato ? strtolower((string) $campi['tema']['sfondo']) : null,
+                    'principale' => $personalizzato ? strtolower((string) $campi['tema']['principale']) : null,
+                ];
+            }
+        }
+
         return [200, ['data' => $this->conRuolo($workspace, $this->membri[$workspace][$chi['persona']], $chi['persona'])]];
+    }
+
+    /**
+     * Le regole di `tema` come TemaDelWorkspace::regole del backoffice: `personalizzato` (il solo nome nel finto, non ha temi pronti) vuole i due colori
+     * `#rrggbb`; un nome che non c'è dà il solo errore del nome; un contrasto WCAG 2.2 sotto 4,5 è 422 `non_valida` su `#/tema`, col rapporto e il minimo nel testo.
+     *
+     * @return array<string, mixed>
+     */
+    private function regoleDelTema(mixed $tema): array
+    {
+        $oggetto = is_array($tema) && $tema !== [];
+        $nome = $oggetto && is_string($tema['nome'] ?? null) ? $tema['nome'] : null;
+        $colore = $nome === 'personalizzato' ? ['required', 'bail', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'] : ['nullable'];
+
+        return [
+            'tema' => ['nullable', 'bail', 'array', 'min:1', function (string $attributo, mixed $valore, Closure $rifiuta) {
+                if (! is_array($valore) || ($valore['nome'] ?? null) !== 'personalizzato') {
+                    return;
+                }
+
+                foreach ([$valore['sfondo'] ?? null, $valore['principale'] ?? null] as $colore) {
+                    if (! is_string($colore) || preg_match('/^#[0-9a-fA-F]{6}$/D', $colore) !== 1) {
+                        return;
+                    }
+                }
+
+                $luminanze = array_map(function (string $colore): float {
+                    $canali = array_map(function (string $esadecimale): float {
+                        $valore = hexdec($esadecimale) / 255;
+
+                        return $valore <= 0.03928 ? $valore / 12.92 : (($valore + 0.055) / 1.055) ** 2.4;
+                    }, str_split(ltrim($colore, '#'), 2));
+
+                    return 0.2126 * $canali[0] + 0.7152 * $canali[1] + 0.0722 * $canali[2];
+                }, [(string) $valore['sfondo'], (string) $valore['principale']]);
+                $rapporto = (max($luminanze) + 0.05) / (min($luminanze) + 0.05);
+                $numero = fn (float $n): string => rtrim(rtrim(number_format($n, 2, ',', ''), '0'), ',');
+
+                if ($rapporto < 4.5) {
+                    $rifiuta('regole.tema_contrasto')->translate(['rapporto' => $numero($rapporto), 'minimo' => $numero(4.5)]);
+                }
+            }],
+            'tema.nome' => $oggetto ? ['required', 'bail', 'string', Rule::in(['personalizzato'])] : ['nullable'],
+            'tema.sfondo' => $colore,
+            'tema.principale' => $colore,
+        ];
     }
 
     /** workspace.mostra (WorkspaceController::mostra): il workspace del gettone, a ogni ruolo, nella forma di un elemento di io.workspace.elenca. */
@@ -7133,6 +7658,7 @@ final class BackofficeFinto
             ...$this->workspace[$workspace],
             'colore' => $this->colori[$workspace] ?? 'neutral',
             'aspetto_pubblico' => $this->aspetti[$workspace] ?? null,
+            'tema' => $this->temi[$workspace] ?? null,
             'ruolo' => $ruolo,
             'eliminazione_il' => $inEliminazione ? self::iso($this->eliminazioni[$workspace]) : null,
             'eliminato_da' => $inEliminazione ? ($this->eliminatiDa[$workspace] ?? null) : null,
@@ -8190,10 +8716,10 @@ final class BackofficeFinto
         $dati = $this->testi->validaStretta($corpo, [
             'email' => self::REGOLE_EMAIL,
             'turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE],
-        ]);
+        ] + self::regoleSfida());
         $email = self::normalizza($dati['email']);
         $this->frena('accessi-codici:'.$email, self::FRENI['accessi_codici'], self::MINUTO);
-        $this->controllaTurnstile($dati['turnstile'] ?? null);
+        $this->controllaAntiRobot($dati['turnstile'] ?? null, $dati['sfida'] ?? null);
 
         $this->mandaCodiceDiAccesso($email);
 

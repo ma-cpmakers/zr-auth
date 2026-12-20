@@ -45,7 +45,7 @@ trait CrmPreventivi
 
     /**
      * crm.preventivi.elenca (PreventiviController::elenca): i preventivi a cursore, nella forma di `mostra`. Filtri `persona_id`,
-     * `organizzazione_id`, `trattativa_id`, `stato` (a virgole), `numero` (esatto); `ordina` `-creato_il` (di partenza) o `creato_il`, a parità
+     * `organizzazione_id`, `trattativa_id`, il periodo di invio `inviato_dal`/`inviato_al` nel `fuso` dato (#4822), `stato` (a virgole), `numero` (esatto); `ordina` `-creato_il` (di partenza) o `creato_il`, a parità
      * l'id nello stesso verso; al più 50 per pagina. `q` è vietato: un nome non sta nell'URL. Con `totale=true` anche quanti sono, fino a 10.000.
      *
      * @return array{int, array<string, mixed>}
@@ -53,7 +53,8 @@ trait CrmPreventivi
     private function elencaPreventiviCrm(Request $richiesta): array
     {
         $chi = $this->conCrm($richiesta);
-        $query = $this->testi->validaQuery(self::query($richiesta), [
+        $chiesti = self::query($richiesta);
+        $query = $this->testi->validaQuery($chiesti, self::regoleDelPeriodoDiInvioCrm($chiesti) + [
             'limite' => ['sometimes', 'integer', 'between:1,'.self::CRM_PREVENTIVI_PAGINA_MASSIMA],
             'persona_id' => ['bail', 'sometimes', 'string', 'ulid'],
             'organizzazione_id' => ['bail', 'sometimes', 'string', 'ulid'],
@@ -74,10 +75,10 @@ trait CrmPreventivi
             $this->righeCrm('preventivi', $chi['workspace']),
             fn (array $riga) => ($persona === null || $riga['persona_id'] === $persona) && ($organizzazione === null || $riga['organizzazione_id'] === $organizzazione)
                 && ($trattativa === null || $riga['trattativa_id'] === $trattativa) && ($stati === [] || in_array(self::statoDelPreventivoCrm($riga), $stati, true))
-                && ($numero === null || self::numeroPreventivoCrm($riga) === $numero),
+                && ($numero === null || self::numeroPreventivoCrm($riga) === $numero) && self::inviatoNelPeriodoCrm($riga, $query),
         ));
         $verso = str_starts_with($ordina, '-') ? -1 : 1;
-        $lista = 'crm.preventivi.elenca:'.substr(hash('sha256', json_encode([$ordina, $persona, $organizzazione, $trattativa, $stati, $numero], JSON_THROW_ON_ERROR)), 0, 16);
+        $lista = 'crm.preventivi.elenca:'.substr(hash('sha256', json_encode([$ordina, $persona, $organizzazione, $trattativa, $stati, $numero, $query['inviato_dal'] ?? null, $query['inviato_al'] ?? null, $query['fuso'] ?? null], JSON_THROW_ON_ERROR)), 0, 16);
         $ordine = fn (array $una, array $altra): int => $verso * ([self::iso($una['creato_il']), $una['id']] <=> [self::iso($altra['creato_il']), $altra['id']]);
         $risposta = $this->paginaCrm($richiesta, $lista, $righe, $ordine, fn (array $riga) => $this->vocePreventivoCrm($riga));
 
@@ -90,6 +91,34 @@ trait CrmPreventivi
         }
 
         return $risposta;
+    }
+
+    /** Le regole di `inviato_dal`, `inviato_al` e `fuso` (PeriodoNelFuso del backoffice), per l'elenco e l'esportazione. */
+    private static function regoleDelPeriodoDiInvioCrm(array $query): array
+    {
+        return [
+            'inviato_dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'inviato_al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['inviato_dal']) ? ['after_or_equal:inviato_dal'] : [])],
+            'fuso' => ['bail', 'sometimes', 'string', 'timezone:all'],
+        ];
+    }
+
+    /** Se il preventivo è partito nel periodo chiesto, giorni interi nel fuso dato; una bozza non è mai partita. */
+    private static function inviatoNelPeriodoCrm(array $riga, array $query): bool
+    {
+        if (! isset($query['inviato_dal']) && ! isset($query['inviato_al'])) {
+            return true;
+        }
+
+        if (($riga['inviato_il'] ?? null) === null) {
+            return false;
+        }
+
+        $quando = CarbonImmutable::parse(self::iso($riga['inviato_il']));
+        $fuso = $query['fuso'] ?? 'UTC';
+
+        return (! isset($query['inviato_dal']) || $quando >= CarbonImmutable::parse($query['inviato_dal'], $fuso)->startOfDay())
+            && (! isset($query['inviato_al']) || $quando < CarbonImmutable::parse($query['inviato_al'], $fuso)->addDay()->startOfDay());
     }
 
     /**
@@ -250,6 +279,42 @@ trait CrmPreventivi
         $this->crm['preventivi'][$riga['id']]['eliminata'] = true;
 
         return [204, null];
+    }
+
+    /**
+     * crm.preventivi.link.crea (PreventiviController::linkCrea): emette il link di sola lettura senza mandare email, e risponde 201 con `token`
+     * (in chiaro solo qui), `scade_il` (sempre null) e `creato_il`. Corpo vuoto: un campo è 422 `campo_estraneo`. Un solo link vivo: quelli di
+     * prima si spengono e il loro token è 404. Ammessi inviato, visto e accettato; scaduto 409 `preventivo_scaduto`; bozza, rifiutato e
+     * sostituito 409 `preventivo_stato_non_ammesso`. Non cambia il preventivo (stato, `inviato_il`, ETag) e non scrive nessuna email. Lo
+     * creano chi ha creato il preventivo, il proprietario e l'amministratore (gli altri 403 `permesso_negato`). Il finto non ha i freni.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaLinkDelPreventivoCrm(Request $richiesta, array $corpo, string $id): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $riga = $this->rigaCrm('preventivi', $chi['workspace'], $id);
+
+        if ($riga['creato_da'] !== $chi['persona'] && ! in_array($this->membri[$chi['workspace']][$chi['persona']], ['proprietario', 'amministratore'], true)) {
+            throw new Problema('permesso_negato');
+        }
+
+        $this->testi->validaCorpo($corpo, []);
+        $stato = self::statoDelPreventivoCrm($riga);
+
+        if ($stato === 'scaduto') {
+            throw new Problema('preventivo_scaduto');
+        }
+
+        if (! in_array($stato, ['inviato', 'visto', 'accettato'], true)) {
+            throw new Problema('preventivo_stato_non_ammesso');
+        }
+
+        $this->crm['link_preventivi'] = array_filter($this->crm['link_preventivi'] ?? [], fn (string $preventivo) => $preventivo !== strtolower($riga['id']));
+        $token = $this->emettiLinkDelPreventivo($riga['id']);
+
+        return [201, ['data' => ['token' => $token, 'scade_il' => null, 'creato_il' => self::iso(self::adessoCrm())]], ['Cache-Control' => 'no-store, private']];
     }
 
     /**
@@ -610,6 +675,58 @@ trait CrmPreventivi
             $righe,
             fn (array $uno, array $altro) => [self::iso($altro['creata_il']), $altro['id']] <=> [self::iso($uno['creata_il']), $uno['id']],
             fn (array $voce) => ['messaggio' => $voce['messaggio'], 'creata_il' => self::iso($voce['creata_il'])],
+        );
+    }
+
+    /**
+     * crm.preventivi.versioni.elenca (PreventiviController::versioniElenca, #4803): la catena delle revisioni a cui appartiene il preventivo (lui, i
+     * predecessori per `revisione_di`, i successori che lo hanno per `revisione_di`), dalla più recente (`creato_il`, poi `id`, decrescenti), a
+     * cursore. Di ogni versione solo `id`, `numero`, `revisione_di`, `stato`, `inviato_il`, `visto_il` e `creato_il`: niente importi né dati del
+     * cliente. Un cursore che non è di questa catena è 422 su `cursore`.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaVersioniPreventivoCrm(Request $richiesta, string $id): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $riga = $this->rigaCrm('preventivi', $chi['workspace'], $id);
+        $ids = [$riga['id']];
+        $corrente = $riga;
+
+        for ($giri = 0; $giri < 200 && ($corrente['revisione_di'] ?? null) !== null && isset($this->crm['preventivi'][$corrente['revisione_di']]); $giri++) {
+            $corrente = $this->crm['preventivi'][$corrente['revisione_di']];
+
+            if (in_array($corrente['id'], $ids, true)) {
+                break;
+            }
+
+            $ids[] = $corrente['id'];
+        }
+
+        for ($giri = 0, $ultimo = $riga['id']; $giri < 200; $giri++) {
+            $prossimo = array_values(array_filter($this->crm['preventivi'], fn (array $una) => ($una['revisione_di'] ?? null) === $ultimo));
+
+            if ($prossimo === [] || in_array($prossimo[0]['id'], $ids, true)) {
+                break;
+            }
+
+            $ids[] = $ultimo = $prossimo[0]['id'];
+        }
+
+        return $this->paginaCrm(
+            $richiesta,
+            "crm.preventivi.versioni.elenca:{$riga['id']}",
+            array_map(fn (string $uno) => $this->crm['preventivi'][$uno], $ids),
+            fn (array $uno, array $altro) => [self::iso($altro['creato_il']), $altro['id']] <=> [self::iso($uno['creato_il']), $uno['id']],
+            fn (array $voce) => [
+                'id' => $voce['id'],
+                'numero' => self::numeroPreventivoCrm($voce),
+                'revisione_di' => $voce['revisione_di'] ?? null,
+                'stato' => self::statoDelPreventivoCrm($voce),
+                'inviato_il' => ($voce['inviato_il'] ?? null) === null ? null : self::iso($voce['inviato_il']),
+                'visto_il' => ($voce['visto_il'] ?? null) === null ? null : self::iso($voce['visto_il']),
+                'creato_il' => self::iso($voce['creato_il']),
+            ],
         );
     }
 

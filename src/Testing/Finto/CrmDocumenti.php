@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * I modelli e i documenti firmati del CRM nel finto (CRM-10, #2923 #2924 #2927): `crm.modelli.elenca` e `.mostra`, `crm.documenti.elenca`, `.crea`,
- * `.revoca.crea` e `.pdf.mostra`, `crm.documenti.link.crea` e `.elimina`, e i due metodi senza gettone `documenti.pubblici.lettura.crea` e `.firma.crea`,
+ * `.revoca.crea` e `.pdf.mostra`, `crm.documenti.link.crea`, `.elenca` e `.elimina`, e i due metodi senza gettone `documenti.pubblici.lettura.crea` e `.firma.crea`,
  * come ModelliController, DocumentiController, DocumentiLinkController e DocumentiPubbliciController del backoffice. I quattro modelli sono
  * `resources/crm/documenti/modelli.php`, copia byte per byte di quello del backoffice. Il testo lo compila il finto, dal modello e dal contatto; il PDF è
  * minimo (il nome del modello), con la forma vera (tipo, nome del file, niente cache). Non imita i freni (le creazioni, il PDF per persona), gli eventi
@@ -31,6 +31,9 @@ trait CrmDocumenti
 
     /** I legami di chi firma (Documento::LEGAMI), quelli del minorenne, e i due tratti (Documento::TRATTI). */
     private const CRM_DOCUMENTI_LEGAMI = ['se_stesso', 'genitore', 'tutore', 'altro'];
+
+    /** Come si scrive il giorno nel testo, per lingua (Modelli::GIORNO, #4360). */
+    private const CRM_DOCUMENTI_GIORNO = ['it' => 'j F Y', 'en' => 'j F Y', 'es' => 'j \\d\\e F \\d\\e Y'];
 
     /** Le famiglie di browser della prova di una firma da link (Documento::BROWSER, #3012). */
     private const CRM_DOCUMENTI_BROWSER = ['chrome', 'firefox', 'safari', 'edge', 'opera', 'samsung', 'altro'];
@@ -105,7 +108,7 @@ trait CrmDocumenti
         $valori = [
             '{{nome}}' => trim((string) $persona['nome']),
             '{{cognome}}' => trim((string) $persona['cognome']),
-            '{{data}}' => self::oggiAcquistoCrm(),
+            '{{data}}' => self::giornoDelTestoCrm($lingua),
             '{{palestra}}' => (string) $this->workspace[$persona['workspace']]['nome'],
         ];
 
@@ -119,6 +122,12 @@ trait CrmDocumenti
         }
 
         return trim((string) preg_replace('/ {2,}/', ' ', strtr($testo, $valori)));
+    }
+
+    /** Oggi nel fuso del workspace, scritto per esteso nella lingua del documento: «25 novembre 2026», «25 November 2026», «25 de noviembre de 2026» (Modelli::giorno, #4360). */
+    private static function giornoDelTestoCrm(string $lingua): string
+    {
+        return CarbonImmutable::now(self::CRM_ACQUISTI_FUSO)->locale($lingua)->translatedFormat(self::CRM_DOCUMENTI_GIORNO[$lingua] ?? 'j F Y');
     }
 
     /**
@@ -329,7 +338,7 @@ trait CrmDocumenti
             'firmatario.nome' => ['bail', 'required', 'string', 'max:80', new NomeScritto, $this->regolaNomeDiChiFirmaCrm()],
             'firmatario.cognome' => ['bail', 'required', 'string', 'max:80', new NomeScritto, $this->regolaNomeDiChiFirmaCrm()],
             'firmatario.legame' => ['bail', 'required', 'string', Rule::in(self::CRM_DOCUMENTI_LEGAMI)],
-            'impronta' => ['sometimes', 'bail', 'string', 'regex:/^[0-9a-f]{64}$/D'],
+            'impronta' => ['bail', 'required', 'string', 'regex:/^[0-9a-f]{64}$/D'],
             'tratto' => ['bail', 'required', 'array'],
             'tratto.tipo' => ['bail', 'required', 'string', Rule::in(self::CRM_DOCUMENTI_TRATTI)],
             'tratto.immagine' => ['bail', 'required_if:tratto.tipo,immagine', 'prohibited_if:tratto.tipo,spunta', 'string', function (string $campo, mixed $valore, Closure $fail) {
@@ -443,8 +452,8 @@ trait CrmDocumenti
 
         $testo = $this->testoDelModelloCrm($modello, $versione, (string) $campi['lingua'], $persona, $campi['firmatario']);
 
-        // La firma legata al testo letto (#3039): l'impronta che chi firma manda deve essere quella del testo compilato qui.
-        if (isset($campi['impronta']) && ! hash_equals(hash('sha256', $testo), (string) $campi['impronta'])) {
+        // La firma legata al testo letto (#3039, obbligatoria dal #3011): l'impronta che chi firma manda deve essere quella del testo compilato qui.
+        if (! hash_equals(hash('sha256', $testo), (string) $campi['impronta'])) {
             throw new Problema('impronta_non_corrispondente');
         }
 
@@ -563,10 +572,42 @@ trait CrmDocumenti
         $id = self::id();
         $this->crm['link_documenti'][$id] = [
             'id' => $id, 'workspace' => $chi['workspace'], 'persona_id' => $persona['id'], 'modello' => $campi['modello'], 'lingua' => $campi['lingua'],
-            'impronta' => hash('sha256', $token), 'scade_il' => self::adessoCrm()->addDays(self::CRM_LINK_DOCUMENTI_GIORNI), 'usato_il' => null, 'creato_da' => $chi['persona'],
+            'impronta' => hash('sha256', $token), 'creato_il' => self::adessoCrm(), 'scade_il' => self::adessoCrm()->addDays(self::CRM_LINK_DOCUMENTI_GIORNI), 'usato_il' => null,
+            'creato_da' => $chi['persona'],
         ];
 
         return [201, ['data' => ['id' => $id, 'token' => $token, 'scade_il' => self::iso($this->crm['link_documenti'][$id]['scade_il'])]], ['Cache-Control' => 'no-store, private']];
+    }
+
+    /**
+     * crm.documenti.link.elenca (DocumentiLinkController::elenca, #4365): i link vivi di un contatto (non usati, non revocati, non scaduti), dal più recente
+     * (l'id), a cursore, ognuno `{id, modello, lingua, creato_il, scade_il, creato_da}`: mai il token né la sua impronta. `persona_id` è obbligatorio (un
+     * contatto che non è del workspace è 422 sul parametro, mai 404), `modello` filtra; un contatto anonimizzato è 409 `persona_anonimizzata`. Il cursore
+     * è legato al contatto e al modello.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaLinkDocumentoCrm(Request $richiesta): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $query = $this->testi->validaQuery(self::query($richiesta), [
+            'persona_id' => ['bail', 'required', 'string', $this->contattoDelWorkspaceCrm($chi['workspace'])],
+            'modello' => ['sometimes', 'bail', 'string', Rule::in(array_keys(self::modelliCrm()))],
+        ]);
+        $persona = strtolower($query['persona_id']);
+        $modello = $query['modello'] ?? null;
+
+        if (($this->crm['persone'][$persona]['anonimizzata_il'] ?? null) !== null) {
+            throw new Problema('persona_anonimizzata');
+        }
+
+        $righe = array_values(array_filter($this->crm['link_documenti'], fn (array $link) => $link['workspace'] === $chi['workspace'] && $link['persona_id'] === $persona
+            && ! ($link['eliminata'] ?? false) && $link['usato_il'] === null && $link['scade_il']->greaterThan(self::adessoCrm()) && ($modello === null || $link['modello'] === $modello)));
+
+        return $this->paginaCrm($richiesta, "crm.documenti.link.elenca:{$persona}:{$modello}", $righe, fn (array $una, array $altra) => strcmp($altra['id'], $una['id']), fn (array $link) => [
+            'id' => $link['id'], 'modello' => $link['modello'], 'lingua' => $link['lingua'], 'creato_il' => self::iso($link['creato_il']),
+            'scade_il' => self::iso($link['scade_il']), 'creato_da' => $link['creato_da'],
+        ]);
     }
 
     /**
@@ -585,8 +626,8 @@ trait CrmDocumenti
     }
 
     /**
-     * Il link di un token con il suo contatto (DocumentiPubblici::apri). Sconosciuto, scaduto, usato, revocato, di un contatto archiviato dall'oblio o
-     * eliminato, di un workspace con l'eliminazione programmata o con il CRM spento: sempre lo stesso 404 `non_trovato`.
+     * Il link di un token con il suo contatto (DocumentiPubblici::apri). Sconosciuto, scaduto non firmato, revocato, di un contatto archiviato dall'oblio o
+     * eliminato, di un workspace con l'eliminazione programmata o con il CRM spento: sempre lo stesso 404 `non_trovato`; già usato per firmare: 409 `gia_firmato`.
      *
      * @return array{0: array<string, mixed>, 1: array<string, mixed>}
      */
@@ -607,8 +648,18 @@ trait CrmDocumenti
 
         $persona = $this->crm['persone'][$link['persona_id']] ?? null;
 
-        if ($link['usato_il'] !== null || $link['scade_il']->lessThanOrEqualTo(self::adessoCrm()) || $persona === null || ($persona['eliminata'] ?? false)
-            || $persona['anonimizzata_il'] !== null || self::trovaModelloCrm($link['modello']) === null) {
+        if ($persona === null || ($persona['eliminata'] ?? false) || $persona['anonimizzata_il'] !== null || self::trovaModelloCrm($link['modello']) === null) {
+            throw new Problema('non_trovato');
+        }
+
+        // Un link già usato per firmare, non revocato, è 409 `gia_firmato` con il `firmato_il` del documento e il `fuso_orario` (#4364): solo per chi ha il token vero.
+        if ($link['usato_il'] !== null) {
+            $firmatoIl = collect($this->crm['documenti'])->firstWhere('link_id', $link['id'])['firmato_il'] ?? $link['usato_il'];
+
+            throw new Problema('gia_firmato', estensioni: ['firmato_il' => self::iso($firmatoIl), 'fuso_orario' => self::CRM_ACQUISTI_FUSO]);
+        }
+
+        if ($link['scade_il']->lessThanOrEqualTo(self::adessoCrm())) {
             throw new Problema('non_trovato');
         }
 
@@ -639,6 +690,7 @@ trait CrmDocumenti
             'lingua' => $link['lingua'],
             'testo' => $testo,
             'impronta' => hash('sha256', $testo),
+            'fuso_orario' => self::CRM_ACQUISTI_FUSO,
             'workspace' => ['nome' => $this->workspace[$link['workspace']]['nome'], 'logo' => null],
             'scade_il' => self::iso($link['scade_il']),
         ]]];
@@ -647,7 +699,7 @@ trait CrmDocumenti
     /**
      * documenti.pubblici.firma.crea (DocumentiPubbliciController::firma): `{token, versione, firmatario, tratto}`. Crea lo stesso documento di
      * `crm.documenti.crea` (stesse regole su minorenni, tratto e versione), con `modo: link` e `firmato_da: null`, e spegne il link. Risponde 201 con
-     * `stato` e `firmato_il`; una seconda firma dello stesso link è 404.
+     * `stato`, `firmato_il` e `fuso_orario`; una seconda firma dello stesso link è 409 `gia_firmato`.
      *
      * @param  array<mixed>  $corpo
      * @return array{int, array<string, mixed>}
@@ -665,7 +717,7 @@ trait CrmDocumenti
         $documento = $this->firmaDocumentoCrm($persona, ['modello' => $link['modello'], 'lingua' => $link['lingua'], 'prova' => $prova] + $campi, 'link', null, $link['id']);
         $this->crm['link_documenti'][$link['id']]['usato_il'] = self::adessoCrm();
 
-        return [201, ['data' => ['stato' => $documento['stato'], 'firmato_il' => self::iso($documento['firmato_il'])]]];
+        return [201, ['data' => ['stato' => $documento['stato'], 'firmato_il' => self::iso($documento['firmato_il']), 'fuso_orario' => self::CRM_ACQUISTI_FUSO]]];
     }
 
     /** @return list<mixed> la forma di un token: 43 caratteri di base64url */

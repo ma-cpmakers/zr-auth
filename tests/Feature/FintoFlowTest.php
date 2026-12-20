@@ -59,10 +59,11 @@ it('un conto nasce 201 con Location ed ETag, ne è titolare chi chiama, e non si
     $creato = alFinto('POST', '/v1/flow/conti', ['banca' => 'Banca Uno', 'nome' => 'Principale', 'tipo' => 'corrente', 'visibilita' => 'comune', 'saldo' => 125000, 'saldo_il' => '2026-11-01'], $gettoni['carla']);
 
     expect($creato->status())->toBe(201, $creato->body())
-        ->and(array_keys($creato->json('data')))->toBe(['id', 'banca', 'nome', 'tipo', 'visibilita', 'titolare', 'iban_ultime4', 'valuta', 'saldo', 'saldo_il', 'movimenti_fino_al', 'formato_importazione', 'collegamento', 'creato_il'])
+        ->and(array_keys($creato->json('data')))->toBe(['id', 'banca', 'nome', 'tipo', 'visibilita', 'titolare', 'iban_ultime4', 'valuta', 'saldo', 'saldo_il', 'movimenti_fino_al', 'formato_importazione', 'collegamento', 'archiviato_il', 'creato_il'])
         ->and($creato->json('data.titolare.nome'))->toBe('Carla')
         ->and($creato->json('data.valuta'))->toBe('EUR')
         ->and($creato->json('data.movimenti_fino_al'))->toBeNull()
+        ->and($creato->json('data.archiviato_il'))->toBeNull()
         ->and($creato->header('Location'))->toBe('/v1/flow/conti/'.$creato->json('data.id'))
         ->and($creato->header('ETag'))->toStartWith('"');
 
@@ -611,4 +612,30 @@ it('il futuro: disponibile parte dallo stesso saldo di nel_conto.importo, il sal
     $futuro = alFinto('GET', '/v1/flow/futuro?visibilita=comune', null, $gettoni['anna'])->json('data.prossimi_30_giorni');
 
     expect($importo)->toBe(5700)->and($futuro['disponibile'])->toBe(5700);
+});
+
+it('le esportazioni di Finanze: il CSV dei conti scelti, tutto o niente, e il rapporto di un mese con la riga totale (#5159, #5160)', function () {
+    [, $gettoni] = studioConFinanze();
+    $casa = contoDelFinto($gettoni['anna'], 'comune', 'Casa');
+    $altro = contoDelFinto($gettoni['anna'], 'comune', '=Somma');
+
+    $file = alFinto('POST', '/v1/flow/conti/esportazione', ['conti' => [$altro['id'], $casa['id'], $casa['id']]], $gettoni['anna']);
+    expect($file->status())->toBe(200, $file->body())
+        ->and($file->header('Content-Type'))->toBe('text/csv; charset=utf-8')
+        ->and($file->header('Content-Disposition'))->toBe('attachment; filename="conti-'.gmdate('Y-m-d').'.csv"')
+        ->and(str_starts_with($file->body(), "\xEF\xBB\xBF"))->toBeTrue()
+        ->and(explode("\r\n", trim($file->body())))->toHaveCount(3)
+        ->and($file->body())->toContain(",'=Somma,");
+
+    expect(alFinto('POST', '/v1/flow/conti/esportazione', ['conti' => [$casa['id'], str_repeat('0', 26)]], $gettoni['anna'])->json('codice'))->toBe('non_trovato')
+        ->and(alFinto('POST', '/v1/flow/conti/esportazione', ['conti' => []], $gettoni['anna'])->status())->toBe(422);
+
+    $mese = gmdate('Y-m');
+    $rapporto = alFinto('GET', "/v1/flow/riepiloghi/{$mese}/esportazione?visibilita=comune", null, $gettoni['anna']);
+    expect($rapporto->status())->toBe(200, $rapporto->body())
+        ->and($rapporto->header('Content-Disposition'))->toBe('attachment; filename="rapporto-'.$mese.'-'.gmdate('Y-m-d').'.csv"')
+        ->and($rapporto->body())->toContain("{$mese},comune,totale,");
+
+    expect(alFinto('GET', '/v1/flow/riepiloghi/1999-12/esportazione?visibilita=comune', null, $gettoni['anna'])->json('codice'))->toBe('non_trovato')
+        ->and(alFinto('GET', "/v1/flow/riepiloghi/{$mese}/esportazione", null, $gettoni['anna'])->status())->toBe(422);
 });
