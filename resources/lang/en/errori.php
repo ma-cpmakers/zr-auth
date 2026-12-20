@@ -1146,4 +1146,12 @@ return [
         'title' => 'Key already rotating',
         'detail' => 'This key has already been rotated: the new one is in use and the old one is valid only until it expires. The method wrote nothing.',
     ],
+    'riferimento_esterno_diverso' => [
+        'title' => 'External reference already used with a different body',
+        'detail' => 'This external reference already belongs to a resource of the workspace, created with a different body than this one: its id is in the response, in `persona_id`, `acquisto_id` or `pagamento_id` depending on the resource. Nothing was written. For the same reference send the same body as before (and get the resource as it is now), or use another reference.',
+    ],
+    'riferimento_esterno_chiuso' => [
+        'title' => 'External reference closed',
+        'detail' => 'This external reference stays taken by an archived or anonymised resource: it is not reused and the response does not say which one. Nothing was written. Use another reference.',
+    ],
 ];

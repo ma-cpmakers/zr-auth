@@ -62,7 +62,16 @@ trait CrmAcquisti
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
 
         return $this->conIdempotenza($richiesta, 'crm.acquisti.crea', $chi, $corpo, function () use ($chi, $corpo) {
-            $campi = $this->testi->validaCorpo($corpo, $this->regoleDellAcquistoCrm($chi['workspace'], $corpo));
+            $campi = $this->testi->validaCorpo($corpo, $this->regoleDellAcquistoCrm($chi['workspace'], $corpo) + $this->regoleDelRiferimentoEsternoCrm() + $this->regoleDelRiferimentoEsternoCrm('abbonamento_esterno'));
+            $riferimento = $campi['riferimento_esterno'] ?? null;
+            $impronta = $riferimento === null ? null : self::improntaCrm($corpo);
+
+            // Come il backoffice (#5357): prima del tetto, un rinvio identico rende la vendita com'è adesso (200, niente scritto, senza Location); uno diverso è 409 con `acquisto_id`.
+            if ($riferimento !== null && ($presente = $this->rinvioCrm($chi['workspace'], 'acquisto', $riferimento, (string) $impronta, fn (string $risorsa) => isset($this->crm['acquisti'][$risorsa]), 'acquisto_id')) !== null) {
+                $voce = $this->voceAcquistoCrm($this->crm['acquisti'][$presente]);
+
+                return [200, ['data' => $voce], ['ETag' => self::etagCrm($voce)]];
+            }
 
             if (count($this->righeCrm('acquisti', $chi['workspace'])) >= self::CRM_ACQUISTI_TETTO) {
                 throw new Problema('limite_raggiunto', estensioni: ['limite' => self::CRM_ACQUISTI_TETTO], limite: 'acquisti_per_workspace');
@@ -97,6 +106,7 @@ trait CrmAcquisti
                 'voce_rinnovo' => $voce['rinnovo'], 'prezzo_importo' => $prezzo,
                 'acquistato_il' => $giorno, 'inizio_il' => $inizio, 'pagato_importo' => (int) ($campi['pagato']['importo'] ?? 0), 'metodo_pagamento' => $campi['metodo_pagamento'],
                 'documento' => $campi['documento'] ?? 'da_fare',
+                'abbonamento_sistema' => $campi['abbonamento_esterno']['sistema'] ?? null, 'abbonamento_id' => $campi['abbonamento_esterno']['id'] ?? null,
                 'valido_fino_al' => $voce['validita_mesi'] === null ? null : self::dopoMesiAcquistoCrm($inizio, $voce['validita_mesi']),
                 'rinnovo_il' => $voce['rinnovo'] === null ? null : self::dopoMesiAcquistoCrm($inizio, self::CRM_ACQUISTI_MESI_DEL_RINNOVO[$voce['rinnovo']]),
                 'crediti_totali' => $voce['tipo'] === 'pacchetto' ? $voce['unita_incluse'] : null, 'crediti_usati' => 0, 'crediti_prenotati' => 0,
@@ -125,6 +135,10 @@ trait CrmAcquisti
                 $this->applicaPersona($persona['id'], ['stato' => 'cliente'], $chi['persona']);
             }
 
+            if ($riferimento !== null) {
+                $this->crm['riferimenti_esterni'][$this->chiaveRiferimentoCrm($chi['workspace'], 'acquisto', $riferimento)] = ['risorsa' => $id, 'impronta' => $impronta];
+            }
+
             $acquisto = $this->voceAcquistoCrm($this->crm['acquisti'][$id]);
 
             return [201, ['data' => $acquisto], ['Location' => "/v1/crm/acquisti/{$id}", 'ETag' => self::etagCrm($acquisto)]];
@@ -143,7 +157,7 @@ trait CrmAcquisti
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
         $riga = $this->rigaCrm('acquisti', $chi['workspace'], $id);
         $this->pretendiLaVersioneCrm($richiesta, $this->voceAcquistoCrm($riga));
-        $vietati = ['id', 'persona_id', 'voce_id', 'mercato_id', 'valuta', 'preventivo_id', 'voce', 'prezzo', 'acquistato_il', 'pagato', 'metodo_pagamento', 'valido_fino_al', 'rinnovo_il', 'crediti', 'stato', 'creato_il', 'aggiornato_il', 'creato_da'];
+        $vietati = ['id', 'persona_id', 'voce_id', 'mercato_id', 'valuta', 'preventivo_id', 'voce', 'prezzo', 'acquistato_il', 'pagato', 'metodo_pagamento', 'valido_fino_al', 'rinnovo_il', 'crediti', 'stato', 'creato_il', 'aggiornato_il', 'creato_da', 'riferimento_esterno', 'abbonamento_esterno'];
         $campi = $this->modificaCrm($corpo, [
             'documento' => ['bail', 'filled', 'string', Rule::in(self::CRM_ACQUISTI_DOCUMENTI)],
             'inizio_il' => ['bail', 'filled', 'string', 'date_format:Y-m-d'],
@@ -332,6 +346,8 @@ trait CrmAcquisti
             'rinnovo_il' => $riga['rinnovo_il'],
             'crediti' => self::creditiAcquistoCrm($riga),
             'stato' => self::statoAcquistoCrm($riga, self::oggiAcquistoCrm()),
+            'riferimento_esterno' => $this->riferimentoEsternoCrm('acquisto', $riga['id']),
+            'abbonamento_esterno' => ($riga['abbonamento_id'] ?? null) === null ? null : ['sistema' => $riga['abbonamento_sistema'], 'id' => $riga['abbonamento_id']],
             'creato_il' => self::iso($riga['creato_il']),
             'aggiornato_il' => self::iso($riga['aggiornato_il']),
             'creato_da' => $riga['creato_da'],

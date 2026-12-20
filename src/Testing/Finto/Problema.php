@@ -154,6 +154,8 @@ final class Problema extends RuntimeException
         'posizione_cambiata' => 409,
         'transizione_non_valida' => 409,
         'email_gia_presente' => 409,
+        'riferimento_esterno_diverso' => 409,
+        'riferimento_esterno_chiuso' => 409,
         'pipeline_non_vuota' => 409,
         'fase_non_vuota' => 409,
         'ultima_fase' => 409,

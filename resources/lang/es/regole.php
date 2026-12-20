@@ -504,4 +504,5 @@ return [
     'tema_contrasto' => 'El tema no se lee bien: el contraste entre el fondo y el color principal es :rapporto y el mínimo es :minimo.',
     'tema_colori_su_tema_pronto' => 'Los colores son de un tema personalizado: un tema listo no los lleva. Quita sfondo y principale, o envía el nombre personalizzato.',
     'sessione_dei_luoghi' => 'Esta sesión no está abierta: está cerrada, ha caducado (dura 30 minutos) o no es tuya. Genera un ULID nuevo y vuelve a empezar desde las sugerencias.',
+    'ricerca_per_telefono' => 'La búsqueda por teléfono da una sola página, con 100 contactos como máximo: el campo :attribute no se envía.',
 ];

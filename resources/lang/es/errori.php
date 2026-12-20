@@ -1146,4 +1146,12 @@ return [
         'title' => 'Clave ya en rotación',
         'detail' => 'Esta clave ya se ha rotado: la nueva está en uso y la antigua solo vale hasta que caduque. El método no ha escrito nada.',
     ],
+    'riferimento_esterno_diverso' => [
+        'title' => 'Referencia externa ya usada con otro cuerpo',
+        'detail' => 'Esta referencia externa ya pertenece a un recurso del workspace, creado con un cuerpo distinto de este: su id está en la respuesta, en `persona_id`, `acquisto_id` o `pagamento_id` según el recurso. No se ha escrito nada. Para la misma referencia reenvía el mismo cuerpo de antes (y obtienes el recurso tal como está ahora), o usa otra referencia.',
+    ],
+    'riferimento_esterno_chiuso' => [
+        'title' => 'Referencia externa cerrada',
+        'detail' => 'Esta referencia externa sigue ocupada por un recurso archivado o anonimizado: no se reutiliza y la respuesta no dice cuál. No se ha escrito nada. Usa otra referencia.',
+    ],
 ];
