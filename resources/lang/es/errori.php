@@ -781,7 +781,7 @@ return [
     ],
     'valuta_in_uso' => [
         'title' => 'Moneda en uso',
-        'detail' => 'Este workspace tiene negociaciones con un importe (abiertas, ganadas, perdidas o archivadas) en la moneda actual. Cambiar la moneda no convierte los importes: los números siguen siendo los mismos. Para cambiarla igualmente, envía `senza_conversione: true` junto con `valuta`.',
+        'detail' => 'Hay importes (de negociaciones, abiertas, ganadas, perdidas o archivadas, o precios por mercado del catálogo) en la moneda actual. Cambiar la moneda no convierte los importes: los números siguen siendo los mismos. Para la moneda del CRM del workspace, para cambiarla igualmente envía `senza_conversione: true` junto con `valuta`; la moneda de un mercado que tiene importes o precios no se puede cambiar.',
     ],
     'prezzo_esistente' => [
         'title' => 'Precio ya escrito',
