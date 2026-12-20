@@ -93,7 +93,7 @@ trait CrmAcquisti
             $voce = $this->crm['catalogo'][strtolower((string) $campi['voce_id'])] ?? null;
             $voce = $voce !== null && $voce['workspace'] === $chi['workspace'] ? $voce : null;
             $valuta = $this->valutaDellAcquistoCrm($chi['workspace'], $campi);
-            // Il finto non ha chiavi di servizio: con una persona un id che non si risolve è sempre 422 (T4.2), e `trattativa_non_trovata` è false.
+            // Il finto non ha chiavi di servizio: con una persona un id che non si risolve è sempre 422 (T4.2), e l'avviso `avvisi` (`trattativa_non_trovata`) non compare mai.
             $trattativa = isset($campi['trattativa_id']) ? $this->trattativaDellAcquistoCrm($chi['workspace'], (string) $campi['trattativa_id']) : null;
             $prezzo = $this->controllaAcquistoCrm($campi, $persona['archiviata_il'] !== null, $voce, $valuta, $chi['workspace'], isset($campi['trattativa_id']) && $trattativa === null);
 
@@ -152,7 +152,7 @@ trait CrmAcquisti
 
             $acquisto = $this->voceAcquistoCrm($this->crm['acquisti'][$id]);
 
-            return [201, ['data' => $acquisto + ['trattativa_non_trovata' => false]], ['Location' => "/v1/crm/acquisti/{$id}", 'ETag' => self::etagCrm($acquisto)]];
+            return [201, ['data' => $acquisto], ['Location' => "/v1/crm/acquisti/{$id}", 'ETag' => self::etagCrm($acquisto)]];
         });
     }
 

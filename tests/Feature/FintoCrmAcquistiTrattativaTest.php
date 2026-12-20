@@ -3,7 +3,7 @@
 // #5302 (CRM vendita e trattativa): `crm.acquisti.crea` accetta `trattativa_id`. Se il compratore è il contatto della trattativa e il pagato copre il
 // prezzo la trattativa aperta diventa vinta; negli altri casi lo stato non cambia e nasce un compito «Vendita da verificare». Qui ciò che un frontend vede
 // dal suo lato; che le risposte e gli errori siano quelli del backoffice lo prova il suo FintoTest. Il finto non ha chiavi di servizio: con una
-// persona un id che non si risolve è sempre 422, e `trattativa_non_trovata` è false.
+// persona un id che non si risolve è sempre 422, e `avvisi` non compare mai.
 
 /**
  * Lo studio col CRM, una voce da 6.000 EUR, il compratore e una trattativa aperta del compratore.
@@ -45,7 +45,8 @@ it('un acquisto con trattativa_id rende il collegamento in creazione e in lettur
 
     expect($creato->status())->toBe(201, $creato->body())
         ->and($creato->json('data.trattativa_id'))->toBe($trattativa)
-        ->and($creato->json('data.trattativa_non_trovata'))->toBeFalse()
+        ->and($creato->json())->not->toHaveKey('avvisi')
+        ->and($creato->json('data'))->not->toHaveKey('trattativa_non_trovata')
         ->and($letto->json('data.trattativa_id'))->toBe($trattativa)
         ->and($letto->json('data'))->not->toHaveKey('trattativa_non_trovata')
         ->and($senza->json('data.trattativa_id'))->toBeNull()
