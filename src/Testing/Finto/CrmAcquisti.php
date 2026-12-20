@@ -221,6 +221,71 @@ trait CrmAcquisti
     }
 
     /**
+     * crm.acquisti.riepilogo.mostra (AcquistiController::riepilogoMostra, #5387): le vendite per coppia di mercato e valuta, mai sommate fra
+     * valute. `mercato_id` (di un mercato del workspace: uno che non c'è è 422 `non_trovato` sul parametro), `dal` e `al` (giorni, estremi compresi,
+     * sulla data della vendita; `al` non prima di `dal`); ogni altro parametro è 422 `campo_estraneo`. In ordine di valuta, poi di mercato, i
+     * senza mercato per ultimi. `incassato` è il pagato dell'acquisto, `da_incassare` il residuo per acquisto con un prezzo (mai sotto zero),
+     * `scaduto` il residuo delle rate scadute degli acquisti del periodo.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function riepilogoAcquistiCrm(Request $richiesta): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $query = self::query($richiesta);
+        $regole = [
+            'mercato_id' => ['bail', 'sometimes', 'filled', 'string', 'max:64', function (string $attributo, mixed $valore, Closure $fail) use ($chi) {
+                if (! $this->mercatoEsisteCrm($chi['workspace'], strtolower((string) $valore))) {
+                    $this->rifiutaCrm($fail, $attributo, Regola::NON_TROVATO, 'regole.mercato_non_esiste');
+                }
+            }],
+            'dal' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            'al' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d', ...(isset($query['dal']) ? ['after_or_equal:dal'] : [])],
+        ];
+        $estranei = array_diff(array_map('strval', array_keys($query)), array_keys($regole));
+        $this->testi->validaQuery($query, $regole + array_fill_keys($estranei, [function (string $attributo, mixed $valore, Closure $fail) {
+            $this->rifiutaCrm($fail, $attributo, Regola::CAMPO_ESTRANEO, 'validation.prohibited', ['attribute' => $attributo]);
+        }]));
+        $mercato = isset($query['mercato_id']) ? strtolower((string) $query['mercato_id']) : null;
+        $oggi = self::oggiAcquistoCrm();
+        $acquisti = array_filter($this->righeCrm('acquisti', $chi['workspace']), fn (array $riga) => ($mercato === null || ($riga['mercato_id'] ?? null) === $mercato)
+            && (! isset($query['dal']) || $riga['acquistato_il'] >= $query['dal']) && (! isset($query['al']) || $riga['acquistato_il'] <= $query['al']));
+        $righe = [];
+        $chiave = fn (array $acquisto): string => ($acquisto['mercato_id'] ?? '').'|'.$this->valutaDellaRiga($acquisto);
+
+        foreach ($acquisti as $acquisto) {
+            $codice = $this->valutaDellaRiga($acquisto);
+            $riga = &$righe[$chiave($acquisto)];
+            $riga ??= ['mercato_id' => $acquisto['mercato_id'] ?? null, 'valuta' => $codice, 'vendite' => 0, 'venduto' => 0, 'incassato' => 0, 'da_incassare' => 0, 'scaduto' => 0];
+            $riga['vendite']++;
+            $riga['venduto'] += (int) $acquisto['prezzo_importo'];
+            $riga['incassato'] += (int) $acquisto['pagato_importo'];
+            $riga['da_incassare'] += max(0, (int) $acquisto['prezzo_importo'] - (int) $acquisto['pagato_importo']);
+            unset($riga);
+        }
+
+        foreach ($this->righeCrm('rate', $chi['workspace']) as $rata) {
+            $acquisto = $acquisti[$rata['acquisto_id']] ?? null;
+
+            if ($acquisto !== null && self::statoRataCrm($rata, $oggi) === 'scaduta') {
+                $righe[$chiave($acquisto)]['scaduto'] += self::residuoRataCrm($rata);
+            }
+        }
+
+        usort($righe, fn (array $a, array $b) => [$a['valuta'], $a['mercato_id'] === null ? 1 : 0, (string) $a['mercato_id']] <=> [$b['valuta'], $b['mercato_id'] === null ? 1 : 0, (string) $b['mercato_id']]);
+
+        return [200, ['data' => ['per_mercato' => array_map(fn (array $riga) => [
+            'mercato_id' => $riga['mercato_id'],
+            'valuta' => $riga['valuta'],
+            'vendite' => $riga['vendite'],
+            'venduto' => ['importo' => $riga['venduto'], 'valuta' => $riga['valuta']],
+            'incassato' => ['importo' => $riga['incassato'], 'valuta' => $riga['valuta']],
+            'da_incassare' => ['importo' => $riga['da_incassare'], 'valuta' => $riga['valuta']],
+            'scaduto' => ['importo' => $riga['scaduto'], 'valuta' => $riga['valuta']],
+        ], $righe)]]];
+    }
+
+    /**
      * crm.acquisti.consumi.crea (AcquistiController::consumiCrea): 201 con il solo consumo, senza `Location`. `quantita` (1-100, di partenza 1),
      * `svolto_il` (di partenza adesso, non nel futuro) e `nota` (al più 500). Un acquisto senza crediti (servizio, prodotto) è 422; uno
      * scaduto è 409 `acquisto_scaduto`; un pacchetto che dopo il consumo scenderebbe sotto −1 è 409 `crediti_esauriti` coi `disponibili` (a credito zero passa). L'abbonamento
