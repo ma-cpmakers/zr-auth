@@ -87,7 +87,7 @@ trait CrmRate
 
     /**
      * crm.pagamenti.riepilogo.mostra (#4823): i pagamenti non annullati delle rate che ci sono, nel periodo `pagato_dal`/`pagato_al`,
-     * estremi compresi: la somma e quanti. `fuso` si valida e non cambia niente: la data di un pagamento è un giorno senza ora.
+     * estremi compresi: la somma e quanti, nella valuta del CRM, e `per_valuta` per ogni valuta. `fuso` si valida e non cambia niente: la data di un pagamento è un giorno senza ora.
      *
      * @return array{int, array<string, mixed>}
      */
@@ -108,9 +108,26 @@ trait CrmRate
         $incassi = array_filter($this->righeCrm('pagamenti', $chi['workspace']), fn (array $riga) => $riga['annullato_il'] === null && in_array($riga['rata_id'], $rate, true)
             && (! isset($query['pagato_dal']) || $riga['pagato_il'] >= $query['pagato_dal']) && (! isset($query['pagato_al']) || $riga['pagato_il'] <= $query['pagato_al']));
 
+        // Le valute non si sommano mai (#5281, M2): un pagamento è nella valuta del suo acquisto (senza valuta, in quella del CRM); in testa
+        // i soli pagamenti nella valuta del CRM, e `per_valuta` ha una voce per ogni valuta con un pagamento non annullato, in ordine di codice.
+        $valuta = $this->valutaCrm($chi['workspace']);
+        $conti = [];
+
+        foreach ($incassi as $riga) {
+            $codice = (string) $this->valutaDellaRiga($this->crm['acquisti'][$riga['acquisto_id']]);
+            $conti[$codice]['importo'] = ($conti[$codice]['importo'] ?? 0) + $riga['importo'];
+            $conti[$codice]['quanti'] = ($conti[$codice]['quanti'] ?? 0) + 1;
+        }
+
+        ksort($conti, SORT_STRING);
+
         return [200, ['data' => [
-            'incassato' => ['importo' => array_sum(array_column($incassi, 'importo')), 'valuta' => $this->valutaCrm($chi['workspace'])],
-            'pagamenti' => count($incassi),
+            'incassato' => ['importo' => $conti[$valuta]['importo'] ?? 0, 'valuta' => $valuta],
+            'pagamenti' => $conti[$valuta]['quanti'] ?? 0,
+            'per_valuta' => array_map(
+                fn (string $codice) => ['valuta' => $codice, 'incassato' => ['importo' => $conti[$codice]['importo'], 'valuta' => $codice], 'pagamenti' => $conti[$codice]['quanti']],
+                array_keys($conti),
+            ),
         ]]];
     }
 
