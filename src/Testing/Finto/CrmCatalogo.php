@@ -143,12 +143,14 @@ trait CrmCatalogo
             'id' => $this->regolaDelFiltroPerId(),
             'ordina' => ['bail', 'sometimes', 'string', Rule::in(self::CRM_CATALOGO_ORDINI)],
             'totale' => ['sometimes', 'string', Rule::in(['true', 'false'])],
+            'mercato_id' => ['sometimes', ...$this->regolaDelMercatoCrm($chi['workspace'])],
             'q' => ['prohibited'],
         ]);
+        $mercato = isset($query['mercato_id']) ? strtolower((string) $query['mercato_id']) : null;
         $voci = fn (string $parametro) => array_values(array_unique(array_filter(array_map('trim', explode(',', (string) ($query[$parametro] ?? ''))), fn (string $voce) => $voce !== '')));
         $categoria = isset($query['categoria']) && trim((string) $query['categoria']) !== '' ? self::chiaveCrm($query['categoria']) : null;
 
-        return $this->paginaCatalogoCrm($richiesta, $chi['workspace'], 'crm.catalogo.elenca', $voci('tipo'), $voci('stato') ?: ['bozza', 'attiva'], $categoria, null, (string) ($query['ordina'] ?? 'nome'), ($query['totale'] ?? null) === 'true', self::LIMITE_PREDEFINITO, null, self::idDelFiltroCrm(isset($query['id']) ? (string) $query['id'] : null));
+        return $this->paginaCatalogoCrm($richiesta, $chi['workspace'], 'crm.catalogo.elenca', $voci('tipo'), $voci('stato') ?: ['bozza', 'attiva'], $categoria, null, (string) ($query['ordina'] ?? 'nome'), ($query['totale'] ?? null) === 'true', self::LIMITE_PREDEFINITO, null, self::idDelFiltroCrm(isset($query['id']) ? (string) $query['id'] : null), mercato: $mercato);
     }
 
     /**
@@ -211,7 +213,7 @@ trait CrmCatalogo
      * @param  list<string>  $id  gli id chiesti (filtro `id` di elenca), già in minuscolo e in ordine; vuota = nessun filtro
      * @return array{int, array<string, mixed>}
      */
-    private function paginaCatalogoCrm(?Request $richiesta, string $workspace, string $metodo, array $tipi, array $stati, ?string $categoria, ?string $ricerca, string $ordina, bool $totale, int $limite, ?string $cursore, array $id = [], array $perCampo = [], ?array $ordinaCampo = null): array
+    private function paginaCatalogoCrm(?Request $richiesta, string $workspace, string $metodo, array $tipi, array $stati, ?string $categoria, ?string $ricerca, string $ordina, bool $totale, int $limite, ?string $cursore, array $id = [], array $perCampo = [], ?array $ordinaCampo = null, ?string $mercato = null): array
     {
         sort($tipi);
         sort($stati);
@@ -224,7 +226,7 @@ trait CrmCatalogo
                 && array_reduce($parole, fn (bool $tutte, string $parola) => $tutte && str_contains((string) self::chiaveCrm($riga['nome']), $parola), true)
                 && $this->filtriPerCampoTengonoCrm('catalogo', $perCampo, $riga),
         ));
-        $lista = $metodo.':'.substr(hash('sha256', json_encode([$ordinaCampo['ordine'] ?? $ordina, $tipi, $stati, $categoria, $ricerca, $id, ...($perCampo === [] ? [] : [['per_campo' => $perCampo]])], JSON_THROW_ON_ERROR)), 0, 16);
+        $lista = $metodo.':'.substr(hash('sha256', json_encode([$ordinaCampo['ordine'] ?? $ordina, $tipi, $stati, $categoria, $ricerca, $id, ...($perCampo === [] ? [] : [['per_campo' => $perCampo]]), ...($mercato === null ? [] : [['mercato_id' => $mercato]])], JSON_THROW_ON_ERROR)), 0, 16);
 
         // Per un campo (`ordina_campo`, #4680) il valore d'ordine è quello del campo e a parità l'id cresce nei due versi; altrimenti la colonna di `ordina`.
         if ($ordinaCampo !== null) {
@@ -247,7 +249,7 @@ trait CrmCatalogo
 
             return $ordine !== 0 ? $ordine : $parita * (strcmp($una['id'], $altra['id']) <=> 0);
         };
-        $voce = fn (array $riga) => $this->voceCatalogoCrm($riga);
+        $voce = fn (array $riga) => $this->voceCatalogoCrm($riga, $mercato);
 
         if ($richiesta !== null) {
             $risposta = $this->paginaCrm($richiesta, $lista, $righe, $ordine, $voce);
@@ -316,7 +318,7 @@ trait CrmCatalogo
      *
      * @return array<string, mixed>
      */
-    private function voceCatalogoCrm(array $riga): array
+    private function voceCatalogoCrm(array $riga, ?string $mercato = null): array
     {
         return [
             'id' => $riga['id'],
@@ -340,7 +342,30 @@ trait CrmCatalogo
             'creata_da' => $riga['creata_da'],
             'tipo_scheda' => null,
             'campi' => (object) [],
+            'prezzi' => $this->prezziDellaVoceCrm($riga['id']),
+            ...($mercato === null ? [] : ['prezzo_mercato' => $this->prezzoDelMercatoCrm($riga['id'], $mercato)]),
         ];
+    }
+
+    /**
+     * crm.catalogo.mostra (CatalogoController::mostra): la voce, anche archiviata, con `ETag`; con `mercato_id` (un mercato del workspace, o 422
+     * `non_trovato`) porta anche `prezzo_mercato`, il prezzo in quel mercato o null, mai il prezzo base. L'ETag cambia con il mercato chiesto.
+     *
+     * @return array{int, array<string, mixed>|null, array<string, string>}
+     */
+    private function mostraVoceCatalogoCrm(Request $richiesta, string $id): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $riga = $this->rigaCrm('catalogo', $chi['workspace'], $id);
+        $mercato = $this->mercatoDellaQueryCrm($richiesta, $chi['workspace']);
+        $voce = $this->voceCatalogoCrm($riga, $mercato);
+        $etag = self::etagCrm($mercato === null ? $voce : $voce + ['__mercato' => $mercato]);
+
+        if (self::trovaEtagCrm($richiesta->toPsrRequest()->getHeaderLine('If-None-Match'), $etag, true)) {
+            return [304, null, ['ETag' => $etag]];
+        }
+
+        return [200, ['data' => $voce], ['ETag' => $etag]];
     }
 
     /**

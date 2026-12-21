@@ -781,7 +781,11 @@ return [
     ],
     'valuta_in_uso' => [
         'title' => 'Valuta in uso',
-        'detail' => 'In questo workspace ci sono trattative con un importo (aperte, vinte, perse o archiviate) nella valuta di adesso. Cambiare la valuta non converte gli importi: restano gli stessi numeri. Per cambiarla comunque manda `senza_conversione: true` insieme a `valuta`.',
+        'detail' => 'Ci sono importi (di trattative, aperte, vinte, perse o archiviate, o prezzi per mercato del catalogo) nella valuta di adesso. Cambiare la valuta non converte gli importi: restano gli stessi numeri. Per la valuta del CRM del workspace, per cambiarla comunque manda `senza_conversione: true` insieme a `valuta`; la valuta di un mercato che ha importi o prezzi non si cambia.',
+    ],
+    'prezzo_esistente' => [
+        'title' => 'Prezzo già scritto',
+        'detail' => "Questa voce del catalogo ha già un prezzo per quel mercato: un solo prezzo per voce e mercato. Il metodo non ha scritto niente. Il problema porta `prezzo_id`, l'id del prezzo che c'è già: cambialo con crm.catalogo.prezzi.modifica, o toglilo con crm.catalogo.prezzi.elimina se ne vuoi scrivere uno nuovo.",
     ],
     'funzione_vincolata' => [
         'title' => 'Funzione vincolata',

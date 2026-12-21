@@ -781,7 +781,11 @@ return [
     ],
     'valuta_in_uso' => [
         'title' => 'Moneda en uso',
-        'detail' => 'Este workspace tiene negociaciones con un importe (abiertas, ganadas, perdidas o archivadas) en la moneda actual. Cambiar la moneda no convierte los importes: los números siguen siendo los mismos. Para cambiarla igualmente, envía `senza_conversione: true` junto con `valuta`.',
+        'detail' => 'Hay importes (de negociaciones, abiertas, ganadas, perdidas o archivadas, o precios por mercado del catálogo) en la moneda actual. Cambiar la moneda no convierte los importes: los números siguen siendo los mismos. Para la moneda del CRM del workspace, para cambiarla igualmente envía `senza_conversione: true` junto con `valuta`; la moneda de un mercado que tiene importes o precios no se puede cambiar.',
+    ],
+    'prezzo_esistente' => [
+        'title' => 'Precio ya escrito',
+        'detail' => 'Este elemento del catálogo ya tiene un precio para ese mercado: un solo precio por elemento y mercado. El método no ha escrito nada. El problema lleva `prezzo_id`, el id del precio existente: cámbialo con crm.catalogo.prezzi.modifica, o quítalo con crm.catalogo.prezzi.elimina si quieres escribir uno nuevo.',
     ],
     'funzione_vincolata' => [
         'title' => 'Función vinculada',

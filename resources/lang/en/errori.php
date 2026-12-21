@@ -781,7 +781,11 @@ return [
     ],
     'valuta_in_uso' => [
         'title' => 'Currency in use',
-        'detail' => 'This workspace has deals with an amount (open, won, lost or archived) in the current currency. Changing the currency does not convert the amounts: the numbers stay the same. To change it anyway, send `senza_conversione: true` together with `valuta`.',
+        'detail' => 'There are amounts (of deals, open, won, lost or archived, or per-market catalogue prices) in the current currency. Changing the currency does not convert the amounts: the numbers stay the same. For the workspace CRM currency, to change it anyway send `senza_conversione: true` together with `valuta`; the currency of a market that has amounts or prices cannot be changed.',
+    ],
+    'prezzo_esistente' => [
+        'title' => 'Price already set',
+        'detail' => 'This catalogue item already has a price for that market: one price per item and market. The method wrote nothing. The problem carries `prezzo_id`, the id of the existing price: change it with crm.catalogo.prezzi.modifica, or remove it with crm.catalogo.prezzi.elimina to write a new one.',
     ],
     'funzione_vincolata' => [
         'title' => 'Linked function',

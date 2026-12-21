@@ -82,6 +82,10 @@ trait Crm
         ['GET', '#^/v1/crm/catalogo/([^/]+)$#', 'crm.catalogo.mostra'],
         ['PATCH', '#^/v1/crm/catalogo/([^/]+)$#', 'crm.catalogo.modifica'],
         ['GET', '#^/v1/crm/catalogo/([^/]+)/cronologia$#', 'crm.catalogo.cronologia.elenca'],
+        ['GET', '#^/v1/crm/catalogo/([^/]+)/prezzi$#', 'crm.catalogo.prezzi.elenca'],
+        ['POST', '#^/v1/crm/catalogo/([^/]+)/prezzi$#', 'crm.catalogo.prezzi.crea'],
+        ['PATCH', '#^/v1/crm/catalogo/([^/]+)/prezzi/([^/]+)$#', 'crm.catalogo.prezzi.modifica'],
+        ['DELETE', '#^/v1/crm/catalogo/([^/]+)/prezzi/([^/]+)$#', 'crm.catalogo.prezzi.elimina'],
         ['GET', '#^/v1/crm/acquisti$#', 'crm.acquisti.elenca'],
         ['POST', '#^/v1/crm/acquisti$#', 'crm.acquisti.crea'],
         ['GET', '#^/v1/crm/acquisti/([^/]+)$#', 'crm.acquisti.mostra'],
@@ -319,9 +323,9 @@ trait Crm
      * Lo stato del CRM, per tipo e per id: ogni riga porta il suo `workspace`. Le righe eliminate (fasi, attività, note) restano con
      * `eliminata`, come nell'archivio di sistema; le `cambi` sono le righe delle cronologie di contatti, aziende e trattative.
      *
-     * @var array{organizzazioni: array<string, array<string, mixed>>, persone: array<string, array<string, mixed>>, trattative: array<string, array<string, mixed>>, pipeline: array<string, array<string, mixed>>, motivi: array<string, array<string, mixed>>, esiti: array<string, array<string, mixed>>, mercati: array<string, array<string, mixed>>, elenchi: array<string, array<string, mixed>>, catalogo: array<string, array<string, mixed>>, acquisti: array<string, array<string, mixed>>, consumi: array<string, array<string, mixed>>, fasi: array<string, array<string, mixed>>, attivita: array<string, array<string, mixed>>, note: array<string, array<string, mixed>>, cambi: list<array<string, mixed>>, valute: array<string, string>, importazioni: array<string, array<string, mixed>>, valori: array<string, array<string, array<string, mixed>>>}
+     * @var array{organizzazioni: array<string, array<string, mixed>>, persone: array<string, array<string, mixed>>, trattative: array<string, array<string, mixed>>, pipeline: array<string, array<string, mixed>>, motivi: array<string, array<string, mixed>>, esiti: array<string, array<string, mixed>>, mercati: array<string, array<string, mixed>>, elenchi: array<string, array<string, mixed>>, catalogo: array<string, array<string, mixed>>, prezzi: array<string, array<string, mixed>>, acquisti: array<string, array<string, mixed>>, consumi: array<string, array<string, mixed>>, fasi: array<string, array<string, mixed>>, attivita: array<string, array<string, mixed>>, note: array<string, array<string, mixed>>, cambi: list<array<string, mixed>>, valute: array<string, string>, importazioni: array<string, array<string, mixed>>, valori: array<string, array<string, array<string, mixed>>>}
      */
-    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'mercati' => [], 'elenchi' => [], 'catalogo' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => []];
+    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'mercati' => [], 'elenchi' => [], 'catalogo' => [], 'prezzi' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => []];
 
     /**
      * Esegue un metodo `crm.*`.
@@ -395,9 +399,13 @@ trait Crm
             'crm.catalogo.crea' => $this->creaVoceCatalogoCrm($richiesta, $corpo),
             'crm.catalogo.categorie.elenca' => $this->elencaCategorieCatalogoCrm($richiesta),
             'crm.catalogo.tipi-scheda.elenca' => $this->elencaTipiSchedaCrm($richiesta),
-            'crm.catalogo.mostra' => $this->mostraCrm($richiesta, 'catalogo', $parametri[0]),
+            'crm.catalogo.mostra' => $this->mostraVoceCatalogoCrm($richiesta, $parametri[0]),
             'crm.catalogo.modifica' => $this->modificaVoceCatalogoCrm($richiesta, $corpo, $parametri[0]),
             'crm.catalogo.cronologia.elenca' => $this->cronologiaCatalogoCrm($richiesta, $parametri[0]),
+            'crm.catalogo.prezzi.elenca' => $this->elencaPrezziCrm($richiesta, $parametri[0]),
+            'crm.catalogo.prezzi.crea' => $this->creaPrezzoCrm($richiesta, $corpo, $parametri[0]),
+            'crm.catalogo.prezzi.modifica' => $this->modificaPrezzoCrm($richiesta, $corpo, $parametri[0], $parametri[1]),
+            'crm.catalogo.prezzi.elimina' => $this->eliminaPrezzoCrm($richiesta, $parametri[0], $parametri[1]),
             'crm.acquisti.elenca' => $this->elencaAcquistiCrm($richiesta),
             'crm.acquisti.crea' => $this->creaAcquistoCrm($richiesta, $corpo),
             'crm.acquisti.mostra' => $this->mostraCrm($richiesta, 'acquisti', $parametri[0]),
@@ -683,7 +691,7 @@ trait Crm
         }
 
         if ($cambiata) {
-            $colonna = in_array($tipo, ['persone', 'motivi', 'stati', 'esiti', 'mercati', 'elenchi', 'acquisti', 'rate', 'pagamenti', 'preventivi', 'scadenzeTipi', 'profili', 'indirizzi'], true) ? 'aggiornato_il' : 'aggiornata_il';
+            $colonna = in_array($tipo, ['persone', 'motivi', 'stati', 'esiti', 'mercati', 'prezzi', 'elenchi', 'acquisti', 'rate', 'pagamenti', 'preventivi', 'scadenzeTipi', 'profili', 'indirizzi'], true) ? 'aggiornato_il' : 'aggiornata_il';
             $riga[$colonna] = self::dopoCrm($riga[$colonna]);
             $this->crm[$tipo][$id] = $riga;
         }
@@ -4068,6 +4076,18 @@ trait Crm
             $this->contattoCollegabileCrm($campi['persona_id']);
         }
 
+        // Il mercato cambia verso un'altra valuta (M1.4d): chi lo cambia dice anche il valore, nella valuta nuova (o null per toglierlo); prima di scrivere.
+        $valutaDiPrima = ($riga['importo'] ?? null) === null ? null : ($riga['valuta'] ?? $this->valutaDelMercatoCrm($riga['workspace'], null));
+        $mercatoNuovo = array_key_exists('mercato_id', $campi) && $campi['mercato_id'] !== ($riga['mercato_id'] ?? null);
+
+        if ($mercatoNuovo && $valutaDiPrima !== null && ! array_key_exists('importo', $campi)) {
+            $ammessa = $this->valutaDelMercatoCrm($riga['workspace'], $campi['mercato_id']);
+
+            if ($ammessa !== $valutaDiPrima) {
+                throw $this->erroreCrm('valore', 'regole.valore_col_mercato', Regola::OBBLIGATORIO, ['valuta' => $ammessa]);
+            }
+        }
+
         $ora = self::adessoCrm();
         $prima = self::contributoCrm($riga);
         $dopo = $riga;
@@ -4091,9 +4111,16 @@ trait Crm
             }
         }
 
-        // La valuta segue il valore: scritta con lui, tolta con lui; un importo che non cambia non riscrive niente, nemmeno la valuta.
-        if (array_key_exists('importo', $campi) && $campi['importo'] !== ($riga['importo'] ?? null)) {
+        // La valuta segue il valore: scritta con lui, tolta con lui; con un `valore` nel corpo vale la valuta data, anche se l'importo non cambia (M1.4d).
+        if (array_key_exists('importo', $campi)) {
             $dopo['valuta'] = $campi['importo'] === null ? null : $campi['valuta'];
+        }
+
+        // La cronologia ricorda le due valute: `valore` entra nei cambi anche se è cambiata la sola valuta (mercato nuovo, cifra uguale).
+        $valutaDopo = ($dopo['importo'] ?? null) === null ? null : ($dopo['valuta'] ?? $this->valutaDelMercatoCrm($riga['workspace'], null));
+
+        if (isset($cambi['valore']) || $valutaDiPrima !== $valutaDopo) {
+            $cambi['valore'] = ['prima' => $riga['importo'] ?? null, 'dopo' => $dopo['importo'] ?? null, 'prima_valuta' => $valutaDiPrima, 'dopo_valuta' => $valutaDopo];
         }
 
         $stato = $campi['stato'] ?? $riga['stato'];
