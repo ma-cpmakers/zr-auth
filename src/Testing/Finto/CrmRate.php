@@ -233,7 +233,19 @@ trait CrmRate
                 'pagato_il' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
                 'metodo' => ['bail', 'required', 'string', Rule::in(self::CRM_RATE_METODI)],
                 'riferimento' => ['bail', 'sometimes', 'nullable', 'string', 'max:'.self::CRM_RATE_RIFERIMENTO, new SenzaCarattereNullo],
-            ]);
+            ] + $this->regoleDelRiferimentoEsternoCrm());
+            $riferimento = $campi['riferimento_esterno'] ?? null;
+            $impronta = $riferimento === null ? null : self::improntaCrm($corpo + ['rata_id' => $rata['id']]);
+
+            // Come il backoffice (#5357): prima di ogni altro controllo, un rinvio identico rende il pagamento com'è adesso (200, niente scritto, anche se la rata nel frattempo è pagata); uno diverso, o di un contatto anonimizzato, è 409.
+            if ($riferimento !== null && ($presente = $this->rinvioCrm($chi['workspace'], 'pagamento', $riferimento, (string) $impronta, function (string $risorsa) {
+                $persona = $this->crm['persone'][$this->crm['acquisti'][$this->crm['pagamenti'][$risorsa]['acquisto_id']]['persona_id']] ?? null;
+
+                return $persona !== null && $persona['anonimizzata_il'] === null;
+            }, 'pagamento_id')) !== null) {
+                return [200, ['data' => $this->vocePagamentoCrm($this->crm['pagamenti'][$presente])]];
+            }
+
             $this->controllaLaPersonaDelPagamentoCrm($this->crm['acquisti'][$rata['acquisto_id']]);
             $residuo = self::residuoRataCrm($rata);
 
@@ -266,6 +278,10 @@ trait CrmRate
                 'importo' => $importo, 'pagato_il' => $giorno, 'metodo' => $campi['metodo'], 'riferimento' => $campi['riferimento'] ?? null,
             ], $chi['persona']);
 
+            if ($riferimento !== null) {
+                $this->crm['riferimenti_esterni'][$this->chiaveRiferimentoCrm($chi['workspace'], 'pagamento', $riferimento)] = ['risorsa' => $pagamento['id'], 'impronta' => $impronta];
+            }
+
             return [201, ['data' => $this->vocePagamentoCrm($pagamento)], []];
         });
     }
@@ -284,6 +300,47 @@ trait CrmRate
         return $this->paginaCrm(
             $richiesta,
             "crm.rate.pagamenti.elenca:{$rata['id']}",
+            $righe,
+            fn (array $uno, array $altro) => [$altro['pagato_il'], $altro['id']] <=> [$uno['pagato_il'], $uno['id']],
+            fn (array $pagamento) => $this->vocePagamentoCrm($pagamento),
+        );
+    }
+
+    /**
+     * crm.pagamenti.elenca (PagamentiController::elenca, #5357 R13): i pagamenti del workspace, annullati compresi, dal più recente (`pagato_il`, poi `id`,
+     * decrescenti), a cursore. Filtri, tutti insieme: `rata_id`, `acquisto_id` e `riferimento_esterno` (`sistema:id`: sistema minuscolo, id com'è). L'id di
+     * un altro workspace non è un errore: l'elenco è vuoto. Il cursore è legato ai filtri: uno preso con altri non vale.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaTuttiIPagamentiCrm(Request $richiesta): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $query = $this->testi->validaQuery(self::query($richiesta), [
+            'rata_id' => ['bail', 'sometimes', 'string', 'ulid'],
+            'acquisto_id' => ['bail', 'sometimes', 'string', 'ulid'],
+            'riferimento_esterno' => ['bail', 'sometimes', 'string', 'regex:/^[a-z0-9_]{1,32}:[A-Za-z0-9._:-]{1,64}$/D'],
+        ]);
+        $rata = isset($query['rata_id']) ? strtolower($query['rata_id']) : null;
+        $acquisto = isset($query['acquisto_id']) ? strtolower($query['acquisto_id']) : null;
+        $riferimento = $query['riferimento_esterno'] ?? null;
+        $risorsa = null;
+
+        if ($riferimento !== null) {
+            [$sistema, $esterno] = explode(':', $riferimento, 2);
+            $risorsa = $this->crm['riferimenti_esterni'][$this->chiaveRiferimentoCrm($chi['workspace'], 'pagamento', ['sistema' => $sistema, 'id' => $esterno])]['risorsa'] ?? '';
+        }
+
+        $righe = array_values(array_filter(
+            $this->righeCrm('pagamenti', $chi['workspace']),
+            fn (array $pagamento) => ($rata === null || $pagamento['rata_id'] === $rata) && ($acquisto === null || $pagamento['acquisto_id'] === $acquisto)
+                && ($risorsa === null || $pagamento['id'] === $risorsa),
+        ));
+        $lista = 'crm.pagamenti.elenca:'.substr(hash('sha256', json_encode([$rata, $acquisto, $riferimento], JSON_THROW_ON_ERROR)), 0, 16);
+
+        return $this->paginaCrm(
+            $richiesta,
+            $lista,
             $righe,
             fn (array $uno, array $altro) => [$altro['pagato_il'], $altro['id']] <=> [$uno['pagato_il'], $uno['id']],
             fn (array $pagamento) => $this->vocePagamentoCrm($pagamento),
@@ -545,6 +602,7 @@ trait CrmRate
             'pagato_il' => $pagamento['pagato_il'],
             'metodo' => $pagamento['metodo'],
             'riferimento' => $pagamento['riferimento'],
+            'riferimento_esterno' => $this->riferimentoEsternoCrm('pagamento', $pagamento['id']),
             'origine' => $pagamento['origine'],
             'annullato_il' => $pagamento['annullato_il'] === null ? null : self::iso($pagamento['annullato_il']),
             'motivo_annullamento' => $pagamento['motivo_annullamento'],

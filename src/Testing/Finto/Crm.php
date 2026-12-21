@@ -101,8 +101,10 @@ trait Crm
         ['GET', '#^/v1/crm/rate/([^/]+)$#', 'crm.rate.mostra'],
         ['GET', '#^/v1/crm/rate/([^/]+)/pagamenti$#', 'crm.rate.pagamenti.elenca'],
         ['POST', '#^/v1/crm/rate/([^/]+)/pagamenti$#', 'crm.rate.pagamenti.crea'],
+        ['GET', '#^/v1/crm/pagamenti$#', 'crm.pagamenti.elenca'],
         ['GET', '#^/v1/crm/pagamenti/riepilogo$#', 'crm.pagamenti.riepilogo.mostra'],
         ['POST', '#^/v1/crm/pagamenti/([^/]+)/annullamento$#', 'crm.pagamenti.annullamento.crea'],
+        ['POST', '#^/v1/crm/abbonamenti/eventi$#', 'crm.abbonamenti.eventi.crea'],
         ['GET', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.elenca'],
         ['POST', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.crea'],
         ['PATCH', '#^/v1/crm/scadenze/tipi/([^/]+)$#', 'crm.scadenze.tipi.modifica'],
@@ -325,7 +327,7 @@ trait Crm
      *
      * @var array{organizzazioni: array<string, array<string, mixed>>, persone: array<string, array<string, mixed>>, trattative: array<string, array<string, mixed>>, pipeline: array<string, array<string, mixed>>, motivi: array<string, array<string, mixed>>, esiti: array<string, array<string, mixed>>, mercati: array<string, array<string, mixed>>, elenchi: array<string, array<string, mixed>>, catalogo: array<string, array<string, mixed>>, prezzi: array<string, array<string, mixed>>, acquisti: array<string, array<string, mixed>>, consumi: array<string, array<string, mixed>>, fasi: array<string, array<string, mixed>>, attivita: array<string, array<string, mixed>>, note: array<string, array<string, mixed>>, cambi: list<array<string, mixed>>, valute: array<string, string>, importazioni: array<string, array<string, mixed>>, valori: array<string, array<string, array<string, mixed>>>}
      */
-    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'mercati' => [], 'elenchi' => [], 'catalogo' => [], 'prezzi' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => []];
+    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'mercati' => [], 'elenchi' => [], 'catalogo' => [], 'prezzi' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => [], 'riferimenti_esterni' => [], 'abbonamenti_eventi' => []];
 
     /**
      * Esegue un metodo `crm.*`.
@@ -414,6 +416,7 @@ trait Crm
             'crm.acquisti.consumi.crea' => $this->creaConsumoCrm($richiesta, $corpo, $parametri[0]),
             'crm.acquisti.piano.crea' => $this->creaPianoCrm($richiesta, $corpo, $parametri[0]),
             'crm.rate.elenca' => $this->elencaRateCrm($richiesta),
+            'crm.pagamenti.elenca' => $this->elencaTuttiIPagamentiCrm($richiesta),
             'crm.pagamenti.riepilogo.mostra' => $this->riepilogoPagamentiCrm($richiesta),
             'crm.rate.riepilogo.mostra' => $this->riepilogoRateCrm($richiesta),
             'crm.fatture.crea' => $this->creaFatturaCrm($richiesta, $corpo),
@@ -432,6 +435,7 @@ trait Crm
             'crm.scadenze.elimina' => $this->eliminaScadenzaCrm($richiesta, $parametri[0]),
             'crm.scadenze.rinnovo.crea' => $this->rinnovaScadenzaCrm($richiesta, $corpo, $parametri[0]),
             'crm.scadenze.chiusura.crea' => $this->chiudiScadenzaCrm($richiesta, $corpo, $parametri[0]),
+            'crm.abbonamenti.eventi.crea' => $this->creaEventoAbbonamentoCrm($richiesta, $corpo),
             'crm.preventivi.elenca' => $this->elencaPreventiviCrm($richiesta),
             'crm.preventivi.crea' => $this->creaPreventivoCrm($richiesta, $corpo),
             'crm.preventivi.mostra' => $this->mostraCrm($richiesta, 'preventivi', $parametri[0]),
@@ -1282,7 +1286,11 @@ trait Crm
         $grezzi = Testi::pulisci($corpo);
         $regole = [
             'q' => ['nullable', 'string', 'max:100'],
-            ...($tipo === 'persone' ? ['email' => ['nullable', 'string', 'max:254']] : []),
+            ...($tipo === 'persone' ? ['email' => ['nullable', 'string', 'max:254'], 'telefono' => ['bail', 'nullable', 'string', 'max:32', function (string $campo, mixed $telefono, Closure $fail) {
+                if (self::cifreDelNumeroCrm((string) $telefono) === '') {
+                    $this->rifiutaCrm($fail, $campo, Regola::FORMATO, 'validation.regex', ['attribute' => 'telefono']);
+                }
+            }]] : []),
             'stato' => ['nullable', 'array', 'list', 'max:'.count($stati)],
             'stato.*' => ['bail', 'string', Rule::in($stati), function (string $campo, mixed $stato, Closure $fail) use ($grezzi) {
                 $prima = array_slice(array_values((array) ($grezzi['stato'] ?? [])), 0, (int) substr($campo, strlen('stato.')));
@@ -1313,6 +1321,15 @@ trait Crm
             'ordina_campo' => ['nullable', 'array'],
         ];
         $campi = $this->testi->validaCorpo($corpo, $regole);
+        $telefono = isset($campi['telefono']) ? self::cifreDelNumeroCrm((string) $campi['telefono']) : null;
+
+        // Con `telefono` la risposta è una sola pagina (#5357, R10): cursore, limite e totale non hanno senso, e non si tacciono.
+        foreach (['cursore' => isset($campi['cursore']), 'limite' => isset($campi['limite']), 'totale' => ($campi['totale'] ?? false) === true] as $campo => $mandato) {
+            if ($telefono !== null && $mandato) {
+                throw $this->erroreCrm($campo, 'regole.ricerca_per_telefono', Regola::CAMPO_VIETATO, ['attribute' => $campo]);
+            }
+        }
+
         $oggetto = self::CRM_OGGETTO_DELLA_LISTA[$tipo];
         $ordinaCampo = $this->ordinePerCampoCrm($chi['workspace'], $oggetto, $campi['ordina_campo'] ?? null, isset($campi['ordina']));
         $testo = fn (string $campo) => isset($campi[$campo]) && $campi[$campo] !== '' ? (string) $campi[$campo] : null;
@@ -1320,7 +1337,7 @@ trait Crm
         $filtri = match ($tipo) {
             'persone' => [
                 'stati' => self::vociCrm($campi['stato'] ?? []), 'responsabile' => self::idCrm($testo('responsabile_id')), 'archiviate' => $campi['archiviati'] ?? false,
-                'ricerca' => $ricerca, 'email' => $testo('email') === null ? null : mb_strtolower((string) $testo('email')),
+                'ricerca' => $ricerca, 'email' => $testo('email') === null ? null : mb_strtolower((string) $testo('email')), 'telefono' => $telefono,
                 'organizzazione' => self::idCrm($testo('organizzazione_id')), 'mercato' => self::idCrm($testo('mercato_id')), 'id' => [],
             ],
             'organizzazioni' => [
@@ -1337,7 +1354,7 @@ trait Crm
         $chiesta = [
             'ordina' => $ordinaCampo['ordine'] ?? $campi['ordina'] ?? (string) array_key_first(self::CRM_ORDINI[$tipo]),
             'ordina_campo' => $ordinaCampo,
-            'limite' => $campi['limite'] ?? self::LIMITE_PREDEFINITO,
+            'limite' => $telefono !== null ? self::LIMITE_MASSIMO : $campi['limite'] ?? self::LIMITE_PREDEFINITO,
             'totale' => $campi['totale'] ?? false,
             'cursore' => $campi['cursore'] ?? null,
             'filtri' => [...$filtri, ...($campi['filtri'] ?? []) === [] ? [] : ['per_campo' => $this->filtriPerCampoCrm($chi['workspace'], $oggetto, $campi['filtri'])]],
@@ -1348,6 +1365,35 @@ trait Crm
         }
 
         return $this->paginaFiltrataCrm($chi['workspace'], $tipo, $lista, $chiesta);
+    }
+
+    /** Le sole cifre di un numero: spazi, trattini, punti, parentesi, il `+` e ogni altro segno non contano. */
+    private static function cifreDelNumeroCrm(string $numero): string
+    {
+        return (string) preg_replace('/\D+/u', '', $numero);
+    }
+
+    /**
+     * Come un contatto risponde al numero cercato (#5357, R10): `true` se ha un telefono con le stesse cifre, `false` se ha solo le stesse ultime 9 cifre
+     * (con almeno 9 cifre cercate), `null` se non risponde.
+     *
+     * @param  array<string, mixed>  $riga
+     */
+    private static function telefonoDelContattoCrm(array $riga, string $cifre): ?bool
+    {
+        $coda = false;
+
+        foreach ($riga['telefoni'] as $telefono) {
+            $sue = self::cifreDelNumeroCrm((string) $telefono['numero']);
+
+            if ($sue === $cifre) {
+                return true;
+            }
+
+            $coda = $coda || (strlen($cifre) >= 9 && strlen($sue) >= 9 && substr($sue, -9) === substr($cifre, -9));
+        }
+
+        return $coda ? false : null;
     }
 
     /**
@@ -1374,6 +1420,23 @@ trait Crm
 
         $posizione = $chiesta['cursore'] === null ? null : $this->posizioneCrm($lista, $chiesta);
         usort($righe, self::ordineCrm($campo, $discendente));
+
+        // La ricerca per telefono (#5357, R10): gli esatti prima, poi chi ha solo le ultime 9 cifre, ognuno nell'ordine chiesto; una sola pagina, con `troncato` se i contatti sono di più.
+        $perTelefono = $tipo === 'persone' ? ($chiesta['filtri']['telefono'] ?? null) : null;
+
+        if ($perTelefono !== null) {
+            $esatti = array_values(array_filter($righe, fn (array $riga) => self::telefonoDelContattoCrm($riga, $perTelefono) === true));
+            $altri = array_values(array_filter($righe, fn (array $riga) => self::telefonoDelContattoCrm($riga, $perTelefono) === false));
+            $tutti = [...$esatti, ...$altri];
+            $pagina = array_slice($tutti, 0, $chiesta['limite']);
+            $corpo = [
+                'data' => array_map(fn (array $riga) => [...$this->vocePersona($riga, false, false, true), 'esatto' => self::telefonoDelContattoCrm($riga, $perTelefono) === true], $pagina),
+                'successivo' => null,
+                ...(count($tutti) > $chiesta['limite'] ? ['troncato' => true] : []),
+            ];
+
+            return [200, $corpo];
+        }
 
         if ($posizione !== null) {
             [$nullo, $valore, $id] = $posizione;
@@ -1507,6 +1570,7 @@ trait Crm
                 && array_filter($parole, fn (string $parola) => ! $contiene($riga['nome'], $parola) && ! $contiene($riga['cognome'], $parola)
                     && ! $contiene($riga['organizzazione_id'] === null ? null : ($this->crm['organizzazioni'][$riga['organizzazione_id']]['nome'] ?? null), $parola)) === []
                 && ($filtri['email'] === null || $this->personaConEmailCrm($workspace, $filtri['email']) === $riga['id'])
+                && (($filtri['telefono'] ?? null) === null || self::telefonoDelContattoCrm($riga, $filtri['telefono']) !== null)
                 && (! ($filtri['non_frequentante'] ?? false) || ! $this->haUnaLezioneCrm($riga['id'])),
             'organizzazioni' => array_filter($parole, fn (string $parola) => ! $contiene($riga['nome'], $parola)
                 && array_filter(self::formeDelTermineCrm($parola), fn (string $forma) => $contiene($riga['partita_iva'] ?? null, $forma) || $contiene($riga['dominio'] ?? null, $forma)) === []) === [],
@@ -2206,6 +2270,7 @@ trait Crm
             'organizzazione' => $azienda === null ? null : ['id' => $azienda['id'], 'nome' => $azienda['nome'], 'archiviata_il' => self::isoCrm($azienda['archiviata_il'])],
             'mercato_id' => $riga['mercato_id'] ?? null,
             'unito_in' => $this->unitoInCrm($riga['id']),
+            'riferimento_esterno' => $this->riferimentoEsternoCrm('persona', $riga['id']),
             'paga_per' => $this->chiPagaCrm($riga),
             'minorenne' => $this->minorenneDelContattoCrm($riga),
             'email' => $riga['email'],
@@ -2373,8 +2438,20 @@ trait Crm
         $chi = $this->conCrm($richiesta);
 
         return $this->conIdempotenza($richiesta, 'crm.persone.crea', $chi, $corpo, function () use ($chi, $corpo) {
-            $validati = $this->testi->validaCorpo($corpo, [...$this->regolePersona($chi['workspace']), ...$this->regoleDellAziendaNuovaCrm(), ...$this->regoleDeiValoriCrm($chi['workspace'], 'persona', true)]);
+            $validati = $this->testi->validaCorpo($corpo, [...$this->regolePersona($chi['workspace']), ...$this->regoleDellAziendaNuovaCrm(), ...$this->regoleDelRiferimentoEsternoCrm(), ...$this->regoleDeiValoriCrm($chi['workspace'], 'persona', true)]);
             $nuova = $validati['organizzazione_nuova'] ?? null;
+            $riferimento = $validati['riferimento_esterno'] ?? null;
+            $impronta = $riferimento === null ? null : self::improntaCrm($corpo);
+
+            // Come il backoffice (#5357): un rinvio identico rende il contatto com'è adesso (200, niente scritto), uno diverso o chiuso è 409.
+            if ($riferimento !== null && ($presente = $this->rinvioCrm($chi['workspace'], 'persona', $riferimento, $impronta, function (string $id) {
+                $persona = $this->crm['persone'][$id] ?? null;
+
+                return $persona !== null && $persona['archiviata_il'] === null && $persona['anonimizzata_il'] === null;
+            }, 'persona_id')) !== null) {
+                return [200, ['data' => $this->vocePersona($this->crm['persone'][$presente], true)]];
+            }
+
 
             if ($nuova !== null && ($validati['organizzazione_id'] ?? null) !== null) {
                 throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('regole.azienda_o_azienda_nuova'), 'regola' => Regola::CAMPO_VIETATO, 'pointer' => '#']]);
@@ -2403,6 +2480,11 @@ trait Crm
                 }
 
                 $id = $this->nascePersonaCrm($chi, $campi);
+
+                if ($riferimento !== null) {
+                    $this->crm['riferimenti_esterni'][$this->chiaveRiferimentoCrm($chi['workspace'], 'persona', $riferimento)] = ['risorsa' => $id, 'impronta' => $impronta];
+                }
+
                 $piano = $this->pianoDeiValoriCrm($chi['workspace'], 'persona', $id, $validati['campi'] ?? []);
                 $this->scriviIValoriCrm('persona', $id, $piano);
                 $this->seguiLeScadenzeDeiCampiCrm($chi['workspace'], $id, $chi['persona'], $piano);
@@ -2415,6 +2497,83 @@ trait Crm
 
             return [201, ['data' => $this->vocePersona($this->crm['persone'][$id], true)], ['Location' => "/v1/crm/persone/{$id}"]];
         });
+    }
+
+    /** @return array<string, mixed> le regole di `riferimento_esterno` (RiferimentiEsterni::regole): un campo in più o un valore fuori forma è 422 sul suo pointer */
+    private function regoleDelRiferimentoEsternoCrm(string $campo = 'riferimento_esterno'): array
+    {
+        return [
+            $campo => ['nullable', 'array', 'filled'],
+            $campo.'.sistema' => ['required_with:'.$campo, 'string', 'max:32', 'regex:/^[a-z0-9_]+$/'],
+            $campo.'.id' => ['required_with:'.$campo, 'string', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ];
+    }
+
+    /** L'impronta del corpo di una creazione, senza il riferimento e con le chiavi degli oggetti in ordine (RiferimentiEsterni::impronta, senza la chiave dell'app). */
+    private static function improntaCrm(array $corpo): string
+    {
+        unset($corpo['riferimento_esterno']);
+        $ordina = function (mixed $valore) use (&$ordina): mixed {
+            if (! is_array($valore)) {
+                return $valore;
+            }
+
+            $valore = array_map($ordina, $valore);
+
+            if (! array_is_list($valore)) {
+                ksort($valore);
+
+                return (object) $valore;
+            }
+
+            return $valore;
+        };
+
+        return hash('sha256', (string) json_encode($ordina($corpo), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION));
+    }
+
+    private function chiaveRiferimentoCrm(string $workspace, string $tipo, array $riferimento): string
+    {
+        return "{$workspace}|{$tipo}|{$riferimento['sistema']}|{$riferimento['id']}";
+    }
+
+    /** Il riferimento di una risorsa com'è reso: `{sistema, id}`, o null. */
+    private function riferimentoEsternoCrm(string $tipo, string $risorsa): ?array
+    {
+        foreach ($this->crm['riferimenti_esterni'] as $chiave => $riga) {
+            if ($riga['risorsa'] === $risorsa && explode('|', $chiave)[1] === $tipo) {
+                [, , $sistema, $id] = explode('|', $chiave, 4);
+
+                return ['sistema' => $sistema, 'id' => $id];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * L'id della risorsa se il riferimento è occupato dalla stessa creazione (rinvio), null se è libero; diverso o chiuso è 409
+     * (RiferimentiEsterni::rinvio). `$viva` dice se la risorsa c'è ancora; `$chiave` è il nome dell'id nel 409 (`persona_id`, `acquisto_id`, `pagamento_id`).
+     *
+     * @param  callable(string): bool  $viva
+     */
+    private function rinvioCrm(string $workspace, string $tipo, array $riferimento, string $impronta, callable $viva, string $chiave): ?string
+    {
+        $riga = $this->crm['riferimenti_esterni'][$this->chiaveRiferimentoCrm($workspace, $tipo, $riferimento)] ?? null;
+
+        if ($riga === null) {
+            return null;
+        }
+
+        if ($riga['impronta'] === null || ! $viva($riga['risorsa'])) {
+            throw new Problema('riferimento_esterno_chiuso');
+        }
+
+        if (! hash_equals($riga['impronta'], $impronta)) {
+            throw new Problema('riferimento_esterno_diverso', estensioni: [$chiave => $riga['risorsa']]);
+        }
+
+        return $riga['risorsa'];
     }
 
     /** @return array<string, mixed> le regole di `organizzazione_nuova` (Persone::regoleDellAziendaNuova) */

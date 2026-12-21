@@ -504,4 +504,5 @@ return [
     'tema_contrasto' => 'The theme is hard to read: the contrast between background and main colour is :rapporto and the minimum is :minimo.',
     'tema_colori_su_tema_pronto' => 'Colours belong to a custom theme: a ready-made theme does not carry them. Remove sfondo and principale, or send the name personalizzato.',
     'sessione_dei_luoghi' => 'This session is not open: it is closed, it has expired (it lasts 30 minutes) or it is not yours. Generate a new ULID and start again from the suggestions.',
+    'ricerca_per_telefono' => 'A search by phone gives a single page of at most 100 contacts: the :attribute field is not sent.',
 ];
