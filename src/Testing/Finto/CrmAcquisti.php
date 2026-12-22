@@ -65,7 +65,7 @@ trait CrmAcquisti
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
 
         return $this->conIdempotenza($richiesta, 'crm.acquisti.crea', $chi, $corpo, function () use ($chi, $corpo) {
-            $campi = $this->testi->validaCorpo($corpo, $this->regoleDellAcquistoCrm($chi['workspace'], $corpo) + $this->regoleDelRiferimentoEsternoCrm() + $this->regoleDelRiferimentoEsternoCrm('abbonamento_esterno'));
+            $campi = $this->testi->validaCorpo($corpo, $this->regoleDellAcquistoCrm($chi['workspace'], $corpo) + $this->regoleDellImpostaCrm($this->valutaDellAcquistoCrm($chi['workspace'], $corpo)) + $this->regoleDelRiferimentoEsternoCrm() + $this->regoleDelRiferimentoEsternoCrm('abbonamento_esterno'));
             $riferimento = $campi['riferimento_esterno'] ?? null;
             $impronta = $riferimento === null ? null : self::improntaCrm($corpo);
 
@@ -112,6 +112,7 @@ trait CrmAcquisti
                 'acquistato_il' => $giorno, 'inizio_il' => $inizio, 'pagato_importo' => (int) ($campi['pagato']['importo'] ?? 0), 'metodo_pagamento' => $campi['metodo_pagamento'],
                 'documento' => $campi['documento'] ?? 'da_fare',
                 'abbonamento_sistema' => $campi['abbonamento_esterno']['sistema'] ?? null, 'abbonamento_id' => $campi['abbonamento_esterno']['id'] ?? null,
+                'imposta_importo' => $campi['imposta']['importo'] ?? null, 'imposta_valuta' => isset($campi['imposta']) ? $campi['imposta']['valuta'] : null,
                 'valido_fino_al' => $voce['validita_mesi'] === null ? null : self::dopoMesiAcquistoCrm($inizio, $voce['validita_mesi']),
                 'rinnovo_il' => $voce['rinnovo'] === null ? null : self::dopoMesiAcquistoCrm($inizio, self::CRM_ACQUISTI_MESI_DEL_RINNOVO[$voce['rinnovo']]),
                 'crediti_totali' => $voce['tipo'] === 'pacchetto' ? $voce['unita_incluse'] : null, 'crediti_usati' => 0, 'crediti_prenotati' => 0,
@@ -172,8 +173,13 @@ trait CrmAcquisti
         $campi = $this->modificaCrm($corpo, [
             'documento' => ['bail', 'filled', 'string', Rule::in(self::CRM_ACQUISTI_DOCUMENTI)],
             'inizio_il' => ['bail', 'filled', 'string', 'date_format:Y-m-d'],
-        ] + array_fill_keys($vietati, ['missing']));
+        ] + $this->regoleDellImpostaCrm($this->valutaDellaRiga($riga)) + array_fill_keys($vietati, ['missing']));
         $nuovi = isset($campi['documento']) ? ['documento' => $campi['documento']] : [];
+
+        // L'imposta (#5462): `null` la toglie, un valore la scrive.
+        if (array_key_exists('imposta', $campi)) {
+            $nuovi += ['imposta_importo' => $campi['imposta']['importo'] ?? null, 'imposta_valuta' => $campi['imposta'] === null ? null : $campi['imposta']['valuta']];
+        }
 
         if (isset($campi['inizio_il']) && $campi['inizio_il'] !== ($riga['inizio_il'] ?? $riga['acquistato_il'])) {
             $inizio = (string) $campi['inizio_il'];
@@ -416,6 +422,7 @@ trait CrmAcquisti
             'acquistato_il' => $riga['acquistato_il'],
             'inizio_il' => $riga['inizio_il'] ?? $riga['acquistato_il'],
             'pagato' => ['importo' => $riga['pagato_importo'], 'valuta' => $valuta],
+            'imposta' => ($riga['imposta_importo'] ?? null) === null ? null : ['importo' => $riga['imposta_importo'], 'valuta' => $riga['imposta_valuta']],
             'metodo_pagamento' => $riga['metodo_pagamento'],
             'documento' => $riga['documento'],
             'fattura' => $this->voceFatturaCrm('acquisto_id', $riga['id']),
@@ -472,6 +479,29 @@ trait CrmAcquisti
         }
 
         return $this->valutaCrm($workspace);
+    }
+
+    /**
+     * L'imposta pagata dal cliente (#5462): `{importo, valuta}` facoltativa, nella valuta dell'acquisto (la stessa del `prezzo` e del `pagato`); `null` è «non la sappiamo» (alla nascita come
+     * assente, nella modifica la toglie); un oggetto vuoto o a metà è 422.
+     *
+     * @return array<string, mixed>
+     */
+    private function regoleDellImpostaCrm(string $valutaDellAcquisto): array
+    {
+        return [
+            'imposta' => ['bail', 'sometimes', 'nullable', 'array', function (string $campo, mixed $imposta, Closure $fail) {
+                if ($imposta === []) {
+                    $this->rifiutaCrm($fail, $campo, Regola::OBBLIGATORIO, 'validation.required', ['attribute' => $campo]);
+                }
+            }],
+            'imposta.importo' => ['bail', 'required_with:imposta', 'integer:strict', 'between:0,'.self::CRM_ACQUISTI_IMPORTO],
+            'imposta.valuta' => ['bail', 'required_with:imposta', 'string', function (string $campo, mixed $valuta, Closure $fail) use ($valutaDellAcquisto) {
+                if ($valuta !== $valutaDellAcquisto) {
+                    $this->rifiutaCrm($fail, $campo, Regola::VALORE_NON_AMMESSO, 'regole.valuta_dell_acquisto', ['valuta' => $valutaDellAcquisto]);
+                }
+            }],
+        ];
     }
 
     /**
