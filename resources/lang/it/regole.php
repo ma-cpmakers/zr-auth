@@ -169,6 +169,8 @@ return [
     'rate_con_pagato' => 'Con le rate il pagato non si dà alla creazione: i pagamenti si registrano dopo sulle rate, uno per chiamata.',
     'pagamento_oltre_il_residuo' => "L'importo supera quello che resta da incassare su questa rata.",
     'pagamento_data_futura' => 'La data del pagamento non può essere dopo oggi.',
+    'rimborso_oltre_l_incassato' => "L'importo supera quello che resta da rimborsare su questo pagamento.",
+    'rimborso_data_futura' => 'La data del rimborso non può essere dopo oggi.',
     'preventivo_senza_intestatario' => 'Un preventivo è per un contatto, per un\'azienda o per tutti e due: dai almeno uno dei due.',
     'preventivo_contatto_archiviato' => 'Il contatto è archiviato: ripristinalo prima di fargli un preventivo.',
     'preventivo_voce_non_attiva' => 'La voce del catalogo non è attiva: un preventivo si fa solo con voci attive.',
