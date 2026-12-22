@@ -93,6 +93,87 @@ trait CrmPreventivi
         return $risposta;
     }
 
+    /**
+     * crm.preventivi.ricerca.crea (PreventiviController::ricerca, #4812): `crm.preventivi.elenca` col termine nel corpo. Nessuna risorsa nasce:
+     * 200 con la stessa pagina (preventivi interi), senza `Location`. Il corpo è un oggetto con campi tutti facoltativi (`{}` cerca tutti); un
+     * `null` vale come un campo assente; un campo estraneo, uno stato ripetuto o un cursore di un altro metodo, ordine o filtri è 422 sul suo
+     * pointer. `q` (al più 100 caratteri) cerca, senza distinguere le maiuscole, nel numero (`P-2026-001` esatto, `P-2026` tutto l'anno) e nel nome
+     * e cognome del contatto o nel nome dell'azienda a cui il preventivo è intestato; con più parole ogni parola deve trovare qualcosa. Un `q` vuoto
+     * o di soli spazi non filtra. Il cursore è di questo metodo e porta l'impronta dei filtri, `q` compreso, senza portarlo.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function ricercaPreventiviCrm(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conCrm($richiesta);
+        $grezzi = Testi::pulisci($corpo);
+        $campi = $this->testi->validaCorpo($corpo, [
+            'q' => ['nullable', 'string', 'max:100'],
+            'persona_id' => ['nullable', 'string', 'max:64'],
+            'organizzazione_id' => ['nullable', 'string', 'max:64'],
+            'trattativa_id' => ['nullable', 'string', 'max:64'],
+            'numero' => ['bail', 'nullable', 'string', 'regex:/^P-\d{4}-(\d{3}|[1-9]\d{3,})(\/([2-9]|[1-9]\d+))?$/'],
+            'stato' => ['nullable', 'array', 'list', 'max:'.count(self::CRM_PREVENTIVI_STATI)],
+            'stato.*' => ['bail', 'string', Rule::in(self::CRM_PREVENTIVI_STATI), function (string $campo, mixed $stato, Closure $fail) use ($grezzi) {
+                $prima = array_slice(array_values((array) ($grezzi['stato'] ?? [])), 0, (int) substr($campo, strlen('stato.')));
+
+                if (in_array($stato, $prima, true)) {
+                    $this->rifiutaCrm($fail, $campo, Regola::DUPLICATO, 'validation.distinct', ['attribute' => 'stato']);
+                }
+            }],
+            'inviato_dal' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
+            'inviato_al' => ['bail', 'nullable', 'string', 'date_format:Y-m-d', ...(isset($grezzi['inviato_dal']) ? ['after_or_equal:inviato_dal'] : [])],
+            'fuso' => ['bail', 'nullable', 'string', 'timezone:all'],
+            'ordina' => ['bail', 'nullable', 'string', Rule::in(self::CRM_PREVENTIVI_ORDINI)],
+            'limite' => ['nullable', 'integer:strict', 'between:1,'.self::CRM_PREVENTIVI_PAGINA_MASSIMA],
+            'cursore' => ['nullable', 'string'],
+            'totale' => ['nullable', 'boolean:strict'],
+        ]);
+        $id = fn (string $campo) => isset($campi[$campo]) ? strtolower((string) $campi[$campo]) : null;
+        [$persona, $organizzazione, $trattativa] = [$id('persona_id'), $id('organizzazione_id'), $id('trattativa_id')];
+        $stati = array_values($campi['stato'] ?? []);
+        $numero = $campi['numero'] ?? null;
+        $ordina = (string) ($campi['ordina'] ?? self::CRM_PREVENTIVI_ORDINI[0]);
+        $parole = preg_split('/\s+/u', mb_strtolower(trim((string) ($campi['q'] ?? ''))), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $periodo = ['inviato_dal' => $campi['inviato_dal'] ?? null, 'inviato_al' => $campi['inviato_al'] ?? null, 'fuso' => $campi['fuso'] ?? null];
+        $contiene = fn (mixed $testo, string $parola) => is_string($testo) && str_contains(mb_strtolower($testo), $parola);
+        $trova = function (array $riga, string $parola) use ($contiene): bool {
+            $numeroDelPreventivo = mb_strtolower(self::numeroPreventivoCrm($riga));
+            $contatto = $riga['persona_id'] === null ? null : ($this->crm['persone'][$riga['persona_id']] ?? null);
+            $azienda = $riga['organizzazione_id'] === null ? null : ($this->crm['organizzazioni'][$riga['organizzazione_id']] ?? null);
+
+            return $numeroDelPreventivo === $parola || (preg_match('/^p-\d{4}$/', $parola) === 1 && str_starts_with($numeroDelPreventivo, $parola.'-'))
+                || $contiene($contatto['nome'] ?? null, $parola) || $contiene($contatto['cognome'] ?? null, $parola) || $contiene($azienda['nome'] ?? null, $parola);
+        };
+        $righe = array_values(array_filter(
+            $this->righeCrm('preventivi', $chi['workspace']),
+            fn (array $riga) => ($persona === null || $riga['persona_id'] === $persona) && ($organizzazione === null || $riga['organizzazione_id'] === $organizzazione)
+                && ($trattativa === null || $riga['trattativa_id'] === $trattativa) && ($stati === [] || in_array(self::statoDelPreventivoCrm($riga), $stati, true))
+                && ($numero === null || self::numeroPreventivoCrm($riga) === $numero) && self::inviatoNelPeriodoCrm($riga, $periodo)
+                && array_filter($parole, fn (string $parola) => ! $trova($riga, $parola)) === [],
+        ));
+        $verso = str_starts_with($ordina, '-') ? -1 : 1;
+        // L'impronta dei filtri: un HMAC in un backoffice vero, qui un hash; `q` ci entra e non esce mai nel cursore.
+        $lista = 'crm.preventivi.ricerca:'.substr(hash('sha256', json_encode([$ordina, $persona, $organizzazione, $trattativa, $stati, $numero, $periodo, $parole], JSON_THROW_ON_ERROR)), 0, 16);
+
+        if (isset($campi['cursore']) && $this->leggiCursore($lista, 'id', $campi['cursore']) === null) {
+            throw $this->erroreCrm('cursore', 'regole.cursore', Regola::FORMATO, ['attribute' => 'cursore']);
+        }
+
+        $ordine = fn (array $una, array $altra): int => $verso * ([self::iso($una['creato_il']), $una['id']] <=> [self::iso($altra['creato_il']), $altra['id']]);
+        $risposta = $this->tagliaPaginaCrm($lista, $righe, $ordine, fn (array $riga) => $this->vocePreventivoCrm($riga), (int) ($campi['limite'] ?? self::CRM_PREVENTIVI_PAGINA_MASSIMA), $campi['cursore'] ?? null);
+
+        if (($campi['totale'] ?? false) === true) {
+            $risposta[1]['totale'] = min(count($righe), self::CRM_RATE_TETTO_DEL_TOTALE);
+
+            if (count($righe) > self::CRM_RATE_TETTO_DEL_TOTALE) {
+                $risposta[1]['totale_almeno'] = true;
+            }
+        }
+
+        return $risposta;
+    }
+
     /** Le regole di `inviato_dal`, `inviato_al` e `fuso` (PeriodoNelFuso del backoffice), per l'elenco e l'esportazione. */
     private static function regoleDelPeriodoDiInvioCrm(array $query): array
     {
