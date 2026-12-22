@@ -33,6 +33,8 @@ trait CrmRate
 
     private const CRM_RATE_MOTIVO = 500;
 
+    private const CRM_RIMBORSI_TIPI = ['rimborso', 'contestazione'];
+
     private const CRM_RATE_METODI = ['carta', 'contanti', 'bonifico', 'satispay', 'paypal', 'altro'];
 
     private const CRM_RATE_TETTO_DEL_TOTALE = 10000;
@@ -368,6 +370,89 @@ trait CrmRate
         $this->ricalcolaLaRataCrm($pagamento['rata_id']);
 
         return [200, ['data' => $this->vocePagamentoCrm($this->crm['pagamenti'][$pagamento['id']])]];
+    }
+
+    /**
+     * crm.pagamenti.rimborsi.crea (RimborsiController::crea, #5461): 201 col solo rimborso, senza `Location`. `importo` è un intero nudo nella valuta
+     * della vendita (la risposta lo rende `{importo, valuta}`), `data` non è nel futuro, `tipo` è `rimborso` o `contestazione`, `riferimento_esterno`
+     * facoltativo (il finto non ha chiavi di servizio). Il rinvio identico è 200 senza scrivere, prima di ogni altro controllo; un contenuto diverso 409
+     * `riferimento_esterno_diverso` col `rimborso_id`; un contatto anonimizzato 409; un pagamento annullato 409 `pagamento_annullato`; oltre l'incassato
+     * che resta da rimborsare 422 sul pointer `#/importo` col `residuo`.
+     *
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaRimborsoCrm(Request $richiesta, array $corpo, string $id): array
+    {
+        $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
+        $pagamento = $this->rigaCrm('pagamenti', $chi['workspace'], $id);
+
+        return $this->conIdempotenza($richiesta, 'crm.pagamenti.rimborsi.crea', $chi, $corpo, function () use ($chi, $corpo, $pagamento) {
+            $campi = $this->testi->validaCorpo($corpo, [
+                'importo' => ['bail', 'required', 'integer:strict', 'between:1,'.self::CRM_ACQUISTI_IMPORTO],
+                'data' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
+                'tipo' => ['bail', 'required', 'string', Rule::in(self::CRM_RIMBORSI_TIPI)],
+            ] + $this->regoleDelRiferimentoEsternoCrm());
+            $riferimento = $campi['riferimento_esterno'] ?? null;
+            $impronta = $riferimento === null ? null : self::improntaCrm($corpo + ['pagamento_id' => $pagamento['id']]);
+
+            if ($riferimento !== null && ($presente = $this->rinvioCrm($chi['workspace'], 'rimborso', $riferimento, (string) $impronta, function (string $risorsa) {
+                $persona = $this->crm['persone'][$this->crm['acquisti'][$this->crm['pagamenti'][$this->crm['rimborsi'][$risorsa]['pagamento_id']]['acquisto_id']]['persona_id']] ?? null;
+
+                return $persona !== null && $persona['anonimizzata_il'] === null;
+            }, 'rimborso_id')) !== null) {
+                return [200, ['data' => $this->voceRimborsoCrm($this->crm['rimborsi'][$presente])]];
+            }
+
+            $this->controllaLaPersonaDelPagamentoCrm($this->crm['acquisti'][$pagamento['acquisto_id']]);
+
+            if ($pagamento['annullato_il'] !== null) {
+                throw new Problema('pagamento_annullato');
+            }
+
+            $residuo = $pagamento['importo'] - array_sum(array_column(array_filter($this->crm['rimborsi'], fn (array $rimborso) => $rimborso['pagamento_id'] === $pagamento['id']), 'importo'));
+            $importo = (int) $campi['importo'];
+            $errori = [];
+
+            if ($importo > $residuo) {
+                $errori[] = ['detail' => $this->testi->testo('regole.rimborso_oltre_l_incassato'), 'regola' => Regola::OLTRE_IL_RESIDUO, 'pointer' => '#/importo'];
+            }
+
+            if ((string) $campi['data'] > self::oggiAcquistoCrm()) {
+                $errori[] = ['detail' => $this->testi->testo('regole.rimborso_data_futura'), 'regola' => Regola::FUORI_INTERVALLO, 'pointer' => '#/data'];
+            }
+
+            if ($errori !== []) {
+                throw new Problema('dati_non_validi', $errori, estensioni: $importo > $residuo ? ['residuo' => $residuo] : []);
+            }
+
+            $nuovo = self::id();
+            $rimborso = $this->crm['rimborsi'][$nuovo] = [
+                'id' => $nuovo, 'workspace' => $chi['workspace'], 'pagamento_id' => $pagamento['id'], 'importo' => $importo, 'data' => (string) $campi['data'],
+                'tipo' => (string) $campi['tipo'], 'creato_da' => $chi['persona'], 'creato_il' => self::adessoCrm(),
+            ];
+
+            if ($riferimento !== null) {
+                $this->crm['riferimenti_esterni'][$this->chiaveRiferimentoCrm($chi['workspace'], 'rimborso', $riferimento)] = ['risorsa' => $nuovo, 'impronta' => $impronta];
+            }
+
+            return [201, ['data' => $this->voceRimborsoCrm($rimborso)], []];
+        });
+    }
+
+    /** Lo schema Rimborso (Forme::rimborso): le chiavi esatte, senza `creato_da`. */
+    private function voceRimborsoCrm(array $rimborso): array
+    {
+        $acquisto = $this->crm['acquisti'][$this->crm['pagamenti'][$rimborso['pagamento_id']]['acquisto_id']];
+
+        return [
+            'id' => $rimborso['id'],
+            'pagamento_id' => $rimborso['pagamento_id'],
+            'importo' => ['importo' => $rimborso['importo'], 'valuta' => $this->valutaDellaRiga($acquisto)],
+            'data' => $rimborso['data'],
+            'tipo' => $rimborso['tipo'],
+            'riferimento_esterno' => $this->riferimentoEsternoCrm('rimborso', $rimborso['id']),
+            'creato_il' => self::iso($rimborso['creato_il']),
+        ];
     }
 
     /**

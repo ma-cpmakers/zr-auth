@@ -168,6 +168,8 @@ return [
     'rate_con_pagato' => 'Con cuotas el pagado no se da al crear: los pagos se registran después en las cuotas, uno por llamada.',
     'pagamento_oltre_il_residuo' => 'El importe supera lo que queda por cobrar de esta cuota.',
     'pagamento_data_futura' => 'La fecha del pago no puede ser posterior a hoy.',
+    'rimborso_oltre_l_incassato' => 'El importe supera lo que queda por reembolsar de este pago.',
+    'rimborso_data_futura' => 'La fecha del reembolso no puede ser posterior a hoy.',
     'preventivo_senza_intestatario' => 'Un presupuesto es para un contacto, una empresa o ambos: da al menos uno de los dos.',
     'preventivo_contatto_archiviato' => 'El contacto está archivado: restáuralo antes de hacerle un presupuesto.',
     'preventivo_voce_non_attiva' => 'La entrada del catálogo no está activa: un presupuesto se hace solo con entradas activas.',

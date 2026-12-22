@@ -168,6 +168,8 @@ return [
     'rate_con_pagato' => 'With installments the paid amount is not given when creating: payments are recorded afterwards on the installments, one per call.',
     'pagamento_oltre_il_residuo' => 'The amount is more than what is left to collect on this installment.',
     'pagamento_data_futura' => 'The payment date cannot be after today.',
+    'rimborso_oltre_l_incassato' => 'The amount is more than what is left to refund on this payment.',
+    'rimborso_data_futura' => 'The refund date cannot be after today.',
     'preventivo_senza_intestatario' => 'A quote is for a contact, a company or both: give at least one of them.',
     'preventivo_contatto_archiviato' => 'The contact is archived: restore it before making a quote for them.',
     'preventivo_voce_non_attiva' => 'The catalogue entry is not active: a quote is made only with active entries.',
