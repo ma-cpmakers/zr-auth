@@ -4825,7 +4825,7 @@ trait Crm
     {
         return [
             'id' => $riga['id'], 'persona_id' => $riga['persona_id'], 'organizzazione_id' => $riga['organizzazione_id'], 'trattativa_id' => $riga['trattativa_id'],
-            'testo' => $riga['testo'], 'creata_da' => $riga['creata_da'], 'creata_il' => self::iso($riga['creata_il']), 'aggiornata_il' => self::iso($riga['aggiornata_il']),
+            'testo' => $riga['testo'], 'creata_da' => $riga['creata_da'], 'autore_chiave' => null, 'creata_il' => self::iso($riga['creata_il']), 'aggiornata_il' => self::iso($riga['aggiornata_il']),
         ];
     }
 
