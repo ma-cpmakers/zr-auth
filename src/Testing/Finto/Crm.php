@@ -105,6 +105,7 @@ trait Crm
         ['GET', '#^/v1/crm/pagamenti$#', 'crm.pagamenti.elenca'],
         ['GET', '#^/v1/crm/pagamenti/riepilogo$#', 'crm.pagamenti.riepilogo.mostra'],
         ['POST', '#^/v1/crm/pagamenti/([^/]+)/annullamento$#', 'crm.pagamenti.annullamento.crea'],
+        ['POST', '#^/v1/crm/pagamenti/([^/]+)/rimborsi$#', 'crm.pagamenti.rimborsi.crea'],
         ['POST', '#^/v1/crm/abbonamenti/eventi$#', 'crm.abbonamenti.eventi.crea'],
         ['GET', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.elenca'],
         ['POST', '#^/v1/crm/scadenze/tipi$#', 'crm.scadenze.tipi.crea'],
@@ -329,7 +330,7 @@ trait Crm
      *
      * @var array{organizzazioni: array<string, array<string, mixed>>, persone: array<string, array<string, mixed>>, trattative: array<string, array<string, mixed>>, pipeline: array<string, array<string, mixed>>, motivi: array<string, array<string, mixed>>, esiti: array<string, array<string, mixed>>, mercati: array<string, array<string, mixed>>, elenchi: array<string, array<string, mixed>>, catalogo: array<string, array<string, mixed>>, prezzi: array<string, array<string, mixed>>, acquisti: array<string, array<string, mixed>>, consumi: array<string, array<string, mixed>>, fasi: array<string, array<string, mixed>>, attivita: array<string, array<string, mixed>>, note: array<string, array<string, mixed>>, cambi: list<array<string, mixed>>, valute: array<string, string>, importazioni: array<string, array<string, mixed>>, valori: array<string, array<string, array<string, mixed>>>}
      */
-    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'mercati' => [], 'elenchi' => [], 'catalogo' => [], 'prezzi' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => [], 'riferimenti_esterni' => [], 'abbonamenti_eventi' => []];
+    private array $crm = ['organizzazioni' => [], 'persone' => [], 'trattative' => [], 'pipeline' => [], 'motivi' => [], 'stati' => [], 'esiti' => [], 'mercati' => [], 'elenchi' => [], 'catalogo' => [], 'prezzi' => [], 'acquisti' => [], 'consumi' => [], 'rate' => [], 'pagamenti' => [], 'preventivi' => [], 'scadenzeTipi' => [], 'scadenze' => [], 'unioni' => [], 'indirizzi' => [], 'profili' => [], 'fasi' => [], 'attivita' => [], 'note' => [], 'documenti' => [], 'link_documenti' => [], 'cambi' => [], 'valute' => [], 'importazioni' => [], 'valori' => [], 'fatturazione' => [], 'fatturazione_stati' => [], 'fatture' => [], 'riferimenti_esterni' => [], 'abbonamenti_eventi' => [], 'rimborsi' => []];
 
     /**
      * Esegue un metodo `crm.*`.
@@ -467,6 +468,7 @@ trait Crm
             'crm.documenti.pdf.mostra' => $this->mostraPdfDocumentoCrm($richiesta, $parametri[0]),
             'crm.rate.pagamenti.crea' => $this->creaPagamentoCrm($richiesta, $corpo, $parametri[0]),
             'crm.pagamenti.annullamento.crea' => $this->annullaPagamentoCrm($richiesta, $corpo, $parametri[0]),
+            'crm.pagamenti.rimborsi.crea' => $this->creaRimborsoCrm($richiesta, $corpo, $parametri[0]),
             'crm.sezioni.elenca' => $this->elencaSezioniCrm($richiesta),
             'crm.sezioni.crea' => $this->creaSezioneCrm($richiesta, $corpo),
             'crm.sezioni.modifica' => $this->modificaSezioneCrm($richiesta, $corpo, $parametri[0]),
@@ -1746,12 +1748,12 @@ trait Crm
             if ($tipo === 'persone' && $cambio['tipo_risorsa'] === 'trattative') {
                 return [
                     'id' => $cambio['id'], 'tipo' => $cambio['tipo'] === 'creata' ? 'trattativa.creata' : 'trattativa.'.self::esitoCrm($cambio),
-                    'autore_id' => $cambio['autore_id'], 'istante' => self::iso($cambio['istante']), 'campi' => [], 'importazione_id' => null,
+                    'autore_id' => $cambio['autore_id'], 'autore_chiave' => null, 'istante' => self::iso($cambio['istante']), 'campi' => [], 'importazione_id' => null,
                     'attivita_id' => null, 'scadenza_id' => null, 'altra_persona_id' => null, 'unione_id' => null, 'trattativa_id' => $cambio['risorsa'],
                 ];
             }
 
-            $voce = ['id' => $cambio['id'], 'tipo' => $cambio['tipo'], 'autore_id' => $cambio['autore_id'], 'istante' => self::iso($cambio['istante']), 'campi' => $cambio['campi']];
+            $voce = ['id' => $cambio['id'], 'tipo' => $cambio['tipo'], 'autore_id' => $cambio['autore_id'], 'autore_chiave' => null, 'istante' => self::iso($cambio['istante']), 'campi' => $cambio['campi']];
 
             // TrattativeController::cronologiaElenca (#1964): le righe di `fase_id` portano il nome della fase, anche tolta; null se non è di questo workspace.
             if ($tipo === 'trattative') {
@@ -4825,7 +4827,7 @@ trait Crm
     {
         return [
             'id' => $riga['id'], 'persona_id' => $riga['persona_id'], 'organizzazione_id' => $riga['organizzazione_id'], 'trattativa_id' => $riga['trattativa_id'],
-            'testo' => $riga['testo'], 'creata_da' => $riga['creata_da'], 'creata_il' => self::iso($riga['creata_il']), 'aggiornata_il' => self::iso($riga['aggiornata_il']),
+            'testo' => $riga['testo'], 'creata_da' => $riga['creata_da'], 'autore_chiave' => null, 'creata_il' => self::iso($riga['creata_il']), 'aggiornata_il' => self::iso($riga['aggiornata_il']),
         ];
     }
 
