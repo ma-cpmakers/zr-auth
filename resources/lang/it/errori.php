@@ -404,6 +404,7 @@ return [
             'opzioni_totali_per_campo' => 'Questo campo ha già il massimo di :tetto opzioni, contando anche quelle archiviate. Non se ne possono aggiungere altre.',
             'stati_per_oggetto' => 'Questo oggetto ha già il massimo di :tetto stati, contando anche quelli archiviati. Non se ne possono creare altri.',
             'mercati_per_workspace' => 'Il workspace ha già il massimo di :tetto mercati vivi. Archivia un mercato e ripeti.',
+            'prezzi_archiviati_per_voce' => 'Una voce ha già il massimo di :tetto prezzi nei mercati archiviati. Togli un prezzo e ripeti.',
             'sezioni_per_oggetto' => 'Questo oggetto ha già il massimo di :tetto sezioni. Elimina una sezione e ripeti.',
             'voci_catalogo_per_workspace' => 'Il catalogo del workspace ha già il massimo di :tetto voci, contando anche quelle archiviate. Non se ne possono creare altre.',
             'esiti_per_tipo' => 'Questo tipo di attività ha già il massimo di :tetto esiti, contando anche quelli archiviati. Non se ne possono creare altri.',
