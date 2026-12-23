@@ -20,6 +20,7 @@ use Random\Randomizer;
 use SensitiveParameter;
 use stdClass;
 use Zeiras\Auth\Eventi\Firma;
+use Zeiras\Auth\Testing\Finto\AiBoard;
 use Zeiras\Auth\Testing\Finto\BookingsPrenotazioni;
 use Zeiras\Auth\Testing\Finto\Crm;
 use Zeiras\Auth\Testing\Finto\Flow;
@@ -103,6 +104,7 @@ use Zeiras\Auth\Testing\Finto\UscitaAzienda;
  */
 final class BackofficeFinto
 {
+    use AiBoard;
     use BoardFunzioni;
     use BoardPadri;
     use BoardRuoliEpiche;
@@ -787,6 +789,9 @@ final class BackofficeFinto
         ['GET', '#^/v1/flow/membri/([^/]+)/uscita$#', 'flow.membri.uscita.mostra'],
         ['GET', '#^/v1/flow/futuro$#', 'flow.futuro.mostra'],
         ['GET', '#^/v1/flow/futuro/calendario$#', 'flow.futuro.calendario.elenca'],
+        ['GET', '#^/v1/aiboard/projects$#', 'aiboard.projects.elenca'],
+        ['POST', '#^/v1/aiboard/projects$#', 'aiboard.projects.crea'],
+        ['GET', '#^/v1/aiboard/projects/([^/]+)$#', 'aiboard.projects.mostra'],
         ['GET', '#^/v1/io/fornitori$#', 'io.fornitori.elenca'],
         ['GET', '#^/v1/io/fornitori/nascosti$#', 'io.fornitori.nascosti.elenca'],
         ['POST', '#^/v1/io/fornitori/nascosti$#', 'io.fornitori.nascosti.crea'],
@@ -2545,6 +2550,9 @@ final class BackofficeFinto
                 'flow.futuro.mostra' => $this->mostraFuturoFlow($richiesta),
                 'flow.futuro.calendario.elenca' => $this->elencaCalendarioFuturoFlow($richiesta),
                 'flow.bilancio.entrate.modifica' => $this->correggiEntrateFlow($richiesta, $corpo),
+                'aiboard.projects.elenca' => $this->elencaProgettiAiBoard($richiesta),
+                'aiboard.projects.crea' => $this->creaProgettoAiBoard($richiesta, $corpo),
+                'aiboard.projects.mostra' => $this->mostraProgettoAiBoard($richiesta, $parametri[0]),
                 'io.fornitori.elenca' => $this->elencaFornitori($richiesta),
                 'io.fornitori.nascosti.elenca' => $this->elencaFornitoriNascosti($richiesta),
                 'io.fornitori.nascosti.crea' => $this->nascondiFornitore($richiesta, $corpo),
