@@ -322,6 +322,8 @@ final class BackofficeFinto
         ['DELETE', '#^/v1/accessi/corrente$#', 'accessi.corrente.elimina'],
         ['DELETE', '#^/v1/accessi/altri$#', 'accessi.altri.elimina'],
         ['POST', '#^/v1/accessi/conferma$#', 'accessi.conferma.crea'],
+        ['POST', '#^/v1/accessi/conferma/provider/([^/]+)/authorizations$#', 'accessi.conferma.provider.authorizations.crea'],
+        ['POST', '#^/v1/accessi/conferma/provider/([^/]+)$#', 'accessi.conferma.provider.crea'],
         ['POST', '#^/v1/io/email/cambio$#', 'io.email.cambio.crea'],
         ['POST', '#^/v1/io/email/cambio/verifica$#', 'io.email.cambio.verifica.crea'],
         ['POST', '#^/v1/io/esportazioni$#', 'io.esportazioni.crea'],
@@ -915,6 +917,9 @@ final class BackofficeFinto
     /** I tentativi di «Conferma che sei tu» (#1958): per persona in un'ora, per gettone in dieci minuti. */
     private const CONFERME_PER_PERSONA = 10;
 
+    /** Le partenze verso il provider per la conferma recente, per persona in un'ora (`zeiras.freni.conferma_provider_partenze_per_persona`). */
+    private const CONFERMA_PROVIDER_PARTENZE_PER_PERSONA = 10;
+
     private const CONFERME_PER_GETTONE = 5;
 
     private const DIECI_MINUTI = 600;
@@ -1277,7 +1282,7 @@ final class BackofficeFinto
     /** @var array<string, array{id: string, email: string, verificata: bool, nome: ?string}> il profilo che il provider dà per un codice (identitaDelProvider()), per slug e codice */
     private array $profili = [];
 
-    /** @var array<string, array{provider: string, scade: CarbonImmutable, verificatore: string, ritorno: string, persona?: string}> le partenze che valgono, per stato (`persona`: quelle di io.provider.autorizzazioni.crea) */
+    /** @var array<string, array{provider: string, scade: CarbonImmutable, verificatore: string, ritorno: string, persona?: string, accesso?: string}> le partenze che valgono, per stato (`persona`: quelle di io.provider.autorizzazioni.crea; `persona` e `accesso`: quelle di accessi.conferma.provider.authorizations.crea) */
     private array $partenze = [];
 
     /** @var array<string, string> la persona di ogni identità del provider, per slug e id del provider */
@@ -2158,6 +2163,8 @@ final class BackofficeFinto
                 'staff.utenti.impersonificazioni.crea' => $this->creaUnaAssistenza($richiesta, $corpo, $parametri[0]),
                 'accessi.altri.elimina' => $this->eliminaAltriAccessi($richiesta),
                 'accessi.conferma.crea' => $this->confermaAccesso($richiesta, $corpo),
+                'accessi.conferma.provider.authorizations.crea' => $this->creaAutorizzazioneConferma($richiesta, $corpo, $parametri[0]),
+                'accessi.conferma.provider.crea' => $this->confermaDalProvider($richiesta, $corpo, $parametri[0]),
                 'io.email.cambio.crea' => $this->chiediCambioEmail($richiesta, $corpo),
                 'io.email.cambio.verifica.crea' => $this->verificaCambioEmail($richiesta, $corpo),
                 'io.esportazioni.crea' => $this->chiediEsportazione($richiesta),
@@ -4245,13 +4252,13 @@ final class BackofficeFinto
      *
      * @return array{int, array<string, mixed>}
      */
-    private function emettiPartenza(string $provider, string $ritorno, ?string $persona = null): array
+    private function emettiPartenza(string $provider, string $ritorno, ?string $persona = null, ?string $accesso = null): array
     {
         $stato = self::base64url(random_bytes(32));
         $verificatore = self::base64url(random_bytes(32));
         // Al millesimo, come il backoffice: la scadenza scritta nella risposta è quella vera.
         $scade = now()->toImmutable()->addSeconds(self::SECONDI_DELLO_STATO);
-        $this->partenze[$stato] = ['provider' => $provider, 'scade' => $scade, 'verificatore' => $verificatore, 'ritorno' => $ritorno] + ($persona === null ? [] : ['persona' => $persona]);
+        $this->partenze[$stato] = ['provider' => $provider, 'scade' => $scade, 'verificatore' => $verificatore, 'ritorno' => $ritorno] + ($persona === null ? [] : ['persona' => $persona]) + ($accesso === null ? [] : ['accesso' => $accesso]);
 
         $url = self::PROVIDER[$provider]['indirizzo'].'?'.http_build_query([
             'response_type' => 'code',
@@ -4595,7 +4602,7 @@ final class BackofficeFinto
         $partenza = $this->partenze[$dati['stato']] ?? null;
         unset($this->partenze[$dati['stato']]);
 
-        if ($partenza === null || $partenza['scade']->lte(now()) || $partenza['provider'] !== $provider || ($partenza['persona'] ?? null) !== $chi['persona']) {
+        if ($partenza === null || $partenza['scade']->lte(now()) || $partenza['provider'] !== $provider || ($partenza['persona'] ?? null) !== $chi['persona'] || isset($partenza['accesso'])) {
             throw new Problema('verifica_non_riuscita', verifica: 'provider');
         }
 
@@ -6219,6 +6226,93 @@ final class BackofficeFinto
         }
 
         return [204, null];
+    }
+
+    /**
+     * accessi.conferma.provider.authorizations.crea (AccessiConfermaProviderController::authorizationsCrea, #5530): la partenza di chi conferma
+     * di essere lui col provider con cui è entrato. Gettone di persona. Nell'ordine del backoffice: il freno della persona (dieci in un'ora),
+     * il provider (404 se spento o sconosciuto), l'accesso del gettone (nato da un'altra via: 422 verifica_non_riuscita, subito), il corpo.
+     * Come `accessi.provider.autorizzazioni.crea`, ma lo stato porta la persona e l'accesso e vale solo per quell'accesso.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function creaAutorizzazioneConferma(Request $richiesta, array $corpo, string $provider): array
+    {
+        $chi = $this->autentica($richiesta);
+        $this->frena('conferma-provider-partenze:'.$chi['persona'], self::CONFERMA_PROVIDER_PARTENZE_PER_PERSONA, self::ORA);
+
+        if (! isset($this->provider[$provider])) {
+            throw new Problema('non_trovato');
+        }
+
+        $this->accessoNatoDa($chi['accesso'], $provider);
+        $ritorno = (string) ($this->testi->validaStretta($corpo, ['ritorno' => ['sometimes', 'bail', 'string', 'in:home,bookings']])['ritorno'] ?? 'home');
+
+        return $this->emettiPartenza($provider, $ritorno, $chi['persona'], $chi['accesso']);
+    }
+
+    /**
+     * accessi.conferma.provider.crea (AccessiConfermaProviderController::crea, AccessoConProvider::confermaLaPersona, #5530): l'arrivo. I freni
+     * (del gettone, della persona), il provider (404), il corpo, il freno dello stato, e lo stato si consuma una volta sola anche se il resto non
+     * riesce: sconosciuto, scaduto, già usato, di un altro provider, di un'altra persona o di un altro accesso, o nato per l'accesso o per il
+     * collegamento è la stessa 422 verifica_non_riuscita, come l'identità del profilo che non è una di quelle collegate alla persona (di un'altra,
+     * scollegata o mai collegata). Il provider che non risponde è 503. Non collega niente e non crea nessuno. Risponde come `accessi.conferma.crea`.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function confermaDalProvider(Request $richiesta, array $corpo, string $provider): array
+    {
+        $chi = $this->autentica($richiesta);
+        $perGettone = 'conferma-provider-gettone:'.self::gettoneDi($richiesta);
+        $this->frena($perGettone, self::CONFERME_PER_GETTONE, self::DIECI_MINUTI);
+        $this->frena('conferma-provider-persona:'.$chi['persona'], self::CONFERME_PER_PERSONA, self::ORA);
+
+        if (! isset($this->provider[$provider])) {
+            throw new Problema('non_trovato');
+        }
+
+        $dati = $this->testi->validaStretta($corpo, [
+            'codice' => ['required', 'string', 'max:2048'],
+            'stato' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{43}$/'],
+        ]);
+        $this->frena('conferma-provider-stato:'.hash('sha256', (string) $dati['stato']), self::FRENI['provider_stato'], self::MINUTO);
+
+        $partenza = $this->partenze[$dati['stato']] ?? null;
+        unset($this->partenze[$dati['stato']]);
+
+        if ($partenza === null || $partenza['scade']->lte(now()) || $partenza['provider'] !== $provider
+            || ($partenza['persona'] ?? null) !== $chi['persona'] || ($partenza['accesso'] ?? null) !== $chi['accesso']) {
+            throw new Problema('verifica_non_riuscita', verifica: 'provider');
+        }
+
+        // L'accesso può essere cambiato dopo la partenza: deve essere ancora nato da questo provider.
+        $this->accessoNatoDa($chi['accesso'], $provider);
+        $this->frena('conferma-provider:globale', self::FRENI['provider_arrivo_globale'], self::MINUTO);
+
+        if (isset($this->provider_guasti[$provider])) {
+            throw new Problema('servizio_non_disponibile');
+        }
+
+        $profilo = $this->profili[$provider.'|'.$dati['codice']] ?? null;
+
+        if ($profilo === null || ($this->identita[$provider.'|'.$profilo['id']] ?? null) !== $chi['persona']) {
+            throw new Problema('verifica_non_riuscita', verifica: 'provider');
+        }
+
+        $fino = now()->toImmutable()->startOfMillisecond()->addSeconds(self::DIECI_MINUTI);
+        $this->accessi[$chi['accesso']]['confermato_fino'] = $fino;
+
+        return [200, ['data' => ['confermato_fino' => self::iso($fino)]]];
+    }
+
+    /** L'accesso, se è nato da questo provider; altrimenti la stessa 422 di ogni altro rifiuto della conferma dal provider. */
+    private function accessoNatoDa(string $accesso, string $provider): void
+    {
+        if (($this->accessi[$accesso]['via'] ?? null) !== $provider) {
+            throw new Problema('verifica_non_riuscita', verifica: 'provider');
+        }
     }
 
     /**
