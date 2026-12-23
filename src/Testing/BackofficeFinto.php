@@ -187,7 +187,7 @@ final class BackofficeFinto
      * scambiare un codice nato per lei; i client di sistema (il monitoraggio e la UAT) scambiano quello di qualunque app. `finto` è il client di prova del finto, e
      * vale per ogni app: un modulo che nei suoi test firma come `finto` non cambia. Il finto firma con lo stesso segreto per tutti i nomi: quale nome firma lo decide il test.
      */
-    private const CLIENT_DELL_APP = ['bookings' => ['bookings'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board'], 'project' => ['project']];
+    private const CLIENT_DELL_APP = ['aiboard' => ['aiboard'], 'bookings' => ['bookings'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board'], 'project' => ['project']];
 
     private const CLIENT_DI_SISTEMA = ['monitor', 'uat'];
 
@@ -822,6 +822,8 @@ final class BackofficeFinto
     private const AGENTI_ASSISTENTI = ['zed'];
 
     private const CATALOGO = [
+        // AI Board (agents.zeiras.com, zr-pm-ac 23/12): «in arrivo» come in produzione finché il sito non risponde (ZR_AIBOARD_DISPONIBILE).
+        'aiboard' => 'in_arrivo',
         'automations' => 'in_arrivo',
         'bookings' => 'in_arrivo',
         'content' => 'in_arrivo',
@@ -838,6 +840,7 @@ final class BackofficeFinto
      * prodotto è lo stesso nelle tre lingue; Finanze si traduce («Finance», «Finanzas»: zr-pm-07 09/11, #3550).
      */
     private const NOMI = [
+        'aiboard' => ['it' => 'AI Board', 'en' => 'AI Board', 'es' => 'AI Board'],
         'automations' => ['it' => 'Automations', 'en' => 'Automations', 'es' => 'Automations'],
         'bookings' => ['it' => 'Bookings', 'en' => 'Bookings', 'es' => 'Bookings'],
         'content' => ['it' => 'Content', 'en' => 'Content', 'es' => 'Content'],
