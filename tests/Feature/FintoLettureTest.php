@@ -189,6 +189,7 @@ it('app.elenca dà il catalogo delle app in ordine di codice, pm, crm e flow (Fi
     // workspace dal 12/10, come in produzione (#1856).
     $nome = fn (string $testo) => ['it' => $testo, 'en' => $testo, 'es' => $testo];
     $catalogo = [
+        ['codice' => 'aiboard', 'stato' => 'in_arrivo', 'nome' => $nome('AI Board')],
         ['codice' => 'automations', 'stato' => 'in_arrivo', 'nome' => $nome('Automations')],
         ['codice' => 'bookings', 'stato' => 'in_arrivo', 'nome' => $nome('Bookings')],
         ['codice' => 'content', 'stato' => 'in_arrivo', 'nome' => $nome('Content')],
