@@ -111,3 +111,21 @@ it('con zr-auth.rivalida spento (le prove dei moduli) la pagina non chiama il ba
 
     Http::assertNothingSent();
 });
+
+it('ZR_AUTH_RIVALIDA: off e 0 spengono la rivalidazione, vuoto e assente la lasciano accesa (S9)', function () {
+    $letta = function (?string $valore): bool {
+        $valore === null ? putenv('ZR_AUTH_RIVALIDA') : putenv('ZR_AUTH_RIVALIDA='.$valore);
+
+        return (require __DIR__.'/../../config/zr-auth.php')['rivalida'];
+    };
+
+    try {
+        expect($letta('off'))->toBeFalse()
+            ->and($letta('0'))->toBeFalse()
+            ->and($letta(''))->toBeTrue()
+            ->and($letta(null))->toBeTrue()
+            ->and($letta('on'))->toBeTrue();
+    } finally {
+        putenv('ZR_AUTH_RIVALIDA');
+    }
+});

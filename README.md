@@ -717,7 +717,7 @@ rendeva comunque dalla sua sessione finché non chiamava `/v1`. Da questa versio
 - `Sessione::apri()` con una sessione di persona già aperta chiude **prima** l'accesso che sostituisce (`accessi.corrente.elimina` col gettone di prima).
   Senza, il secondo login lasciava vivo il primo accesso e i gettoni dei suoi moduli (24/12: tre login con password in quattro minuti, e Bookings ancora
   dentro dopo l'uscita dal CRM). Un errore di quella chiusura non ferma il login nuovo.
-- `ZR_AUTH_RIVALIDA=false` spegne il controllo a ogni richiesta, **solo** per le prove di un modulo la cui `Http::fake` stretta non lo conosce: il backoffice
+- `ZR_AUTH_RIVALIDA=off` (o `0`; **non** `false`: nel `<env>` di `phpunit.xml` PHPUnit passa `false` come stringa vuota, e vuoto vuol dire acceso) spegne il controllo a ogni richiesta, **solo** per le prove di un modulo la cui `Http::fake` stretta non lo conosce: il backoffice
   finto di zr-auth risponde già a `accessi.corrente.mostra`. In produzione resta acceso.
 
 Dopo l'accesso si torna lì con `Sessione::ritorno()`, **al posto di `redirect()->intended()`**, che manderebbe la persona
