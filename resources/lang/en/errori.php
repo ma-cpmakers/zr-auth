@@ -1168,6 +1168,10 @@ return [
         'title' => 'This agent already has a key',
         'detail' => 'This agent already has a live key: it has only one, for all its projects. To change it, rotate it (`aiboard.agents.keys.rotation.crea`), or revoke it and create another. The method wrote nothing.',
     ],
+    'agente_con_sottoagenti' => [
+        'title' => 'This agent has subagents',
+        'detail' => 'This agent has subagents that report to it: it cannot be deleted while they exist. Move them first (`aiboard.agents.modifica`, field `risponde_a`) or delete them. The method wrote nothing.',
+    ],
     'accesso_esistente' => [
         'title' => 'Access already granted',
         'detail' => 'This agent already has an access to this project (or this board): change the existing one with `aiboard.agents.accesses.modifica`. The method wrote nothing.',

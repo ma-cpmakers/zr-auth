@@ -99,6 +99,7 @@ final class Problema extends RuntimeException
         'limite_raggiunto' => 409,
         'chiave_gia_in_rotazione' => 409,
         'chiave_agente_gia_attiva' => 409,
+        'agente_con_sottoagenti' => 409,
         'accesso_esistente' => 409,
         'nomina_esistente' => 409,
         'responsabile_non_eliminabile' => 409,

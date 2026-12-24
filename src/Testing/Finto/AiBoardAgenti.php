@@ -128,6 +128,15 @@ trait AiBoardAgenti
             }
 
             $this->coerenzaDelRuoloAiBoard($trovato['ruolo'], $risponde, $trovato['team_id']);
+
+            for ($visti = [], $sopra = $risponde; $sopra !== null && ! isset($visti[$sopra]); $sopra = $this->aiboardAgenti[$sopra]['risponde_a'] ?? null) {
+                if ($sopra === $trovato['id']) {
+                    throw $this->erroreDelCorpoAiBoard('#/risponde_a', 'validation.in', 'valore_non_ammesso');
+                }
+
+                $visti[$sopra] = true;
+            }
+
             $this->aiboardAgenti[$trovato['id']]['risponde_a'] = $risponde;
         }
 
@@ -141,7 +150,7 @@ trait AiBoardAgenti
     }
 
     /**
-     * aiboard.agents.elimina: 204. Archivia l'agente con le sue chiavi e i suoi accessi: da lì rispondono 404.
+     * aiboard.agents.elimina: 204. Archivia l'agente con le sue chiavi e i suoi accessi: da lì rispondono 404. Con dei sottoagenti è 409 `agente_con_sottoagenti` e non toglie niente.
      *
      * @return array{int, null}
      */
@@ -149,6 +158,10 @@ trait AiBoardAgenti
     {
         $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
         $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+
+        if (array_filter($this->aiboardAgenti, fn (array $altro) => $altro['risponde_a'] === $trovato['id']) !== []) {
+            throw new Problema('agente_con_sottoagenti');
+        }
 
         unset($this->aiboardAgenti[$trovato['id']]);
         $this->aiboardChiavi = array_filter($this->aiboardChiavi, fn (array $chiave) => $chiave['agente'] !== $trovato['id']);

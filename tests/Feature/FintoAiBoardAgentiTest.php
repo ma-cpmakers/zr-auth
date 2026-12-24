@@ -165,7 +165,7 @@ it('teams.elenca dà il team col nome del suo progetto; rejections.elenca è vuo
     expect($team->status())->toBe(200)
         ->and($team->json('data'))->toBe([['id' => $progetto['team']['id'], 'nome' => 'Squadra', 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']]])
         ->and($team->json('successivo'))->toBeNull()
-        ->and(alFinto('GET', '/v1/aiboard/teams', null, $gettoni['bruno'])->status())->toBe(403);
+        ->and(alFinto('GET', '/v1/aiboard/teams', null, $gettoni['carla'])->status())->toBe(403);
 
     $rifiuti = alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}/rejections", null, $gettoni['anna']);
     expect($rifiuti->status())->toBe(200)->and($rifiuti->json('data'))->toBe([])->and($rifiuti->json('successivo'))->toBeNull()
@@ -176,4 +176,21 @@ it('teams.elenca dà il team col nome del suo progetto; rejections.elenca è vuo
 
     alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys", [], $gettoni['anna']);
     expect(alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}", null, $gettoni['anna'])->json('data.chiave_attiva'))->toBeTrue();
+});
+
+it('un ciclo in risponde_a è 422 su `/risponde_a`; un agente con sottoagenti non si elimina (409 agente_con_sottoagenti) finché ci sono', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+    $team = $progetto['team']['id'];
+    $b = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'B', 'ruolo' => 'sottoagente', 'team_id' => $team, 'risponde_a' => $direttore['id']], $gettoni['anna'])->json('data');
+    $c = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'C', 'ruolo' => 'sottoagente', 'team_id' => $team, 'risponde_a' => $b['id']], $gettoni['anna'])->json('data');
+
+    $ciclo = alFinto('PATCH', "/v1/aiboard/agents/{$b['id']}", ['risponde_a' => $c['id']], $gettoni['anna']);
+    $conSotto = alFinto('DELETE', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna']);
+
+    expect($ciclo->status())->toBe(422)->and($ciclo->json('errors.0.pointer'))->toBe('#/risponde_a')
+        ->and(alFinto('GET', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna'])->json('data.risponde_a'))->toBe($direttore['id'])
+        ->and($conSotto->status())->toBe(409)->and($conSotto->json('codice'))->toBe('agente_con_sottoagenti')
+        ->and(alFinto('GET', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna'])->status())->toBe(200)
+        ->and(alFinto('DELETE', "/v1/aiboard/agents/{$c['id']}", null, $gettoni['anna'])->status())->toBe(204)
+        ->and(alFinto('DELETE', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna'])->status())->toBe(204);
 });

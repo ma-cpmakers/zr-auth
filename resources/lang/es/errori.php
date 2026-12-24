@@ -1168,6 +1168,10 @@ return [
         'title' => 'Este agente ya tiene una clave',
         'detail' => 'Este agente ya tiene una clave viva: solo tiene una, para todos sus proyectos. Para cambiarla se rota (`aiboard.agents.keys.rotation.crea`), o se revoca y se crea otra. El método no ha escrito nada.',
     ],
+    'agente_con_sottoagenti' => [
+        'title' => 'Este agente tiene subagentes',
+        'detail' => 'Este agente tiene subagentes que responden ante él: no se elimina mientras existan. Primero se mueven (`aiboard.agents.modifica`, campo `risponde_a`) o se eliminan. El método no ha escrito nada.',
+    ],
     'accesso_esistente' => [
         'title' => 'Acceso ya concedido',
         'detail' => 'Este agente ya tiene un acceso a este proyecto (o a esta board): se modifica el existente con `aiboard.agents.accesses.modifica`. El método no ha escrito nada.',
