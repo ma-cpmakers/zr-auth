@@ -41,7 +41,7 @@ final class Api
     /** I freni dell'ultima risposta di questa istanza (#1911): `null` prima della prima, o se non ne diceva nessuno. */
     private ?Freni $freni = null;
 
-    private function __construct(private readonly ?string $gettone, private readonly bool $conLaFirma = false) {}
+    private function __construct(private readonly ?string $gettone, private readonly bool $conLaFirma = false, private readonly ?string $ipDelClient = null) {}
 
     /** I tipi di un'immagine di `immagine()` (#2870). */
     public const IMMAGINI = ['image/webp', 'image/jpeg', 'image/png'];
@@ -88,6 +88,28 @@ final class Api
         }
 
         return new self($gettone, true);
+    }
+
+    /**
+     * Un agente di AI Board (#5552): per il servizio MCP, che chiama il backoffice con la chiave `zg_` dell'agente a nome dell'agente. `$chiave` è quella
+     * che l'agente ha presentato al servizio; `$ip` è l'IP vero di chi ha chiamato il servizio (non il suo): il backoffice lo legge dall'header
+     * `X-Zeiras-Client-Ip` solo se la richiesta viene dall'indirizzo interno del servizio, e lo confronta con le provenienze consentite della chiave.
+     *
+     * Non c'è sessione, e non si legge quella della persona: né il gettone, né la firma del browser (una chiave `zg_` non è una persona, e il servizio non
+     * ha un browser). Un 401 non chiude niente e non rimanda a nessun ingresso: è un ErroreApi, che il servizio traduce per l'agente. Una chiave
+     * vuota o un IP che non è un indirizzo IP (un nome, una lista, un CIDR, un a capo) non partono: InvalidArgumentException.
+     */
+    public static function agente(string $chiave, string $ip): self
+    {
+        if ($chiave === '') {
+            throw new InvalidArgumentException('Una chiave dell\'agente vuota non è una chiave.');
+        }
+
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            throw new InvalidArgumentException('L\'IP del client dev\'essere un indirizzo IP, IPv4 o IPv6, e uno solo.');
+        }
+
+        return new self($chiave, false, $ip);
     }
 
     /** Col gettone del workspace in cui la persona è entrata (Sessione::entra): i metodi del workspace. */
@@ -482,6 +504,10 @@ final class Api
             $richiesta = $richiesta->withToken($this->gettone);
         }
 
+        if ($this->ipDelClient !== null) {
+            $richiesta = $richiesta->withHeaders(['X-Zeiras-Client-Ip' => $this->ipDelClient]);
+        }
+
         if ($this->gettone === null || $this->conLaFirma) {
             $richiesta = $this->firmata($richiesta);
         }
@@ -522,7 +548,7 @@ final class Api
         // quello è il frontend configurato male (nome o segreto sbagliati, orologio spostato), e deve vedersi nel log, non
         // rimandare in silenzio all'ingresso (che rimanderebbe qui, e a ogni registrazione). Né lo sono i due 401 dell'ingresso dello staff
         // (#2911): un codice del secondo fattore sbagliato e un invito che non vale sono risposte, non un gettone chiuso.
-        if ($risposta->status() === 401 && ! in_array($corpo['codice'] ?? null, self::UNAUTORIZZATI_CHE_NON_SONO_IL_GETTONE, true)) {
+        if ($risposta->status() === 401 && $this->ipDelClient === null && ! in_array($corpo['codice'] ?? null, self::UNAUTORIZZATI_CHE_NON_SONO_IL_GETTONE, true)) {
             throw new GettoneRifiutato(ErroreApi::daRisposta($risposta, $corpo));
         }
 
