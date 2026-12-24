@@ -535,6 +535,20 @@ Api::workspace()->caricaFile("/v1/bookings/vetrine/{$id}/materiale", 'file', $pd
 - Gli errori sono quelli di ogni chiamata: un 422 sul pointer `#/file`, un 409 `limite_raggiunto` o `richiesta_in_corso`, un 429, arrivano come `ErroreApi`.
 - Il finto (`BackofficeFinto`) risponde ai due metodi con il CSV dei suoi contatti e delle sue aziende, a proprietario e amministratore.
 
+## Un agente di AI Board: `Api::agente()` (da #5552, F2b)
+
+Per il servizio MCP di AI Board, che chiama il backoffice a nome di un agente: `Api::agente($chiave, $ip)`. `$chiave` è la chiave `zg_` che l'agente ha presentato al servizio; `$ip`
+è l'IP vero di chi ha chiamato il servizio, che parte nell'header `X-Zeiras-Client-Ip`: il backoffice lo legge solo se la richiesta viene dall'indirizzo interno del servizio, e lo confronta con
+le provenienze consentite della chiave (`403` `provenienza_non_consentita`). Nessuna sessione e nessuna firma del browser: né il gettone della persona né `Zr-Firma`.
+
+```php
+Api::agente($chiave, $ipDelClient)->get('/v1/aiboard/agente');
+```
+
+- Un `401` (chiave revocata, scaduta, sconosciuta) è un `ErroreApi`, non `GettoneRifiutato`: non c'è una sessione da chiudere né un ingresso a cui rimandare; la traduzione per l'agente la fa il servizio.
+- Un `429` porta il `Retry-After` (i freni sono per chiave e per IP) e un `403` `ambito_non_consentito` dice che il metodo non è di quelli dell'agente.
+- Una chiave vuota o un IP che non è un indirizzo (un nome, una lista, un CIDR, un a capo) non partono: `InvalidArgumentException`.
+
 ## Lo staff di Zeiras: `Api::staff()` (da #2911, F1)
 
 Per il frontend dello staff (zr-superadmin), che chiama i quattordici metodi `staff.*` di `/v1/staff/*`. Il backoffice li vuole dal client `superadmin` e a **ogni**

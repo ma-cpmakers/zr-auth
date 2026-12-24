@@ -787,7 +787,7 @@ return [
     ],
     'ultima_fase' => [
         'title' => 'Ultima fase',
-        'detail' => 'Questa è l\'ultima fase della pipeline e non si elimina: una pipeline ha sempre almeno una fase. Aggiungine un\'altra con crm.fasi.crea, o archivia la pipeline con crm.pipeline.modifica.',
+        'detail' => 'È l\'ultima fase attiva: non si può togliere, perché ne serve sempre almeno una. Aggiungine un\'altra prima.',
     ],
     'valuta_in_uso' => [
         'title' => 'Valuta in uso',
@@ -1163,6 +1163,18 @@ return [
     'chiave_gia_in_rotazione' => [
         'title' => 'Chiave già in rotazione',
         'detail' => 'Questa chiave è già stata ruotata: la nuova è in uso e la vecchia vale solo fino alla sua scadenza. Il metodo non ha scritto niente.',
+    ],
+    'chiave_agente_gia_attiva' => [
+        'title' => 'Questo agente ha già una chiave',
+        'detail' => 'Questo agente ha già una chiave viva: ne ha una sola, per tutti i suoi progetti. Per cambiarla si ruota (`aiboard.agents.keys.rotation.crea`), oppure si revoca e se ne crea un\'altra. Il metodo non ha scritto niente.',
+    ],
+    'agente_con_sottoagenti' => [
+        'title' => 'Questo agente ha dei sottoagenti',
+        'detail' => 'Questo agente ha dei sottoagenti che rispondono a lui: finché ci sono non si elimina. Si spostano prima (`aiboard.agents.modifica`, campo `risponde_a`) o si eliminano loro. Il metodo non ha scritto niente.',
+    ],
+    'accesso_esistente' => [
+        'title' => 'Accesso già dato',
+        'detail' => 'Questo agente ha già un accesso a questo progetto (o a questa board): si modifica quello esistente con `aiboard.agents.accesses.modifica`. Il metodo non ha scritto niente.',
     ],
     'riferimento_esterno_diverso' => [
         'title' => 'Riferimento esterno già usato con un altro corpo',

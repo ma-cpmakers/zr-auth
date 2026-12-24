@@ -787,7 +787,7 @@ return [
     ],
     'ultima_fase' => [
         'title' => 'Last stage',
-        'detail' => 'This is the last stage of the pipeline and cannot be deleted: a pipeline always has at least one stage. Add another with crm.fasi.crea, or archive the pipeline with crm.pipeline.modifica.',
+        'detail' => 'This is the last active stage and cannot be removed: at least one is always required. Add another one first.',
     ],
     'valuta_in_uso' => [
         'title' => 'Currency in use',
@@ -1163,6 +1163,18 @@ return [
     'chiave_gia_in_rotazione' => [
         'title' => 'Key already rotating',
         'detail' => 'This key has already been rotated: the new one is in use and the old one is valid only until it expires. The method wrote nothing.',
+    ],
+    'chiave_agente_gia_attiva' => [
+        'title' => 'This agent already has a key',
+        'detail' => 'This agent already has a live key: it has only one, for all its projects. To change it, rotate it (`aiboard.agents.keys.rotation.crea`), or revoke it and create another. The method wrote nothing.',
+    ],
+    'agente_con_sottoagenti' => [
+        'title' => 'This agent has subagents',
+        'detail' => 'This agent has subagents that report to it: it cannot be deleted while they exist. Move them first (`aiboard.agents.modifica`, field `risponde_a`) or delete them. The method wrote nothing.',
+    ],
+    'accesso_esistente' => [
+        'title' => 'Access already granted',
+        'detail' => 'This agent already has an access to this project (or this board): change the existing one with `aiboard.agents.accesses.modifica`. The method wrote nothing.',
     ],
     'riferimento_esterno_diverso' => [
         'title' => 'External reference already used with a different body',

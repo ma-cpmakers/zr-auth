@@ -1,0 +1,196 @@
+<?php
+
+use Illuminate\Support\Str;
+
+// #5551 F2a: aiboard.agents.* nel finto. Qui ciò che un frontend vede dal suo lato; che risposte ed errori siano quelli del backoffice lo prova il suo FintoTest.
+
+/** Uno studio con AI Board acceso, un progetto col team e il direttore. [finto, gettoni, progetto, direttore] */
+function agenteDiAiBoardNelFinto(bool $acceso = true): array
+{
+    [$finto, $gettoni, $studio] = studioConAiBoardNelFinto($acceso);
+    $progetto = [];
+    $direttore = [];
+
+    if ($acceso) {
+        $progetto = alFinto('POST', '/v1/aiboard/projects', progettoDiAiBoardNelFinto(['team' => ['nome' => 'Squadra', 'fasi' => [['nome' => 'Da fare']]]]), $gettoni['anna'])->json('data');
+        $direttore = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'Dora', 'ruolo' => 'direttore', 'team_id' => $progetto['team']['id']], $gettoni['anna'])->json('data');
+    }
+
+    return [$finto, $gettoni, $progetto, $direttore, $studio];
+}
+
+it('crea un direttore e un sottoagente: 201, Location, la forma intera; mostra ed elenca li rileggono', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+
+    $sotto = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'Sandro', 'ruolo' => 'sottoagente', 'team_id' => $progetto['team']['id'], 'risponde_a' => $direttore['id']], $gettoni['bruno']);
+
+    expect($direttore['ruolo'])->toBe('direttore')->and($direttore['risponde_a'])->toBeNull()
+        ->and($sotto->status())->toBe(201, $sotto->body())
+        ->and($sotto->header('Location'))->toBe('/v1/aiboard/agents/'.$sotto->json('data.id'))
+        ->and($sotto->json('data.risponde_a'))->toBe($direttore['id'])
+        ->and(alFinto('GET', '/v1/aiboard/agents/'.$sotto->json('data.id'), null, $gettoni['anna'])->json('data'))->toBe($sotto->json('data'))
+        ->and(array_column(alFinto('GET', '/v1/aiboard/agents', null, $gettoni['anna'])->json('data'), 'id'))->toBe([$direttore['id'], $sotto->json('data.id')]);
+});
+
+it('un direttore che risponde a qualcuno, un sottoagente senza chi risponde o di un altro team, un team che non c\'è: 422 sul loro pointer', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+    $altro = alFinto('POST', '/v1/aiboard/projects', progettoDiAiBoardNelFinto(['nome' => 'Altro', 'team' => ['nome' => 'Altra', 'fasi' => []]]), $gettoni['anna'])->json('data');
+    $team = $progetto['team']['id'];
+
+    $direttoreRisponde = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'D2', 'ruolo' => 'direttore', 'team_id' => $team, 'risponde_a' => $direttore['id']], $gettoni['anna']);
+    $sottoSenza = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'S1', 'ruolo' => 'sottoagente', 'team_id' => $team], $gettoni['anna']);
+    $sottoAltroTeam = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'S2', 'ruolo' => 'sottoagente', 'team_id' => $altro['team']['id'], 'risponde_a' => $direttore['id']], $gettoni['anna']);
+    $teamFantasma = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'S3', 'ruolo' => 'direttore', 'team_id' => '01j00000000000000000000000'], $gettoni['anna']);
+
+    expect($direttoreRisponde->status())->toBe(422)->and($direttoreRisponde->json('errors.0.pointer'))->toBe('#/risponde_a')
+        ->and($sottoSenza->status())->toBe(422)->and($sottoSenza->json('errors.0.pointer'))->toBe('#/risponde_a')
+        ->and($sottoAltroTeam->status())->toBe(422)->and($sottoAltroTeam->json('errors.0.pointer'))->toBe('#/risponde_a')
+        ->and($teamFantasma->status())->toBe(422)->and($teamFantasma->json('errors.0.pointer'))->toBe('#/team_id');
+});
+
+it('modifica il nome; un corpo vuoto è 422 su `#`', function () {
+    [, $gettoni, , $direttore] = agenteDiAiBoardNelFinto();
+
+    $modifica = alFinto('PATCH', "/v1/aiboard/agents/{$direttore['id']}", ['nome' => 'Dora Rossi'], $gettoni['anna']);
+    $vuoto = alFinto('PATCH', "/v1/aiboard/agents/{$direttore['id']}", ['x' => 1], $gettoni['anna']);
+
+    expect($modifica->status())->toBe(200)->and($modifica->json('data.nome'))->toBe('Dora Rossi')->and($modifica->json('data.ruolo'))->toBe('direttore')
+        ->and($vuoto->status())->toBe(422);
+});
+
+it('l\'agente ha una chiave sola viva: il chiaro esce una volta, il replay non lo rida\', la seconda è 409, e la lettura non lo mostra mai', function () {
+    [, $gettoni, , $direttore] = agenteDiAiBoardNelFinto();
+    $intestazioni = ['Idempotency-Key' => (string) Str::ulid()];
+
+    $prima = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys", [], $gettoni['anna'], null, $intestazioni);
+    $replay = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys", [], $gettoni['anna'], null, $intestazioni);
+    $seconda = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys", [], $gettoni['anna']);
+    $elenco = alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}/keys", null, $gettoni['anna']);
+
+    expect($prima->status())->toBe(201, $prima->body())->and($prima->json('data.chiave'))->toStartWith('zg_')
+        ->and($prima->json('data.stato'))->toBe('attiva')->and($prima->json('data.prefisso'))->toBe(substr($prima->json('data.chiave'), 0, 7))
+        ->and($replay->status())->toBe(201)->and($replay->json('data.id'))->toBe($prima->json('data.id'))->and($replay->json('data'))->not->toHaveKey('chiave')
+        ->and($seconda->status())->toBe(409)->and($seconda->json('codice'))->toBe('chiave_agente_gia_attiva')
+        ->and($elenco->json('data'))->toHaveCount(1)->and($elenco->json('data.0'))->not->toHaveKey('chiave');
+});
+
+it('la rotazione dà una chiave nuova e lascia la vecchia in rotazione per 24 ore; una seconda rotazione è 409; la revoca la rende 404, anche nel replay', function () {
+    [, $gettoni, , $direttore] = agenteDiAiBoardNelFinto();
+    $vecchia = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys", [], $gettoni['anna'])->json('data');
+    $intestazioni = ['Idempotency-Key' => (string) Str::ulid()];
+
+    $ruota = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys/{$vecchia['id']}/rotation", [], $gettoni['anna'], null, $intestazioni);
+    $elenco = alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}/keys", null, $gettoni['anna'])->json('data');
+    $ancora = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys/{$vecchia['id']}/rotation", [], $gettoni['anna']);
+    $stati = array_column($elenco, 'stato', 'id');
+
+    expect($ruota->status())->toBe(201, $ruota->body())->and($ruota->json('data.chiave'))->toStartWith('zg_')
+        ->and($stati[$vecchia['id']])->toBe('in_rotazione')->and($stati[$ruota->json('data.id')])->toBe('attiva')
+        ->and($ancora->status())->toBe(409)->and($ancora->json('codice'))->toBe('chiave_gia_in_rotazione');
+
+    $revoca = alFinto('DELETE', "/v1/aiboard/agents/{$direttore['id']}/keys/{$ruota->json('data.id')}", null, $gettoni['anna']);
+    $replay = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys/{$vecchia['id']}/rotation", [], $gettoni['anna'], null, $intestazioni);
+
+    expect($revoca->status())->toBe(204)
+        ->and($replay->status())->toBe(404)
+        ->and(alFinto('DELETE', "/v1/aiboard/agents/{$direttore['id']}/keys/{$ruota->json('data.id')}", null, $gettoni['anna'])->status())->toBe(404);
+});
+
+it('un accesso a un progetto con gli ambiti dalla lista chiusa, nell\'ordine della lista; lo stesso agente e progetto è 409; modifica ed elimina', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+    $percorso = "/v1/aiboard/agents/{$direttore['id']}/accesses";
+
+    $crea = alFinto('POST', $percorso, ['progetto_id' => $progetto['id'], 'ambiti' => ['materiali:leggere', 'lavori:leggere']], $gettoni['anna']);
+    $doppio = alFinto('POST', $percorso, ['progetto_id' => $progetto['id'], 'ambiti' => ['lavori:leggere']], $gettoni['anna']);
+    $estraneo = alFinto('POST', $percorso, ['progetto_id' => $progetto['id'], 'ambiti' => ['tutto:fare']], $gettoni['anna']);
+    $senzaAmbiti = alFinto('POST', $percorso, ['progetto_id' => $progetto['id']], $gettoni['anna']);
+
+    expect($crea->status())->toBe(201, $crea->body())->and($crea->json('data.ambiti'))->toBe(['lavori:leggere', 'materiali:leggere'])->and($crea->json('data.board_id'))->toBeNull()
+        ->and($doppio->status())->toBe(409)->and($doppio->json('codice'))->toBe('accesso_esistente')
+        ->and($estraneo->status())->toBe(422)->and($senzaAmbiti->status())->toBe(422)
+        ->and(alFinto('GET', $percorso, null, $gettoni['anna'])->json('data'))->toHaveCount(1);
+
+    $id = $crea->json('data.id');
+    $modifica = alFinto('PATCH', "{$percorso}/{$id}", ['ambiti' => ['memoria:scrivere']], $gettoni['anna']);
+    $vuoto = alFinto('PATCH', "{$percorso}/{$id}", ['x' => 1], $gettoni['anna']);
+
+    expect($modifica->status())->toBe(200)->and($modifica->json('data.ambiti'))->toBe(['memoria:scrivere'])
+        ->and($vuoto->status())->toBe(422)
+        ->and(alFinto('DELETE', "{$percorso}/{$id}", null, $gettoni['anna'])->status())->toBe(204)
+        ->and(alFinto('DELETE', "{$percorso}/{$id}", null, $gettoni['anna'])->status())->toBe(404);
+});
+
+it('tutti i metodi sono del proprietario e dell\'amministratore: il membro è 403 permesso_negato', function () {
+    [, $gettoni, , $direttore] = agenteDiAiBoardNelFinto();
+
+    expect(alFinto('GET', '/v1/aiboard/agents', null, $gettoni['carla'])->status())->toBe(403)
+        ->and(alFinto('GET', '/v1/aiboard/agents', null, $gettoni['carla'])->json('codice'))->toBe('permesso_negato')
+        ->and(alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}", null, $gettoni['carla'])->status())->toBe(403)
+        ->and(alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys", [], $gettoni['carla'])->status())->toBe(403);
+});
+
+it('con l\'app spenta è 403 app_non_attiva, anche per chi può gestire gli agenti', function () {
+    [, $spenti] = studioConAiBoardNelFinto(false);
+
+    expect(alFinto('GET', '/v1/aiboard/agents', null, $spenti['anna'])->json('codice'))->toBe('app_non_attiva')
+        ->and(alFinto('POST', '/v1/aiboard/agents', ['nome' => 'Dora', 'ruolo' => 'direttore', 'team_id' => '01j00000000000000000000000'], $spenti['anna'])->status())->toBe(403);
+});
+
+it('l\'agente di un altro workspace o inesistente è 404; eliminare l\'agente toglie le sue chiavi e i suoi accessi (404)', function () {
+    [$finto, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+    $chiave = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys", [], $gettoni['anna'])->json('data');
+    $accesso = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/accesses", ['progetto_id' => $progetto['id'], 'ambiti' => ['lavori:leggere']], $gettoni['anna'])->json('data');
+
+    $zeno = $finto->persona('zeno@example.com', PASSWORD, 'Zeno');
+    $altroStudio = $finto->workspace('Altro', $zeno);
+    $finto->conAiBoard($altroStudio);
+    $gettoneAltro = alFinto('POST', '/v1/gettoni', ['workspace_id' => $altroStudio['id']], entraNelFinto('zeno@example.com')['gettone']['gettone'])->json('data.gettone');
+
+    expect(alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}", null, $gettoneAltro)->status())->toBe(404)
+        ->and(alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}/keys", null, $gettoneAltro)->status())->toBe(404)
+        ->and(alFinto('GET', '/v1/aiboard/agents', null, $gettoneAltro)->json('data'))->toBe([])
+        ->and(alFinto('GET', '/v1/aiboard/agents/01j00000000000000000000000', null, $gettoni['anna'])->status())->toBe(404);
+
+    expect(alFinto('DELETE', "/v1/aiboard/agents/{$direttore['id']}", null, $gettoni['anna'])->status())->toBe(204)
+        ->and(alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}", null, $gettoni['anna'])->status())->toBe(404)
+        ->and(alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}/keys", null, $gettoni['anna'])->status())->toBe(404)
+        ->and(alFinto('DELETE', "/v1/aiboard/agents/{$direttore['id']}/accesses/{$accesso['id']}", null, $gettoni['anna'])->status())->toBe(404)
+        ->and(alFinto('DELETE', "/v1/aiboard/agents/{$direttore['id']}/keys/{$chiave['id']}", null, $gettoni['anna'])->status())->toBe(404);
+});
+
+it('teams.elenca dà il team col nome del suo progetto; rejections.elenca è vuota per l\'agente del workspace e 404 per uno che non c\'è; la riga agente porta team_nome e la chiave', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+
+    $team = alFinto('GET', '/v1/aiboard/teams', null, $gettoni['anna']);
+    expect($team->status())->toBe(200)
+        ->and($team->json('data'))->toBe([['id' => $progetto['team']['id'], 'nome' => 'Squadra', 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']]])
+        ->and($team->json('successivo'))->toBeNull()
+        ->and(alFinto('GET', '/v1/aiboard/teams', null, $gettoni['carla'])->status())->toBe(403);
+
+    $rifiuti = alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}/rejections", null, $gettoni['anna']);
+    expect($rifiuti->status())->toBe(200)->and($rifiuti->json('data'))->toBe([])->and($rifiuti->json('successivo'))->toBeNull()
+        ->and(alFinto('GET', '/v1/aiboard/agents/'.Str::lower((string) Str::ulid()).'/rejections', null, $gettoni['anna'])->status())->toBe(404);
+
+    $riga = alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}", null, $gettoni['anna'])->json('data');
+    expect($riga['team_nome'])->toBe('Squadra')->and($riga['chiave_attiva'])->toBeFalse()->and($riga['chiave_ultimo_uso_il'])->toBeNull();
+
+    alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys", [], $gettoni['anna']);
+    expect(alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}", null, $gettoni['anna'])->json('data.chiave_attiva'))->toBeTrue();
+});
+
+it('un ciclo in risponde_a è 422 su `/risponde_a`; un agente con sottoagenti non si elimina (409 agente_con_sottoagenti) finché ci sono', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+    $team = $progetto['team']['id'];
+    $b = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'B', 'ruolo' => 'sottoagente', 'team_id' => $team, 'risponde_a' => $direttore['id']], $gettoni['anna'])->json('data');
+    $c = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'C', 'ruolo' => 'sottoagente', 'team_id' => $team, 'risponde_a' => $b['id']], $gettoni['anna'])->json('data');
+
+    $ciclo = alFinto('PATCH', "/v1/aiboard/agents/{$b['id']}", ['risponde_a' => $c['id']], $gettoni['anna']);
+    $conSotto = alFinto('DELETE', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna']);
+
+    expect($ciclo->status())->toBe(422)->and($ciclo->json('errors.0.pointer'))->toBe('#/risponde_a')
+        ->and(alFinto('GET', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna'])->json('data.risponde_a'))->toBe($direttore['id'])
+        ->and($conSotto->status())->toBe(409)->and($conSotto->json('codice'))->toBe('agente_con_sottoagenti')
+        ->and(alFinto('GET', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna'])->status())->toBe(200)
+        ->and(alFinto('DELETE', "/v1/aiboard/agents/{$c['id']}", null, $gettoni['anna'])->status())->toBe(204)
+        ->and(alFinto('DELETE', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna'])->status())->toBe(204);
+});

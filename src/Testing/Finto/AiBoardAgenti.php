@@ -1,0 +1,663 @@
+<?php
+
+namespace Zeiras\Auth\Testing\Finto;
+
+use Closure;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Str;
+
+/**
+ * Gli agenti di AI Board nel backoffice finto (#5551, F2a): i 13 metodi `aiboard.agents.*` — agenti, chiavi `zg_…` e accessi — con le regole, la forma e l'ordine
+ * di `AgentiController`, `ChiaviAgentiController` e `AccessiAgentiController` del backoffice. Come i progetti (AiBoard): il ruolo (403), l'app (403 `app_non_attiva`), poi
+ * la Idempotency-Key e il corpo (422); tutti i metodi solo al proprietario e all'amministratore. L'agente, la chiave o l'accesso di un altro workspace, o che non
+ * c'è, è 404. Eliminare è archiviare: l'agente se ne va con le sue chiavi e i suoi accessi, e poi è 404. La chiave in chiaro esce una volta sola, dalla 201 di
+ * `keys.crea` e di `keys.rotation.crea`: la ripetizione con la stessa Idempotency-Key la rida' com'è adesso, senza il segreto, e 404 se nel frattempo è stata revocata.
+ * Il team di un agente è quello di un progetto del workspace (`aiboardProgetti[*]['team']`), il progetto di un accesso uno del workspace e la board una non nel cestino.
+ */
+trait AiBoardAgenti
+{
+    private const AIBOARD_RUOLI_AGENTE = ['direttore', 'sottoagente'];
+
+    /** Gli ambiti di un accesso, nell'ordine in cui si salvano (Accesso::AMBITI). */
+    private const AIBOARD_AMBITI = [
+        'lavori:leggere', 'lavori:scrivere', 'conversazioni:scrivere', 'domande:fare', 'materiali:leggere',
+        'materiali:caricare', 'invii:fare', 'passaggi:proporre', 'salvataggi:scrivere', 'memoria:scrivere',
+    ];
+
+    /** Le ore in cui la chiave vecchia vale ancora dopo una rotazione (ChiaveAgente::SOVRAPPOSIZIONE_ORE). */
+    private const AIBOARD_ORE_DI_ROTAZIONE = 24;
+
+    /** @var array<string, array<string, mixed>> id => agente */
+    private array $aiboardAgenti = [];
+
+    /** @var array<string, array<string, mixed>> id => chiave */
+    private array $aiboardChiavi = [];
+
+    /** @var array<string, array<string, mixed>> id => accesso */
+    private array $aiboardAccessi = [];
+
+    /**
+     * aiboard.agents.elenca: gli agenti del workspace, per id crescente, a cursore.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaAgentiAiBoard(Request $richiesta): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $voci = array_values(array_filter($this->aiboardAgenti, fn (array $agente) => $agente['workspace'] === $chi['workspace']));
+
+        return $this->pagina(
+            $richiesta,
+            'aiboard.agents.elenca',
+            'id',
+            array_map(fn (array $agente) => $this->voceAgenteAiBoard($agente), $voci),
+            fn (array $voce) => [$voce['id']],
+            fn (string $id) => isset($this->aiboardAgenti[$id]) ? [$id] : null,
+        );
+    }
+
+    /**
+     * aiboard.agents.crea: nome, ruolo, team e a chi risponde. Il direttore non risponde a nessuno; il sottoagente a un agente dello stesso team.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaAgenteAiBoard(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+
+        return $this->conIdempotenza($richiesta, 'aiboard.agents.crea', $chi, ['corpo' => $corpo], function () use ($chi, $corpo) {
+            $campi = $this->testi->validaCorpo($corpo, [
+                'nome' => ['bail', 'required', 'string', 'min:1', 'max:60', new NomeScritto],
+                'ruolo' => ['bail', 'required', 'string', 'in:'.implode(',', self::AIBOARD_RUOLI_AGENTE)],
+                'team_id' => ['bail', 'required', 'string', $this->regolaDelTeamAiBoard($chi['workspace'])],
+                'risponde_a' => ['bail', 'nullable', 'string', $this->regolaDelAgenteAiBoard($chi['workspace'])],
+            ]);
+
+            $team = strtolower($campi['team_id']);
+            $risponde = isset($campi['risponde_a']) ? strtolower($campi['risponde_a']) : null;
+            $this->coerenzaDelRuoloAiBoard($campi['ruolo'], $risponde, $team);
+
+            $id = self::id();
+            $ora = now()->toImmutable()->startOfMillisecond();
+            $this->aiboardAgenti[$id] = [
+                'id' => $id, 'workspace' => $chi['workspace'], 'team_id' => $team, 'nome' => $campi['nome'], 'ruolo' => $campi['ruolo'],
+                'risponde_a' => $risponde, 'creato_il' => $ora, 'aggiornato_il' => $ora,
+            ];
+
+            return [201, ['data' => $this->voceAgenteAiBoard($this->aiboardAgenti[$id])], ['Location' => "/v1/aiboard/agents/{$id}"]];
+        });
+    }
+
+    /**
+     * aiboard.agents.mostra: l'agente. Uno di un altro workspace, o che non c'è, è 404.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function mostraAgenteAiBoard(Request $richiesta, string $agente): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+
+        return [200, ['data' => $this->voceAgenteAiBoard($this->agenteAiBoard($chi['workspace'], $agente))]];
+    }
+
+    /**
+     * aiboard.agents.modifica (Merge Patch): il nome, e a chi risponde (`null` lo toglie). Il ruolo e il team non cambiano. Un corpo vuoto è 422 su `#`.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaAgenteAiBoard(Request $richiesta, string $agente, array $corpo): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+        $campi = $this->testi->validaCorpo($corpo, [
+            'nome' => ['bail', 'sometimes', 'required', 'string', 'min:1', 'max:60', new NomeScritto],
+            'risponde_a' => ['bail', 'sometimes', 'nullable', 'string', $this->regolaDelAgenteAiBoard($chi['workspace'])],
+        ]);
+
+        if ($campi === []) {
+            throw $this->erroreDelCorpoAiBoard('#', 'regole.almeno_un_campo', 'campo_indispensabile', 'nome, risponde_a');
+        }
+
+        if (array_key_exists('risponde_a', $campi)) {
+            $risponde = $campi['risponde_a'] === null ? null : strtolower($campi['risponde_a']);
+
+            if ($risponde === $trovato['id']) {
+                throw $this->erroreDelCorpoAiBoard('#/risponde_a', 'validation.in', 'valore_non_ammesso');
+            }
+
+            $this->coerenzaDelRuoloAiBoard($trovato['ruolo'], $risponde, $trovato['team_id']);
+
+            for ($visti = [], $sopra = $risponde; $sopra !== null && ! isset($visti[$sopra]); $sopra = $this->aiboardAgenti[$sopra]['risponde_a'] ?? null) {
+                if ($sopra === $trovato['id']) {
+                    throw $this->erroreDelCorpoAiBoard('#/risponde_a', 'validation.in', 'valore_non_ammesso');
+                }
+
+                $visti[$sopra] = true;
+            }
+
+            $this->aiboardAgenti[$trovato['id']]['risponde_a'] = $risponde;
+        }
+
+        if (isset($campi['nome'])) {
+            $this->aiboardAgenti[$trovato['id']]['nome'] = $campi['nome'];
+        }
+
+        $this->aiboardAgenti[$trovato['id']]['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
+
+        return [200, ['data' => $this->voceAgenteAiBoard($this->aiboardAgenti[$trovato['id']])]];
+    }
+
+    /**
+     * aiboard.agents.elimina: 204. Archivia l'agente con le sue chiavi e i suoi accessi: da lì rispondono 404. Con dei sottoagenti è 409 `agente_con_sottoagenti` e non toglie niente.
+     *
+     * @return array{int, null}
+     */
+    private function eliminaAgenteAiBoard(Request $richiesta, string $agente): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+
+        if (array_filter($this->aiboardAgenti, fn (array $altro) => $altro['risponde_a'] === $trovato['id']) !== []) {
+            throw new Problema('agente_con_sottoagenti');
+        }
+
+        unset($this->aiboardAgenti[$trovato['id']]);
+        $this->aiboardChiavi = array_filter($this->aiboardChiavi, fn (array $chiave) => $chiave['agente'] !== $trovato['id']);
+        $this->aiboardAccessi = array_filter($this->aiboardAccessi, fn (array $accesso) => $accesso['agente'] !== $trovato['id']);
+
+        return [204, null];
+    }
+
+    /**
+     * aiboard.agents.keys.elenca: le chiavi non archiviate dell'agente, dalla più recente: la viva, la vecchia di una rotazione e le scadute. Mai il segreto.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaChiaviAgenteAiBoard(Request $richiesta, string $agente): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+        $voci = array_values(array_filter($this->aiboardChiavi, fn (array $chiave) => $chiave['agente'] === $trovato['id']));
+
+        return $this->pagina(
+            $richiesta,
+            'aiboard.agents.keys.elenca',
+            'id',
+            array_map(fn (array $chiave) => $this->voceChiaveAiBoard($chiave), $voci),
+            fn (array $voce) => [$voce['id']],
+            fn (string $id) => isset($this->aiboardChiavi[$id]) ? [$id] : null,
+            true,
+        );
+    }
+
+    /**
+     * aiboard.agents.keys.crea: 201 con la chiave `zg_…` in chiaro, una volta sola. Un agente con una chiave viva è 409 `chiave_agente_gia_attiva`.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaChiaveAgenteAiBoard(Request $richiesta, string $agente, array $corpo): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+
+        return $this->conIdempotenza($richiesta, 'aiboard.agents.keys.crea', $chi, ['agente' => $trovato['id'], 'corpo' => $corpo], function () use ($trovato, $corpo) {
+            $this->testi->validaCorpo($corpo, []);
+
+            foreach ($this->aiboardChiavi as $chiave) {
+                if ($chiave['agente'] === $trovato['id'] && $chiave['sostituita_il'] === null && $this->chiaveVale($chiave)) {
+                    throw new Problema('chiave_agente_gia_attiva');
+                }
+            }
+
+            $nuova = $this->emettiChiaveAiBoard($trovato['id']);
+
+            return [201, ['data' => $this->voceChiaveAiBoard($nuova) + ['chiave' => $nuova['in_chiaro']]], []];
+        });
+    }
+
+    /**
+     * aiboard.agents.keys.rotation.crea: una chiave nuova (in chiaro, una volta sola) e la vecchia che vale ancora 24 ore, e mai oltre la sua scadenza. Una già ruotata è
+     * 409 `chiave_gia_in_rotazione`; una scaduta o revocata è 404.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function ruotaChiaveAgenteAiBoard(Request $richiesta, string $agente, string $chiave, array $corpo): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+        $nota = $this->chiaveAiBoard($trovato['id'], $chiave);
+
+        return $this->conIdempotenza($richiesta, 'aiboard.agents.keys.rotation.crea', $chi, ['agente' => $trovato['id'], 'chiave' => $nota['id'], 'corpo' => $corpo], function () use ($trovato, $nota, $corpo) {
+            $this->testi->validaCorpo($corpo, []);
+
+            if ($nota['sostituita_il'] !== null) {
+                throw new Problema('chiave_gia_in_rotazione');
+            }
+
+            if (! $this->chiaveVale($nota)) {
+                throw new Problema('non_trovato');
+            }
+
+            $adesso = now()->toImmutable()->startOfMillisecond();
+            $nuova = $this->emettiChiaveAiBoard($trovato['id']);
+            $fine = $adesso->addHours(self::AIBOARD_ORE_DI_ROTAZIONE);
+
+            $this->aiboardChiavi[$nota['id']]['sostituita_il'] = $adesso;
+            $this->aiboardChiavi[$nota['id']]['scade_il'] = $nota['scade_il'] === null || $nota['scade_il'] > $fine ? $fine : $nota['scade_il'];
+
+            return [201, ['data' => $this->voceChiaveAiBoard($nuova) + ['chiave' => $nuova['in_chiaro']]], []];
+        });
+    }
+
+    /**
+     * aiboard.agents.keys.elimina: 204. Revoca la chiave archiviandola: da lì è 404.
+     *
+     * @return array{int, null}
+     */
+    private function revocaChiaveAgenteAiBoard(Request $richiesta, string $agente, string $chiave): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $nota = $this->chiaveAiBoard($this->agenteAiBoard($chi['workspace'], $agente)['id'], $chiave);
+
+        unset($this->aiboardChiavi[$nota['id']]);
+
+        return [204, null];
+    }
+
+    /**
+     * aiboard.agents.accesses.elenca: gli accessi dell'agente, dal più recente.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaAccessiAgenteAiBoard(Request $richiesta, string $agente): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+        $voci = array_values(array_filter($this->aiboardAccessi, fn (array $accesso) => $accesso['agente'] === $trovato['id']));
+
+        return $this->pagina(
+            $richiesta,
+            'aiboard.agents.accesses.elenca',
+            'id',
+            array_map(fn (array $accesso) => $this->voceAccessoAiBoard($accesso), $voci),
+            fn (array $voce) => [$voce['id']],
+            fn (string $id) => isset($this->aiboardAccessi[$id]) ? [$id] : null,
+            true,
+        );
+    }
+
+    /**
+     * aiboard.agents.accesses.crea: l'agente a un progetto, o a una sola board del workspace, con gli ambiti dalla lista chiusa. Lo stesso agente, progetto e board è 409
+     * `accesso_esistente`.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaAccessoAgenteAiBoard(Request $richiesta, string $agente, array $corpo): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+
+        return $this->conIdempotenza($richiesta, 'aiboard.agents.accesses.crea', $chi, ['agente' => $trovato['id'], 'corpo' => $corpo], function () use ($chi, $trovato, $corpo) {
+            $campi = $this->testi->validaCorpo($corpo, [
+                'progetto_id' => ['bail', 'required', 'string', $this->regolaDelProgettoAiBoard($chi['workspace'])],
+                'board_id' => ['bail', 'nullable', 'string', $this->regolaDellaBoardAiBoard($chi['workspace'])],
+                ...$this->regoleDegliAmbitiAiBoard(true),
+            ]);
+
+            $progetto = strtolower($campi['progetto_id']);
+            $board = isset($campi['board_id']) ? strtolower($campi['board_id']) : null;
+
+            foreach ($this->aiboardAccessi as $accesso) {
+                if ($accesso['agente'] === $trovato['id'] && $accesso['progetto_id'] === $progetto && $accesso['board_id'] === $board) {
+                    throw new Problema('accesso_esistente');
+                }
+            }
+
+            $id = self::id();
+            $ora = now()->toImmutable()->startOfMillisecond();
+            $this->aiboardAccessi[$id] = [
+                'id' => $id, 'agente' => $trovato['id'], 'progetto_id' => $progetto, 'board_id' => $board,
+                'ambiti' => $this->ambitiInOrdineAiBoard($campi['ambiti']), 'creato_il' => $ora, 'aggiornato_il' => $ora,
+            ];
+
+            return [201, ['data' => $this->voceAccessoAiBoard($this->aiboardAccessi[$id])], []];
+        });
+    }
+
+    /**
+     * aiboard.agents.accesses.modifica (Merge Patch): solo gli ambiti. Un corpo vuoto è 422 su `#`.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaAccessoAgenteAiBoard(Request $richiesta, string $agente, string $accesso, array $corpo): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->accessoAiBoard($this->agenteAiBoard($chi['workspace'], $agente)['id'], $accesso);
+        $campi = $this->testi->validaCorpo($corpo, $this->regoleDegliAmbitiAiBoard(false));
+
+        if ($campi === []) {
+            throw $this->erroreDelCorpoAiBoard('#', 'regole.almeno_un_campo', 'campo_indispensabile', 'ambiti');
+        }
+
+        $this->aiboardAccessi[$trovato['id']]['ambiti'] = $this->ambitiInOrdineAiBoard($campi['ambiti']);
+        $this->aiboardAccessi[$trovato['id']]['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
+
+        return [200, ['data' => $this->voceAccessoAiBoard($this->aiboardAccessi[$trovato['id']])]];
+    }
+
+    /**
+     * aiboard.agents.accesses.elimina: 204. Toglie l'accesso archiviandolo.
+     *
+     * @return array{int, null}
+     */
+    private function eliminaAccessoAgenteAiBoard(Request $richiesta, string $agente, string $accesso): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->accessoAiBoard($this->agenteAiBoard($chi['workspace'], $agente)['id'], $accesso);
+
+        unset($this->aiboardAccessi[$trovato['id']]);
+
+        return [204, null];
+    }
+
+    /**
+     * La ripetizione con la stessa Idempotency-Key di una creazione o di una rotazione di chiave: la chiave com'è adesso, senza il segreto; revocata nel frattempo, 404.
+     *
+     * @param  array{stato: int, dati: array<string, mixed>, header: array<string, string>}  $ricordata
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function ripetiChiaveAgenteAiBoard(array $ricordata): array
+    {
+        $chiave = $this->aiboardChiavi[$ricordata['dati']['data']['id'] ?? ''] ?? throw new Problema('non_trovato');
+
+        return [$ricordata['stato'], ['data' => $this->voceChiaveAiBoard($chiave)], $ricordata['header']];
+    }
+
+    /** @return array<string, mixed> */
+    private function agenteAiBoard(string $workspace, string $id): array
+    {
+        $agente = $this->aiboardAgenti[strtolower($id)] ?? null;
+
+        if ($agente === null || $agente['workspace'] !== $workspace) {
+            throw new Problema('non_trovato');
+        }
+
+        return $agente;
+    }
+
+    /** @return array<string, mixed> */
+    private function chiaveAiBoard(string $agente, string $id): array
+    {
+        $chiave = $this->aiboardChiavi[strtolower($id)] ?? null;
+
+        if ($chiave === null || $chiave['agente'] !== $agente) {
+            throw new Problema('non_trovato');
+        }
+
+        return $chiave;
+    }
+
+    /** @return array<string, mixed> */
+    private function accessoAiBoard(string $agente, string $id): array
+    {
+        $accesso = $this->aiboardAccessi[strtolower($id)] ?? null;
+
+        if ($accesso === null || $accesso['agente'] !== $agente) {
+            throw new Problema('non_trovato');
+        }
+
+        return $accesso;
+    }
+
+    /**
+     * Emette una chiave `zg_` + 48 caratteri casuali per l'agente: il finto tiene il prefisso e il chiaro (per la 201), mai nelle letture.
+     *
+     * @return array<string, mixed>
+     */
+    private function emettiChiaveAiBoard(string $agente): array
+    {
+        $id = self::id();
+        $inChiaro = 'zg_'.Str::random(48);
+        $this->aiboardChiavi[$id] = [
+            'id' => $id, 'agente' => $agente, 'prefisso' => substr($inChiaro, 0, 7), 'in_chiaro' => $inChiaro, 'scade_il' => null, 'sostituita_il' => null,
+            'ultimo_uso_il' => null, 'creata_il' => now()->toImmutable()->startOfMillisecond(),
+        ];
+
+        return $this->aiboardChiavi[$id];
+    }
+
+    /**
+     * La chiave vale: non scaduta (ChiaveAgente::vale).
+     *
+     * @param  array<string, mixed>  $chiave
+     */
+    private function chiaveVale(array $chiave): bool
+    {
+        return $chiave['scade_il'] === null || $chiave['scade_il'] > now();
+    }
+
+    /**
+     * Un direttore non risponde a nessuno; un sottoagente risponde a un agente dello stesso team.
+     */
+    private function coerenzaDelRuoloAiBoard(string $ruolo, ?string $risponde, string $team): void
+    {
+        if ($ruolo === 'direttore' && $risponde !== null) {
+            throw $this->erroreDelCorpoAiBoard('#/risponde_a', 'validation.in', 'valore_non_ammesso');
+        }
+
+        if ($ruolo === 'sottoagente' && ($risponde === null || ($this->aiboardAgenti[$risponde]['team_id'] ?? null) !== $team)) {
+            throw $this->erroreDelCorpoAiBoard('#/risponde_a', 'validation.in', 'valore_non_ammesso');
+        }
+    }
+
+    private function erroreDelCorpoAiBoard(string $pointer, string $testo, string $regola, string $campi = ''): Problema
+    {
+        $campo = ltrim((string) strrchr($pointer, '/'), '/');
+
+        return new Problema('dati_non_validi', [['detail' => $this->testi->testo($testo, ['attribute' => $campo, 'campi' => $campi]), 'regola' => $regola, 'pointer' => $pointer]]);
+    }
+
+    /** Un team di un progetto del workspace. */
+    private function regolaDelTeamAiBoard(string $workspace): Closure
+    {
+        return function (string $attributo, mixed $valore, Closure $fail) use ($workspace) {
+            foreach ($this->aiboardProgetti as $progetto) {
+                if ($progetto['workspace'] === $workspace && ($progetto['team']['id'] ?? null) === strtolower((string) $valore)) {
+                    return;
+                }
+            }
+
+            $this->testi->dichiara($attributo, 'non_trovato');
+            $fail('validation.exists')->translate();
+        };
+    }
+
+    /** Un agente del workspace. */
+    private function regolaDelAgenteAiBoard(string $workspace): Closure
+    {
+        return function (string $attributo, mixed $valore, Closure $fail) use ($workspace) {
+            if (($this->aiboardAgenti[strtolower((string) $valore)]['workspace'] ?? null) !== $workspace) {
+                $this->testi->dichiara($attributo, 'non_trovato');
+                $fail('validation.exists')->translate();
+            }
+        };
+    }
+
+    /** Un progetto del workspace. */
+    private function regolaDelProgettoAiBoard(string $workspace): Closure
+    {
+        return function (string $attributo, mixed $valore, Closure $fail) use ($workspace) {
+            if (($this->aiboardProgetti[strtolower((string) $valore)]['workspace'] ?? null) !== $workspace) {
+                $this->testi->dichiara($attributo, 'non_trovato');
+                $fail('validation.exists')->translate();
+            }
+        };
+    }
+
+    /** Una board del workspace, non nel cestino. */
+    private function regolaDellaBoardAiBoard(string $workspace): Closure
+    {
+        return function (string $attributo, mixed $valore, Closure $fail) use ($workspace) {
+            $board = $this->boards[strtolower((string) $valore)] ?? null;
+
+            if ($board === null || $board['workspace'] !== $workspace || $board['nel_cestino_il'] !== null) {
+                $this->testi->dichiara($attributo, 'non_trovato');
+                $fail('validation.exists')->translate();
+            }
+        };
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function regoleDegliAmbitiAiBoard(bool $indispensabili): array
+    {
+        return [
+            'ambiti' => ['bail', $indispensabili ? 'required' : 'sometimes', 'array', 'min:1', 'max:'.count(self::AIBOARD_AMBITI)],
+            'ambiti.*' => ['bail', 'string', 'in:'.implode(',', self::AIBOARD_AMBITI), 'distinct'],
+        ];
+    }
+
+    /**
+     * Gli ambiti nell'ordine della lista chiusa.
+     *
+     * @param  list<string>  $ambiti
+     * @return list<string>
+     */
+    private function ambitiInOrdineAiBoard(array $ambiti): array
+    {
+        return array_values(array_filter(self::AIBOARD_AMBITI, fn (string $ambito) => in_array($ambito, $ambiti, true)));
+    }
+
+    /**
+     * @param  array<string, mixed>  $agente
+     * @return array<string, mixed>
+     */
+    private function voceAgenteAiBoard(array $agente): array
+    {
+        return [
+            'id' => $agente['id'],
+            'team_id' => $agente['team_id'],
+            'nome' => $agente['nome'],
+            'ruolo' => $agente['ruolo'],
+            'risponde_a' => $agente['risponde_a'],
+            'team_nome' => $this->nomeDelTeamAiBoard($agente['team_id']),
+            'chiave_attiva' => $this->chiaveAttivaAiBoard($agente['id']),
+            'chiave_ultimo_uso_il' => $this->ultimoUsoChiaveAiBoard($agente['id']),
+            'creato_il' => self::iso($agente['creato_il']),
+            'aggiornato_il' => self::iso($agente['aggiornato_il']),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $chiave
+     * @return array<string, mixed>
+     */
+    private function voceChiaveAiBoard(array $chiave): array
+    {
+        $vale = $this->chiaveVale($chiave);
+
+        return [
+            'id' => $chiave['id'],
+            'agente_id' => $chiave['agente'],
+            'prefisso' => $chiave['prefisso'],
+            'stato' => $vale ? ($chiave['sostituita_il'] !== null ? 'in_rotazione' : 'attiva') : 'scaduta',
+            'scade_il' => $chiave['scade_il'] === null ? null : self::iso($chiave['scade_il']),
+            'sostituita_il' => $chiave['sostituita_il'] === null ? null : self::iso($chiave['sostituita_il']),
+            'ultimo_uso_il' => $chiave['ultimo_uso_il'] === null ? null : self::iso($chiave['ultimo_uso_il']),
+            'creata_il' => self::iso($chiave['creata_il']),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $accesso
+     * @return array<string, mixed>
+     */
+    private function voceAccessoAiBoard(array $accesso): array
+    {
+        return [
+            'id' => $accesso['id'],
+            'agente_id' => $accesso['agente'],
+            'progetto_id' => $accesso['progetto_id'],
+            'board_id' => $accesso['board_id'],
+            'ambiti' => $accesso['ambiti'],
+            'creato_il' => self::iso($accesso['creato_il']),
+            'aggiornato_il' => self::iso($accesso['aggiornato_il']),
+        ];
+    }
+
+    /**
+     * aiboard.teams.elenca: i team dei progetti del workspace, per id crescente, a cursore, ciascuno col nome del suo progetto.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaTeamAiBoard(Request $richiesta): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $voci = [];
+
+        foreach ($this->aiboardProgetti as $progetto) {
+            if ($progetto['workspace'] === $chi['workspace'] && $progetto['team'] !== null) {
+                $voci[] = ['id' => $progetto['team']['id'], 'nome' => $progetto['team']['nome'], 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']];
+            }
+        }
+
+        usort($voci, fn (array $a, array $b) => strcmp($a['id'], $b['id']));
+        $ids = array_column($voci, 'id');
+
+        return $this->pagina($richiesta, 'aiboard.teams.elenca', 'id', $voci, fn (array $voce) => [$voce['id']], fn (string $id) => in_array($id, $ids, true) ? [$id] : null);
+    }
+
+    /**
+     * aiboard.agents.rejections.elenca: i rifiuti dell'agente. Il finto non ne produce (li scrive chi rifiuta, F2b): la lista è vuota, ma l'agente
+     * di un altro workspace o che non c'è è 404 e il membro 403, come nel vero.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaRifiutiAgenteAiBoard(Request $richiesta, string $agente): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $this->agenteAiBoard($chi['workspace'], $agente);
+
+        return $this->pagina($richiesta, 'aiboard.agents.rejections.elenca', 'id', [], fn (array $voce) => [$voce['id']], fn (string $id) => null, true);
+    }
+
+    private function nomeDelTeamAiBoard(string $team): string
+    {
+        foreach ($this->aiboardProgetti as $progetto) {
+            if (($progetto['team']['id'] ?? null) === $team) {
+                return $progetto['team']['nome'];
+            }
+        }
+
+        return '';
+    }
+
+    private function chiaveAttivaAiBoard(string $agente): bool
+    {
+        foreach ($this->aiboardChiavi as $chiave) {
+            if ($chiave['agente'] === $agente && $this->chiaveVale($chiave)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function ultimoUsoChiaveAiBoard(string $agente): ?string
+    {
+        $ultimo = null;
+
+        foreach ($this->aiboardChiavi as $chiave) {
+            if ($chiave['agente'] === $agente && $chiave['ultimo_uso_il'] !== null && ($ultimo === null || $chiave['ultimo_uso_il'] > $ultimo)) {
+                $ultimo = $chiave['ultimo_uso_il'];
+            }
+        }
+
+        return $ultimo === null ? null : self::iso($ultimo);
+    }
+}

@@ -787,7 +787,7 @@ return [
     ],
     'ultima_fase' => [
         'title' => 'Última fase',
-        'detail' => 'Esta es la última fase del pipeline y no se elimina: un pipeline siempre tiene al menos una fase. Añade otra con crm.fasi.crea, o archiva el pipeline con crm.pipeline.modifica.',
+        'detail' => 'Esta es la última fase activa y no se puede quitar: siempre hace falta al menos una. Añade otra antes.',
     ],
     'valuta_in_uso' => [
         'title' => 'Moneda en uso',
@@ -1163,6 +1163,18 @@ return [
     'chiave_gia_in_rotazione' => [
         'title' => 'Clave ya en rotación',
         'detail' => 'Esta clave ya se ha rotado: la nueva está en uso y la antigua solo vale hasta que caduque. El método no ha escrito nada.',
+    ],
+    'chiave_agente_gia_attiva' => [
+        'title' => 'Este agente ya tiene una clave',
+        'detail' => 'Este agente ya tiene una clave viva: solo tiene una, para todos sus proyectos. Para cambiarla se rota (`aiboard.agents.keys.rotation.crea`), o se revoca y se crea otra. El método no ha escrito nada.',
+    ],
+    'agente_con_sottoagenti' => [
+        'title' => 'Este agente tiene subagentes',
+        'detail' => 'Este agente tiene subagentes que responden ante él: no se elimina mientras existan. Primero se mueven (`aiboard.agents.modifica`, campo `risponde_a`) o se eliminan. El método no ha escrito nada.',
+    ],
+    'accesso_esistente' => [
+        'title' => 'Acceso ya concedido',
+        'detail' => 'Este agente ya tiene un acceso a este proyecto (o a esta board): se modifica el existente con `aiboard.agents.accesses.modifica`. El método no ha escrito nada.',
     ],
     'riferimento_esterno_diverso' => [
         'title' => 'Referencia externa ya usada con otro cuerpo',
