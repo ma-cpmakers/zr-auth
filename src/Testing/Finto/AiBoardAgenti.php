@@ -602,7 +602,7 @@ trait AiBoardAgenti
 
         foreach ($this->aiboardProgetti as $progetto) {
             if ($progetto['workspace'] === $chi['workspace'] && $progetto['team'] !== null) {
-                $voci[] = ['id' => $progetto['team']['id'], 'nome' => $progetto['team']['nome'], 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']];
+                $voci[] = ['id' => $progetto['team']['id'], 'nome' => $progetto['team']['nome'], 'board_id' => $progetto['team']['board_id'] ?? null, 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']];
             }
         }
 

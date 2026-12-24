@@ -43,6 +43,7 @@ it('crea un progetto bozza col team e le fasi: 201, Location, la forma intera; m
         ->and($crea->json('data.stato'))->toBe('bozza')
         ->and($crea->json('data.scadenza'))->toBe('2027-03-01')
         ->and($crea->json('data.team.nome'))->toBe('Squadra')
+        ->and($crea->json('data.team.board_id'))->toBeString()
         ->and(array_column($crea->json('data.team.fasi'), 'nome'))->toBe(['Da fare', 'Fatto']);
 
     $mostra = alFinto('GET', "/v1/aiboard/projects/{$id}", null, $gettoni['carla']);
