@@ -439,6 +439,8 @@ return [
             'allegati_quota_per_workspace' => 'The files on the workspace\'s cards, plan rows and backlog items already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
             'chiavi_per_workspace' => 'The workspace already has the maximum of :tetto active service keys. Revoke a key you no longer use and try again.',
             'fasi_per_team' => 'This team already has the maximum of :tetto phases. Archive a phase and try again.',
+            'agenti_per_team' => 'This team already has the maximum of :tetto agents. Archive an agent and try again.',
+            'accessi_per_agente' => 'This agent already has the maximum of :tetto accesses. Remove one and try again.',
         ],
     ],
     'esportazione_in_corso' => [
