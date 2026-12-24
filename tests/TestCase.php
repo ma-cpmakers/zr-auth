@@ -38,6 +38,8 @@ abstract class TestCase extends Testbench
         // I test del pacchetto non dipendono dal default: quelli che provano il controllo lo accendono o ne leggono la config vera
         // (PersonaComuneTest); gli altri scrivono con la sessione senza portare l'impronta.
         $app['config']->set('zr-auth.persona.controllo', false);
+        // La rivalidazione del gettone (#5652) si accende nei suoi test: le altre prove non la conoscono.
+        $app['config']->set('zr-auth.rivalida', false);
         // Un log di prova in memoria (Monolog TestHandler): l'avviso dell'avvio si legge qui, e gli altri errori non vanno su disco.
         $app['config']->set('logging.channels.prova', ['driver' => 'monolog', 'handler' => TestHandler::class]);
         $app['config']->set('logging.default', 'prova');

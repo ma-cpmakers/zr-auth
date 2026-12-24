@@ -705,6 +705,22 @@ visita di Inertia riceve 409 con `X-Inertia-Location`; una richiesta JSON 401. U
 (`url.intended`, l'indirizzo della richiesta); un'immagine o un fetch bloccati (`Sec-Fetch-Dest` diverso da `document`, salvo una visita di Inertia; senza l'intestazione, un `Accept` che non chiede HTML) rimandano all'ingresso e non ricordano niente, così dopo l'accesso non si torna al file di una foto (`Ritorno::eUnaNavigazione`); una scrittura (POST, PUT, PATCH, DELETE) ricorda solo la pagina da cui è partita,
 dal `Referer` a condizioni strette (sotto, «Il ritorno dopo una scrittura»); HEAD non ricorda niente.
 
+### Il gettone si ricontrolla a ogni richiesta, e un secondo login chiude il primo (#5652)
+
+«Esci» da un modulo chiude l'accesso nel backoffice, e con lui ogni gettone che ne discende. Una pagina di un altro modulo, però, si
+rendeva comunque dalla sua sessione finché non chiamava `/v1`. Da questa versione, **senza nulla da fare nei moduli**:
+
+- `ConGettone` chiede al backoffice `accessi.corrente.mostra` a **ogni** richiesta (nessuna cache, una chiamata per richiesta) per la sessione di una
+  persona. Un 401 è `GettoneRifiutato`: la sessione si chiude e la persona va all'ingresso (pagina 302, Inertia 409, JSON 401), mai la pagina resa. Un
+  backoffice che non risponde, o un altro errore, non è una revoca: la pagina procede (l'errore va nel log, senza il corpo) e le sue chiamate falliscono da sole.
+  L'ospite, il cliente e lo staff non si controllano: il loro gettone è ristretto e non legge quel metodo.
+- `Sessione::apri()` con una sessione di persona già aperta chiude **prima** l'accesso che sostituisce (`accessi.corrente.elimina` col gettone di prima).
+  Senza, il secondo login lasciava vivo il primo accesso e i gettoni dei suoi moduli (24/12: tre login con password in quattro minuti, e Bookings ancora
+  dentro dopo l'uscita dal CRM). Un errore di quella chiusura non ferma il login nuovo.
+- `ZR_AUTH_RIVALIDA=off` (o `0`; **non** `false`: nel `<env>` di `phpunit.xml` PHPUnit passa `false` come stringa vuota, e vuoto vuol dire acceso) spegne il controllo a ogni richiesta, **solo** con `APP_ENV=testing` (in ogni altro ambiente è ignorato e il log avvisa una volta all'ora), e **solo** per le prove di un modulo la cui `Http::fake` stretta non lo conosce: il backoffice
+  finto di zr-auth risponde già a `accessi.corrente.mostra`. In produzione resta acceso.
+- La rivalidazione ha un tetto di tempo suo, `zr-auth.rivalida_timeout` (un secondo, timeout e connessione), e non blocca: un backoffice che non risponde, un 5xx, un 403 (`accettazione_richiesta`) o un 429 non sono una revoca e la pagina procede (un 403 e un 429 non scrivono nel log, gli altri errori sì); è lecito solo perché ogni dato passa da `/v1` col gettone, e la prima chiamata con un gettone revocato dà 401 e chiude la sessione.
+
 Dopo l'accesso si torna lì con `Sessione::ritorno()`, **al posto di `redirect()->intended()`**, che manderebbe la persona
 a qualunque indirizzo ci sia in `url.intended`, anche di un altro sito:
 

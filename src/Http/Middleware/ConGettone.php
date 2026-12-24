@@ -5,7 +5,14 @@ namespace Zeiras\Auth\Http\Middleware;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+use Zeiras\Auth\Api;
+use Zeiras\Auth\Errori\ErroreApi;
+use Zeiras\Auth\Errori\GettoneRifiutato;
 use Zeiras\Auth\Ritorno;
 use Zeiras\Auth\Sessione;
 
@@ -29,7 +36,69 @@ final class ConGettone
             return self::versoLIngresso($richiesta);
         }
 
+        self::rivalida();
+
         return $next($richiesta);
+    }
+
+    /**
+     * L'accesso della sessione è ancora aperto? (#5652) Una richiesta non si serve da una sessione il cui gettone è stato chiuso (l'uscita da un altro
+     * modulo): si chiede al backoffice, a ogni richiesta e senza cache, `accessi.corrente.mostra`, con un timeout corto suo (`zr-auth.rivalida_timeout`,
+     * un secondo: un backoffice lento non deve tenere due processi del pool per ogni pagina). Un 401 è GettoneRifiutato: chiude la sessione e rimanda
+     * all'ingresso, come per ogni altra chiamata (`render`).
+     *
+     * Il resto è fail-open, ed è lecito solo perché ogni dato passa comunque da /v1 col gettone: un backoffice che non risponde, un 5xx, un 403
+     * (`accettazione_richiesta`: i documenti da accettare) o un 429 non sono una revoca, e la pagina procede; la prima chiamata /v1 con un gettone
+     * revocato dà 401 e chiude la sessione. Un 403 o un 429 non si scrivono nel log (a ogni pagina sarebbe una riga); gli altri errori sì.
+     * Solo per la sessione di una persona: il gettone dell'ospite, del cliente e dello staff è ristretto e non legge questo metodo.
+     */
+    private static function rivalida(): void
+    {
+        if (! config('zr-auth.rivalida', true)) {
+            if (app()->environment('testing')) {
+                return;
+            }
+
+            // Un interruttore che spegne un controllo di sicurezza non vale fuori dalle prove (zr-pm-ac 24/12): si ignora, e il log lo dice una volta all'ora.
+            self::avvisaInterruttoreIgnorato();
+        }
+
+        $stato = session(Sessione::CHIAVE);
+
+        if (! is_array($stato) || isset($stato['ospite']) || isset($stato['cliente']) || isset($stato['staff'])) {
+            return;
+        }
+
+        $tetto = max(1, (int) config('zr-auth.rivalida_timeout', 1));
+        $prima = [config('zr-auth.timeout'), config('zr-auth.connessione')];
+        config(['zr-auth.timeout' => $tetto, 'zr-auth.connessione' => $tetto]);
+
+        try {
+            Api::persona()->get('/v1/accessi/corrente');
+        } catch (GettoneRifiutato $rifiutato) {
+            throw $rifiutato;
+        } catch (ErroreApi $errore) {
+            if (! in_array($errore->stato, [403, 429], true)) {
+                report(new RuntimeException('Rivalidazione del gettone non riuscita: '.$errore->getMessage()));
+            }
+        } catch (Throwable $errore) {
+            report(new RuntimeException('Rivalidazione del gettone non riuscita: '.$errore->getMessage()));
+        } finally {
+            config(['zr-auth.timeout' => $prima[0], 'zr-auth.connessione' => $prima[1]]);
+        }
+    }
+
+    private static function avvisaInterruttoreIgnorato(): void
+    {
+        try {
+            $nuovo = Cache::add('zr-auth:rivalida-spenta-ignorata', 1, 3600);
+        } catch (Throwable) {
+            $nuovo = true;
+        }
+
+        if ($nuovo) {
+            Log::warning('ZR_AUTH_RIVALIDA spenta fuori da APP_ENV=testing: ignorata, la sessione si rivalida a ogni richiesta.');
+        }
     }
 
     /** La risposta che manda all'ingresso (`zr-auth.ingresso`): la usa anche GettoneRifiutato. */
