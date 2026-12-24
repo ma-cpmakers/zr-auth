@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Zeiras\Auth\Sessione;
 
 // #5652: «Esci» da un modulo deve chiudere la sessione in tutti i moduli. Due difese: (1) un secondo login nello stesso browser chiude
@@ -128,4 +129,18 @@ it('ZR_AUTH_RIVALIDA: off e 0 spengono la rivalidazione, vuoto e assente la lasc
     } finally {
         putenv('ZR_AUTH_RIVALIDA');
     }
+});
+
+it('fuori da testing l\'interruttore è ignorato: la rivalidazione parte comunque e il log ne avvisa una volta (S10, zr-pm-ac 24/12)', function () {
+    config(['zr-auth.rivalida' => false]);
+    $this->app['env'] = 'production';
+    Log::spy();
+    Http::fake(['*' => problema(503, 'non_disponibile')]);
+    apriSessione();
+
+    $this->get('/pagina')->assertOk();
+    $this->get('/pagina')->assertOk();
+
+    Http::assertSentCount(2);
+    Log::shouldHaveReceived('warning')->once();
 });

@@ -5,6 +5,8 @@ namespace Zeiras\Auth\Http\Middleware;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -44,10 +46,28 @@ final class ConGettone
      * rimanda all'ingresso, come per ogni altra chiamata (`render`). Un backoffice che non risponde, o un altro errore, non è una revoca: la pagina procede e le
      * sue chiamate falliscono da sole. Solo per la sessione di una persona: il gettone dell'ospite, del cliente e dello staff è ristretto e non legge questo metodo.
      */
+    private static function avvisaInterruttoreIgnorato(): void
+    {
+        try {
+            $nuovo = Cache::add('zr-auth:rivalida-spenta-ignorata', 1, 3600);
+        } catch (Throwable) {
+            $nuovo = true;
+        }
+
+        if ($nuovo) {
+            Log::warning('ZR_AUTH_RIVALIDA spenta fuori da APP_ENV=testing: ignorata, la sessione si rivalida a ogni richiesta.');
+        }
+    }
+
     private static function rivalida(): void
     {
         if (! config('zr-auth.rivalida', true)) {
-            return;
+            if (app()->environment('testing')) {
+                return;
+            }
+
+            // Un interruttore che spegne un controllo di sicurezza non vale fuori dalle prove (zr-pm-ac 24/12): si ignora, e il log lo dice una volta all'ora.
+            self::avvisaInterruttoreIgnorato();
         }
 
         $stato = session(Sessione::CHIAVE);
