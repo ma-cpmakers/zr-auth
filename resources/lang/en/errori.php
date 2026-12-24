@@ -787,7 +787,7 @@ return [
     ],
     'ultima_fase' => [
         'title' => 'Last stage',
-        'detail' => 'This is the last stage of the pipeline and cannot be deleted: a pipeline always has at least one stage. Add another with crm.fasi.crea, or archive the pipeline with crm.pipeline.modifica.',
+        'detail' => 'This is the last active stage and cannot be removed: at least one is always required. Add another one first.',
     ],
     'valuta_in_uso' => [
         'title' => 'Currency in use',

@@ -787,7 +787,7 @@ return [
     ],
     'ultima_fase' => [
         'title' => 'Ultima fase',
-        'detail' => 'Questa è l\'ultima fase della pipeline e non si elimina: una pipeline ha sempre almeno una fase. Aggiungine un\'altra con crm.fasi.crea, o archivia la pipeline con crm.pipeline.modifica.',
+        'detail' => 'È l\'ultima fase attiva: non si può togliere, perché ne serve sempre almeno una. Aggiungine un\'altra prima.',
     ],
     'valuta_in_uso' => [
         'title' => 'Valuta in uso',
