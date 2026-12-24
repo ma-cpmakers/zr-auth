@@ -94,7 +94,8 @@ it('se il backoffice non risponde la pagina procede: non è una revoca (S6)', fu
 
 it('l\'ospite, il cliente e lo staff non si rivalidano: il loro gettone ristretto non legge accessi.corrente.mostra (S7)', function () {
     Http::fake(['*' => Http::response('', 500)]);
-    Sessione::apriOspite(['id' => '01k6r2v8x4c7n3m9p5q1s6t2wa', 'gettone' => 'zr_'.'OspiteOspiteOspiteOspiteOspiteOspiteOspiteOspiteOspi', 'scade_il' => now()->addHours(2)->toJSON(), 'prenotazione_id' => '01k6r2v8x4c7n3m9p5q1s6t2wb']);
+    $valore = 'zr_'.str_repeat('O', 48);
+    Sessione::apriOspite(['id' => '01k6r2v8x4c7n3m9p5q1s6t2wa', 'gettone' => $valore, 'scade_il' => now()->addHours(2)->toJSON(), 'prenotazione_id' => '01k6r2v8x4c7n3m9p5q1s6t2wb']);
 
     $this->get('/pagina')->assertOk();
 
