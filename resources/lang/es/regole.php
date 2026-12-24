@@ -508,4 +508,5 @@ return [
     'sessione_dei_luoghi' => 'Esta sesión no está abierta: está cerrada, ha caducado (dura 30 minutos) o no es tuya. Genera un ULID nuevo y vuelve a empezar desde las sugerencias.',
     'ricerca_per_telefono' => 'La búsqueda por teléfono da una sola página, con 100 contactos como máximo: el campo :attribute no se envía.',
     'acquisto_da_verificare' => 'Venta por verificar',
+    'versione_invariata' => 'La versión nueva debe cambiar el título o el texto respecto a la que está en vigor: tal como está, no cambia nada.',
 ];

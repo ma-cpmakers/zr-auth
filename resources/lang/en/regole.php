@@ -508,4 +508,5 @@ return [
     'sessione_dei_luoghi' => 'This session is not open: it is closed, it has expired (it lasts 30 minutes) or it is not yours. Generate a new ULID and start again from the suggestions.',
     'ricerca_per_telefono' => 'A search by phone gives a single page of at most 100 contacts: the :attribute field is not sent.',
     'acquisto_da_verificare' => 'Sale to check',
+    'versione_invariata' => 'The new version must change the title or the text compared with the one in force: as it is, nothing changes.',
 ];

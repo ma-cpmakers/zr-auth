@@ -21,6 +21,7 @@ use SensitiveParameter;
 use stdClass;
 use Zeiras\Auth\Eventi\Firma;
 use Zeiras\Auth\Testing\Finto\AiBoard;
+use Zeiras\Auth\Testing\Finto\AiBoardRegole;
 use Zeiras\Auth\Testing\Finto\BookingsPrenotazioni;
 use Zeiras\Auth\Testing\Finto\Crm;
 use Zeiras\Auth\Testing\Finto\Flow;
@@ -105,6 +106,7 @@ use Zeiras\Auth\Testing\Finto\UscitaAzienda;
 final class BackofficeFinto
 {
     use AiBoard;
+    use AiBoardRegole;
     use BoardFunzioni;
     use BoardPadri;
     use BoardRuoliEpiche;
@@ -801,6 +803,13 @@ final class BackofficeFinto
         ['POST', '#^/v1/aiboard/teams/([^/]+)/phases$#', 'aiboard.teams.phases.crea'],
         ['PATCH', '#^/v1/aiboard/phases/([^/]+)$#', 'aiboard.phases.modifica'],
         ['POST', '#^/v1/aiboard/phases/([^/]+)/archive$#', 'aiboard.phases.archive.crea'],
+        ['GET', '#^/v1/aiboard/rules$#', 'aiboard.rules.elenca'],
+        ['POST', '#^/v1/aiboard/rules$#', 'aiboard.rules.crea'],
+        ['GET', '#^/v1/aiboard/rules/([^/]+)$#', 'aiboard.rules.mostra'],
+        ['DELETE', '#^/v1/aiboard/rules/([^/]+)$#', 'aiboard.rules.elimina'],
+        ['GET', '#^/v1/aiboard/rules/([^/]+)/versions$#', 'aiboard.rules.versions.elenca'],
+        ['POST', '#^/v1/aiboard/rules/([^/]+)/versions$#', 'aiboard.rules.versions.crea'],
+        ['POST', '#^/v1/aiboard/rules/([^/]+)/versions/([^/]+)/decision$#', 'aiboard.rules.versions.decision.crea'],
         ['GET', '#^/v1/io/fornitori$#', 'io.fornitori.elenca'],
         ['GET', '#^/v1/io/fornitori/nascosti$#', 'io.fornitori.nascosti.elenca'],
         ['POST', '#^/v1/io/fornitori/nascosti$#', 'io.fornitori.nascosti.crea'],
@@ -2574,6 +2583,13 @@ final class BackofficeFinto
                 'aiboard.teams.phases.crea' => $this->creaFaseAiBoard($richiesta, $corpo, $parametri[0]),
                 'aiboard.phases.modifica' => $this->modificaFaseAiBoard($richiesta, $corpo, $parametri[0]),
                 'aiboard.phases.archive.crea' => $this->archiviaFaseAiBoard($richiesta, $parametri[0]),
+                'aiboard.rules.elenca' => $this->elencaRegoleAiBoard($richiesta),
+                'aiboard.rules.crea' => $this->creaRegolaAiBoard($richiesta, $corpo),
+                'aiboard.rules.mostra' => $this->mostraRegolaAiBoard($richiesta, $parametri[0]),
+                'aiboard.rules.elimina' => $this->eliminaRegolaAiBoard($richiesta, $parametri[0]),
+                'aiboard.rules.versions.elenca' => $this->elencaVersioniRegolaAiBoard($richiesta, $parametri[0]),
+                'aiboard.rules.versions.crea' => $this->creaVersioneRegolaAiBoard($richiesta, $parametri[0], $corpo),
+                'aiboard.rules.versions.decision.crea' => $this->decidiVersioneRegolaAiBoard($richiesta, $parametri[0], $parametri[1], $corpo),
                 'io.fornitori.elenca' => $this->elencaFornitori($richiesta),
                 'io.fornitori.nascosti.elenca' => $this->elencaFornitoriNascosti($richiesta),
                 'io.fornitori.nascosti.crea' => $this->nascondiFornitore($richiesta, $corpo),
