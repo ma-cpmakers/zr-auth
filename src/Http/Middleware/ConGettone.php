@@ -5,7 +5,11 @@ namespace Zeiras\Auth\Http\Middleware;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+use Zeiras\Auth\Api;
+use Zeiras\Auth\Errori\GettoneRifiutato;
 use Zeiras\Auth\Ritorno;
 use Zeiras\Auth\Sessione;
 
@@ -29,7 +33,36 @@ final class ConGettone
             return self::versoLIngresso($richiesta);
         }
 
+        self::rivalida();
+
         return $next($richiesta);
+    }
+
+    /**
+     * L'accesso della sessione è ancora aperto? (#5652) Una richiesta di pagina non si serve da una sessione il cui gettone è stato chiuso (l'uscita da un
+     * altro modulo): si chiede al backoffice, a ogni richiesta e senza cache, `accessi.corrente.mostra`. Un 401 è GettoneRifiutato: chiude la sessione e
+     * rimanda all'ingresso, come per ogni altra chiamata (`render`). Un backoffice che non risponde, o un altro errore, non è una revoca: la pagina procede e le
+     * sue chiamate falliscono da sole. Solo per la sessione di una persona: il gettone dell'ospite, del cliente e dello staff è ristretto e non legge questo metodo.
+     */
+    private static function rivalida(): void
+    {
+        if (! config('zr-auth.rivalida', true)) {
+            return;
+        }
+
+        $stato = session(Sessione::CHIAVE);
+
+        if (! is_array($stato) || isset($stato['ospite']) || isset($stato['cliente']) || isset($stato['staff'])) {
+            return;
+        }
+
+        try {
+            Api::persona()->get('/v1/accessi/corrente');
+        } catch (GettoneRifiutato $rifiutato) {
+            throw $rifiutato;
+        } catch (Throwable $errore) {
+            report(new RuntimeException('Rivalidazione del gettone non riuscita: '.$errore->getMessage()));
+        }
     }
 
     /** La risposta che manda all'ingresso (`zr-auth.ingresso`): la usa anche GettoneRifiutato. */

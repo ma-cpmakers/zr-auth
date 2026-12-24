@@ -7,6 +7,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 use RuntimeException;
+use Throwable;
+use Zeiras\Auth\Errori\GettoneRifiutato;
 use Zeiras\Auth\Errori\SessioneNelBrowser;
 use Zeiras\Auth\Http\Middleware\RicordaLIdDellaSessione;
 
@@ -66,6 +68,8 @@ final class Sessione
         self::controllaIlDriver();
         // Il segno prima del cambio: se la cache non risponde, l'ingresso fallisce e la sessione resta com'era.
         self::segnaLaVecchia();
+        // L'accesso che la sessione sostituisce si chiude prima (#5652): senza, il suo gettone resta vivo nei moduli che lo hanno ricevuto.
+        self::chiudiLAccessoDiPrima($accesso['id']);
 
         session()->regenerate(true);
         session()->put(self::CHIAVE, [
@@ -76,6 +80,28 @@ final class Sessione
             'workspace' => null,
             'ruolo' => null,
         ]);
+    }
+
+    /**
+     * Chiude l'accesso della sessione che un nuovo login sostituisce (#5652), col gettone di prima (`accessi.corrente.elimina`): il suo gettone, e quelli dei
+     * moduli che ne discendono, non valgono più. Solo per la sessione di una persona (l'ospite, il cliente e lo staff hanno altre uscite) e solo se l'accesso è
+     * un altro. Non lancia mai: un errore del backoffice va nel log (il messaggio, mai il corpo) e il login nuovo procede.
+     */
+    private static function chiudiLAccessoDiPrima(string $nuovo): void
+    {
+        $stato = self::stato();
+
+        if ($stato === null || ! self::aperta() || isset($stato['ospite']) || isset($stato['cliente']) || isset($stato['staff']) || ($stato['accesso'] ?? null) === $nuovo) {
+            return;
+        }
+
+        try {
+            Api::persona()->delete('/v1/accessi/corrente');
+        } catch (GettoneRifiutato) {
+            // L'accesso di prima era già chiuso o scaduto: niente da chiudere.
+        } catch (Throwable $errore) {
+            report(new RuntimeException('Chiusura dell\'accesso di prima non riuscita: '.$errore->getMessage()));
+        }
     }
 
     /**

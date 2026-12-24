@@ -1,0 +1,112 @@
+<?php
+
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Zeiras\Auth\Sessione;
+
+// #5652: «Esci» da un modulo deve chiudere la sessione in tutti i moduli. Due difese: (1) un secondo login nello stesso browser chiude
+// l'accesso che la sessione sostituisce (le righe di uat+zr-ux-1 del 24/12: tre login con password, e il gettone di Bookings di A4 vivo
+// dopo l'uscita dal CRM, che chiudeva A5); (2) ogni richiesta di pagina ricontrolla il gettone col backoffice, senza cache, e una pagina
+// non si rende mai da una sessione il cui accesso è chiuso.
+
+const ALTRO_ACCESSO = 'zr_'.'AltroAltroAltroAltroAltroAltroAltroAltroAltroAltro';
+
+beforeEach(fn () => config(['zr-auth.rivalida' => true]));
+
+/** I `data` di accessi.crea di un secondo login: un altro accesso, un altro gettone. */
+function secondoAccesso(): array
+{
+    $dati = accesso();
+    $dati['id'] = '01k6r2v8x4c7n3m9p5q1s6t2w9';
+    $dati['gettone']['gettone'] = ALTRO_ACCESSO;
+
+    return $dati;
+}
+
+it('un secondo login nella stessa sessione chiude l\'accesso di prima col suo gettone, e apre quello nuovo (S1, deve fallire se il primo resta vivo)', function () {
+    Http::fake(['*' => Http::response('', 204)]);
+    apriSessione(false);
+
+    Sessione::apri(secondoAccesso());
+
+    Http::assertSent(fn (Request $r) => $r->method() === 'DELETE' && $r->url() === API.'/v1/accessi/corrente' && $r->hasHeader('Authorization', 'Bearer '.GETTONE_ACCESSO));
+    Http::assertSentCount(1);
+    expect(Sessione::accesso())->toBe('01k6r2v8x4c7n3m9p5q1s6t2w9');
+});
+
+it('un secondo login non fallisce se la chiusura dell\'accesso di prima non riesce (S2)', function () {
+    Http::fake(['*' => problema(503, 'non_disponibile')]);
+    apriSessione(false);
+
+    Sessione::apri(secondoAccesso());
+
+    expect(Sessione::aperta())->toBeTrue()->and(Sessione::accesso())->toBe('01k6r2v8x4c7n3m9p5q1s6t2w9');
+});
+
+it('il primo login di una sessione vuota e il rinnovo dello stesso accesso non chiamano il backoffice (S3)', function () {
+    Http::fake(['*' => Http::response('', 204)]);
+
+    Sessione::apri(accesso());
+    Sessione::apri(accesso());
+
+    Http::assertNothingSent();
+});
+
+it('una pagina con l\'accesso chiuso dal backoffice rimanda all\'ingresso e chiude la sessione, anche se non chiama mai /v1 (S4, deve fallire se la pagina si rende)', function () {
+    Http::fake(['*' => problema(401, 'gettone_non_valido')]);
+    apriSessione();
+
+    $this->get('/pagina')->assertRedirect(INGRESSO);
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $r) => $r->method() === 'GET' && $r->url() === API.'/v1/accessi/corrente');
+    expect(session()->has(Sessione::CHIAVE))->toBeFalse();
+});
+
+it('una visita di Inertia e una richiesta JSON con l\'accesso chiuso ricevono 409 e 401, come la guardia (S4)', function () {
+    Http::fake(['*' => problema(401, 'gettone_non_valido')]);
+    apriSessione();
+
+    $this->get('/pagina', ['X-Inertia' => 'true'])->assertStatus(409)->assertHeader('X-Inertia-Location', INGRESSO);
+
+    apriSessione();
+    $this->getJson('/pagina')->assertStatus(401)->assertJsonPath('ingresso', INGRESSO);
+});
+
+it('con l\'accesso vivo la pagina si rende, con una chiamata sola per richiesta e ogni volta, senza cache (S5)', function () {
+    Http::fake(['*' => Http::response(['data' => ['id' => '01k6r2v8x4c7n3m9p5q1s6t2w8']], 200)]);
+    apriSessione();
+
+    $this->get('/pagina')->assertOk();
+    $this->get('/pagina')->assertOk();
+
+    Http::assertSentCount(2);
+});
+
+it('se il backoffice non risponde la pagina procede: non è una revoca (S6)', function () {
+    Http::fake(['*' => problema(503, 'non_disponibile')]);
+    apriSessione();
+
+    $this->get('/pagina')->assertOk();
+
+    expect(Sessione::aperta())->toBeTrue();
+});
+
+it('l\'ospite, il cliente e lo staff non si rivalidano: il loro gettone ristretto non legge accessi.corrente.mostra (S7)', function () {
+    Http::fake(['*' => Http::response('', 500)]);
+    Sessione::apriOspite(['id' => '01k6r2v8x4c7n3m9p5q1s6t2wa', 'gettone' => 'zr_'.'OspiteOspiteOspiteOspiteOspiteOspiteOspiteOspiteOspi', 'scade_il' => now()->addHours(2)->toJSON(), 'prenotazione_id' => '01k6r2v8x4c7n3m9p5q1s6t2wb']);
+
+    $this->get('/pagina')->assertOk();
+
+    Http::assertNothingSent();
+});
+
+it('con zr-auth.rivalida spento (le prove dei moduli) la pagina non chiama il backoffice (S8)', function () {
+    config(['zr-auth.rivalida' => false]);
+    Http::fake(['*' => problema(401, 'gettone_non_valido')]);
+    apriSessione();
+
+    $this->get('/pagina')->assertOk();
+
+    Http::assertNothingSent();
+});
