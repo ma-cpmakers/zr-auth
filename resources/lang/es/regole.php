@@ -509,4 +509,9 @@ return [
     'ricerca_per_telefono' => 'La búsqueda por teléfono da una sola página, con 100 contactos como máximo: el campo :attribute no se envía.',
     'acquisto_da_verificare' => 'Venta por verificar',
     'versione_invariata' => 'La versión nueva debe cambiar el título o el texto respecto a la que está en vigor: tal como está, no cambia nada.',
+    'agente_risponde_a_se_stesso' => 'Un agente no responde a sí mismo.',
+    'direttore_non_risponde' => 'Un director no responde a nadie.',
+    'sottoagente_risponde_nel_team' => 'Un subagente responde a un agente del mismo equipo.',
+    'nessun_campo_da_modificare' => 'No hay ningún campo que modificar.',
+    'agente_senza_cicli' => 'Un agente no responde a uno de sus subagentes, ni directamente ni a través de otros.',
 ];
