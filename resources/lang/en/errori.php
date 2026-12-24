@@ -833,6 +833,14 @@ return [
         'title' => 'Account archived',
         'detail' => 'This account is archived: restore it before changing it or loading movements into it. The account has not changed.',
     ],
+    'regola_archiviata' => [
+        'title' => 'Rule archived',
+        'detail' => 'This rule article is archived: it can still be read, but it can no longer be written. The article has not changed.',
+    ],
+    'regola_gia_decisa' => [
+        'title' => 'Rule already decided',
+        'detail' => 'This version no longer waits for a person\'s yes: it has already been decided. Nothing has changed.',
+    ],
     'accettazione_richiesta' => [
         'title' => 'Acceptance required',
         'detail' => 'To use Zeiras you must accept the privacy notice and the terms of use in their current version. The problem carries `mancanti` next to the code, the documents still to accept: accept them with legale.accettazioni.crea (legale.documenti.elenca lists them) and repeat the request.',
