@@ -169,6 +169,29 @@ it('sposta e rinomina una fase (le altre scalano e l\'ordine resta 1..n); null, 
         ->and(alFinto('PATCH', $url, ['nome' => 'X'], $anna)->status())->toBe(404);
 });
 
+it('l\'ultima fase attiva di un team non si archivia: 409 ultima_fase e nulla cambia; con una fase nuova si può; un progetto archiviato resta 409 progetto_archiviato (#5552 T3.0)', function () {
+    $s = progettoConFasiNelFinto();
+    $anna = $s['gettoni']['anna'];
+    $archivia = fn (string $fase) => alFinto('POST', "/v1/aiboard/phases/{$fase}/archive", null, $anna);
+
+    expect($archivia($s['fasi'][0])->status())->toBe(204)
+        ->and($archivia($s['fasi'][1])->status())->toBe(204);
+
+    $ultima = $archivia($s['fasi'][2]);
+
+    expect($ultima->status())->toBe(409)->and($ultima->json('codice'))->toBe('ultima_fase')
+        ->and(nomiDelleFasiNelFinto($anna, $s['progetto']))->toBe(['Fine']);
+
+    $nuova = alFinto('POST', "/v1/aiboard/teams/{$s['team']}/phases", ['nome' => 'Nuova'], $anna, null, ['Idempotency-Key' => (string) \Illuminate\Support\Str::ulid()]);
+
+    expect($nuova->status())->toBe(201, $nuova->body())
+        ->and($archivia($s['fasi'][2])->status())->toBe(204)
+        ->and($archivia($nuova->json('data.id'))->json('codice'))->toBe('ultima_fase');
+
+    expect(alFinto('POST', "/v1/aiboard/projects/{$s['progetto']}/archive", null, $anna)->status())->toBe(200)
+        ->and($archivia($nuova->json('data.id'))->json('codice'))->toBe('progetto_archiviato');
+});
+
 it('scrive solo il proprietario o l\'amministratore (403 al membro); l\'id di un altro workspace è 404 su ogni metodo; con l\'app spenta è 403 app_non_attiva', function () {
     $s = progettoConFasiNelFinto();
     $chiave = fn () => ['Idempotency-Key' => (string) \Illuminate\Support\Str::ulid()];
