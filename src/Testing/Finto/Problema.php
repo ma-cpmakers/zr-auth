@@ -82,6 +82,8 @@ final class Problema extends RuntimeException
         'progetto_modificato' => 409,
         'passaggio_annullato' => 409,
         'conto_archiviato' => 409,
+        'regola_archiviata' => 409,
+        'regola_gia_decisa' => 409,
         'board_senza_metodo' => 409,
         'metodo_waterfall_fisso' => 409,
         'sprint_attivo' => 409,

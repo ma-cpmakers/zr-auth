@@ -833,6 +833,14 @@ return [
         'title' => 'Conto archiviato',
         'detail' => 'Questo conto è archiviato: ripristinalo prima di cambiarlo o di caricarci movimenti. Il conto non è cambiato.',
     ],
+    'regola_archiviata' => [
+        'title' => 'Regola archiviata',
+        'detail' => 'Questo articolo delle regole è archiviato: si legge ancora, ma non si scrive più. L\'articolo non è cambiato.',
+    ],
+    'regola_gia_decisa' => [
+        'title' => 'Regola già decisa',
+        'detail' => 'Questa versione non aspetta più il sì di una persona: è già stata decisa. Non è cambiato niente.',
+    ],
     'accettazione_richiesta' => [
         'title' => 'Accettazione richiesta',
         'detail' => 'Per usare Zeiras devi accettare l\'informativa sulla privacy e i termini d\'uso nella versione in vigore. Il problema porta accanto al codice `mancanti`, i documenti da accettare: accettali con legale.accettazioni.crea (li elenca legale.documenti.elenca) e ripeti la richiesta.',

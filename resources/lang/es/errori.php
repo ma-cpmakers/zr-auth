@@ -833,6 +833,14 @@ return [
         'title' => 'Cuenta archivada',
         'detail' => 'Esta cuenta está archivada: restáurala antes de modificarla o de cargarle movimientos. La cuenta no ha cambiado.',
     ],
+    'regola_archiviata' => [
+        'title' => 'Regla archivada',
+        'detail' => 'Este artículo de las reglas está archivado: se sigue leyendo, pero ya no se escribe. El artículo no ha cambiado.',
+    ],
+    'regola_gia_decisa' => [
+        'title' => 'Regla ya decidida',
+        'detail' => 'Esta versión ya no espera el sí de una persona: ya se ha decidido. No ha cambiado nada.',
+    ],
     'accettazione_richiesta' => [
         'title' => 'Aceptación requerida',
         'detail' => 'Para usar Zeiras debes aceptar el aviso de privacidad y las condiciones de uso en su versión vigente. El problema lleva junto al código `mancanti`, los documentos por aceptar: acéptalos con legale.accettazioni.crea (los lista legale.documenti.elenca) y repite la solicitud.',
