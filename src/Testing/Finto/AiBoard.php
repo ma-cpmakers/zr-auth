@@ -508,6 +508,7 @@ trait AiBoard
 
     /**
      * aiboard.phases.archive.crea (FasiController::archiviazioneCrea): 204; la fase sparisce e le altre si chiudono sul posto, da 1.
+     * L'ultima fase attiva di un team non si archivia: 409 `ultima_fase` (#5552 T3.0), dopo `progetto_archiviato`.
      *
      * @return array{int, null}
      */
@@ -516,6 +517,11 @@ trait AiBoard
         $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
         [$id, $indice] = $this->progettoDellaFaseAiBoard($chi['workspace'], $fase);
         $this->nonArchiviatoAiBoard($id);
+
+        if (count($this->fasiAttiveAiBoard($this->aiboardProgetti[$id]['team'])) <= 1) {
+            throw new Problema('ultima_fase');
+        }
+
         $this->aiboardProgetti[$id]['team']['fasi'][$indice]['archiviazione'] = now()->toImmutable()->startOfMillisecond();
         $this->numeraFasiAiBoard($id, array_column($this->fasiAttiveAiBoard($this->aiboardProgetti[$id]['team']), 'id'));
 
