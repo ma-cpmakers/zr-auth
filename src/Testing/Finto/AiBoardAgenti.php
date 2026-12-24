@@ -532,6 +532,9 @@ trait AiBoardAgenti
             'nome' => $agente['nome'],
             'ruolo' => $agente['ruolo'],
             'risponde_a' => $agente['risponde_a'],
+            'team_nome' => $this->nomeDelTeamAiBoard($agente['team_id']),
+            'chiave_attiva' => $this->chiaveAttivaAiBoard($agente['id']),
+            'chiave_ultimo_uso_il' => $this->ultimoUsoChiaveAiBoard($agente['id']),
             'creato_il' => self::iso($agente['creato_il']),
             'aggiornato_il' => self::iso($agente['aggiornato_il']),
         ];
@@ -572,5 +575,76 @@ trait AiBoardAgenti
             'creato_il' => self::iso($accesso['creato_il']),
             'aggiornato_il' => self::iso($accesso['aggiornato_il']),
         ];
+    }
+
+    /**
+     * aiboard.teams.elenca: i team dei progetti del workspace, per id crescente, a cursore, ciascuno col nome del suo progetto.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaTeamAiBoard(Request $richiesta): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $voci = [];
+
+        foreach ($this->aiboardProgetti as $progetto) {
+            if ($progetto['workspace'] === $chi['workspace'] && $progetto['team'] !== null) {
+                $voci[] = ['id' => $progetto['team']['id'], 'nome' => $progetto['team']['nome'], 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']];
+            }
+        }
+
+        usort($voci, fn (array $a, array $b) => strcmp($a['id'], $b['id']));
+        $ids = array_column($voci, 'id');
+
+        return $this->pagina($richiesta, 'aiboard.teams.elenca', 'id', $voci, fn (array $voce) => [$voce['id']], fn (string $id) => in_array($id, $ids, true) ? [$id] : null);
+    }
+
+    /**
+     * aiboard.agents.rejections.elenca: i rifiuti dell'agente. Il finto non ne produce (li scrive chi rifiuta, F2b): la lista è vuota, ma l'agente
+     * di un altro workspace o che non c'è è 404 e il membro 403, come nel vero.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaRifiutiAgenteAiBoard(Request $richiesta, string $agente): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $this->agenteAiBoard($chi['workspace'], $agente);
+
+        return $this->pagina($richiesta, 'aiboard.agents.rejections.elenca', 'id', [], fn (array $voce) => [$voce['id']], fn (string $id) => null, true);
+    }
+
+    private function nomeDelTeamAiBoard(string $team): string
+    {
+        foreach ($this->aiboardProgetti as $progetto) {
+            if (($progetto['team']['id'] ?? null) === $team) {
+                return $progetto['team']['nome'];
+            }
+        }
+
+        return '';
+    }
+
+    private function chiaveAttivaAiBoard(string $agente): bool
+    {
+        foreach ($this->aiboardChiavi as $chiave) {
+            if ($chiave['agente'] === $agente && $this->chiaveVale($chiave)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function ultimoUsoChiaveAiBoard(string $agente): ?string
+    {
+        $ultimo = null;
+
+        foreach ($this->aiboardChiavi as $chiave) {
+            if ($chiave['agente'] === $agente && $chiave['ultimo_uso_il'] !== null && ($ultimo === null || $chiave['ultimo_uso_il'] > $ultimo)) {
+                $ultimo = $chiave['ultimo_uso_il'];
+            }
+        }
+
+        return $ultimo === null ? null : self::iso($ultimo);
     }
 }
