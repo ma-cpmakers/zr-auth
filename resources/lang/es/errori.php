@@ -1164,6 +1164,14 @@ return [
         'title' => 'Clave ya en rotación',
         'detail' => 'Esta clave ya se ha rotado: la nueva está en uso y la antigua solo vale hasta que caduque. El método no ha escrito nada.',
     ],
+    'chiave_agente_gia_attiva' => [
+        'title' => 'Este agente ya tiene una clave',
+        'detail' => 'Este agente ya tiene una clave viva: solo tiene una, para todos sus proyectos. Para cambiarla se rota (`aiboard.agents.keys.rotation.crea`), o se revoca y se crea otra. El método no ha escrito nada.',
+    ],
+    'accesso_esistente' => [
+        'title' => 'Acceso ya concedido',
+        'detail' => 'Este agente ya tiene un acceso a este proyecto (o a esta board): se modifica el existente con `aiboard.agents.accesses.modifica`. El método no ha escrito nada.',
+    ],
     'riferimento_esterno_diverso' => [
         'title' => 'Referencia externa ya usada con otro cuerpo',
         'detail' => 'Esta referencia externa ya pertenece a un recurso del workspace, creado con un cuerpo distinto de este: su id está en la respuesta, en `persona_id`, `acquisto_id` o `pagamento_id` según el recurso. No se ha escrito nada. Para la misma referencia reenvía el mismo cuerpo de antes (y obtienes el recurso tal como está ahora), o usa otra referencia.',

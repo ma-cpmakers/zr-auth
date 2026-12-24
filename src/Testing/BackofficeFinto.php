@@ -22,6 +22,7 @@ use stdClass;
 use Zeiras\Auth\Eventi\Firma;
 use Zeiras\Auth\Testing\Finto\AiBoard;
 use Zeiras\Auth\Testing\Finto\AiBoardRegole;
+use Zeiras\Auth\Testing\Finto\AiBoardAgenti;
 use Zeiras\Auth\Testing\Finto\BookingsPrenotazioni;
 use Zeiras\Auth\Testing\Finto\Crm;
 use Zeiras\Auth\Testing\Finto\Flow;
@@ -107,6 +108,7 @@ final class BackofficeFinto
 {
     use AiBoard;
     use AiBoardRegole;
+    use AiBoardAgenti;
     use BoardFunzioni;
     use BoardPadri;
     use BoardRuoliEpiche;
@@ -810,6 +812,19 @@ final class BackofficeFinto
         ['GET', '#^/v1/aiboard/rules/([^/]+)/versions$#', 'aiboard.rules.versions.elenca'],
         ['POST', '#^/v1/aiboard/rules/([^/]+)/versions$#', 'aiboard.rules.versions.crea'],
         ['POST', '#^/v1/aiboard/rules/([^/]+)/versions/([^/]+)/decision$#', 'aiboard.rules.versions.decision.crea'],
+        ['GET', '#^/v1/aiboard/agents$#', 'aiboard.agents.elenca'],
+        ['POST', '#^/v1/aiboard/agents$#', 'aiboard.agents.crea'],
+        ['GET', '#^/v1/aiboard/agents/([^/]+)$#', 'aiboard.agents.mostra'],
+        ['PATCH', '#^/v1/aiboard/agents/([^/]+)$#', 'aiboard.agents.modifica'],
+        ['DELETE', '#^/v1/aiboard/agents/([^/]+)$#', 'aiboard.agents.elimina'],
+        ['GET', '#^/v1/aiboard/agents/([^/]+)/keys$#', 'aiboard.agents.keys.elenca'],
+        ['POST', '#^/v1/aiboard/agents/([^/]+)/keys$#', 'aiboard.agents.keys.crea'],
+        ['POST', '#^/v1/aiboard/agents/([^/]+)/keys/([^/]+)/rotation$#', 'aiboard.agents.keys.rotation.crea'],
+        ['DELETE', '#^/v1/aiboard/agents/([^/]+)/keys/([^/]+)$#', 'aiboard.agents.keys.elimina'],
+        ['GET', '#^/v1/aiboard/agents/([^/]+)/accesses$#', 'aiboard.agents.accesses.elenca'],
+        ['POST', '#^/v1/aiboard/agents/([^/]+)/accesses$#', 'aiboard.agents.accesses.crea'],
+        ['PATCH', '#^/v1/aiboard/agents/([^/]+)/accesses/([^/]+)$#', 'aiboard.agents.accesses.modifica'],
+        ['DELETE', '#^/v1/aiboard/agents/([^/]+)/accesses/([^/]+)$#', 'aiboard.agents.accesses.elimina'],
         ['GET', '#^/v1/io/fornitori$#', 'io.fornitori.elenca'],
         ['GET', '#^/v1/io/fornitori/nascosti$#', 'io.fornitori.nascosti.elenca'],
         ['POST', '#^/v1/io/fornitori/nascosti$#', 'io.fornitori.nascosti.crea'],
@@ -2590,6 +2605,19 @@ final class BackofficeFinto
                 'aiboard.rules.versions.elenca' => $this->elencaVersioniRegolaAiBoard($richiesta, $parametri[0]),
                 'aiboard.rules.versions.crea' => $this->creaVersioneRegolaAiBoard($richiesta, $parametri[0], $corpo),
                 'aiboard.rules.versions.decision.crea' => $this->decidiVersioneRegolaAiBoard($richiesta, $parametri[0], $parametri[1], $corpo),
+                'aiboard.agents.elenca' => $this->elencaAgentiAiBoard($richiesta),
+                'aiboard.agents.crea' => $this->creaAgenteAiBoard($richiesta, $corpo),
+                'aiboard.agents.mostra' => $this->mostraAgenteAiBoard($richiesta, $parametri[0]),
+                'aiboard.agents.modifica' => $this->modificaAgenteAiBoard($richiesta, $parametri[0], $corpo),
+                'aiboard.agents.elimina' => $this->eliminaAgenteAiBoard($richiesta, $parametri[0]),
+                'aiboard.agents.keys.elenca' => $this->elencaChiaviAgenteAiBoard($richiesta, $parametri[0]),
+                'aiboard.agents.keys.crea' => $this->creaChiaveAgenteAiBoard($richiesta, $parametri[0], $corpo),
+                'aiboard.agents.keys.rotation.crea' => $this->ruotaChiaveAgenteAiBoard($richiesta, $parametri[0], $parametri[1], $corpo),
+                'aiboard.agents.keys.elimina' => $this->revocaChiaveAgenteAiBoard($richiesta, $parametri[0], $parametri[1]),
+                'aiboard.agents.accesses.elenca' => $this->elencaAccessiAgenteAiBoard($richiesta, $parametri[0]),
+                'aiboard.agents.accesses.crea' => $this->creaAccessoAgenteAiBoard($richiesta, $parametri[0], $corpo),
+                'aiboard.agents.accesses.modifica' => $this->modificaAccessoAgenteAiBoard($richiesta, $parametri[0], $parametri[1], $corpo),
+                'aiboard.agents.accesses.elimina' => $this->eliminaAccessoAgenteAiBoard($richiesta, $parametri[0], $parametri[1]),
                 'io.fornitori.elenca' => $this->elencaFornitori($richiesta),
                 'io.fornitori.nascosti.elenca' => $this->elencaFornitoriNascosti($richiesta),
                 'io.fornitori.nascosti.crea' => $this->nascondiFornitore($richiesta, $corpo),
@@ -8442,6 +8470,10 @@ final class BackofficeFinto
             // Il backoffice non ripete l'ETag di una creazione di Finanze né di un annullamento di Project (Idempotenza::ricordata): chi
             // lo vuole rilegge la risorsa.
             $senzaEtag = str_starts_with($operazione, 'flow.') || $operazione === 'project.progetti.scritture.annullamento.crea';
+
+            if (str_starts_with($operazione, 'aiboard.agents.keys.')) {
+                return $this->ripetiChiaveAgenteAiBoard($ricordata);
+            }
 
             return [$ricordata['stato'], $ricordata['dati'], $senzaEtag ? array_diff_key($ricordata['header'], ['ETag' => true]) : $ricordata['header']];
         }

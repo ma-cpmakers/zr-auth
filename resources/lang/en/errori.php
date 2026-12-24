@@ -1164,6 +1164,14 @@ return [
         'title' => 'Key already rotating',
         'detail' => 'This key has already been rotated: the new one is in use and the old one is valid only until it expires. The method wrote nothing.',
     ],
+    'chiave_agente_gia_attiva' => [
+        'title' => 'This agent already has a key',
+        'detail' => 'This agent already has a live key: it has only one, for all its projects. To change it, rotate it (`aiboard.agents.keys.rotation.crea`), or revoke it and create another. The method wrote nothing.',
+    ],
+    'accesso_esistente' => [
+        'title' => 'Access already granted',
+        'detail' => 'This agent already has an access to this project (or this board): change the existing one with `aiboard.agents.accesses.modifica`. The method wrote nothing.',
+    ],
     'riferimento_esterno_diverso' => [
         'title' => 'External reference already used with a different body',
         'detail' => 'This external reference already belongs to a resource of the workspace, created with a different body than this one: its id is in the response, in `persona_id`, `acquisto_id` or `pagamento_id` depending on the resource. Nothing was written. For the same reference send the same body as before (and get the resource as it is now), or use another reference.',

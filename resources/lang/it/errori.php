@@ -1164,6 +1164,14 @@ return [
         'title' => 'Chiave già in rotazione',
         'detail' => 'Questa chiave è già stata ruotata: la nuova è in uso e la vecchia vale solo fino alla sua scadenza. Il metodo non ha scritto niente.',
     ],
+    'chiave_agente_gia_attiva' => [
+        'title' => 'Questo agente ha già una chiave',
+        'detail' => 'Questo agente ha già una chiave viva: ne ha una sola, per tutti i suoi progetti. Per cambiarla si ruota (`aiboard.agents.keys.rotation.crea`), oppure si revoca e se ne crea un\'altra. Il metodo non ha scritto niente.',
+    ],
+    'accesso_esistente' => [
+        'title' => 'Accesso già dato',
+        'detail' => 'Questo agente ha già un accesso a questo progetto (o a questa board): si modifica quello esistente con `aiboard.agents.accesses.modifica`. Il metodo non ha scritto niente.',
+    ],
     'riferimento_esterno_diverso' => [
         'title' => 'Riferimento esterno già usato con un altro corpo',
         'detail' => 'Questo riferimento esterno è già di una risorsa del workspace, creata con un corpo diverso da questo: il suo id è nella risposta, in `persona_id`, `acquisto_id` o `pagamento_id` secondo la risorsa. Non si è scritto niente. Per lo stesso riferimento rimanda lo stesso corpo di prima (e ottieni la risorsa com\'è adesso), oppure usa un altro riferimento.',
