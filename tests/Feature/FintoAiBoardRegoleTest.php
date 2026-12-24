@@ -81,6 +81,29 @@ it('una proposta dell\'agente aspetta il sì: non cambia il testo in vigore e `p
         ->and(array_column(alFinto('GET', "/v1/aiboard/rules/{$id}/versions?stato=superata", null, $gettoni['anna'])->json('data'), 'numero'))->toBe([1]);
 });
 
+it('autore_id è la persona che scrive la versione, null per una proposta dell\'agente; una versione nuova o un sì superano le altre proposte in attesa (#5645)', function () {
+    [$finto, $gettoni, $studio] = studioConAiBoardNelFinto();
+    $crea = alFinto('POST', '/v1/aiboard/rules', articoloDiAiBoardNelFinto(), $gettoni['anna']);
+    $id = $crea->json('data.id');
+
+    $proposta = $finto->proponiRegola($studio, $id, ['titolo' => 'Tono di voce', 'testo' => 'Si scrive breve.']);
+    $altra = $finto->proponiRegola($studio, $id, ['titolo' => 'Tono di voce', 'testo' => 'Si scrive lungo.']);
+    $nuova = alFinto('POST', "/v1/aiboard/rules/{$id}/versions", articoloDiAiBoardNelFinto(['testo' => 'Si scrive con il lei.']), $gettoni['bruno']);
+    $dopoNuova = alFinto('GET', "/v1/aiboard/rules/{$id}/versions?stato=superata", null, $gettoni['anna'])->json('data');
+
+    $terza = $finto->proponiRegola($studio, $id, ['titolo' => 'Tono di voce', 'testo' => 'Si scrive tecnico.']);
+    $quarta = $finto->proponiRegola($studio, $id, ['titolo' => 'Tono di voce', 'testo' => 'Si scrive caldo.']);
+    $si = alFinto('POST', "/v1/aiboard/rules/{$id}/versions/{$terza['id']}/decision", ['esito' => 'si'], $gettoni['anna']);
+    $stati = array_column(alFinto('GET', "/v1/aiboard/rules/{$id}/versions", null, $gettoni['anna'])->json('data'), 'stato', 'id');
+
+    expect($proposta['autore_id'])->toBeNull()
+        ->and($nuova->json('data.autore_id'))->toBeString()
+        ->and(array_column($dopoNuova, 'id'))->toContain($proposta['id'], $altra['id'])
+        ->and($si->status())->toBe(200)->and($si->json('data.autore_id'))->toBeNull()
+        ->and($stati[$terza['id']])->toBe('in_vigore')->and($stati[$quarta['id']])->toBe('superata')
+        ->and(alFinto('GET', "/v1/aiboard/rules/{$id}", null, $gettoni['carla'])->json('data.proposte'))->toBe(0);
+});
+
 it('decidere due volte la stessa proposta è 409 regola_gia_decisa; un esito che non è si o no è 422; una versione che non c\'è è 404', function () {
     [$finto, $gettoni, $studio] = studioConAiBoardNelFinto();
     $id = alFinto('POST', '/v1/aiboard/rules', articoloDiAiBoardNelFinto(), $gettoni['anna'])->json('data.id');
