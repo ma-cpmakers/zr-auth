@@ -52,6 +52,8 @@ final class Problema extends RuntimeException
         'richiesta_gia_decisa' => 409,
         'richiesta_non_applicabile' => 409,
         'progetto_chiuso' => 409,
+        'progetto_archiviato' => 409,
+        'team_esistente' => 409,
         'chiusura_non_pronta' => 409,
         'documento_gia_creato' => 409,
         'documento_non_in_bozza' => 409,

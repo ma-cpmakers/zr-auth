@@ -3,11 +3,13 @@
 namespace Zeiras\Auth\Testing\Finto;
 
 use Illuminate\Http\Client\Request;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 /**
- * I progetti di AI Board nel backoffice finto (#5550, F1a-0): `aiboard.projects.elenca`, `.crea` e `.mostra`, con le regole, la forma e l'ordine dei
- * `ProgettiController` e di `CreaProgetto` del backoffice. L'app `aiboard` si apre con conAiBoard(): il catalogo del finto non la nomina (app.elenca
+ * I progetti di AI Board nel backoffice finto (#5550, F1a-0 e F1b): `aiboard.projects.elenca`, `.crea`, `.mostra`, `.modifica`, `.archive.crea` e
+ * `.archive.elimina`, `aiboard.teams.modifica`, `.archive.crea` e `.archive.elimina`, `aiboard.teams.phases.crea`, `.modifica` e `.archive.crea`, con le
+ * regole, la forma e l'ordine di `ProgettiController`, `TeamController`, `FasiController` e di `CreaProgetto` del backoffice. L'app `aiboard` si apre con conAiBoard(): il catalogo del finto non la nomina (app.elenca
  * non cambia), come il backoffice dietro la sua anteprima. Nell'ordine del backoffice: il ruolo (403), l'app (403 `app_non_attiva`), la
  * Idempotency-Key e il corpo (422). Ogni membro legge tutti i progetti; crea solo il proprietario o l'amministratore; l'id di un altro workspace, o
  * che non c'è, è 404. Il progetto nasce `bozza` col suo team e le sue fasi in una scrittura sola, e il finto non emette gli eventi.
@@ -23,6 +25,9 @@ trait AiBoard
 
     /** Le fasi del team che si mandano alla creazione, al più (CreaProgetto::FASI). */
     private const AIBOARD_FASI = 20;
+
+    /** Le fasi attive di un team, al più (FasiController::MASSIME). */
+    private const AIBOARD_FASI_ATTIVE = 20;
 
     /** @var array<string, array<string, mixed>> id => progetto */
     private array $aiboardProgetti = [];
@@ -65,14 +70,16 @@ trait AiBoard
     }
 
     /**
-     * aiboard.projects.elenca (ProgettiController::elenca): i progetti del workspace, per id crescente, a cursore, senza il team.
+     * aiboard.projects.elenca (ProgettiController::elenca): i progetti del workspace, per id crescente, a cursore, senza il team. Di partenza solo i non
+     * archiviati; `archiviati=true` dà solo quelli archiviati.
      *
      * @return array{int, array<string, mixed>}
      */
     private function elencaProgettiAiBoard(Request $richiesta): array
     {
         $chi = $this->conAiBoardAttiva($richiesta);
-        $voci = array_values(array_filter($this->aiboardProgetti, fn (array $progetto) => $progetto['workspace'] === $chi['workspace']));
+        $archiviati = (self::query($richiesta)['archiviati'] ?? null) === 'true';
+        $voci = array_values(array_filter($this->aiboardProgetti, fn (array $progetto) => $progetto['workspace'] === $chi['workspace'] && ($progetto['archiviazione'] !== null) === $archiviati));
 
         return $this->pagina(
             $richiesta,
@@ -81,6 +88,7 @@ trait AiBoard
             array_map(fn (array $progetto) => $this->voceProgettoAiBoard($progetto, false), $voci),
             fn (array $voce) => [$voce['id']],
             fn (string $id) => isset($this->aiboardProgetti[$id]) ? [$id] : null,
+            regole: ['archiviati' => ['sometimes', 'string', Rule::in(['true', 'false'])]],
         );
     }
 
@@ -114,13 +122,18 @@ trait AiBoard
                 $team = [
                     'id' => strtolower(self::id()),
                     'nome' => $campi['team']['nome'],
-                    'fasi' => array_map(fn (array $fase) => ['id' => strtolower(self::id()), 'nome' => $fase['nome']], array_values($campi['team']['fasi'] ?? [])),
+                    'archiviazione' => null,
+                    'fasi' => array_map(
+                        fn (array $fase, int $i) => ['id' => strtolower(self::id()), 'nome' => $fase['nome'], 'posizione' => $i + 1, 'archiviazione' => null],
+                        array_values($campi['team']['fasi'] ?? []),
+                        array_keys(array_values($campi['team']['fasi'] ?? [])),
+                    ),
                 ];
             }
 
             $this->aiboardProgetti[$id] = [
                 'id' => $id, 'workspace' => $chi['workspace'], 'nome' => $campi['nome'], 'obiettivo' => $campi['obiettivo'], 'finito' => $campi['finito'],
-                'scadenza' => $campi['scadenza'] ?? null, 'stato' => 'bozza', 'team' => $team, 'creato_il' => $ora, 'aggiornato_il' => $ora,
+                'scadenza' => $campi['scadenza'] ?? null, 'stato' => 'bozza', 'team' => $team, 'creato_il' => $ora, 'aggiornato_il' => $ora, 'archiviazione' => null,
             ];
 
             return [201, ['data' => $this->voceProgettoAiBoard($this->aiboardProgetti[$id], true)], ['Location' => "/v1/aiboard/projects/{$id}"]];
@@ -161,12 +174,342 @@ trait AiBoard
             'stato' => $progetto['stato'],
             'creato_il' => self::iso($progetto['creato_il']),
             'aggiornato_il' => self::iso($progetto['aggiornato_il']),
+            'archiviato_il' => $progetto['archiviazione'] === null ? null : self::iso($progetto['archiviazione']),
         ];
 
         if ($intero) {
-            $voce['team'] = $progetto['team'];
+            $voce['team'] = $progetto['team'] === null || $progetto['team']['archiviazione'] !== null ? null : $this->voceTeamAiBoard($progetto['team']);
         }
 
         return $voce;
+    }
+
+    /**
+     * Il team come lo dà l'API (Forme::team): le sole fasi non archiviate, per posizione.
+     *
+     * @param  array<string, mixed>  $team
+     * @return array<string, mixed>
+     */
+    private function voceTeamAiBoard(array $team): array
+    {
+        return ['id' => $team['id'], 'nome' => $team['nome'], 'fasi' => array_map(fn (array $fase) => $this->voceFaseAiBoard($fase), $this->fasiAttiveAiBoard($team))];
+    }
+
+    /**
+     * @param  array<string, mixed>  $fase
+     * @return array{id: string, nome: string, posizione: int}
+     */
+    private function voceFaseAiBoard(array $fase): array
+    {
+        return ['id' => $fase['id'], 'nome' => $fase['nome'], 'posizione' => $fase['posizione']];
+    }
+
+    /**
+     * Le fasi non archiviate del team, per posizione.
+     *
+     * @param  array<string, mixed>  $team
+     * @return list<array<string, mixed>>
+     */
+    private function fasiAttiveAiBoard(array $team): array
+    {
+        $attive = array_values(array_filter($team['fasi'], fn (array $fase) => $fase['archiviazione'] === null));
+        usort($attive, fn (array $una, array $altra) => [$una['posizione'], $una['id']] <=> [$altra['posizione'], $altra['id']]);
+
+        return $attive;
+    }
+
+    /**
+     * Il corpo di un PATCH (Corpo::modifica): i campi validati; nessuno è 422 `almeno_un_campo`, uno estraneo è 422 sul suo pointer.
+     *
+     * @param  array<mixed>  $corpo
+     * @param  array<string, mixed>  $regole
+     * @return array<string, mixed>
+     */
+    private function modificaAiBoard(array $corpo, array $regole): array
+    {
+        $campi = $this->testi->validaCorpo($corpo, $regole);
+
+        if ($campi === []) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => implode(', ', array_keys($regole))]), 'regola' => 'obbligatorio', 'pointer' => '#']]);
+        }
+
+        return $campi;
+    }
+
+    /**
+     * L'id del progetto del workspace (Gestione::progettoBloccato): uno di un altro workspace, o che non c'è, è 404.
+     */
+    private function progettoDelWorkspaceAiBoard(string $workspace, string $progetto): string
+    {
+        $trovato = $this->aiboardProgetti[strtolower($progetto)] ?? null;
+
+        return $trovato !== null && $trovato['workspace'] === $workspace ? $trovato['id'] : throw new Problema('non_trovato');
+    }
+
+    /**
+     * Il progetto non archiviato (Gestione::nonArchiviato): archiviato è 409 `progetto_archiviato`.
+     */
+    private function nonArchiviatoAiBoard(string $progetto): void
+    {
+        if ($this->aiboardProgetti[$progetto]['archiviazione'] !== null) {
+            throw new Problema('progetto_archiviato');
+        }
+    }
+
+    /**
+     * Il progetto di un team del workspace (Gestione::teamBloccato): con `$attivo` un team archiviato è 404.
+     */
+    private function progettoDelTeamAiBoard(string $workspace, string $team, bool $attivo = true): string
+    {
+        foreach ($this->aiboardProgetti as $id => $progetto) {
+            if ($progetto['workspace'] === $workspace && ($progetto['team']['id'] ?? null) === strtolower($team)) {
+                return $attivo && $progetto['team']['archiviazione'] !== null ? throw new Problema('non_trovato') : (string) $id;
+            }
+        }
+
+        throw new Problema('non_trovato');
+    }
+
+    /**
+     * Il progetto e l'indice della fase attiva del workspace (Gestione::faseBloccata): fase o team archiviati, di un altro workspace o che non c'è è 404.
+     *
+     * @return array{string, int}
+     */
+    private function progettoDellaFaseAiBoard(string $workspace, string $fase): array
+    {
+        foreach ($this->aiboardProgetti as $id => $progetto) {
+            foreach ($progetto['team']['fasi'] ?? [] as $indice => $candidata) {
+                if ($progetto['workspace'] === $workspace && $candidata['id'] === strtolower($fase)) {
+                    return $progetto['team']['archiviazione'] === null && $candidata['archiviazione'] === null ? [(string) $id, $indice] : throw new Problema('non_trovato');
+                }
+            }
+        }
+
+        throw new Problema('non_trovato');
+    }
+
+    /**
+     * aiboard.projects.modifica (ProgettiController::modifica): PATCH di nome, obiettivo, finito e scadenza (null la toglie); 200 col progetto intero.
+     * Archiviato è 409 `progetto_archiviato`. Gli stessi valori non cambiano niente, nemmeno `aggiornato_il`.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaProgettoAiBoard(Request $richiesta, array $corpo, string $progetto): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $campi = $this->modificaAiBoard($corpo, [
+            'nome' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
+            'obiettivo' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_OBIETTIVO],
+            'finito' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_FINITO],
+            'scadenza' => ['bail', 'nullable', 'date_format:Y-m-d'],
+        ]);
+        $id = $this->progettoDelWorkspaceAiBoard($chi['workspace'], $progetto);
+        $this->nonArchiviatoAiBoard($id);
+
+        if (array_diff_assoc($campi, $this->aiboardProgetti[$id]) !== []) {
+            $this->aiboardProgetti[$id] = $campi + $this->aiboardProgetti[$id];
+            $this->aiboardProgetti[$id]['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
+        }
+
+        return [200, ['data' => $this->voceProgettoAiBoard($this->aiboardProgetti[$id], true)]];
+    }
+
+    /**
+     * aiboard.projects.archive.crea e .elimina (ProgettiController::archiviazione): archivia o ripristina; idempotenti, ammessi anche su un progetto
+     * archiviato; 200 col progetto intero.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function archiviaProgettoAiBoard(Request $richiesta, string $progetto, bool $archivia): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $id = $this->progettoDelWorkspaceAiBoard($chi['workspace'], $progetto);
+
+        if (($this->aiboardProgetti[$id]['archiviazione'] !== null) !== $archivia) {
+            $this->aiboardProgetti[$id]['archiviazione'] = $archivia ? now()->toImmutable()->startOfMillisecond() : null;
+        }
+
+        return [200, ['data' => $this->voceProgettoAiBoard($this->aiboardProgetti[$id], true)]];
+    }
+
+    /**
+     * aiboard.teams.modifica (TeamController::modifica): PATCH del nome; 200 col team e le sue fasi. Un team archiviato è 404, un progetto archiviato 409.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaTeamAiBoard(Request $richiesta, array $corpo, string $team): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $campi = $this->modificaAiBoard($corpo, ['nome' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto]]);
+        $id = $this->progettoDelTeamAiBoard($chi['workspace'], $team);
+        $this->nonArchiviatoAiBoard($id);
+        $this->aiboardProgetti[$id]['team']['nome'] = $campi['nome'];
+
+        return [200, ['data' => $this->voceTeamAiBoard($this->aiboardProgetti[$id]['team'])]];
+    }
+
+    /**
+     * aiboard.teams.archive.crea (TeamController::archiviazioneCrea): 204; archivia anche le sue fasi attive allo stesso istante. Idempotente.
+     *
+     * @return array{int, null}
+     */
+    private function archiviaTeamAiBoard(Request $richiesta, string $team): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $id = $this->progettoDelTeamAiBoard($chi['workspace'], $team, false);
+        $this->nonArchiviatoAiBoard($id);
+
+        if ($this->aiboardProgetti[$id]['team']['archiviazione'] === null) {
+            $adesso = now()->toImmutable()->startOfMillisecond();
+            $this->aiboardProgetti[$id]['team']['archiviazione'] = $adesso;
+
+            foreach ($this->aiboardProgetti[$id]['team']['fasi'] as $indice => $fase) {
+                if ($fase['archiviazione'] === null) {
+                    $this->aiboardProgetti[$id]['team']['fasi'][$indice]['archiviazione'] = $adesso;
+                }
+            }
+        }
+
+        return [204, null];
+    }
+
+    /**
+     * aiboard.teams.archive.elimina (TeamController::archiviazioneElimina): 200 col team; se è già attivo non fa niente. Ripristina solo le fasi archiviate
+     * con lui, allo stesso istante. Il 409 `team_esistente` (un altro team attivo) non nasce nel finto: un progetto ha un team solo e nessun metodo ne aggiunge.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function ripristinaTeamAiBoard(Request $richiesta, string $team): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $id = $this->progettoDelTeamAiBoard($chi['workspace'], $team, false);
+        $this->nonArchiviatoAiBoard($id);
+        $istante = $this->aiboardProgetti[$id]['team']['archiviazione'];
+
+        if ($istante !== null) {
+            foreach ($this->aiboardProgetti[$id]['team']['fasi'] as $indice => $fase) {
+                if ($fase['archiviazione'] !== null && $fase['archiviazione']->equalTo($istante)) {
+                    $this->aiboardProgetti[$id]['team']['fasi'][$indice]['archiviazione'] = null;
+                }
+            }
+
+            $this->aiboardProgetti[$id]['team']['archiviazione'] = null;
+        }
+
+        return [200, ['data' => $this->voceTeamAiBoard($this->aiboardProgetti[$id]['team'])]];
+    }
+
+    /**
+     * Il 422 di una `posizione` oltre l'ultima (FasiController::dentroAlle), sul pointer `#/posizione`.
+     */
+    private function posizioneOltreAiBoard(int $posizione, int $massima): void
+    {
+        if ($posizione > $massima) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.max.numeric', ['attribute' => 'posizione', 'max' => $massima]), 'regola' => 'fuori_intervallo', 'pointer' => '#/posizione']]);
+        }
+    }
+
+    /**
+     * Le posizioni delle fasi attive di nuovo da 1, nell'ordine dato.
+     *
+     * @param  list<string>  $ordine  gli id delle fasi attive, nell'ordine nuovo
+     */
+    private function numeraFasiAiBoard(string $progetto, array $ordine): void
+    {
+        foreach ($this->aiboardProgetti[$progetto]['team']['fasi'] as $indice => $fase) {
+            $posizione = array_search($fase['id'], $ordine, true);
+
+            if ($posizione !== false) {
+                $this->aiboardProgetti[$progetto]['team']['fasi'][$indice]['posizione'] = $posizione + 1;
+            }
+        }
+    }
+
+    /**
+     * aiboard.teams.phases.crea (FasiController::crea): POST su `/teams/{team}/phases`, 201 `{id, nome, posizione}` con `Location`. In fondo, o alla `posizione`
+     * data (da 1 a n+1: le altre scalano); venti fasi attive sono il tetto (409 `limite_raggiunto`, limite `fasi_per_team`).
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaFaseAiBoard(Request $richiesta, array $corpo, string $team): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+
+        return $this->conIdempotenza($richiesta, 'aiboard.teams.phases.crea', $chi, ['corpo' => $corpo, 'percorso' => ['team' => strtolower($team)]], function () use ($chi, $corpo, $team) {
+            $campi = $this->testi->validaCorpo($corpo, [
+                'nome' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
+                'posizione' => ['bail', 'sometimes', 'integer:strict', 'min:1'],
+            ]);
+            $id = $this->progettoDelTeamAiBoard($chi['workspace'], $team);
+            $this->nonArchiviatoAiBoard($id);
+            $attive = $this->fasiAttiveAiBoard($this->aiboardProgetti[$id]['team']);
+
+            if (count($attive) >= self::AIBOARD_FASI_ATTIVE) {
+                throw new Problema('limite_raggiunto', estensioni: ['limite' => self::AIBOARD_FASI_ATTIVE], limite: 'fasi_per_team');
+            }
+
+            $posizione = $campi['posizione'] ?? count($attive) + 1;
+            $this->posizioneOltreAiBoard($posizione, count($attive) + 1);
+            $fase = ['id' => strtolower(self::id()), 'nome' => $campi['nome'], 'posizione' => $posizione, 'archiviazione' => null];
+            $ordine = array_column($attive, 'id');
+            array_splice($ordine, $posizione - 1, 0, [$fase['id']]);
+            $this->aiboardProgetti[$id]['team']['fasi'][] = $fase;
+            $this->numeraFasiAiBoard($id, $ordine);
+            $creata = end($this->aiboardProgetti[$id]['team']['fasi']);
+
+            return [201, ['data' => $this->voceFaseAiBoard($creata)], ['Location' => "/v1/aiboard/phases/{$fase['id']}"]];
+        });
+    }
+
+    /**
+     * aiboard.phases.modifica (FasiController::modifica): PATCH di nome e posizione (da 1 a n: le altre scalano); 200 con la fase.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaFaseAiBoard(Request $richiesta, array $corpo, string $fase): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $campi = $this->modificaAiBoard($corpo, [
+            'nome' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
+            'posizione' => ['bail', 'filled', 'integer:strict', 'min:1'],
+        ]);
+        [$id, $indice] = $this->progettoDellaFaseAiBoard($chi['workspace'], $fase);
+        $this->nonArchiviatoAiBoard($id);
+        $attive = $this->fasiAttiveAiBoard($this->aiboardProgetti[$id]['team']);
+        $fasi = &$this->aiboardProgetti[$id]['team']['fasi'];
+        $mia = $fasi[$indice]['id'];
+
+        if (isset($campi['posizione'])) {
+            $this->posizioneOltreAiBoard($campi['posizione'], count($attive));
+            $ordine = array_values(array_filter(array_column($attive, 'id'), fn (string $altra) => $altra !== $mia));
+            array_splice($ordine, $campi['posizione'] - 1, 0, [$mia]);
+            $this->numeraFasiAiBoard($id, $ordine);
+        }
+
+        if (isset($campi['nome'])) {
+            $fasi[$indice]['nome'] = $campi['nome'];
+        }
+
+        return [200, ['data' => $this->voceFaseAiBoard($fasi[$indice])]];
+    }
+
+    /**
+     * aiboard.phases.archive.crea (FasiController::archiviazioneCrea): 204; la fase sparisce e le altre si chiudono sul posto, da 1.
+     *
+     * @return array{int, null}
+     */
+    private function archiviaFaseAiBoard(Request $richiesta, string $fase): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        [$id, $indice] = $this->progettoDellaFaseAiBoard($chi['workspace'], $fase);
+        $this->nonArchiviatoAiBoard($id);
+        $this->aiboardProgetti[$id]['team']['fasi'][$indice]['archiviazione'] = now()->toImmutable()->startOfMillisecond();
+        $this->numeraFasiAiBoard($id, array_column($this->fasiAttiveAiBoard($this->aiboardProgetti[$id]['team']), 'id'));
+
+        return [204, null];
     }
 }

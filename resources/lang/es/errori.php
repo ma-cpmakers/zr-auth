@@ -297,6 +297,14 @@ return [
         'title' => 'Lista archivada',
         'detail' => 'Esta lista está archivada: restáurala antes de modificarla o de modificar sus tarjetas.',
     ],
+    'progetto_archiviato' => [
+        'title' => 'Proyecto archivado',
+        'detail' => 'Este proyecto está archivado: restáuralo antes de modificarlo o de modificar su equipo y sus fases.',
+    ],
+    'team_esistente' => [
+        'title' => 'Equipo ya presente',
+        'detail' => 'El proyecto ya tiene un equipo activo: un proyecto tiene un solo equipo. Archiva primero el activo. No repitas la solicitud.',
+    ],
     'lista_non_trasferibile' => [
         'title' => 'Lista no transferible',
         'detail' => 'La lista de acciones de una retrospectiva se queda en su tablero: no se puede llevar a otro. No repitas la solicitud.',
@@ -430,6 +438,7 @@ return [
             'registrazioni_per_riga' => 'Esta fila del plan ya tiene el máximo de :tetto registros de horas. Elimina uno y repite.',
             'allegati_quota_per_workspace' => 'Los archivos de las tarjetas, de las filas del plan y de los elementos de Scrum del workspace ya ocupan el máximo de :tetto MB. Los archivos eliminados siguen ocupando espacio: para liberar espacio o subir el límite, contacta con el soporte de Zeiras.',
             'chiavi_per_workspace' => 'El workspace ya tiene el máximo de :tetto claves de servicio activas. Revoca una clave que ya no uses y repite.',
+            'fasi_per_team' => 'Este equipo ya tiene el máximo de :tetto fases. Archiva una fase y repite.',
         ],
     ],
     'esportazione_in_corso' => [

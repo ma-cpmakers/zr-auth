@@ -297,6 +297,14 @@ return [
         'title' => 'List archived',
         'detail' => 'This list is archived: restore it before changing it or its cards.',
     ],
+    'progetto_archiviato' => [
+        'title' => 'Project archived',
+        'detail' => 'This project is archived: restore it before changing it or its team and phases.',
+    ],
+    'team_esistente' => [
+        'title' => 'Team already present',
+        'detail' => 'The project already has an active team: a project has one team. Archive the active one first. Do not repeat the request.',
+    ],
     'lista_non_trasferibile' => [
         'title' => 'List cannot be transferred',
         'detail' => 'The actions list of a retrospective stays in its board: it cannot be moved to another one. Do not repeat the request.',
@@ -430,6 +438,7 @@ return [
             'registrazioni_per_riga' => 'This plan row already has the maximum of :tetto time entries. Delete one and try again.',
             'allegati_quota_per_workspace' => 'The files on the workspace\'s cards, plan rows and backlog items already take up the maximum of :tetto MB. Deleted files still take up space: to free some or raise the limit, contact Zeiras support.',
             'chiavi_per_workspace' => 'The workspace already has the maximum of :tetto active service keys. Revoke a key you no longer use and try again.',
+            'fasi_per_team' => 'This team already has the maximum of :tetto phases. Archive a phase and try again.',
         ],
     ],
     'esportazione_in_corso' => [
