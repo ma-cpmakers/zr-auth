@@ -719,6 +719,7 @@ rendeva comunque dalla sua sessione finché non chiamava `/v1`. Da questa versio
   dentro dopo l'uscita dal CRM). Un errore di quella chiusura non ferma il login nuovo.
 - `ZR_AUTH_RIVALIDA=off` (o `0`; **non** `false`: nel `<env>` di `phpunit.xml` PHPUnit passa `false` come stringa vuota, e vuoto vuol dire acceso) spegne il controllo a ogni richiesta, **solo** con `APP_ENV=testing` (in ogni altro ambiente è ignorato e il log avvisa una volta all'ora), e **solo** per le prove di un modulo la cui `Http::fake` stretta non lo conosce: il backoffice
   finto di zr-auth risponde già a `accessi.corrente.mostra`. In produzione resta acceso.
+- La rivalidazione ha un tetto di tempo suo, `zr-auth.rivalida_timeout` (un secondo, timeout e connessione), e non blocca: un backoffice che non risponde, un 5xx, un 403 (`accettazione_richiesta`) o un 429 non sono una revoca e la pagina procede (un 403 e un 429 non scrivono nel log, gli altri errori sì); è lecito solo perché ogni dato passa da `/v1` col gettone, e la prima chiamata con un gettone revocato dà 401 e chiude la sessione.
 
 Dopo l'accesso si torna lì con `Sessione::ritorno()`, **al posto di `redirect()->intended()`**, che manderebbe la persona
 a qualunque indirizzo ci sia in `url.intended`, anche di un altro sito:

@@ -91,14 +91,16 @@ return [
     // solo a spegnerlo, con ZR_AUTH_PERSONA_CONTROLLO=false (anche 0 e off): un modulo che ha ancora la sua copia lo spegne PRIMA di
     // aggiornare, finché non passa a questa. Spento, il pacchetto lo scrive nel log (un avviso, al più uno all'ora per cache).
     // Una riga vuota (`ZR_AUTH_PERSONA_CONTROLLO=`) o un valore che non si legge non lo spengono.
-    // La rivalidazione del gettone a ogni richiesta (#5652): la guardia chiede al backoffice (accessi.corrente.mostra) se l'accesso della sessione è ancora
-    // aperto, senza cache, e una sessione il cui accesso è chiuso (l'uscita da un altro modulo) si chiude e rimanda all'ingresso: mai una pagina resa da un
-    // gettone revocato. Acceso di default; `ZR_AUTH_RIVALIDA=off` (o `0`, mai `false`: PHPUnit lo passa vuoto, e vuoto è acceso) solo con APP_ENV=testing (altrove è ignorato e il log avvisa), per le prove di un modulo che non lo vuole (la sua Http::fake non lo conosce).
-    'rivalida' => filter_var(in_array(env('ZR_AUTH_RIVALIDA'), [null, ''], true) ? true : env('ZR_AUTH_RIVALIDA'), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
-
     'persona' => [
         // Si spegne solo con un valore falso che si legge (false, 0, off, no): una riga vuota o un refuso lo lasciano acceso.
         'controllo' => filter_var(in_array(env('ZR_AUTH_PERSONA_CONTROLLO'), [null, ''], true) ? true : env('ZR_AUTH_PERSONA_CONTROLLO'), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
     ],
 
+    // La rivalidazione del gettone a ogni richiesta (#5652): la guardia chiede al backoffice (accessi.corrente.mostra) se l'accesso della sessione è ancora
+    // aperto, senza cache, e una sessione il cui accesso è chiuso (l'uscita da un altro modulo) si chiude e rimanda all'ingresso: mai una pagina resa da un
+    // gettone revocato. Acceso di default; `ZR_AUTH_RIVALIDA=off` (o `0`, mai `false`: PHPUnit lo passa vuoto, e vuoto è acceso) solo con APP_ENV=testing (altrove è ignorato e il log avvisa), per le prove di un modulo che non lo vuole (la sua Http::fake non lo conosce).
+    'rivalida' => filter_var(in_array(env('ZR_AUTH_RIVALIDA'), [null, ''], true) ? true : env('ZR_AUTH_RIVALIDA'), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
+
+    // Il tetto, in secondi (timeout e connessione), della sola chiamata di rivalidazione: un backoffice lento non deve tenere due processi del pool per ogni pagina.
+    'rivalida_timeout' => 1,
 ];

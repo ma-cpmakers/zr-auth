@@ -1,8 +1,12 @@
 <?php
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Zeiras\Auth\Api;
+use Zeiras\Auth\Errori\GettoneRifiutato;
 use Zeiras\Auth\Sessione;
 
 // #5652: «Esci» da un modulo deve chiudere la sessione in tutti i moduli. Due difese: (1) un secondo login nello stesso browser chiude
@@ -143,4 +147,64 @@ it('fuori da testing l\'interruttore è ignorato: la rivalidazione parte comunqu
 
     Http::assertSentCount(2);
     Log::shouldHaveReceived('warning')->once();
+});
+
+it('il cliente e lo staff non si rivalidano, come l\'ospite (S3)', function (string $tipo) {
+    Http::fake(['*' => problema(401, 'gettone_non_valido')]);
+    apriSessione();
+    session([Sessione::CHIAVE.'.'.$tipo => ['id' => 'x']]);
+
+    $this->get('/pagina')->assertOk();
+
+    Http::assertNothingSent();
+})->with(['cliente', 'staff']);
+
+it('un secondo login sopra una sessione di ospite, cliente o staff non chiude nessun accesso (S1)', function (string $tipo) {
+    Http::fake(['*' => Http::response('', 204)]);
+    apriSessione(false);
+    session([Sessione::CHIAVE.'.'.$tipo => ['id' => 'x']]);
+
+    Sessione::apri(secondoAccesso());
+
+    Http::assertNothingSent();
+})->with(['ospite', 'cliente', 'staff']);
+
+it('un 403 (documenti da accettare) o un 429 non chiudono la sessione e non scrivono nel log; un 503 sì scrive (S11, zr-pm-ac 24/12)', function (int $stato, string $codice, bool $scrive) {
+    Exceptions::fake();
+    Http::fake(['*' => problema($stato, $codice)]);
+    apriSessione();
+
+    $this->get('/pagina')->assertOk();
+
+    expect(Sessione::aperta())->toBeTrue();
+    $scrive ? Exceptions::assertReported(RuntimeException::class) : Exceptions::assertNothingReported();
+})->with([[403, 'accettazione_richiesta', false], [429, 'troppe_richieste', false], [503, 'non_disponibile', true]]);
+
+it('la rivalidazione ha un tetto di tempo suo, e lo toglie a fine chiamata (S12)', function () {
+    $visto = null;
+    $prima = [config('zr-auth.timeout'), config('zr-auth.connessione')];
+    Http::fake(['*' => function () use (&$visto) {
+        $visto = [config('zr-auth.timeout'), config('zr-auth.connessione')];
+
+        return problema(503, 'non_disponibile');
+    }]);
+    apriSessione();
+
+    $this->get('/pagina')->assertOk();
+
+    expect($visto)->toBe([1, 1])
+        ->and([config('zr-auth.timeout'), config('zr-auth.connessione')])->toBe($prima);
+});
+
+it('fail-open: con il backoffice in timeout la pagina si rende, e la prima chiamata /v1 con un gettone revocato è 401 e chiude la sessione (S13, zr-pm-ac 24/12)', function () {
+    Exceptions::fake();
+    Http::fake([
+        '*/v1/accessi/corrente' => fn () => throw new ConnectionException('timeout'),
+        '*' => problema(401, 'gettone_non_valido'),
+    ]);
+    apriSessione();
+
+    $this->get('/pagina')->assertOk();
+
+    expect(fn () => Api::persona()->get('/v1/workspace'))->toThrow(GettoneRifiutato::class);
 });
