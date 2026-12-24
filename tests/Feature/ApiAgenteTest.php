@@ -77,7 +77,7 @@ it('rifiuta una chiave vuota e un IP che non è un IP, prima di spedire niente',
     'chiave vuota' => ['', '198.51.100.7'],
     'IP vuoto' => [CHIAVE_AGENTE, ''],
     'un nome' => [CHIAVE_AGENTE, 'localhost'],
-    'una lista' => [CHIAVE_AGENTE, '198.51.100.7, 10.0.0.1'],
+    'una lista' => [CHIAVE_AGENTE, '198.51.100.7, 198.51.100.8'],
     'un CIDR' => [CHIAVE_AGENTE, '198.51.100.0/24'],
     'una riga in più' => [CHIAVE_AGENTE, "198.51.100.7\r\nX-Altro: 1"],
 ]);
