@@ -363,6 +363,15 @@ trait AiBoard
 
         if ($this->aiboardProgetti[$id]['team']['archiviazione'] === null) {
             $adesso = now()->toImmutable()->startOfMillisecond();
+
+            // Il team si archivia a un istante strettamente dopo ogni fase già archiviata da sola (come nel vero, dove fra le due chiamate passa
+            // del tempo): nello stesso millisecondo il ripristino le riporterebbe su insieme.
+            foreach ($this->aiboardProgetti[$id]['team']['fasi'] as $fase) {
+                if ($fase['archiviazione'] !== null && $fase['archiviazione']->greaterThanOrEqualTo($adesso)) {
+                    $adesso = $fase['archiviazione']->addMillisecond();
+                }
+            }
+
             $this->aiboardProgetti[$id]['team']['archiviazione'] = $adesso;
 
             foreach ($this->aiboardProgetti[$id]['team']['fasi'] as $indice => $fase) {
