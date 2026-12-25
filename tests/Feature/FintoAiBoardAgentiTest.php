@@ -163,7 +163,7 @@ it('teams.elenca dà il team col nome del suo progetto; rejections.elenca è vuo
 
     $team = alFinto('GET', '/v1/aiboard/teams', null, $gettoni['anna']);
     expect($team->status())->toBe(200)
-        ->and($team->json('data'))->toBe([['id' => $progetto['team']['id'], 'nome' => 'Squadra', 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']]])
+        ->and($team->json('data'))->toBe([['id' => $progetto['team']['id'], 'nome' => 'Squadra', 'board_id' => $progetto['team']['board_id'], 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']]])
         ->and($team->json('successivo'))->toBeNull()
         ->and(alFinto('GET', '/v1/aiboard/teams', null, $gettoni['carla'])->status())->toBe(403);
 

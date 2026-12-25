@@ -43,7 +43,7 @@ trait AiBoardRegole
             throw new InvalidArgumentException("L'articolo non è del workspace: nasce con aiboard.rules.crea.");
         }
 
-        $versione = $this->nuovaVersioneAiBoard($regola, 'proposta', 'agente', $campi, null);
+        $versione = $this->nuovaVersioneAiBoard($regola, 'proposta', 'agente', $campi, null, null);
         $this->aiboardRegole[strtolower($regola)]['aggiornato_il'] = $versione['creato_il'];
 
         return $this->voceVersioneAiBoard($versione);
@@ -101,7 +101,7 @@ trait AiBoardRegole
                 'id' => $id, 'workspace' => $chi['workspace'], 'numero' => ($numeri === [] ? 0 : max($numeri)) + 1,
                 'creato_il' => $ora, 'aggiornato_il' => $ora, 'archiviato_il' => null, 'versioni' => [],
             ];
-            $this->nuovaVersioneAiBoard($id, 'in_vigore', 'persona', $campi, $ora);
+            $this->nuovaVersioneAiBoard($id, 'in_vigore', 'persona', $campi, $ora, $chi['persona']);
 
             return [201, ['data' => $this->voceRegolaAiBoard($this->aiboardRegole[$id], true)], ['Location' => "/v1/aiboard/rules/{$id}"]];
         });
@@ -170,7 +170,7 @@ trait AiBoardRegole
     }
 
     /**
-     * aiboard.rules.versions.crea (RegoleController::versioniCrea): la versione nuova scritta da una persona nasce in vigore e quella di prima è superata.
+     * aiboard.rules.versions.crea (RegoleController::versioniCrea): la versione nuova scritta da una persona nasce in vigore, quella di prima e le proposte in attesa sono superate.
      * Titolo e testo uguali a quelli in vigore sono 422 su `#/testo`; un articolo archiviato è 409 `regola_archiviata`.
      *
      * @param  array<mixed>  $corpo
@@ -191,7 +191,8 @@ trait AiBoardRegole
 
             $ora = now()->toImmutable()->startOfMillisecond();
             $this->cambiaStatoVersioneAiBoard($articolo['id'], $inVigore['id'] ?? null, 'superata', null);
-            $versione = $this->nuovaVersioneAiBoard($articolo['id'], 'in_vigore', 'persona', $campi, $ora);
+            $this->superaProposteAiBoard($articolo['id'], null);
+            $versione = $this->nuovaVersioneAiBoard($articolo['id'], 'in_vigore', 'persona', $campi, $ora, $chi['persona']);
             $this->aiboardRegole[$articolo['id']]['aggiornato_il'] = $ora;
 
             return [201, ['data' => $this->voceVersioneAiBoard($versione)], ['Location' => "/v1/aiboard/rules/{$articolo['id']}/versions"]];
@@ -199,7 +200,7 @@ trait AiBoardRegole
     }
 
     /**
-     * aiboard.rules.versions.decision.crea (RegoleController::decisione): una persona dice `si` (la proposta passa in vigore e quella di prima è superata)
+     * aiboard.rules.versions.decision.crea (RegoleController::decisione): una persona dice `si` (la proposta passa in vigore, quella di prima e le altre proposte in attesa sono superate)
      * o `no` (la proposta è rifiutata). Una versione già decisa è 409 `regola_gia_decisa`; un articolo archiviato 409 `regola_archiviata`.
      *
      * @param  array<mixed>  $corpo
@@ -222,6 +223,7 @@ trait AiBoardRegole
 
             if ($campi['esito'] === 'si') {
                 $this->cambiaStatoVersioneAiBoard($articolo['id'], $this->versioneInVigoreAiBoard($articolo)['id'] ?? null, 'superata', null);
+                $this->superaProposteAiBoard($articolo['id'], $proposta['id']);
             }
 
             $this->cambiaStatoVersioneAiBoard($articolo['id'], $proposta['id'], $campi['esito'] === 'si' ? 'in_vigore' : 'rifiutata', $ora);
@@ -293,18 +295,28 @@ trait AiBoardRegole
      * @param  array{titolo: string, testo: string}  $campi
      * @return array<string, mixed>
      */
-    private function nuovaVersioneAiBoard(string $regola, string $stato, string $scrittaDa, array $campi, ?CarbonInterface $deciso): array
+    private function nuovaVersioneAiBoard(string $regola, string $stato, string $scrittaDa, array $campi, ?CarbonInterface $deciso, ?string $autore): array
     {
         $regola = strtolower($regola);
         $id = strtolower(self::id());
         $numeri = array_column($this->aiboardRegole[$regola]['versioni'], 'numero');
         $versione = [
             'id' => $id, 'numero' => ($numeri === [] ? 0 : max($numeri)) + 1, 'titolo' => $campi['titolo'], 'testo' => $campi['testo'],
-            'stato' => $stato, 'scritta_da' => $scrittaDa, 'deciso_il' => $deciso, 'creato_il' => now()->toImmutable()->startOfMillisecond(),
+            'stato' => $stato, 'scritta_da' => $scrittaDa, 'autore_id' => $autore, 'deciso_il' => $deciso, 'creato_il' => now()->toImmutable()->startOfMillisecond(),
         ];
         $this->aiboardRegole[$regola]['versioni'][$id] = $versione;
 
         return $versione;
+    }
+
+    /** Le proposte ancora in attesa, tranne quella decisa, sono su una base che non vale più: passano a `superata` (Regole::superaLeProposte, #5645). */
+    private function superaProposteAiBoard(string $regola, ?string $tranne): void
+    {
+        foreach ($this->aiboardRegole[$regola]['versioni'] as $id => $versione) {
+            if ($versione['stato'] === 'proposta' && $id !== $tranne) {
+                $this->aiboardRegole[$regola]['versioni'][$id]['stato'] = 'superata';
+            }
+        }
     }
 
     private function cambiaStatoVersioneAiBoard(string $regola, ?string $versione, string $stato, ?CarbonInterface $deciso): void
@@ -361,6 +373,7 @@ trait AiBoardRegole
             'testo' => $versione['testo'],
             'stato' => $versione['stato'],
             'scritta_da' => $versione['scritta_da'],
+            'autore_id' => $versione['autore_id'],
             'deciso_il' => $versione['deciso_il'] === null ? null : self::iso($versione['deciso_il']),
             'creato_il' => self::iso($versione['creato_il']),
         ];

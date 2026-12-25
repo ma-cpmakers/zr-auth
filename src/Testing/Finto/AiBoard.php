@@ -122,6 +122,7 @@ trait AiBoard
                 $team = [
                     'id' => strtolower(self::id()),
                     'nome' => $campi['team']['nome'],
+                    'board_id' => strtolower(self::id()),
                     'archiviazione' => null,
                     'fasi' => array_map(
                         fn (array $fase, int $i) => ['id' => strtolower(self::id()), 'nome' => $fase['nome'], 'posizione' => $i + 1, 'archiviazione' => null],
@@ -192,7 +193,7 @@ trait AiBoard
      */
     private function voceTeamAiBoard(array $team): array
     {
-        return ['id' => $team['id'], 'nome' => $team['nome'], 'fasi' => array_map(fn (array $fase) => $this->voceFaseAiBoard($fase), $this->fasiAttiveAiBoard($team))];
+        return ['id' => $team['id'], 'nome' => $team['nome'], 'board_id' => $team['board_id'] ?? null, 'fasi' => array_map(fn (array $fase) => $this->voceFaseAiBoard($fase), $this->fasiAttiveAiBoard($team))];
     }
 
     /**

@@ -6959,7 +6959,7 @@ final class BackofficeFinto
      * chiave vale per la persona, ma il metodo vuole il gettone dell'accesso: uno di un workspace è 403 prima di ogni altra cosa), l'email non verificata (403, prima del corpo), il corpo (422 su `nome`; un campo in più
      * si ignora, come Corpo::soloCorpo, perché un corpo con un campo in più non rompe una rotta nata prima della regola), l'azienda che non è della persona (404, come un id altrui) o dove è solo membro (403 permesso_negato), il freno di
      * workspace nuovi all'ora per persona (429; una risposta ripetuta dalla chiave non arriva al freno); poi nasce, con
-     * un'azienda sua se non ne dà una. Il workspace nasce con l'app pm attiva (#1577). La risposta è lo schema WorkspaceConRuolo, senza
+     * un'azienda sua se non ne dà una. Il workspace nasce con le app disponibili attive: pm (#1577), flow, crm (#5651). La risposta è lo schema WorkspaceConRuolo, senza
      * `Location` (il contratto ha il solo `Link`).
      *
      * @param  array<mixed>  $corpo
@@ -7052,9 +7052,13 @@ final class BackofficeFinto
 
             $this->entra($id, $persona, 'proprietario');
             $this->nascitaDelWorkspace($id, $persona);
-            // Le app pm (#1577) e flow (#3550) nascono attive, come nel backoffice quando il catalogo le dà disponibili.
-            $this->attive[$id]['pm'] = true;
-            $this->attive[$id]['flow'] = true;
+            // Le app pm (#1577), flow (#3550), project (#4542), aiboard (#5550), crm e bookings (#5651) nascono attive, come nel backoffice
+            // quando il catalogo le dà disponibili (IoWorkspaceController::APP_CHE_NASCONO_ATTIVE): un workspace appena nato non ha anteprime.
+            foreach (['pm', 'flow', 'project', 'aiboard', 'crm', 'bookings'] as $app) {
+                if (self::CATALOGO[$app] === 'disponibile') {
+                    $this->attive[$id][$app] = true;
+                }
+            }
 
             // Chi si invita entra con un invito da accettare, mai con un ingresso diretto: la mail parte da ultimoInvito().
             foreach ($membriIniziali as [$invitata, $ruolo]) {
