@@ -1075,6 +1075,9 @@ final class BackofficeFinto
     private const REGOLE_EMAIL = ['bail', 'required', 'string', 'max:254', 'email:rfc,filter'];
 
     /** Il codice che le porte d'invito accettano (Invito::REGEX_CODICE, #4166): 8 cifre con al più uno spazio nel mezzo, o i 43 caratteri degli inviti di prima. */
+    /** Il `dispositivo_id` (#5652, #5715): 22-64 caratteri `A-Za-z0-9_-`, facoltativo, sui cinque ingressi (Provenienza::REGOLE_DISPOSITIVO del backoffice). */
+    private const REGOLE_DISPOSITIVO = ['sometimes', 'string', 'regex:/^[A-Za-z0-9_-]{22,64}$/D'];
+
     private const REGEX_CODICE_INVITO = '/^(?:\d{4}[\s\p{Z}]?\d{4}|[A-Za-z0-9_-]{43})$/Du';
 
     /** Il freno dei codici d'invito sbagliati (CodiciDInvito, #4166): quanti per la stessa email o lo stesso IP prima del blocco, e quanto dura (15 minuti). */
@@ -4160,7 +4163,7 @@ final class BackofficeFinto
      */
     private function creaAccesso(array $corpo): array
     {
-        $dati = $this->testi->valida($corpo, self::credenziali() + ['turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE]] + self::regoleSfida());
+        $dati = $this->testi->valida($corpo, self::credenziali() + ['turnstile' => ['sometimes', 'nullable', 'string', 'max:'.self::LUNGHEZZA_TURNSTILE], 'dispositivo_id' => self::REGOLE_DISPOSITIVO] + self::regoleSfida());
         $email = self::normalizza($dati['email']);
         // Come il backoffice (#1447): la coppia (email, IP firmato) frena al sesto tentativo in un minuto. L'email: oltre il quinto è
         // 429, come prima; solo col gradino acceso (accendiGradinoAccessi(), l'interruttore ZR_ACCESSI_TURNSTILE del backoffice, spento di
@@ -4294,6 +4297,7 @@ final class BackofficeFinto
             'stato' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{43}$/'],
             'termini_accettati' => ['sometimes', 'nullable', 'boolean'],
             'invito' => ['sometimes', 'nullable', 'string', 'regex:'.self::REGEX_CODICE_INVITO],
+            'dispositivo_id' => self::REGOLE_DISPOSITIVO,
         ]);
         $invito = $dati['invito'] ?? null;
         $this->frena('provider.crea:stato:'.hash('sha256', (string) $dati['stato']), self::FRENI['provider_stato'], self::MINUTO);
@@ -4369,6 +4373,7 @@ final class BackofficeFinto
         $dati = $this->testi->validaStretta($corpo, [
             'sospeso' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{43}$/'],
             'codice' => ['required', 'string', 'digits:6'],
+            'dispositivo_id' => self::REGOLE_DISPOSITIVO,
         ]);
         $this->frena('provider.conferme:sospeso:'.hash('sha256', (string) $dati['sospeso']), self::FRENI['provider_stato'], self::MINUTO);
         $this->frena('provider.conferme:'.$provider, self::FRENI['provider_arrivo'], self::MINUTO);
@@ -8854,6 +8859,7 @@ final class BackofficeFinto
             'nome' => ['sometimes'],
             'cognome' => ['sometimes'],
             'termini_accettati' => ['sometimes'],
+            'dispositivo_id' => self::REGOLE_DISPOSITIVO,
         ]);
         $email = self::normalizza($dati['email']);
         $this->frena('accessi-codici-verifiche:'.$email, self::FRENI['accessi_codici_verifiche'], self::MINUTO);
@@ -8931,7 +8937,7 @@ final class BackofficeFinto
      */
     private function creaAccessoDalLink(array $corpo): array
     {
-        $dati = $this->testi->validaStretta($corpo, ['codice' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{16,128}$/D']]);
+        $dati = $this->testi->validaStretta($corpo, ['codice' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{16,128}$/D'], 'dispositivo_id' => self::REGOLE_DISPOSITIVO]);
         $link = $this->linkDiAccesso[$dati['codice']] ?? null;
 
         if ($link === null || $link['usato'] || $link['scade'] <= now()->getTimestamp() || ($link['persona'] !== null && ! isset($this->persone[$link['persona']]))) {
