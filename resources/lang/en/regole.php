@@ -509,4 +509,9 @@ return [
     'ricerca_per_telefono' => 'A search by phone gives a single page of at most 100 contacts: the :attribute field is not sent.',
     'acquisto_da_verificare' => 'Sale to check',
     'versione_invariata' => 'The new version must change the title or the text compared with the one in force: as it is, nothing changes.',
+    'agente_risponde_a_se_stesso' => 'An agent cannot report to itself.',
+    'direttore_non_risponde' => 'A director reports to no one.',
+    'sottoagente_risponde_nel_team' => 'A sub-agent reports to an agent of the same team.',
+    'nessun_campo_da_modificare' => 'There is no field to change.',
+    'agente_senza_cicli' => 'An agent cannot report to one of its own sub-agents, directly or through others.',
 ];

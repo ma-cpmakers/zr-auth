@@ -439,6 +439,8 @@ return [
             'allegati_quota_per_workspace' => 'Los archivos de las tarjetas, de las filas del plan y de los elementos de Scrum del workspace ya ocupan el máximo de :tetto MB. Los archivos eliminados siguen ocupando espacio: para liberar espacio o subir el límite, contacta con el soporte de Zeiras.',
             'chiavi_per_workspace' => 'El workspace ya tiene el máximo de :tetto claves de servicio activas. Revoca una clave que ya no uses y repite.',
             'fasi_per_team' => 'Este equipo ya tiene el máximo de :tetto fases. Archiva una fase y repite.',
+            'agenti_per_team' => 'Este equipo ya tiene el máximo de :tetto agentes. Archiva un agente y repite.',
+            'accessi_per_agente' => 'Este agente ya tiene el máximo de :tetto accesos. Quita uno y repite.',
         ],
     ],
     'esportazione_in_corso' => [
