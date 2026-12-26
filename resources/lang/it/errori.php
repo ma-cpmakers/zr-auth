@@ -1197,7 +1197,7 @@ return [
     ],
     'team_incompleto' => [
         'title' => 'Team non pronto',
-        'detail' => "Per affidare l'obiettivo il team deve essere attivo e avere almeno una fase, un direttore e un sottoagente. Il metodo non ha scritto niente.",
+        'detail' => "Per affidare l'obiettivo il team deve essere attivo e avere almeno una fase e un direttore. Il metodo non ha scritto niente.",
     ],
     'incarico_esistente' => [
         'title' => 'Incarico già aperto',
