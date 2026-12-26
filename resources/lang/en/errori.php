@@ -1195,6 +1195,14 @@ return [
         'title' => 'Access already granted',
         'detail' => 'This agent already has an access to this project (or this board): change the existing one with `aiboard.agents.accesses.modifica`. The method wrote nothing.',
     ],
+    'team_incompleto' => [
+        'title' => 'Team not ready',
+        'detail' => 'To assign the goal the team must be active and have at least one phase, one director and one sub-agent. The method wrote nothing.',
+    ],
+    'incarico_esistente' => [
+        'title' => 'Assignment already open',
+        'detail' => 'This project already has an unfinished assignment (neither `fatto` nor `passato`): finish that one before assigning another. The method wrote nothing.',
+    ],
     'riferimento_esterno_diverso' => [
         'title' => 'External reference already used with a different body',
         'detail' => 'This external reference already belongs to a resource of the workspace, created with a different body than this one: its id is in the response, in `persona_id`, `acquisto_id` or `pagamento_id` depending on the resource. Nothing was written. For the same reference send the same body as before (and get the resource as it is now), or use another reference.',
