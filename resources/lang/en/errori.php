@@ -843,6 +843,22 @@ return [
         'title' => 'Rule already decided',
         'detail' => 'This version no longer waits for a person\'s yes: it has already been decided. Nothing has changed.',
     ],
+    'proposta_aiboard_gia_decisa' => [
+        'title' => 'Proposal already decided',
+        'detail' => 'This proposal no longer waits for a person\'s yes: it has already been decided. Nothing has changed.',
+    ],
+    'proposta_non_approvabile' => [
+        'title' => 'Proposal cannot be approved yet',
+        'detail' => 'This proposal waits for something else before it can be created: the `blocco` field says what is missing. Approve that first and repeat the request. Nothing has changed.',
+    ],
+    'proposta_non_riaprible' => [
+        'title' => 'Proposal not rejected',
+        'detail' => 'Only a rejected proposal can be taken up again: this one is in another state. Nothing has changed.',
+    ],
+    'proposta_non_annullabile' => [
+        'title' => 'Proposal not approved',
+        'detail' => 'Only an approved proposal can be cancelled: this one is not, or it is already cancelled. Nothing has changed.',
+    ],
     'accettazione_richiesta' => [
         'title' => 'Acceptance required',
         'detail' => 'To use Zeiras you must accept the privacy notice and the terms of use in their current version. The problem carries `mancanti` next to the code, the documents still to accept: accept them with legale.accettazioni.crea (legale.documenti.elenca lists them) and repeat the request.',

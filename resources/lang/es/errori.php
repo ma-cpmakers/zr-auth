@@ -843,6 +843,22 @@ return [
         'title' => 'Regla ya decidida',
         'detail' => 'Esta versión ya no espera el sí de una persona: ya se ha decidido. No ha cambiado nada.',
     ],
+    'proposta_aiboard_gia_decisa' => [
+        'title' => 'Propuesta ya decidida',
+        'detail' => 'Esta propuesta ya no espera el sí de una persona: ya se ha decidido. No ha cambiado nada.',
+    ],
+    'proposta_non_approvabile' => [
+        'title' => 'Propuesta no aprobable todavía',
+        'detail' => 'Esta propuesta espera otra cosa antes de poder nacer: el campo `blocco` dice qué falta. Aprueba eso primero y repite la solicitud. No ha cambiado nada.',
+    ],
+    'proposta_non_riaprible' => [
+        'title' => 'Propuesta no rechazada',
+        'detail' => 'Solo se retoma una propuesta rechazada: esta está en otro estado. No ha cambiado nada.',
+    ],
+    'proposta_non_annullabile' => [
+        'title' => 'Propuesta no aprobada',
+        'detail' => 'Solo se anula una propuesta aprobada: esta no lo está, o ya está anulada. No ha cambiado nada.',
+    ],
     'accettazione_richiesta' => [
         'title' => 'Aceptación requerida',
         'detail' => 'Para usar Zeiras debes aceptar el aviso de privacidad y las condiciones de uso en su versión vigente. El problema lleva junto al código `mancanti`, los documentos por aceptar: acéptalos con legale.accettazioni.crea (los lista legale.documenti.elenca) y repite la solicitud.',
