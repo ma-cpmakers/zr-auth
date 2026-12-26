@@ -32,7 +32,7 @@ function progettoDiAiBoardNelFinto(array $sovrascrivi = []): array
     return [...['nome' => 'Lancio', 'obiettivo' => 'Portare il prodotto sul mercato', 'finito' => 'Il prodotto è online'], ...$sovrascrivi];
 }
 
-it('crea un progetto bozza col team e le fasi: 201, Location, la forma intera; mostra e elenca lo rileggono, l\'elenco senza team', function () {
+it('crea un progetto bozza col team e le fasi: 201, Location, la forma intera; mostra e elenca lo rileggono, l\'elenco con il team ridotto a id e nome', function () {
     [, $gettoni] = studioConAiBoardNelFinto();
 
     $crea = alFinto('POST', '/v1/aiboard/projects', progettoDiAiBoardNelFinto(['scadenza' => '2027-03-01', 'team' => ['nome' => 'Squadra', 'fasi' => [['nome' => 'Da fare'], ['nome' => 'Fatto']]]]), $gettoni['anna']);
@@ -52,7 +52,7 @@ it('crea un progetto bozza col team e le fasi: 201, Location, la forma intera; m
     expect($mostra->status())->toBe(200)->and($mostra->json('data'))->toBe($crea->json('data'))
         ->and($elenca->status())->toBe(200)
         ->and(array_column($elenca->json('data'), 'id'))->toBe([$id])
-        ->and($elenca->json('data.0'))->not->toHaveKey('team')
+        ->and($elenca->json('data.0.team'))->toBe(['id' => $crea->json('data.team.id'), 'nome' => 'Squadra'])
         ->and($elenca->json('successivo'))->toBeNull();
 });
 
@@ -110,4 +110,17 @@ it('la stessa Idempotency-Key ripete la risposta e non crea un secondo progetto'
 
     expect($primo->status())->toBe(201)->and($secondo->status())->toBe(201)->and($secondo->json('data.id'))->toBe($primo->json('data.id'))
         ->and(alFinto('GET', '/v1/aiboard/projects', null, $gettoni['anna'])->json('data'))->toHaveCount(1);
+});
+
+it('l\'elenco va dal più recente al più vecchio e ogni riga porta il team, o null se non c\'è (#5769)', function () {
+    [, $gettoni] = studioConAiBoardNelFinto();
+    $primo = alFinto('POST', '/v1/aiboard/projects', progettoDiAiBoardNelFinto(['nome' => 'Primo']), $gettoni['anna'])->json('data.id');
+    $secondo = alFinto('POST', '/v1/aiboard/projects', progettoDiAiBoardNelFinto(['nome' => 'Secondo', 'team' => ['nome' => 'Squadra']]), $gettoni['anna'])->json('data.id');
+
+    $elenca = alFinto('GET', '/v1/aiboard/projects', null, $gettoni['anna']);
+
+    expect(array_column($elenca->json('data'), 'id'))->toBe([$secondo, $primo])
+        ->and($elenca->json('data.0.team.nome'))->toBe('Squadra')
+        ->and($elenca->json('data.0.team'))->not->toHaveKey('fasi')
+        ->and($elenca->json('data.1'))->toHaveKey('team')->and($elenca->json('data.1.team'))->toBeNull();
 });
