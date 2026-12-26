@@ -1195,6 +1195,14 @@ return [
         'title' => 'Acceso ya concedido',
         'detail' => 'Este agente ya tiene un acceso a este proyecto (o a esta board): se modifica el existente con `aiboard.agents.accesses.modifica`. El método no ha escrito nada.',
     ],
+    'team_incompleto' => [
+        'title' => 'Equipo no listo',
+        'detail' => 'Para encargar el objetivo el equipo debe estar activo y tener al menos una fase, un director y un subagente. El método no ha escrito nada.',
+    ],
+    'incarico_esistente' => [
+        'title' => 'Encargo ya abierto',
+        'detail' => 'Este proyecto ya tiene un encargo sin terminar (ni `fatto` ni `passato`): se termina ese antes de encargar otro. El método no ha escrito nada.',
+    ],
     'riferimento_esterno_diverso' => [
         'title' => 'Referencia externa ya usada con otro cuerpo',
         'detail' => 'Esta referencia externa ya pertenece a un recurso del workspace, creado con un cuerpo distinto de este: su id está en la respuesta, en `persona_id`, `acquisto_id` o `pagamento_id` según el recurso. No se ha escrito nada. Para la misma referencia reenvía el mismo cuerpo de antes (y obtienes el recurso tal como está ahora), o usa otra referencia.',
