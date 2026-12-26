@@ -11,7 +11,7 @@ function crmValore(string $valore): string
 // La personalizzazione del CRM nel finto (P1 #2638-#2641, P2 #2674-#2676): ciò che un frontend vede dal suo lato. Che le risposte e gli
 // errori siano quelli del backoffice lo prova il suo FintoTest (confronta finto e backoffice sulle stesse chiamate).
 
-it('un workspace che non ha scelto ha il pack generico: tutte le funzioni accese tranne documenti e beni, la barra intera, 78 testi, quattro passi da fare e «Benvenuto» da mostrare', function () {
+it('un workspace che non ha scelto ha il pack generico: tutte le funzioni accese tranne documenti e beni, la barra intera, 84 testi, sette passi da fare e «Benvenuto» da mostrare', function () {
     [, $gettoni] = studioColCrm();
 
     $mostra = alFinto('GET', '/v1/crm/personalizzazione', null, $gettoni['carla']);
@@ -34,14 +34,14 @@ it('un workspace che non ha scelto ha il pack generico: tutte le funzioni accese
 
     $vocabolario = alFinto('GET', '/v1/crm/vocabolario', null, $gettoni['carla']);
 
-    expect($vocabolario->json('data'))->toHaveCount(78)
+    expect($vocabolario->json('data'))->toHaveCount(84)
         ->and($vocabolario->json('data.0'))->toBe(['chiave' => crmValore('barra.dashboard'), 'testo' => 'Panoramica', 'testi' => ['it' => 'Panoramica', 'en' => 'Overview', 'es' => 'Resumen'], 'personalizzato' => false]);
 
     $passi = alFinto('GET', '/v1/crm/primi-passi', null, $gettoni['carla'])->json('data');
 
-    expect(array_column($passi, 'chiave'))->toBe(['primo_prodotto', 'primi_clienti', 'primo_potenziale_cliente', 'prima_attivita'])
+    expect(array_column($passi, 'chiave'))->toBe(['benvenuto', 'impostazioni', 'importa', 'primo_prodotto', 'primi_clienti', 'primo_potenziale_cliente', 'prima_attivita'])
         ->and(array_unique(array_column($passi, 'stato')))->toBe(['da_fare'])
-        ->and($passi[0])->toBe(['chiave' => crmValore('primo_prodotto'), 'stato' => 'da_fare', 'fatto_il' => null, 'azione' => 'catalogo.prima_voce']);
+        ->and($passi[3])->toBe(['chiave' => crmValore('primo_prodotto'), 'stato' => 'da_fare', 'fatto_il' => null, 'azione' => 'catalogo.prima_voce']);
 });
 
 it('i pacchetti: l\'elenco e l\'anteprima del generico nella lingua della persona, un pacchetto che non c\'è è 404', function () {
@@ -154,12 +154,12 @@ it('le funzioni: nessuna cascata, le vincolate sono 409, la barra e i passi segu
     $passi = alFinto('GET', '/v1/crm/primi-passi', null, $gettoni['carla'])->json('data');
 
     expect($mostra->json('data.barra'))->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'aziende', 'da_fare', 'scadenze', 'impostazioni'])
-        ->and(array_column($passi, 'chiave'))->toBe(['primi_clienti', 'primo_potenziale_cliente', 'prima_attivita']);
+        ->and(array_column($passi, 'chiave'))->toBe(['benvenuto', 'impostazioni', 'importa', 'primi_clienti', 'primo_potenziale_cliente', 'prima_attivita']);
 
     // Chi riaccende da sé, in ordine.
     expect($modifica('catalogo', true)->json('data.attivo'))->toBeTrue()
         ->and($modifica('preventivi', true)->json('data.attivo'))->toBeTrue()
-        ->and(alFinto('GET', '/v1/crm/primi-passi', null, $gettoni['carla'])->json('data.0.chiave'))->toBe('primo_prodotto');
+        ->and(alFinto('GET', '/v1/crm/primi-passi', null, $gettoni['carla'])->json('data.3.chiave'))->toBe('primo_prodotto');
 });
 
 it('il vocabolario: una rinomina vince sul pack in tutte e tre le lingue, null la toglie, e gli errori sono tutti insieme e non scrivono niente', function () {
@@ -170,7 +170,7 @@ it('il vocabolario: una rinomina vince sul pack in tutte e tre le lingue, null l
     $soci = collect($fatta->json('data'))->firstWhere('chiave', 'barra.clienti');
 
     expect($fatta->status())->toBe(200)
-        ->and($fatta->json('data'))->toHaveCount(78)
+        ->and($fatta->json('data'))->toHaveCount(84)
         ->and($soci)->toBe(['chiave' => crmValore('barra.clienti'), 'testo' => 'Soci', 'testi' => ['it' => 'Soci', 'en' => 'Members', 'es' => 'Socios'], 'personalizzato' => true]);
 
     // Il testo è nella lingua della persona del gettone (italiano), le tre lingue sono in `testi`; la rinomina la vede anche un membro.
@@ -352,4 +352,30 @@ it('#3549 la barra ha una voce per ogni funzione accesa, in ogni pacchetto, e ne
 
     alFinto('PATCH', '/v1/crm/funzioni/incassi', ['attivo' => false], $gettoni['anna']);
     expect($barra())->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'aziende', 'da_fare', 'catalogo', 'preventivi', 'scadenze']);
+});
+
+it('i passi senza funzione: benvenuto, impostazioni e importa ci sono sempre; `fatto` si scrive solo su impostazioni; benvenuto e importa si fanno con l\'installazione e con la prima importazione (#5700)', function () {
+    [, $gettoni] = studioColCrm();
+    $modifica = fn (string $passo, array $corpo, string $chi = 'anna') => alFinto('PATCH', "/v1/crm/primi-passi/{$passo}", $corpo, $gettoni[$chi]);
+    $passi = fn () => collect(alFinto('GET', '/v1/crm/primi-passi', null, $gettoni['carla'])->json('data'))->keyBy('chiave');
+
+    expect(array_slice(array_keys($passi()->all()), 0, 3))->toBe(['benvenuto', 'impostazioni', 'importa'])
+        ->and($modifica('benvenuto', ['stato' => 'fatto'])->json('errors.0.pointer'))->toBe('#/stato')
+        ->and($modifica('importa', ['stato' => 'fatto'])->status())->toBe(422)
+        ->and($modifica('impostazioni', ['stato' => 'fatto'], 'carla')->json('codice'))->toBe('permesso_negato');
+
+    $fatto = $modifica('impostazioni', ['stato' => 'fatto']);
+
+    expect($fatto->status())->toBe(200)
+        ->and($fatto->json('data.stato'))->toBe('fatto')
+        ->and($fatto->json('data.fatto_il'))->toBeString()->toEndWith('Z')
+        ->and($modifica('impostazioni', ['stato' => 'saltato'])->json('data.stato'))->toBe('fatto')
+        ->and($modifica('benvenuto', ['stato' => 'saltato'])->json('data.stato'))->toBe('saltato');
+
+    $installa = alFinto('POST', '/v1/crm/personalizzazione/installazione', ['pack' => 'generico'], $gettoni['anna'], null, ['Idempotency-Key' => crmValore('installa-5700')]);
+
+    expect($installa->status())->toBe(201)
+        ->and($passi()['benvenuto']['stato'])->toBe('fatto')
+        ->and($passi()['benvenuto']['fatto_il'])->toBe(alFinto('GET', '/v1/crm/personalizzazione', null, $gettoni['anna'])->json('data.installata_il'))
+        ->and($passi()['importa']['stato'])->toBe('da_fare');
 });

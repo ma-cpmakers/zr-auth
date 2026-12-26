@@ -349,6 +349,36 @@
     "en": "Overdue closings",
     "es": "Cierres vencidos"
   },
+  "passo.benvenuto.titolo": {
+    "it": "Scegli da dove partire",
+    "en": "Choose where to start",
+    "es": "Elige por dónde empezar"
+  },
+  "passo.benvenuto.testo": {
+    "it": "Parti da un modello già pronto o dal CRM vuoto: puoi anche saltare questo passo.",
+    "en": "Start from a ready-made template or from an empty CRM: you can also skip this step.",
+    "es": "Empieza desde una plantilla lista o desde un CRM vacío: también puedes saltar este paso."
+  },
+  "passo.impostazioni.titolo": {
+    "it": "Controlla le impostazioni",
+    "en": "Review the settings",
+    "es": "Revisa los ajustes"
+  },
+  "passo.impostazioni.testo": {
+    "it": "Scegli le funzioni che ti servono e conferma: potrai cambiarle quando vuoi.",
+    "en": "Choose the features you need and confirm: you can change them whenever you like.",
+    "es": "Elige las funciones que necesitas y confirma: podrás cambiarlas cuando quieras."
+  },
+  "passo.importa.titolo": {
+    "it": "Importa i tuoi contatti",
+    "en": "Import your contacts",
+    "es": "Importa tus contactos"
+  },
+  "passo.importa.testo": {
+    "it": "Carica un file con i contatti che hai già, senza riscriverli a mano.",
+    "en": "Upload a file with the contacts you already have, without retyping them.",
+    "es": "Sube un archivo con los contactos que ya tienes, sin reescribirlos a mano."
+  },
   "passo.primo_prodotto.titolo": {
     "it": "Aggiungi quello che vendi",
     "en": "Add what you sell",

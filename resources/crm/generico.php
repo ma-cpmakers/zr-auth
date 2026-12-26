@@ -54,6 +54,9 @@ return [
     // I primi passi, nell'ordine fisso del pack. `azione` è una chiave stabile che il CRM traduce in rotta; `funzione` è quella
     // che il passo prepara: se è spenta il passo non c'è, e con i suoi dati il passo è fatto.
     'passi' => [
+        'benvenuto' => ['azione' => 'benvenuto.apri', 'funzione' => null],
+        'impostazioni' => ['azione' => 'impostazioni.apri', 'funzione' => null],
+        'importa' => ['azione' => 'importa.apri', 'funzione' => null],
         'primo_prodotto' => ['azione' => 'catalogo.prima_voce', 'funzione' => 'catalogo'],
         'primi_clienti' => ['azione' => 'contatti.nuovo', 'funzione' => 'clienti'],
         'primo_potenziale_cliente' => ['azione' => 'opportunita.nuova', 'funzione' => 'pipeline'],

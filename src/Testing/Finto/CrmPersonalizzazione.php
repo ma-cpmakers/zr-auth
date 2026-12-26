@@ -22,13 +22,16 @@ trait CrmPersonalizzazione
     /** Gli stati che una persona scrive su un primo passo. */
     private const CRM_PASSI_SCRIVIBILI = ['da_fare', 'saltato'];
 
+    /** Il solo passo su cui una persona scrive `fatto` (PrimiPassiController, #5700): nessun dato dice che è fatto. */
+    private const CRM_PASSO_CONFERMABILE = 'impostazioni';
+
     /** @var array<string, array<string, bool>> le funzioni accese o spente da ogni workspace, per chiave */
     private array $crmFunzioniScelte = [];
 
     /** @var array<string, array<string, array{it: string, en: string, es: string}>> le rinomine del vocabolario di ogni workspace */
     private array $crmRinomine = [];
 
-    /** @var array<string, array<string, string>> lo stato scelto per ogni primo passo di ogni workspace */
+    /** @var array<string, array<string, array{stato: string, il: \Carbon\CarbonImmutable}>> lo stato scelto per ogni primo passo di ogni workspace */
     private array $crmPassiScelti = [];
 
     /** @var array<string, array{pack: string, variante: ?string, versione: int, creata_il: \Carbon\CarbonImmutable}> l'installazione di ogni workspace */
@@ -318,7 +321,7 @@ trait CrmPersonalizzazione
     }
 
     /**
-     * crm.primi-passi.elenca (PrimiPassiController::elenca): i primi passi del pack la cui funzione è accesa, nell'ordine fisso.
+     * crm.primi-passi.elenca (PrimiPassiController::elenca): i primi passi del pack la cui funzione è accesa (un passo senza funzione, come `benvenuto`, `impostazioni` e `importa`, c'è sempre), nell'ordine fisso.
      *
      * @return array{int, array<string, mixed>}
      */
@@ -331,7 +334,7 @@ trait CrmPersonalizzazione
 
     /**
      * crm.primi-passi.modifica (PrimiPassiController::modifica): salta un passo o lo riporta a `da_fare`. Un passo che il pack non ha, o la cui
-     * funzione è spenta, è 404 prima del corpo; `fatto` non si scrive (422 su `#/stato`); un passo già fatto resta fatto, 200 senza scrivere.
+     * funzione è spenta, è 404 prima del corpo; `fatto` non si scrive, salvo su `impostazioni` (422 su `#/stato`); un passo già fatto resta fatto, 200 senza scrivere.
      *
      * @return array{int, array<string, mixed>}
      */
@@ -344,10 +347,10 @@ trait CrmPersonalizzazione
             throw new Problema('non_trovato');
         }
 
-        $campi = $this->modificaCrm($corpo, ['stato' => ['required', 'string', Rule::in(self::CRM_PASSI_SCRIVIBILI)]]);
+        $campi = $this->modificaCrm($corpo, ['stato' => ['required', 'string', Rule::in($passo === self::CRM_PASSO_CONFERMABILE ? [...self::CRM_PASSI_SCRIVIBILI, 'fatto'] : self::CRM_PASSI_SCRIVIBILI)]]);
 
         if ($trova()['stato'] !== 'fatto') {
-            $this->crmPassiScelti[$chi['workspace']][$passo] = $campi['stato'];
+            $this->crmPassiScelti[$chi['workspace']][$passo] = ['stato' => $campi['stato'], 'il' => self::adessoCrm()];
         }
 
         return [200, ['data' => $trova()]];
@@ -698,21 +701,48 @@ trait CrmPersonalizzazione
         $elenco = [];
 
         foreach ($this->packCrm($workspace)['passi'] as $chiave => $passo) {
-            if (! in_array($passo['funzione'], $accese, true)) {
+            if ($passo['funzione'] !== null && ! in_array($passo['funzione'], $accese, true)) {
                 continue;
             }
 
-            $nati = array_map(fn (array $riga) => $riga['creato_il'] ?? $riga['creata_il'], $this->datiDellaFunzioneCrm($workspace, $passo['funzione']));
-            $primo = $nati === [] ? null : min($nati);
+            $scelta = $this->crmPassiScelti[$workspace][$chiave] ?? null;
+            $primo = $this->primoDatoDelPassoCrm($workspace, $chiave, $passo['funzione']);
+
+            if ($primo === null && ($scelta['stato'] ?? null) === 'fatto') {
+                $primo = $scelta['il'];
+            }
+
             $elenco[] = [
                 'chiave' => $chiave,
-                'stato' => $primo !== null ? 'fatto' : ($this->crmPassiScelti[$workspace][$chiave] ?? 'da_fare'),
+                'stato' => $primo !== null ? 'fatto' : ($scelta['stato'] ?? 'da_fare'),
                 'fatto_il' => $primo === null ? null : self::iso($primo),
                 'azione' => $passo['azione'],
             ];
         }
 
         return $elenco;
+    }
+
+    /** Il momento in cui i dati dicono che un passo è fatto: la prima voce della sua funzione, l'installazione di un pack (`benvenuto`), la prima importazione (`importa`). */
+    private function primoDatoDelPassoCrm(string $workspace, string $chiave, ?string $funzione): ?\Carbon\CarbonImmutable
+    {
+        if ($chiave === 'benvenuto') {
+            return ($this->crmInstallazioni[$workspace] ?? null)['creata_il'] ?? null;
+        }
+
+        if ($chiave === 'importa') {
+            $nate = array_map(fn (array $importazione) => $importazione['creata_il'], array_filter($this->crm['importazioni'], fn (array $importazione) => $importazione['workspace'] === $workspace));
+
+            return $nate === [] ? null : min($nate);
+        }
+
+        if ($funzione === null) {
+            return null;
+        }
+
+        $nati = array_map(fn (array $riga) => $riga['creato_il'] ?? $riga['creata_il'], $this->datiDellaFunzioneCrm($workspace, $funzione));
+
+        return $nati === [] ? null : min($nati);
     }
 
     /**

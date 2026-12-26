@@ -90,6 +90,18 @@ return [
         'catalogo' => 'catalogo',
     ],
     'passi' => [
+        'benvenuto' => [
+            'azione' => 'benvenuto.apri',
+            'funzione' => null,
+        ],
+        'impostazioni' => [
+            'azione' => 'impostazioni.apri',
+            'funzione' => null,
+        ],
+        'importa' => [
+            'azione' => 'importa.apri',
+            'funzione' => null,
+        ],
         'primo_prodotto' => [
             'azione' => 'catalogo.prima_voce',
             'funzione' => 'catalogo',
