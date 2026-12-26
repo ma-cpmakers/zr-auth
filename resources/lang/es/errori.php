@@ -441,6 +441,7 @@ return [
             'fasi_per_team' => 'Este equipo ya tiene el máximo de :tetto fases. Archiva una fase y repite.',
             'agenti_per_team' => 'Este equipo ya tiene el máximo de :tetto agentes. Archiva un agente y repite.',
             'accessi_per_agente' => 'Este agente ya tiene el máximo de :tetto accesos. Quita uno y repite.',
+            'proposte_da_approvare' => 'Este agente ya tiene el máximo de :tetto propuestas por aprobar. Espera a que la persona decida alguna y repite.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -842,6 +843,22 @@ return [
     'regola_gia_decisa' => [
         'title' => 'Regla ya decidida',
         'detail' => 'Esta versión ya no espera el sí de una persona: ya se ha decidido. No ha cambiado nada.',
+    ],
+    'proposta_aiboard_gia_decisa' => [
+        'title' => 'Propuesta ya decidida',
+        'detail' => 'Esta propuesta ya no espera el sí de una persona: ya se ha decidido. No ha cambiado nada.',
+    ],
+    'proposta_non_approvabile' => [
+        'title' => 'Propuesta no aprobable todavía',
+        'detail' => 'Esta propuesta espera otra cosa antes de poder nacer: el campo `blocco` dice qué falta. Aprueba eso primero y repite la solicitud. No ha cambiado nada.',
+    ],
+    'proposta_non_riaprible' => [
+        'title' => 'Propuesta no rechazada',
+        'detail' => 'Solo se retoma una propuesta rechazada: esta está en otro estado. No ha cambiado nada.',
+    ],
+    'proposta_non_annullabile' => [
+        'title' => 'Propuesta no aprobada',
+        'detail' => 'Solo se anula una propuesta aprobada: esta no lo está, o ya está anulada. No ha cambiado nada.',
     ],
     'accettazione_richiesta' => [
         'title' => 'Aceptación requerida',

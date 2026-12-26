@@ -21,6 +21,7 @@ use SensitiveParameter;
 use stdClass;
 use Zeiras\Auth\Eventi\Firma;
 use Zeiras\Auth\Testing\Finto\AiBoard;
+use Zeiras\Auth\Testing\Finto\AiBoardProposte;
 use Zeiras\Auth\Testing\Finto\AiBoardRegole;
 use Zeiras\Auth\Testing\Finto\AiBoardAgenti;
 use Zeiras\Auth\Testing\Finto\BookingsPrenotazioni;
@@ -107,6 +108,7 @@ use Zeiras\Auth\Testing\Finto\UscitaAzienda;
 final class BackofficeFinto
 {
     use AiBoard;
+    use AiBoardProposte;
     use AiBoardRegole;
     use AiBoardAgenti;
     use BoardFunzioni;
@@ -805,6 +807,14 @@ final class BackofficeFinto
         ['POST', '#^/v1/aiboard/teams/([^/]+)/phases$#', 'aiboard.teams.phases.crea'],
         ['PATCH', '#^/v1/aiboard/phases/([^/]+)$#', 'aiboard.phases.modifica'],
         ['POST', '#^/v1/aiboard/phases/([^/]+)/archive$#', 'aiboard.phases.archive.crea'],
+        ['GET', '#^/v1/aiboard/proposals$#', 'aiboard.proposals.elenca'],
+        ['POST', '#^/v1/aiboard/proposals$#', 'aiboard.proposals.crea'],
+        ['GET', '#^/v1/aiboard/proposals/([^/]+)$#', 'aiboard.proposals.mostra'],
+        ['PATCH', '#^/v1/aiboard/proposals/([^/]+)$#', 'aiboard.proposals.modifica'],
+        ['POST', '#^/v1/aiboard/proposals/([^/]+)/approval$#', 'aiboard.proposals.approval.crea'],
+        ['POST', '#^/v1/aiboard/proposals/([^/]+)/rejection$#', 'aiboard.proposals.rejection.crea'],
+        ['POST', '#^/v1/aiboard/proposals/([^/]+)/reopening$#', 'aiboard.proposals.reopening.crea'],
+        ['POST', '#^/v1/aiboard/proposals/([^/]+)/cancellation$#', 'aiboard.proposals.cancellation.crea'],
         ['GET', '#^/v1/aiboard/rules$#', 'aiboard.rules.elenca'],
         ['POST', '#^/v1/aiboard/rules$#', 'aiboard.rules.crea'],
         ['GET', '#^/v1/aiboard/rules/([^/]+)$#', 'aiboard.rules.mostra'],
@@ -2603,6 +2613,14 @@ final class BackofficeFinto
                 'aiboard.teams.phases.crea' => $this->creaFaseAiBoard($richiesta, $corpo, $parametri[0]),
                 'aiboard.phases.modifica' => $this->modificaFaseAiBoard($richiesta, $corpo, $parametri[0]),
                 'aiboard.phases.archive.crea' => $this->archiviaFaseAiBoard($richiesta, $parametri[0]),
+                'aiboard.proposals.elenca' => $this->elencaProposteAiBoard($richiesta),
+                'aiboard.proposals.crea' => $this->creaPropostaAiBoard($richiesta),
+                'aiboard.proposals.mostra' => $this->mostraPropostaAiBoard($richiesta, $parametri[0]),
+                'aiboard.proposals.modifica' => $this->modificaPropostaAiBoard($richiesta, $parametri[0], $corpo),
+                'aiboard.proposals.approval.crea' => $this->approvaPropostaAiBoard($richiesta, $parametri[0]),
+                'aiboard.proposals.rejection.crea' => $this->scartaPropostaAiBoard($richiesta, $parametri[0]),
+                'aiboard.proposals.reopening.crea' => $this->riapriPropostaAiBoard($richiesta, $parametri[0]),
+                'aiboard.proposals.cancellation.crea' => $this->annullaPropostaAiBoard($richiesta, $parametri[0]),
                 'aiboard.rules.elenca' => $this->elencaRegoleAiBoard($richiesta),
                 'aiboard.rules.crea' => $this->creaRegolaAiBoard($richiesta, $corpo),
                 'aiboard.rules.mostra' => $this->mostraRegolaAiBoard($richiesta, $parametri[0]),
