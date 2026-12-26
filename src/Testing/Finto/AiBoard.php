@@ -70,7 +70,7 @@ trait AiBoard
     }
 
     /**
-     * aiboard.projects.elenca (ProgettiController::elenca): i progetti del workspace, per id crescente, a cursore, senza il team. Di partenza solo i non
+     * aiboard.projects.elenca (ProgettiController::elenca): i progetti del workspace, dal più recente al più vecchio (id decrescente), a cursore, con `team` ridotto a {id, nome} o null (#5769). Di partenza solo i non
      * archiviati; `archiviati=true` dà solo quelli archiviati.
      *
      * @return array{int, array<string, mixed>}
@@ -85,9 +85,10 @@ trait AiBoard
             $richiesta,
             'aiboard.projects.elenca',
             'id',
-            array_map(fn (array $progetto) => $this->voceProgettoAiBoard($progetto, false), $voci),
+            array_map(fn (array $progetto) => $this->voceProgettoAiBoard($progetto, false) + ['team' => $this->teamInElencoAiBoard($progetto)], $voci),
             fn (array $voce) => [$voce['id']],
             fn (string $id) => isset($this->aiboardProgetti[$id]) ? [$id] : null,
+            dalPiuRecente: true,
             regole: ['archiviati' => ['sometimes', 'string', Rule::in(['true', 'false'])]],
         );
     }
@@ -156,6 +157,19 @@ trait AiBoard
         }
 
         return [200, ['data' => $this->voceProgettoAiBoard($trovato, true)]];
+    }
+
+    /**
+     * Il team di una riga d'elenco: solo `id` e `nome`, `null` se non c'è o è archiviato.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @return array{id: string, nome: string}|null
+     */
+    private function teamInElencoAiBoard(array $progetto): ?array
+    {
+        $team = $progetto['team'];
+
+        return $team === null || $team['archiviazione'] !== null ? null : ['id' => $team['id'], 'nome' => $team['nome']];
     }
 
     /**
