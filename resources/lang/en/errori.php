@@ -1191,6 +1191,10 @@ return [
         'title' => 'This agent has subagents',
         'detail' => 'This agent has subagents that report to it: it cannot be deleted while they exist. Move them first (`aiboard.agents.modifica`, field `risponde_a`) or delete them. The method wrote nothing.',
     ],
+    'team_con_chiavi_vive' => [
+        'title' => 'This project has agents with a live key',
+        'detail' => 'An agent of a team of this project still has a live `zg_` key: while it exists, the project cannot be cancelled. Revoke the key first (`aiboard.agents.keys.elimina`). The method wrote nothing.',
+    ],
     'accesso_esistente' => [
         'title' => 'Access already granted',
         'detail' => 'This agent already has an access to this project (or this board): change the existing one with `aiboard.agents.accesses.modifica`. The method wrote nothing.',

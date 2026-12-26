@@ -23,6 +23,7 @@ return [
     'troppi_byte' => 'El campo :attribute puede tener como máximo :max bytes (las letras con tilde valen 2).',
     'carattere_nullo' => 'El campo :attribute no puede contener el carácter nulo (U+0000).',
     'carattere_non_ammesso' => 'El campo :attribute no puede contener caracteres de control (saltos de línea, tabulaciones), de dirección del texto ni invisibles de ancho cero.',
+    'carattere_non_ammesso_nel_testo' => 'El campo :attribute no puede contener caracteres de control (salvo el salto de línea), de dirección del texto ni invisibles de ancho cero.',
     'almeno_un_campo' => 'El cuerpo necesita al menos uno de estos campos: :campi.',
     'cartella_del_workspace' => 'En el workspace no hay una carpeta con este id: los ids de las carpetas los da board.cartelle.elenca.',
     'progetto_del_workspace' => 'En el workspace no hay un proyecto con este id: los ids de los proyectos los da project.progetti.elenca.',
