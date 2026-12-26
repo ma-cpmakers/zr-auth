@@ -24,6 +24,7 @@ return [
     'troppi_byte' => 'Il campo :attribute può essere lungo al più :max byte (le lettere accentate ne valgono 2).',
     'carattere_nullo' => 'Il campo :attribute non può contenere il carattere nullo (U+0000).',
     'carattere_non_ammesso' => 'Il campo :attribute non può contenere caratteri di controllo (a capo, tabulazione), di direzione del testo o invisibili a larghezza zero.',
+    'carattere_non_ammesso_nel_testo' => 'Il campo :attribute non può contenere caratteri di controllo (tranne l\'a capo), di direzione del testo o invisibili a larghezza zero.',
     'almeno_un_campo' => 'Il corpo vuole almeno uno di questi campi: :campi.',
     'cartella_del_workspace' => "Nel workspace non c'è una cartella con questo id: gli id delle cartelle li dà board.cartelle.elenca.",
     'progetto_del_workspace' => "Nel workspace non c'è un progetto con questo id: gli id dei progetti li dà project.progetti.elenca.",
