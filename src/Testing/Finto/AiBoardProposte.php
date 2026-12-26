@@ -257,6 +257,10 @@ trait AiBoardProposte
                 throw new Problema('proposta_non_annullabile');
             }
 
+            if ($riga['nato'] !== null && $this->haChiaviVive($riga['nato'])) {
+                throw new Problema('team_con_chiavi_vive');
+            }
+
             if ($riga['nato'] !== null && ($this->aiboardProgetti[$riga['nato']]['archiviazione'] ?? null) === null) {
                 $this->aiboardProgetti[$riga['nato']]['archiviazione'] = now()->toImmutable()->startOfMillisecond();
             }
@@ -291,12 +295,13 @@ trait AiBoardProposte
     {
         $progetto = [
             'contenuto.nome' => ['bail', 'required', 'string', 'min:1', 'max:'.self::AIBOARD_NOME, new NomeScritto],
-            'contenuto.obiettivo' => ['bail', 'required', 'string', 'min:1', 'max:2000'],
-            'contenuto.finito' => ['bail', 'required', 'string', 'min:1', 'max:1000'],
+            'contenuto.obiettivo' => ['bail', 'required', 'string', 'min:1', 'max:2000', new TestoScritto],
+            'contenuto.finito' => ['bail', 'required', 'string', 'min:1', 'max:1000', new TestoScritto],
         ];
         $lavoro = [
             'contenuto.titolo' => ['bail', 'required', 'string', 'min:1', 'max:200'],
             'contenuto.fase' => ['bail', 'required', 'string', 'min:1', 'max:80'],
+            'contenuto.progetto' => ['bail', 'sometimes', 'string', 'ulid'],
         ];
 
         return match ($tipo) {
@@ -316,6 +321,20 @@ trait AiBoardProposte
         }
     }
 
+    /** Un agente del team del progetto ha una chiave `zg_…` viva: annullare è 409 `team_con_chiavi_vive` (si revocano prima le chiavi). */
+    private function haChiaviVive(string $progetto): bool
+    {
+        $team = $this->aiboardProgetti[$progetto]['team']['id'] ?? null;
+
+        foreach ($this->aiboardChiavi as $chiave) {
+            if ($chiave['sostituita_il'] === null && $this->chiaveVale($chiave) && ($this->aiboardAgenti[$chiave['agente']]['team_id'] ?? null) === $team) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Perché una proposta non si approva adesso: un `work` aspetta un `project` approvato dello stesso agente. `null` se si può.
      *
@@ -327,8 +346,9 @@ trait AiBoardProposte
             return null;
         }
 
+        $nominato = $proposta['contenuto']['progetto'] ?? null;
         $progetti = array_filter($this->aiboardProposte, fn (array $altra) => $altra['workspace'] === $proposta['workspace'] && $altra['agente_id'] === $proposta['agente_id']
-            && $altra['tipo'] === 'project' && $altra['stato'] === 'approvata');
+            && $altra['tipo'] === 'project' && $altra['stato'] === 'approvata' && (! is_string($nominato) || $altra['id'] === strtolower($nominato)));
 
         return $progetti === [] ? 'serve_progetto' : null;
     }

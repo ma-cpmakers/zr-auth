@@ -1191,6 +1191,10 @@ return [
         'title' => 'Questo agente ha dei sottoagenti',
         'detail' => 'Questo agente ha dei sottoagenti che rispondono a lui: finché ci sono non si elimina. Si spostano prima (`aiboard.agents.modifica`, campo `risponde_a`) o si eliminano loro. Il metodo non ha scritto niente.',
     ],
+    'team_con_chiavi_vive' => [
+        'title' => 'Questo progetto ha degli agenti con una chiave viva',
+        'detail' => 'Un agente di un team di questo progetto ha ancora una chiave `zg_` viva: finché c\'è, il progetto non si annulla. Si revoca prima la chiave (`aiboard.agents.keys.elimina`). Il metodo non ha scritto niente.',
+    ],
     'accesso_esistente' => [
         'title' => 'Accesso già dato',
         'detail' => 'Questo agente ha già un accesso a questo progetto (o a questa board): si modifica quello esistente con `aiboard.agents.accesses.modifica`. Il metodo non ha scritto niente.',

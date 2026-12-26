@@ -106,8 +106,8 @@ trait AiBoard
         return $this->conIdempotenza($richiesta, 'aiboard.projects.crea', $chi, ['corpo' => $corpo], function () use ($chi, $corpo) {
             $campi = $this->testi->validaCorpo($corpo, [
                 'nome' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
-                'obiettivo' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_OBIETTIVO],
-                'finito' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_FINITO],
+                'obiettivo' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_OBIETTIVO, new TestoScritto],
+                'finito' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_FINITO, new TestoScritto],
                 'scadenza' => ['bail', 'nullable', 'date_format:Y-m-d'],
                 'team' => ['bail', 'sometimes', 'array', 'required_array_keys:nome'],
                 'team.nome' => ['bail', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
@@ -315,8 +315,8 @@ trait AiBoard
         $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
         $campi = $this->modificaAiBoard($corpo, [
             'nome' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
-            'obiettivo' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_OBIETTIVO],
-            'finito' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_FINITO],
+            'obiettivo' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_OBIETTIVO, new TestoScritto],
+            'finito' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_FINITO, new TestoScritto],
             'scadenza' => ['bail', 'nullable', 'date_format:Y-m-d'],
         ]);
         $id = $this->progettoDelWorkspaceAiBoard($chi['workspace'], $progetto);
