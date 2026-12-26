@@ -104,6 +104,7 @@ final class Problema extends RuntimeException
         'proposta_non_riaprible' => 409,
         'proposta_non_annullabile' => 409,
         'agente_con_sottoagenti' => 409,
+        'team_con_chiavi_vive' => 409,
         'accesso_esistente' => 409,
         'nomina_esistente' => 409,
         'responsabile_non_eliminabile' => 409,
