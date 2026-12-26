@@ -1195,6 +1195,14 @@ return [
         'title' => 'Accesso già dato',
         'detail' => 'Questo agente ha già un accesso a questo progetto (o a questa board): si modifica quello esistente con `aiboard.agents.accesses.modifica`. Il metodo non ha scritto niente.',
     ],
+    'team_incompleto' => [
+        'title' => 'Team non pronto',
+        'detail' => "Per affidare l'obiettivo il team deve essere attivo e avere almeno una fase, un direttore e un sottoagente. Il metodo non ha scritto niente.",
+    ],
+    'incarico_esistente' => [
+        'title' => 'Incarico già aperto',
+        'detail' => 'Questo progetto ha già un incarico che non è finito (né `fatto` né `passato`): si porta a termine quello prima di affidarne un altro. Il metodo non ha scritto niente.',
+    ],
     'riferimento_esterno_diverso' => [
         'title' => 'Riferimento esterno già usato con un altro corpo',
         'detail' => 'Questo riferimento esterno è già di una risorsa del workspace, creata con un corpo diverso da questo: il suo id è nella risposta, in `persona_id`, `acquisto_id` o `pagamento_id` secondo la risorsa. Non si è scritto niente. Per lo stesso riferimento rimanda lo stesso corpo di prima (e ottieni la risorsa com\'è adesso), oppure usa un altro riferimento.',
