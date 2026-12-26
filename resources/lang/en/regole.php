@@ -23,6 +23,7 @@ return [
     'troppi_byte' => 'The :attribute field may be at most :max bytes long (accented letters count as 2).',
     'carattere_nullo' => 'The :attribute field cannot contain the null character (U+0000).',
     'carattere_non_ammesso' => 'The :attribute field cannot contain control characters (line breaks, tabs), text direction characters or invisible zero-width characters.',
+    'carattere_non_ammesso_nel_testo' => 'The :attribute field cannot contain control characters (other than line breaks), text direction characters or invisible zero-width characters.',
     'almeno_un_campo' => 'The body needs at least one of these fields: :campi.',
     'cartella_del_workspace' => 'There is no folder with this id in the workspace: the ids of the folders are given by board.cartelle.elenca.',
     'progetto_del_workspace' => 'There is no project with this id in the workspace: the ids of the projects are given by project.progetti.elenca.',

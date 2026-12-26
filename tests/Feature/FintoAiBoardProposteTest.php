@@ -166,3 +166,62 @@ it('con l\'app AI Board spenta ogni metodo è 403 app_non_attiva', function () {
 
     expect($elenca->status())->toBe(403)->and($elenca->json('codice'))->toBe('app_non_attiva');
 });
+
+// #5773 S1.2: annullare una approvata con una chiave zg_ viva nel team del progetto nato è 409; revocata la chiave, si annulla.
+it('annullare con una chiave viva nel team del progetto nato è 409 team_con_chiavi_vive e non cambia niente; revocata la chiave, si annulla', function () {
+    [$finto, $gettoni, , $direttore, $studio] = agenteDiAiBoardNelFinto();
+    $proposta = $finto->proponiAiBoard($studio, $direttore['id'], 'project', progettoProposto(['nome' => 'Con la chiave']));
+    alFinto('POST', "/v1/aiboard/proposals/{$proposta['id']}/approval", null, $gettoni['anna']);
+    $elencoNato = collect(alFinto('GET', '/v1/aiboard/projects', null, $gettoni['anna'])->json('data'))->firstWhere('nome', 'Con la chiave');
+    $nato = alFinto('GET', "/v1/aiboard/projects/{$elencoNato['id']}", null, $gettoni['anna'])->json('data');
+    $agente = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'Nora', 'ruolo' => 'direttore', 'team_id' => $nato['team']['id']], $gettoni['anna'])->json('data');
+    $chiave = alFinto('POST', "/v1/aiboard/agents/{$agente['id']}/keys", [], $gettoni['anna'])->json('data');
+
+    $viva = alFinto('POST', "/v1/aiboard/proposals/{$proposta['id']}/cancellation", null, $gettoni['anna']);
+    $ancora = array_column(alFinto('GET', '/v1/aiboard/projects', null, $gettoni['anna'])->json('data'), 'nome');
+    alFinto('DELETE', "/v1/aiboard/agents/{$agente['id']}/keys/{$chiave['id']}", null, $gettoni['anna']);
+    $revocata = alFinto('POST', "/v1/aiboard/proposals/{$proposta['id']}/cancellation", null, $gettoni['anna']);
+    $dopo = array_column(alFinto('GET', '/v1/aiboard/projects', null, $gettoni['anna'])->json('data'), 'nome');
+
+    expect($viva->status())->toBe(409)->and($viva->json('codice'))->toBe('team_con_chiavi_vive')
+        ->and($ancora)->toContain('Con la chiave')
+        ->and($revocata->status())->toBe(200)->and($revocata->json('data.stato'))->toBe('annullata')
+        ->and($dopo)->not->toContain('Con la chiave');
+});
+
+// #5773 S1.3: un work che nomina il suo progetto si approva solo se quel progetto è approvato.
+it('un work che nomina un progetto si approva solo se quello è approvato: un altro progetto approvato non lo sblocca', function () {
+    [$finto, $gettoni, , $direttore, $studio] = agenteDiAiBoardNelFinto();
+    $primo = $finto->proponiAiBoard($studio, $direttore['id'], 'project', progettoProposto(['nome' => 'Primo']));
+    $secondo = $finto->proponiAiBoard($studio, $direttore['id'], 'project', progettoProposto(['nome' => 'Secondo']));
+    $lavoro = $finto->proponiAiBoard($studio, $direttore['id'], 'work', ['titolo' => 'Per il secondo', 'fase' => 'Da fare', 'progetto' => $secondo['id']]);
+    alFinto('POST', "/v1/aiboard/proposals/{$primo['id']}/approval", null, $gettoni['anna']);
+
+    $altro = alFinto('POST', "/v1/aiboard/proposals/{$lavoro['id']}/approval", null, $gettoni['anna']);
+    alFinto('POST', "/v1/aiboard/proposals/{$secondo['id']}/approval", null, $gettoni['anna']);
+    $suo = alFinto('POST', "/v1/aiboard/proposals/{$lavoro['id']}/approval", null, $gettoni['anna']);
+
+    expect($altro->status())->toBe(409)->and($altro->json('blocco'))->toBe('serve_progetto')
+        ->and($suo->status())->toBe(200)->and($suo->json('data.stato'))->toBe('approvata');
+});
+
+// #5773 S1.4: obiettivo e finito vanno a capo, ma non portano caratteri di controllo, di direzione o a larghezza zero.
+it('obiettivo e finito ammettono gli a capo e rifiutano controllo, direzione e larghezza zero con 422 sul loro pointer', function () {
+    [$finto, , , $direttore, $studio] = agenteDiAiBoardNelFinto();
+    $conACapo = $finto->proponiAiBoard($studio, $direttore['id'], 'project', progettoProposto(['obiettivo' => "Riga uno.\nRiga due.", 'finito' => "Uno\r\nDue"]));
+    $errore = function (array $contenuto) use ($finto, $direttore, $studio): array {
+        try {
+            $finto->proponiAiBoard($studio, $direttore['id'], 'project', $contenuto);
+        } catch (Throwable $eccezione) {
+            return array_column($eccezione->errori, 'pointer');
+        }
+
+        return [];
+    };
+
+    expect($conACapo['contenuto']['obiettivo'])->toBe("Riga uno.\nRiga due.")
+        ->and($errore(progettoProposto(['obiettivo' => "Testo\u{202E}finto"])))->toBe(['#/contenuto/obiettivo'])
+        ->and($errore(progettoProposto(['finito' => "Testo\u{200B}finto"])))->toBe(['#/contenuto/finito'])
+        ->and($errore(progettoProposto(['obiettivo' => "Testo\u{0007}finto"])))->toBe(['#/contenuto/obiettivo'])
+        ->and($errore(progettoProposto(['finito' => "Testo\u{FEFF}finto"])))->toBe(['#/contenuto/finito']);
+});
