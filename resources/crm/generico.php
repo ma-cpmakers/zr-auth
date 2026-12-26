@@ -10,7 +10,7 @@ return [
     'variante' => null,
     // Come il pack si presenta in `crm.personalizzazioni.*` (P2, #2674): nome e descrizione nelle tre lingue, le varianti che si possono
     // scegliere (`chiave` e `nome` nelle tre lingue) Cosa cambia installandolo lo calcola il finto dai dati del pack: il generico non cambia niente.
-    'nome' => ['it' => 'Generico', 'en' => 'General', 'es' => 'General'],
+    'nome' => ['it' => 'Un\'altra attività', 'en' => 'Another business', 'es' => 'Otra actividad'],
     'descrizione' => [
         'it' => 'Il CRM com\'è: contatti, aziende, trattative, attività, catalogo, preventivi e scadenze, senza un settore.',
         'en' => 'The CRM as it is: contacts, companies, deals, activities, catalog, quotes and deadlines, with no industry.',

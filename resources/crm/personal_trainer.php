@@ -111,17 +111,17 @@ return [
         [
             'chiave' => $pipeline0,
             'nome' => [
-                'it' => 'Potenziali clienti',
-                'en' => 'Prospects',
-                'es' => 'Clientes potenciales',
+                'it' => 'Richieste',
+                'en' => 'Requests',
+                'es' => 'Solicitudes',
             ],
             'predefinita' => true,
             'fasi' => [
                 [
                     'nome' => [
-                        'it' => 'Lead',
-                        'en' => 'Lead',
-                        'es' => 'Lead',
+                        'it' => 'Primo contatto',
+                        'en' => 'First contact',
+                        'es' => 'Primer contacto',
                     ],
                     'probabilita' => 10,
                 ],
@@ -174,9 +174,9 @@ return [
             'fasi' => [
                 [
                     'nome' => [
-                        'it' => 'Richiesta',
-                        'en' => 'Enquiry',
-                        'es' => 'Solicitud',
+                        'it' => 'Interesse',
+                        'en' => 'Interest',
+                        'es' => 'Interés',
                     ],
                     'probabilita' => 20,
                 ],

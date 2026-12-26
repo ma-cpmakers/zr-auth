@@ -474,12 +474,12 @@ trait CrmPersonalizzazione
         $this->cambioCrm('catalogo', $id, $chi['persona'], 'creata', []);
     }
 
-    /** @return list<string> le chiavi dei pack pubblicati: «generico» per primo, poi le altre in ordine alfabetico (come `Personalizzazione::pubblicati`) */
+    /** @return list<string> le chiavi dei pack pubblicati: le chiavi in ordine alfabetico con «generico» (Un'altra attività) per ultimo (come `Personalizzazione::pubblicati`) */
     private function chiaviDeiPackCrm(): array
     {
         $chiavi = array_map(fn (string $file) => basename($file, '.php'), glob(dirname(__DIR__, 3).'/resources/crm/*.php') ?: []);
         sort($chiavi);
-        usort($chiavi, fn (string $a, string $b) => ($b === 'generico') <=> ($a === 'generico'));
+        usort($chiavi, fn (string $a, string $b) => ($a === 'generico') <=> ($b === 'generico'));
 
         return $chiavi;
     }

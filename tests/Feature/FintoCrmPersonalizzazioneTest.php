@@ -50,9 +50,9 @@ it('i pacchetti: l\'elenco e l\'anteprima del generico nella lingua della person
     $elenco = alFinto('GET', '/v1/crm/personalizzazioni', null, $gettoni['carla']);
 
     expect($elenco->status())->toBe(200)
-        ->and(array_column($elenco->json('data'), 'chiave'))->toBe([crmValore('generico'), crmValore('personal_trainer')])
-        ->and($elenco->json('data.0'))->toBe(['chiave' => crmValore('generico'), 'nome' => 'Generico', 'descrizione' => "Il CRM com'è: contatti, aziende, trattative, attività, catalogo, preventivi e scadenze, senza un settore.", 'versione' => 1, 'varianti' => []])
-        ->and($elenco->json('data.1'))->toMatchArray(['chiave' => crmValore('personal_trainer'), 'nome' => 'Personal trainer', 'versione' => 1, 'varianti' => []]);
+        ->and(array_column($elenco->json('data'), 'chiave'))->toBe([crmValore('personal_trainer'), crmValore('generico')])
+        ->and($elenco->json('data.1'))->toBe(['chiave' => crmValore('generico'), 'nome' => "Un'altra attività", 'descrizione' => "Il CRM com'è: contatti, aziende, trattative, attività, catalogo, preventivi e scadenze, senza un settore.", 'versione' => 1, 'varianti' => []])
+        ->and($elenco->json('data.0'))->toMatchArray(['chiave' => crmValore('personal_trainer'), 'nome' => 'Personal trainer', 'versione' => 1, 'varianti' => []]);
 
     $anteprima = alFinto('GET', '/v1/crm/personalizzazioni/generico', null, $gettoni['carla']);
 
@@ -235,10 +235,10 @@ it('i testi seguono la lingua della persona del gettone: per una persona spagnol
     $finto->attivaApp($studio, 'crm');
     $gettone = alFinto('POST', '/v1/gettoni', ['workspace_id' => $studio['id']], entraNelFinto('eva@example.com')['gettone']['gettone'])->json('data.gettone');
 
-    $pacchetto = alFinto('GET', '/v1/crm/personalizzazioni', null, $gettone)->json('data.0');
+    $pacchetto = alFinto('GET', '/v1/crm/personalizzazioni', null, $gettone)->json('data.1');
     $dashboard = collect(alFinto('GET', '/v1/crm/vocabolario', null, $gettone)->json('data'))->firstWhere('chiave', 'barra.dashboard');
 
-    expect($pacchetto['nome'])->toBe('General')
+    expect($pacchetto['nome'])->toBe('Otra actividad')
         ->and($pacchetto['descrizione'])->toStartWith('El CRM tal cual')
         ->and($dashboard['testo'])->toBe('Resumen')
         ->and($dashboard['testi']['it'])->toBe('Panoramica');
@@ -250,14 +250,14 @@ it('il pacchetto personal_trainer: l\'anteprima dice i nomi e le chiavi, e l\'in
     $anteprima = alFinto('GET', '/v1/crm/personalizzazioni/personal_trainer', null, $gettoni['carla'])->json('data.anteprima');
 
     expect($anteprima['vocabolario_chiavi'])->toHaveCount(34)
-        ->and($anteprima['pipeline'])->toBe(['Potenziali clienti', 'Personal training'])
+        ->and($anteprima['pipeline'])->toBe(['Richieste', 'Personal training'])
         ->and($anteprima['campi'])->toBe([])
         ->and($anteprima['catalogo_bozza'])->toHaveCount(9)->and($anteprima['catalogo_bozza'][8])->toBe('Lezione di prova')
         ->and($anteprima['tipi_scadenza'])->toBe(['Certificato medico', 'Fine abbonamento', 'Tesseramento', 'Pacchetto in scadenza'])
         ->and($anteprima['funzioni_attive'])->toBe(['clienti', 'pipeline', 'attivita', 'lead', 'catalogo', 'acquisti', 'incassi', 'scadenze', 'documenti'])
         ->and($anteprima['barra'])->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'aziende', 'da_fare', 'catalogo', 'incassi', 'scadenze'])
         ->and($anteprima['primi_passi'])->toBe(['primo_prodotto', 'primi_clienti', 'primo_potenziale_cliente', 'prima_attivita'])
-        ->and($anteprima['pipeline_dettaglio'][0])->toBe(['pipeline' => 'Potenziali clienti', 'nome' => 'Lead', 'probabilita' => 10, 'esempio' => ['titolo' => 'Lead', 'riga' => '10%', 'probabilita' => 10]])
+        ->and($anteprima['pipeline_dettaglio'][0])->toBe(['pipeline' => 'Richieste', 'nome' => 'Primo contatto', 'probabilita' => 10, 'esempio' => ['titolo' => 'Primo contatto', 'riga' => '10%', 'probabilita' => 10]])
         ->and(array_column($anteprima['catalogo_dettaglio'], 'nome'))->toBe($anteprima['catalogo_bozza'])
         ->and(array_column($anteprima['catalogo_dettaglio'], 'sottotitolo'))->toContain('Abbonamento')->toContain('Servizio · 60 minuti')
         ->and(array_keys($anteprima['catalogo_dettaglio'][0]))->toBe(['nome', 'sottotitolo', 'tipo', 'durata_minuti'])
@@ -274,7 +274,7 @@ it('il pacchetto personal_trainer: l\'anteprima dice i nomi e le chiavi, e l\'in
     $funzioni = collect(alFinto('GET', '/v1/crm/funzioni', null, $gettoni['anna'])->json('data'))->pluck('attivo', 'chiave');
     $vocabolario = collect(alFinto('GET', '/v1/crm/vocabolario', null, $gettoni['anna'])->json('data'))->firstWhere('chiave', 'catalogo.titolo');
 
-    expect($pipeline->pluck('nome')->all())->toBe(['Potenziali clienti', 'Personal training'])
+    expect($pipeline->pluck('nome')->all())->toBe(['Richieste', 'Personal training'])
         ->and($motivi->pluck('nome')->all())->toBe(['Prezzo', 'Distanza', 'Orari', 'Non si è presentato alla prova', 'Ha scelto un altro personal trainer'])
         ->and($tipi->pluck('nome')->all())->toEqualCanonicalizing(['Certificato medico', 'Fine abbonamento', 'Tesseramento', 'Pacchetto in scadenza'])
         ->and($catalogo)->toHaveCount(9)
@@ -299,7 +299,7 @@ it('la pipeline di partenza intatta si archivia all\'installazione di un pacchet
 
     expect($fatta->status())->toBe(201)
         ->and($fatta->json('data.pipeline_archiviate'))->toBe([['id' => $partenza['id'], 'nome' => 'Pipeline']])
-        ->and(array_column(alFinto('GET', '/v1/crm/pipeline', null, $gettoni['anna'])->json('data'), 'nome'))->toBe(['Potenziali clienti', 'Personal training'])
+        ->and(array_column(alFinto('GET', '/v1/crm/pipeline', null, $gettoni['anna'])->json('data'), 'nome'))->toBe(['Richieste', 'Personal training'])
         ->and(array_column(alFinto('GET', '/v1/crm/pipeline?archiviate=true', null, $gettoni['anna'])->json('data'), 'id'))->toBe([$partenza['id']]);
 
 });
