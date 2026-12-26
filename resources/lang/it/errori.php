@@ -441,6 +441,7 @@ return [
             'fasi_per_team' => 'Questo team ha già il massimo di :tetto fasi. Archivia una fase e ripeti.',
             'agenti_per_team' => 'Questo team ha già il massimo di :tetto agenti. Archivia un agente e ripeti.',
             'accessi_per_agente' => 'Questo agente ha già il massimo di :tetto accessi. Togline uno e ripeti.',
+            'proposte_da_approvare' => 'Questo agente ha già il massimo di :tetto proposte da approvare. Aspetta che la persona ne decida qualcuna e ripeti.',
         ],
     ],
     'esportazione_in_corso' => [
@@ -842,6 +843,22 @@ return [
     'regola_gia_decisa' => [
         'title' => 'Regola già decisa',
         'detail' => 'Questa versione non aspetta più il sì di una persona: è già stata decisa. Non è cambiato niente.',
+    ],
+    'proposta_aiboard_gia_decisa' => [
+        'title' => 'Proposta già decisa',
+        'detail' => 'Questa proposta non aspetta più il sì di una persona: è già stata decisa. Non è cambiato niente.',
+    ],
+    'proposta_non_approvabile' => [
+        'title' => 'Proposta non approvabile adesso',
+        'detail' => 'Questa proposta aspetta qualcos\'altro prima di poter nascere: il campo `blocco` dice cosa manca. Approva prima quello e ripeti la richiesta. Non è cambiato niente.',
+    ],
+    'proposta_non_riaprible' => [
+        'title' => 'Proposta non scartata',
+        'detail' => 'Si riprende solo una proposta scartata: questa è in un altro stato. Non è cambiato niente.',
+    ],
+    'proposta_non_annullabile' => [
+        'title' => 'Proposta non approvata',
+        'detail' => 'Si annulla solo una proposta approvata: questa non lo è, oppure è già annullata. Non è cambiato niente.',
     ],
     'accettazione_richiesta' => [
         'title' => 'Accettazione richiesta',
