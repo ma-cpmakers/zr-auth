@@ -94,7 +94,7 @@ trait AiBoard
     }
 
     /**
-     * aiboard.projects.crea (ProgettiController::crea): il progetto `bozza` col team e le fasi, 201 con `Location`. Crea il proprietario o l'amministratore.
+     * aiboard.projects.crea (ProgettiController::crea): il progetto `bozza` col team e le fasi, 201 con `Location`; con `pm` (#5830) anche il direttore del team con il suo accesso al progetto, in `pm`. Crea il proprietario o l'amministratore.
      *
      * @param  array<mixed>  $corpo
      * @return array{int, array<string, mixed>, array<string, string>}
@@ -109,10 +109,12 @@ trait AiBoard
                 'obiettivo' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_OBIETTIVO],
                 'finito' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_FINITO],
                 'scadenza' => ['bail', 'nullable', 'date_format:Y-m-d'],
-                'team' => ['bail', 'sometimes', 'array', 'required_array_keys:nome'],
+                'team' => ['bail', 'required_with:pm', 'array', 'required_array_keys:nome'],
                 'team.nome' => ['bail', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
                 'team.fasi' => ['bail', 'sometimes', 'array', 'max:'.self::AIBOARD_FASI],
                 'team.fasi.*.nome' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
+                'pm' => ['bail', 'sometimes', 'required', 'array', 'required_array_keys:nome'],
+                'pm.nome' => ['bail', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
             ]);
 
             $id = strtolower(self::id());
@@ -138,7 +140,24 @@ trait AiBoard
                 'scadenza' => $campi['scadenza'] ?? null, 'stato' => 'bozza', 'team' => $team, 'creato_il' => $ora, 'aggiornato_il' => $ora, 'archiviazione' => null,
             ];
 
-            return [201, ['data' => $this->voceProgettoAiBoard($this->aiboardProgetti[$id], true)], ['Location' => "/v1/aiboard/projects/{$id}"]];
+            $voce = $this->voceProgettoAiBoard($this->aiboardProgetti[$id], true);
+
+            // Con `pm` (#5830) nascono nella stessa scrittura il direttore del team e il suo accesso al progetto intero, con gli ambiti di partenza, senza chiave.
+            if (isset($campi['pm'])) {
+                $agente = strtolower(self::id());
+                $this->aiboardAgenti[$agente] = [
+                    'id' => $agente, 'workspace' => $chi['workspace'], 'team_id' => $team['id'], 'nome' => $campi['pm']['nome'], 'ruolo' => 'direttore',
+                    'risponde_a' => null, 'creato_il' => $ora, 'aggiornato_il' => $ora,
+                ];
+                $accesso = strtolower(self::id());
+                $this->aiboardAccessi[$accesso] = [
+                    'id' => $accesso, 'agente' => $agente, 'progetto_id' => $id, 'board_id' => null,
+                    'ambiti' => $this->ambitiInOrdineAiBoard(['lavori:leggere', 'lavori:scrivere', 'conversazioni:scrivere']), 'creato_il' => $ora, 'aggiornato_il' => $ora,
+                ];
+                $voce['pm'] = ['id' => $agente, 'nome' => $campi['pm']['nome'], 'ruolo' => 'direttore', 'team_id' => $team['id']];
+            }
+
+            return [201, ['data' => $voce], ['Location' => "/v1/aiboard/projects/{$id}"]];
         });
     }
 
