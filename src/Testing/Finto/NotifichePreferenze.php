@@ -95,6 +95,8 @@ trait NotifichePreferenze
         'io.invito.accettato' => 'workspace',
         'io.invito.codici_sbagliati' => 'workspace',
         'board.gate.deciso' => 'board',
+        'aiboard.proposta.nuova' => 'board',
+        'aiboard.lavoro.aspetta_si' => 'board',
         'flow.avviso.saldo_non_basta' => 'flow',
         'flow.avviso.addebito_non_arrivato' => 'flow',
     ];
@@ -312,8 +314,9 @@ trait NotifichePreferenze
     private static function canaliDiNotifica(string $tipo): array
     {
         // Il segnale dei codici d'invito sbagliati sta solo nella campanella: niente riepilogo per email (#4435 L6).
+        // E i due di AI Board per chi decide (#5820, S1.8): solo campanella.
         // E gli otto di Project (#4577, R-43): l'avviso nell'app è di Project, email e canali sono Plus.
-        if (in_array($tipo, ['io.invito.codici_sbagliati', ...self::AVVISI_DI_PROJECT], true)) {
+        if (in_array($tipo, ['io.invito.codici_sbagliati', 'aiboard.proposta.nuova', 'aiboard.lavoro.aspetta_si', ...self::AVVISI_DI_PROJECT], true)) {
             return ['app', 'spenta'];
         }
 
