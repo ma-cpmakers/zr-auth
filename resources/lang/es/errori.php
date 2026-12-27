@@ -1197,7 +1197,7 @@ return [
     ],
     'team_incompleto' => [
         'title' => 'Equipo no listo',
-        'detail' => 'Para encargar el objetivo el equipo debe estar activo y tener al menos una fase, un director y un subagente. El método no ha escrito nada.',
+        'detail' => 'Para encargar el objetivo el equipo debe estar activo y tener al menos una fase y un director. El método no ha escrito nada.',
     ],
     'incarico_esistente' => [
         'title' => 'Encargo ya abierto',

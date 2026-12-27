@@ -1197,7 +1197,7 @@ return [
     ],
     'team_incompleto' => [
         'title' => 'Team not ready',
-        'detail' => 'To assign the goal the team must be active and have at least one phase, one director and one sub-agent. The method wrote nothing.',
+        'detail' => 'To assign the goal the team must be active and have at least one phase and one director. The method wrote nothing.',
     ],
     'incarico_esistente' => [
         'title' => 'Assignment already open',
