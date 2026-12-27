@@ -106,6 +106,7 @@ final class Problema extends RuntimeException
         'agente_con_sottoagenti' => 409,
         'accesso_esistente' => 409,
         'team_incompleto' => 409,
+        'epic_con_figli_aperti' => 409,
         'incarico_esistente' => 409,
         'nomina_esistente' => 409,
         'responsabile_non_eliminabile' => 409,
