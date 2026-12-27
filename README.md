@@ -1074,6 +1074,7 @@ $this->post('/accedi', ['email' => 'anna@example.com', 'password' => $password])
   c'è cascata (`409` `funzione_vincolata`), «fatto» di un passo e `dati_presenti` di una funzione si leggono dai dati del CRM del finto, la
   rinomina di un testo è tutto o niente, e l'installazione è una sola per workspace (`409` `pacchetto_gia_installato`) e solo su un CRM
   senza dati (`409` `personalizzazione_con_dati`). Il finto non tiene lo storico e non emette `com.zeiras.crm.installazione.creata`.
+  `crm.personalizzazione.additions.crea` (#5707) aggiunge un pacchetto a un CRM che ha già dati: percorsi, motivi, tipi di scadenza e voci di catalogo con lo stesso nome (per somiglianza) non si rifanno e vanno in `gia_presenti`; `prova: true` dà `200` senza scrivere; un altro pacchetto è `409` `pacchetto_gia_installato`. Il finto non accende funzioni (`funzioni: []`).
   I **valori** dei campi «tuoi» di un contatto (`crm.persone.mostra`, `crea` e `modifica`, dalla v0.12.37) sono in `campi`: `{}` senza
   valori, ogni tipo con la sua forma, `null` toglie (Merge Patch), uno standard o una chiave che non c'è è `422` `campo_estraneo`,
   e la cronologia dice `campi.<chiave>` (dopo l'oblio il solo nome, senza `prima` e `dopo`); un membro di un altro workspace è

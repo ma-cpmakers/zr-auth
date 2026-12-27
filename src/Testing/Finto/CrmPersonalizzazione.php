@@ -112,6 +112,96 @@ trait CrmPersonalizzazione
     }
 
     /**
+     * crm.personalizzazione.additions.crea (PersonalizzazioneController::additionsCrea, #5707): un pacchetto su un CRM che ha già dati
+     * AGGIUNGE e non sostituisce. Percorsi (con le fasi), motivi, tipi di scadenza e voci di catalogo (in bozza) con lo stesso nome fra i vivi
+     * (per somiglianza) non si rifanno e si contano in `gia_presenti`; la pipeline di partenza non si archivia. `409` `pacchetto_gia_installato`
+     * se c'è un altro pacchetto. Con `prova: true` risponde `200` con gli stessi conti senza scrivere. Il finto non accende funzioni (`funzioni: []`),
+     * non tiene lo storico e non emette `com.zeiras.crm.installazione.creata`; ripetuta aggiunge solo ciò che manca.
+     *
+     * @return array{int, array<string, mixed>, array<string, string>}|array{int, array<string, mixed>}
+     */
+    private function aggiungiPersonalizzazioneCrm(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
+
+        $prova = ($corpo['prova'] ?? false) === true;
+
+        return $this->conIdempotenza($richiesta, 'crm.personalizzazione.additions.crea', $chi, $corpo, function () use ($chi, $corpo, $prova) {
+            $scelto = $corpo['pack'] ?? null;
+            $varianti = is_string($scelto) && in_array($scelto, $this->chiaviDeiPackCrm(), true) ? array_column($this->packDiCrm($scelto)['varianti'], 'chiave') : [];
+            $campi = $this->testi->validaCorpo($corpo, [
+                'pack' => ['bail', 'required', 'string', 'max:40', Rule::in($this->chiaviDeiPackCrm())],
+                'variante' => ['bail', 'sometimes', 'nullable', 'string', 'max:40', Rule::in($varianti)],
+                'prova' => ['sometimes', 'boolean:strict'],
+            ]);
+
+            $workspace = $chi['workspace'];
+            $esistente = $this->crmInstallazioni[$workspace] ?? null;
+
+            if ($esistente !== null && $esistente['pack'] !== $campi['pack']) {
+                throw new Problema('pacchetto_gia_installato');
+            }
+
+            $pack = $this->packDiCrm($campi['pack']);
+            $lingua = $this->linguaCrm($chi['persona']);
+            $vivi = fn (string $tipo) => array_filter($this->righeCrm($tipo, $workspace), fn (array $riga) => ($riga['archiviata_il'] ?? null) === null);
+            $simile = fn (string $nome, array $righe) => array_filter($righe, fn (array $altra) => self::nomeSimileCrm($altra['nome'], null) === self::nomeSimileCrm($nome, null)) !== [];
+
+            $percorsi = array_values(array_filter($pack['pipeline'] ?? [], fn (array $p) => ! $simile($p['nome'][$lingua], $vivi('pipeline'))));
+            $voci = array_values(array_filter($pack['catalogo'] ?? [], fn (array $v) => ! $simile($v['nome'][$lingua], $vivi('catalogo'))));
+            $totali = [
+                'percorsi' => count($pack['pipeline'] ?? []), 'voci_catalogo' => count($pack['catalogo'] ?? []),
+                'tipi_scadenza' => count($pack['tipi_scadenza'] ?? []), 'motivi_perdita' => count($pack['motivi_perdita'] ?? []),
+            ];
+
+            $prima = $this->crm;
+            $primaInstallazioni = $this->crmInstallazioni;
+            $fasiPrima = count($this->righeCrm('fasi', $workspace));
+            $motiviPrima = count($this->motiviViviCrm($workspace));
+            $tipiPrima = count(array_filter($this->righeCrm('scadenzeTipi', $workspace), fn (array $t) => $t['stato'] === 'attivo'));
+
+            try {
+                $this->installaDatiDelPackCrm($chi, ['pipeline' => $percorsi, 'catalogo' => $voci] + $pack);
+                $this->crmInstallazioni[$workspace] ??= ['pack' => $pack['chiave'], 'variante' => $campi['variante'] ?? null, 'versione' => $pack['versione'], 'creata_il' => self::adessoCrm()];
+            } catch (Problema $errore) {
+                $this->crm = $prima;
+                $this->crmInstallazioni = $primaInstallazioni;
+
+                throw $errore;
+            }
+
+            $tipiDopo = count(array_filter($this->righeCrm('scadenzeTipi', $workspace), fn (array $t) => $t['stato'] === 'attivo'));
+            $aggiunte = [
+                'percorsi' => count($percorsi),
+                'fasi' => count($this->righeCrm('fasi', $workspace)) - $fasiPrima,
+                'funzioni' => [],
+                'voci_catalogo' => count($voci),
+                'tipi_scadenza' => $tipiDopo - $tipiPrima,
+                'motivi_perdita' => count($this->motiviViviCrm($workspace)) - $motiviPrima,
+            ];
+            $fatta = $this->crmInstallazioni[$workspace];
+            $dati = [
+                'pack' => ['chiave' => $fatta['pack'], 'versione' => $fatta['versione'], 'variante' => $fatta['variante']],
+                'aggiunte' => $aggiunte,
+                'gia_presenti' => [
+                    'percorsi' => $totali['percorsi'] - $aggiunte['percorsi'], 'voci_catalogo' => $totali['voci_catalogo'] - $aggiunte['voci_catalogo'],
+                    'tipi_scadenza' => $totali['tipi_scadenza'] - $aggiunte['tipi_scadenza'], 'motivi_perdita' => $totali['motivi_perdita'] - $aggiunte['motivi_perdita'],
+                ],
+                'prova' => $prova,
+            ];
+
+            if ($prova) {
+                $this->crm = $prima;
+                $this->crmInstallazioni = $primaInstallazioni;
+
+                return [200, ['data' => $dati]];
+            }
+
+            return [201, ['data' => ['pack' => $dati['pack'], 'installata_il' => self::iso($fatta['creata_il'])] + $dati], ['Location' => '/v1/crm/personalizzazione']];
+        });
+    }
+
+    /**
      * crm.personalizzazioni.elenca (PersonalizzazioniController::elenca): i pacchetti pubblicati, con nome e descrizione nella lingua della persona.
      *
      * @return array{int, array<string, mixed>}

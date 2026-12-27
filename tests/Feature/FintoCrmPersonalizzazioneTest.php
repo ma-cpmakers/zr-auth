@@ -353,3 +353,45 @@ it('#3549 la barra ha una voce per ogni funzione accesa, in ogni pacchetto, e ne
     alFinto('PATCH', '/v1/crm/funzioni/incassi', ['attivo' => false], $gettoni['anna']);
     expect($barra())->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'aziende', 'da_fare', 'catalogo', 'preventivi', 'scadenze']);
 });
+
+it('l\'aggiunta di un pacchetto a un CRM con dati (#5707): prova senza scrivere, 201 che aggiunge, la ripetizione non duplica, un altro pacchetto è 409', function () {
+    $this->freezeTime();
+    [, $gettoni] = studioColCrm();
+    alFinto('POST', '/v1/crm/pipeline', pipelineDiPartenzaDiProva(), $gettoni['anna']);
+
+    expect(alFinto('POST', '/v1/crm/personalizzazione/installazione', ['pack' => 'personal_trainer'], $gettoni['anna'])->json('codice'))->toBe('personalizzazione_con_dati')
+        ->and(alFinto('POST', '/v1/crm/personalizzazione/additions', ['pack' => 'personal_trainer'], $gettoni['carla'])->json('codice'))->toBe('permesso_negato');
+
+    $errata = alFinto('POST', '/v1/crm/personalizzazione/additions', ['pack' => 'personal_trainer', 'prova' => 'si'], $gettoni['anna']);
+
+    expect($errata->status())->toBe(422)->and($errata->json('errors.0.pointer'))->toBe('#/prova');
+
+    $prova = alFinto('POST', '/v1/crm/personalizzazione/additions', ['pack' => 'personal_trainer', 'prova' => true], $gettoni['anna']);
+
+    expect($prova->status())->toBe(200)
+        ->and($prova->json('data.prova'))->toBeTrue()
+        ->and($prova->json('data.aggiunte.percorsi'))->toBe(2)
+        ->and($prova->json('data.aggiunte.voci_catalogo'))->toBe(9)
+        ->and($prova->json('data.aggiunte.tipi_scadenza'))->toBe(4)
+        ->and($prova->json('data'))->not->toHaveKey('installata_il')
+        ->and(alFinto('GET', '/v1/crm/personalizzazione', null, $gettoni['anna'])->json('data.installata_il'))->toBeNull();
+
+    $fatta = alFinto('POST', '/v1/crm/personalizzazione/additions', ['pack' => 'personal_trainer'], $gettoni['bruno'], null, ['Idempotency-Key' => crmValore('aggiungi-1')]);
+
+    expect($fatta->status())->toBe(201)
+        ->and($fatta->header('Location'))->toBe('/v1/crm/personalizzazione')
+        ->and($fatta->json('data.prova'))->toBeFalse()
+        ->and($fatta->json('data.installata_il'))->not->toBeNull()
+        ->and($fatta->json('data.aggiunte'))->toBe($prova->json('data.aggiunte'))
+        ->and($fatta->json('data.gia_presenti'))->toBe(['percorsi' => 0, 'voci_catalogo' => 0, 'tipi_scadenza' => 0, 'motivi_perdita' => 0]);
+
+    $ancora = alFinto('POST', '/v1/crm/personalizzazione/additions', ['pack' => 'personal_trainer'], $gettoni['anna']);
+
+    expect($ancora->status())->toBe(201)
+        ->and($ancora->json('data.aggiunte.percorsi'))->toBe(0)
+        ->and($ancora->json('data.aggiunte.voci_catalogo'))->toBe(0)
+        ->and($ancora->json('data.aggiunte.tipi_scadenza'))->toBe(0)
+        ->and($ancora->json('data.gia_presenti.percorsi'))->toBe(2)
+        ->and($ancora->json('data.gia_presenti.voci_catalogo'))->toBe(9)
+        ->and(alFinto('POST', '/v1/crm/personalizzazione/additions', ['pack' => 'generico'], $gettoni['anna'])->json('codice'))->toBe('pacchetto_gia_installato');
+});
