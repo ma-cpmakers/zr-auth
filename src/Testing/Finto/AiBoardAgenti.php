@@ -57,7 +57,7 @@ trait AiBoardAgenti
     }
 
     /**
-     * aiboard.agents.crea: nome, ruolo, team e a chi risponde. Il direttore non risponde a nessuno; il sottoagente a un agente dello stesso team.
+     * aiboard.agents.crea: nome, ruolo, team e a chi risponde; l'agente nasce con l'accesso al progetto del suo team (#5823). Il direttore non risponde a nessuno; il sottoagente a un agente dello stesso team.
      *
      * @param  array<mixed>  $corpo
      * @return array{int, array<string, mixed>, array<string, string>}
@@ -84,6 +84,17 @@ trait AiBoardAgenti
                 'id' => $id, 'workspace' => $chi['workspace'], 'team_id' => $team, 'nome' => $campi['nome'], 'ruolo' => $campi['ruolo'],
                 'risponde_a' => $risponde, 'creato_il' => $ora, 'aggiornato_il' => $ora,
             ];
+
+            // #5823: l'agente nasce con l'accesso al progetto del suo team (tutto il progetto, senza board, tre ambiti), come nel backoffice.
+            foreach ($this->aiboardProgetti as $progettoId => $progetto) {
+                if (($progetto['team']['id'] ?? null) === $team) {
+                    $accessoId = self::id();
+                    $this->aiboardAccessi[$accessoId] = [
+                        'id' => $accessoId, 'agente' => $id, 'progetto_id' => (string) $progettoId, 'board_id' => null,
+                        'ambiti' => $this->ambitiInOrdineAiBoard(['lavori:leggere', 'lavori:scrivere', 'conversazioni:scrivere']), 'creato_il' => $ora, 'aggiornato_il' => $ora,
+                    ];
+                }
+            }
 
             return [201, ['data' => $this->voceAgenteAiBoard($this->aiboardAgenti[$id])], ['Location' => "/v1/aiboard/agents/{$id}"]];
         });
