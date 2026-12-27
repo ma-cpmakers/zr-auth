@@ -65,9 +65,16 @@ trait CrmAcquisti
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
 
         return $this->conIdempotenza($richiesta, 'crm.acquisti.crea', $chi, $corpo, function () use ($chi, $corpo) {
+            // Un paese vuoto o di soli spazi è fuori forma, come nel backoffice (#5780): il finto non converte le stringhe vuote in `null`, ma la regola `in` le salterebbe.
+            if (is_string($corpo['paese_acquirente'] ?? null) && trim($corpo['paese_acquirente']) === '') {
+                throw $this->erroreCrm('paese_acquirente', 'validation.in', Regola::VALORE_NON_AMMESSO, ['attribute' => 'paese_acquirente']);
+            }
+
             $campi = $this->testi->validaCorpo($corpo, $this->regoleDellAcquistoCrm($chi['workspace'], $corpo) + $this->regoleDellImpostaCrm($this->valutaDellAcquistoCrm($chi['workspace'], $corpo)) + $this->regoleDelRiferimentoEsternoCrm() + $this->regoleDelRiferimentoEsternoCrm('abbonamento_esterno'));
             $riferimento = $campi['riferimento_esterno'] ?? null;
-            $impronta = $riferimento === null ? null : self::improntaCrm($corpo);
+            // `imposta: null` e `paese_acquirente: null` sono «non lo sappiamo», come assenti (#5462, #5780): lo stesso rinvio con o senza non cambia l'impronta.
+            $mandato = array_filter($corpo, fn (mixed $valore, string|int $chiave) => ! in_array($chiave, ['imposta', 'paese_acquirente'], true) || $valore !== null, ARRAY_FILTER_USE_BOTH);
+            $impronta = $riferimento === null ? null : self::improntaCrm($mandato);
 
             // Come il backoffice (#5357): prima del tetto, un rinvio identico rende la vendita com'è adesso (200, niente scritto, senza Location); uno diverso è 409 con `acquisto_id`.
             if ($riferimento !== null && ($presente = $this->rinvioCrm($chi['workspace'], 'acquisto', $riferimento, (string) $impronta, fn (string $risorsa) => isset($this->crm['acquisti'][$risorsa]), 'acquisto_id')) !== null) {
@@ -114,6 +121,7 @@ trait CrmAcquisti
                 'documento' => $campi['documento'] ?? 'da_fare',
                 'abbonamento_sistema' => $campi['abbonamento_esterno']['sistema'] ?? null, 'abbonamento_id' => $campi['abbonamento_esterno']['id'] ?? null,
                 'imposta_importo' => $campi['imposta']['importo'] ?? null, 'imposta_valuta' => isset($campi['imposta']) ? $campi['imposta']['valuta'] : null,
+                'paese_acquirente' => $campi['paese_acquirente'] ?? null,
                 'valido_fino_al' => $voce['validita_mesi'] === null ? null : self::dopoMesiAcquistoCrm($inizio, $voce['validita_mesi']),
                 'rinnovo_il' => $voce['rinnovo'] === null ? null : self::dopoMesiAcquistoCrm($inizio, self::CRM_ACQUISTI_MESI_DEL_RINNOVO[$voce['rinnovo']]),
                 'crediti_totali' => $voce['tipo'] === 'pacchetto' ? $voce['unita_incluse'] : null, 'crediti_usati' => 0, 'crediti_prenotati' => 0,
@@ -170,7 +178,7 @@ trait CrmAcquisti
         $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
         $riga = $this->rigaCrm('acquisti', $chi['workspace'], $id);
         $this->pretendiLaVersioneCrm($richiesta, $this->voceAcquistoCrm($riga));
-        $vietati = ['id', 'persona_id', 'voce_id', 'mercato_id', 'valuta', 'preventivo_id', 'trattativa_id', 'voce', 'prezzo', 'acquistato_il', 'pagato', 'metodo_pagamento', 'valido_fino_al', 'rinnovo_il', 'crediti', 'stato', 'creato_il', 'aggiornato_il', 'creato_da', 'riferimento_esterno', 'abbonamento_esterno'];
+        $vietati = ['id', 'persona_id', 'voce_id', 'mercato_id', 'valuta', 'preventivo_id', 'trattativa_id', 'voce', 'prezzo', 'acquistato_il', 'pagato', 'metodo_pagamento', 'valido_fino_al', 'rinnovo_il', 'crediti', 'stato', 'creato_il', 'aggiornato_il', 'creato_da', 'riferimento_esterno', 'abbonamento_esterno', 'paese_acquirente'];
         $campi = $this->modificaCrm($corpo, [
             'documento' => ['bail', 'filled', 'string', Rule::in(self::CRM_ACQUISTI_DOCUMENTI)],
             'inizio_il' => ['bail', 'filled', 'string', 'date_format:Y-m-d'],
@@ -199,7 +207,7 @@ trait CrmAcquisti
     }
 
     /**
-     * crm.acquisti.elenca (AcquistiController::elenca): gli acquisti a cursore. Filtri `persona_id`, `voce_id`, `id` (al più 100), `stato` (a
+     * crm.acquisti.elenca (AcquistiController::elenca): gli acquisti a cursore. Filtri `persona_id`, `voce_id`, `paese_acquirente` (#5780), `id` (al più 100), `stato` (a
      * virgole); `ordina` per `acquistato_il` (di partenza decrescente) o `valido_fino_al`, con `-`; a parità decide l'id nello stesso verso; i
      * senza scadenza vanno in fondo in entrambi i versi. `q` è vietato. Con `totale=true` anche quanti sono.
      *
@@ -212,6 +220,7 @@ trait CrmAcquisti
             'persona_id' => ['bail', 'sometimes', 'string', 'ulid'],
             'voce_id' => ['bail', 'sometimes', 'string', 'ulid'],
             'id' => $this->regolaDelFiltroPerId(),
+            'paese_acquirente' => ['bail', 'sometimes', 'string', Rule::in(self::PAESI)],
             'stato' => $this->regolaDelleVociCrm('stato', self::CRM_ACQUISTI_STATI),
             'ordina' => ['bail', 'sometimes', 'string', Rule::in(self::CRM_ACQUISTI_ORDINI)],
             'totale' => ['sometimes', 'string', Rule::in(['true', 'false'])],
@@ -220,17 +229,18 @@ trait CrmAcquisti
         $stati = array_values(array_unique(array_filter(array_map('trim', explode(',', (string) ($query['stato'] ?? ''))), fn (string $voce) => $voce !== '')));
         $persona = isset($query['persona_id']) ? strtolower($query['persona_id']) : null;
         $voce = isset($query['voce_id']) ? strtolower($query['voce_id']) : null;
+        $paese = $query['paese_acquirente'] ?? null;
         $ids = self::idDelFiltroCrm($query['id'] ?? null);
         $ordina = (string) ($query['ordina'] ?? self::CRM_ACQUISTI_ORDINI[0]);
         $oggi = self::oggiAcquistoCrm();
         $righe = array_values(array_filter(
             $this->righeCrm('acquisti', $chi['workspace']),
             fn (array $riga) => ($persona === null || $riga['persona_id'] === $persona) && ($voce === null || $riga['voce_id'] === $voce)
-                && ($ids === [] || in_array($riga['id'], $ids, true)) && ($stati === [] || in_array(self::statoAcquistoCrm($riga, $oggi), $stati, true)),
+                && ($paese === null || ($riga['paese_acquirente'] ?? null) === $paese) && ($ids === [] || in_array($riga['id'], $ids, true)) && ($stati === [] || in_array(self::statoAcquistoCrm($riga, $oggi), $stati, true)),
         ));
         $campo = ltrim($ordina, '-');
         $verso = str_starts_with($ordina, '-') ? -1 : 1;
-        $lista = 'crm.acquisti.elenca:'.substr(hash('sha256', json_encode([$ordina, $persona, $voce, $stati, $ids], JSON_THROW_ON_ERROR)), 0, 16);
+        $lista = 'crm.acquisti.elenca:'.substr(hash('sha256', json_encode([$ordina, $persona, $voce, $stati, $ids, $paese], JSON_THROW_ON_ERROR)), 0, 16);
         $ordine = function (array $una, array $altra) use ($campo, $verso): int {
             $a = $una[$campo];
             $b = $altra[$campo];
@@ -425,6 +435,7 @@ trait CrmAcquisti
             'inizio_il' => $riga['inizio_il'] ?? $riga['acquistato_il'],
             'pagato' => ['importo' => $riga['pagato_importo'], 'valuta' => $valuta],
             'imposta' => ($riga['imposta_importo'] ?? null) === null ? null : ['importo' => $riga['imposta_importo'], 'valuta' => $riga['imposta_valuta']],
+            'paese_acquirente' => $riga['paese_acquirente'] ?? null,
             'metodo_pagamento' => $riga['metodo_pagamento'],
             'documento' => $riga['documento'],
             'fattura' => $this->voceFatturaCrm('acquisto_id', $riga['id']),
@@ -563,6 +574,8 @@ trait CrmAcquisti
             'mercato_id' => $this->regolaDelMercatoCrm($workspace),
             'acquistato_il' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
             'inizio_il' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            // Il paese dell'acquirente (#5780): ISO 3166-1 alpha-2 in maiuscolo, facoltativo e solo informativo; `null` è «non lo sappiamo», come assente.
+            'paese_acquirente' => ['bail', 'sometimes', 'nullable', 'string', Rule::in(self::PAESI)],
             'pagato' => ['bail', 'sometimes', 'array', 'prohibits:rate', function (string $campo, mixed $pagato, Closure $fail) {
                 if ($pagato === []) {
                     $this->rifiutaCrm($fail, $campo, Regola::OBBLIGATORIO, 'validation.required', ['attribute' => $campo]);
