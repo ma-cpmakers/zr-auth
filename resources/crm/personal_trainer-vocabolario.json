@@ -80,19 +80,19 @@
     "es": "Añade tu primera empresa con convenio"
   },
   "opportunita.titolo": {
-    "it": "Potenziali clienti",
-    "en": "Prospects",
-    "es": "Clientes potenciales"
+    "it": "Trattative",
+    "en": "Deals",
+    "es": "Negocios"
   },
   "opportunita.nuovo": {
-    "it": "Nuovo potenziale cliente",
-    "en": "New prospect",
-    "es": "Nuevo cliente potencial"
+    "it": "Nuova trattativa",
+    "en": "New deal",
+    "es": "Nuevo negocio"
   },
   "opportunita.vuoto": {
-    "it": "Aggiungi il tuo primo potenziale cliente",
-    "en": "Add your first prospect",
-    "es": "Añade tu primer cliente potencial"
+    "it": "Crea la prima trattativa",
+    "en": "Create your first deal",
+    "es": "Crea tu primer negocio"
   },
   "catalogo.titolo": {
     "it": "Pacchetti e abbonamenti",
@@ -175,9 +175,9 @@
     "es": "Cliente"
   },
   "opportunita.uno": {
-    "it": "Potenziale cliente",
-    "en": "Prospect",
-    "es": "Cliente potencial"
+    "it": "Trattativa",
+    "en": "Deal",
+    "es": "Negocio"
   },
   "acquisto.uno": {
     "it": "Abbonamento",
@@ -200,12 +200,12 @@
     "es": "Las personas con las que trabajas, cada una con su ficha."
   },
   "funzione.pipeline.nome": {
-    "it": "Potenziali clienti",
-    "en": "Prospects",
-    "es": "Clientes potenciales"
+    "it": "Trattative",
+    "en": "Deals",
+    "es": "Negocios"
   },
   "funzione.pipeline.descrizione": {
-    "it": "I potenziali clienti, dalla prova gratuita all'abbonamento, in pipeline e fasi.",
+    "it": "I potenziali clienti, dalla prova gratuita all'abbonamento, per fasi.",
     "en": "Prospects, from the free trial to the membership, in pipelines and stages.",
     "es": "Los clientes potenciales, de la prueba gratuita al abono, en pipelines y fases."
   },
@@ -220,9 +220,9 @@
     "es": "Llamadas, correos y actividades, con sus fechas."
   },
   "funzione.lead.nome": {
-    "it": "Lead",
-    "en": "Leads",
-    "es": "Leads"
+    "it": "Clienti",
+    "en": "Clients",
+    "es": "Clientes"
   },
   "funzione.lead.descrizione": {
     "it": "Chi ti ha cercato e non ha ancora comprato: lo segui finché diventa cliente.",
@@ -340,9 +340,9 @@
     "es": "Para hoy"
   },
   "dashboard.opportunita_aperte": {
-    "it": "Potenziali clienti aperti",
-    "en": "Open prospects",
-    "es": "Clientes potenciales abiertos"
+    "it": "Trattative aperte",
+    "en": "Open deals",
+    "es": "Negocios abiertos"
   },
   "dashboard.chiusure_scadute": {
     "it": "Chiusure scadute",
@@ -370,9 +370,9 @@
     "es": "Introdúcelos a mano o impórtalos desde un archivo."
   },
   "passo.primo_potenziale_cliente.titolo": {
-    "it": "Crea il primo potenziale cliente",
-    "en": "Create your first prospect",
-    "es": "Crea tu primer cliente potencial"
+    "it": "Crea il primo cliente",
+    "en": "Create your first client",
+    "es": "Crea tu primer cliente"
   },
   "passo.primo_potenziale_cliente.testo": {
     "it": "Chi ha chiesto una prova: scegli la fase e segui l'abbonamento.",
