@@ -71,7 +71,7 @@ trait Flow
     private const FLOW_DESCRIZIONE = 500;
 
     /** @var array{avvisi: array<string, array<string, mixed>>, avvisiStati: array<string, array<string, string>>, avvisiSilenzi: array<string, true>, conti: array<string, array<string, mixed>>, importazioni: array<string, array<string, mixed>>, movimenti: array<string, array<string, mixed>>, regole: array<string, array<string, mixed>>, fisse: array<string, array<string, mixed>>, correzioni: array<string, int|null>} */
-    private array $flow = ['conti' => [], 'importazioni' => [], 'movimenti' => [], 'regole' => [], 'fisse' => [], 'collegamenti' => [], 'correzioni' => [], 'nascoste' => [], 'avvisi' => [], 'avvisiStati' => [], 'avvisiSilenzi' => []];
+    private array $flow = ['conti' => [], 'importazioni' => [], 'movimenti' => [], 'regole' => [], 'fisse' => [], 'collegamenti' => [], 'correzioni' => [], 'nascoste' => [], 'avvisi' => [], 'avvisiStati' => [], 'avvisiSilenzi' => [], 'business' => []];
 
     /** Lo scenario di `bancaNonRaggiungibileFlow()`: Salt Edge non risponde alla revoca di una cancellazione di Finanze. */
     private bool $bancaNonRaggiungibile = false;
@@ -136,6 +136,99 @@ trait Flow
     private static function istanteFlow(): CarbonImmutable
     {
         return CarbonImmutable::now()->startOfMillisecond();
+    }
+
+    // ———————————————————————————————————————— Finanze Business (#5920)
+
+    /**
+     * Mette una versione di Finanze Business nel workspace (nel backoffice non c'è ancora un metodo che la crei, #5920 è la sola lettura): `tipo` (`settimanale`, `insoluti`), `stato` (`bozza`, `verificata`,
+     * `pubblicata`), `periodo_da` e `periodo_a` (`AAAA-MM-GG`) sono obbligatori; `osservata_il`, `fonte`, `nota`, `totali_di_controllo`, `caricata_da`, `caricata_il`, `verificata_da`, `pubblicata_da` hanno un default.
+     * Torna l'id, in ordine di creazione (come gli ULID del backoffice).
+     *
+     * @param  array<string, mixed>  $campi
+     */
+    public function versioneBusinessFlow(string $workspace, array $campi): string
+    {
+        if (! isset($this->workspace[$workspace])) {
+            throw new InvalidArgumentException('Il workspace non è del finto: nasce con workspace().');
+        }
+
+        foreach (['tipo', 'stato', 'periodo_da', 'periodo_a'] as $nome) {
+            if (! isset($campi[$nome]) || ! is_string($campi[$nome])) {
+                throw new InvalidArgumentException("La versione di Business vuole `{$nome}`.");
+            }
+        }
+
+        $id = self::id();
+        $adesso = self::istanteFlow();
+        $stato = $campi['stato'];
+        $this->flow['business'][$id] = [
+            'id' => $id, 'workspace' => $workspace, 'tipo' => $campi['tipo'], 'stato' => $stato, 'periodo_da' => $campi['periodo_da'], 'periodo_a' => $campi['periodo_a'],
+            'osservata_il' => isset($campi['osservata_il']) ? CarbonImmutable::parse(is_string($campi['osservata_il']) ? $campi['osservata_il'] : $adesso->toIso8601String())->startOfMillisecond() : $adesso, 'fonte' => $campi['fonte'] ?? 'Mero', 'nota' => $campi['nota'] ?? null, 'totali_di_controllo' => $campi['totali_di_controllo'] ?? null,
+            'caricata_da' => $campi['caricata_da'] ?? null, 'caricata_il' => isset($campi['caricata_il']) && is_string($campi['caricata_il']) ? CarbonImmutable::parse($campi['caricata_il'])->startOfMillisecond() : $adesso, 'verificata_da' => $campi['verificata_da'] ?? null, 'pubblicata_da' => $campi['pubblicata_da'] ?? null,
+            'verificata_il' => in_array($stato, ['verificata', 'pubblicata'], true) ? $adesso : null, 'pubblicata_il' => $stato === 'pubblicata' ? $adesso : null,
+            'creata_il' => $adesso, 'aggiornata_il' => $adesso,
+        ];
+
+        return $id;
+    }
+
+    /**
+     * flow.business.versioni.elenca (BusinessVersioniController::elenca): le versioni del workspace, dalla più recente, a cursore. Il proprietario e gli amministratori vedono ogni stato, ogni altro membro
+     * le sole `pubblicata` (chi chiede `bozza` o `verificata` ha la lista vuota, mai un errore). Filtri `tipo`, `stato`, `periodo_da` e `periodo_a` (il periodo sta per intero nell'intervallo); ogni altro
+     * parametro è 422 `campo_estraneo`; il cursore è legato ai filtri.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaVersioniBusinessFlow(Request $richiesta): array
+    {
+        $chi = $this->conFlow($richiesta);
+        $grezzi = self::query($richiesta);
+        $filtro = fn (string $nome): ?string => isset($grezzi[$nome]) && is_string($grezzi[$nome]) && $grezzi[$nome] !== '' ? $grezzi[$nome] : null;
+        $scrive = in_array($this->membri[$chi['workspace']][$chi['persona']] ?? null, ['proprietario', 'amministratore'], true);
+        $visibile = fn (array $versione): bool => $versione['workspace'] === $chi['workspace'] && ($scrive || $versione['stato'] === 'pubblicata');
+
+        return $this->pagina(
+            $richiesta,
+            'flow.business.versioni.elenca:'.implode(':', array_map(fn (string $nome) => $filtro($nome) ?? '', ['tipo', 'stato', 'periodo_da', 'periodo_a'])),
+            'id',
+            fn () => array_map(
+                fn (array $versione) => $this->voceVersioneBusinessFlow($versione),
+                array_values(array_filter($this->flow['business'], fn (array $versione) => $visibile($versione)
+                    && ($filtro('tipo') === null || $versione['tipo'] === $filtro('tipo'))
+                    && ($filtro('stato') === null || $versione['stato'] === $filtro('stato'))
+                    && ($filtro('periodo_da') === null || $versione['periodo_da'] >= $filtro('periodo_da'))
+                    && ($filtro('periodo_a') === null || $versione['periodo_a'] <= $filtro('periodo_a')))),
+            ),
+            fn (array $voce) => [$voce['id']],
+            fn (string $id) => isset($this->flow['business'][$id]) && $visibile($this->flow['business'][$id]) ? [$id] : null,
+            true,
+            self::LIMITE_MASSIMO,
+            null,
+            [
+                'tipo' => ['bail', 'sometimes', 'string', Rule::in(['settimanale', 'insoluti'])],
+                'stato' => ['bail', 'sometimes', 'string', Rule::in(['bozza', 'verificata', 'pubblicata'])],
+                'periodo_da' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+                'periodo_a' => ['bail', 'sometimes', 'string', 'date_format:Y-m-d'],
+            ] + $this->estraneiFlow($grezzi, ['limite', 'cursore', 'tipo', 'stato', 'periodo_da', 'periodo_a']),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $versione
+     * @return array<string, mixed>
+     */
+    private function voceVersioneBusinessFlow(array $versione): array
+    {
+        return [
+            'id' => $versione['id'], 'tipo' => $versione['tipo'], 'stato' => $versione['stato'], 'periodo_da' => $versione['periodo_da'], 'periodo_a' => $versione['periodo_a'],
+            'osservata_il' => self::iso($versione['osservata_il']), 'fonte' => $versione['fonte'], 'nota' => $versione['nota'],
+            'totali_di_controllo' => $versione['totali_di_controllo'] === null ? null : (object) $versione['totali_di_controllo'],
+            'caricata_da' => $versione['caricata_da'], 'caricata_il' => self::iso($versione['caricata_il']),
+            'verificata_da' => $versione['verificata_da'], 'verificata_il' => $versione['verificata_il'] === null ? null : self::iso($versione['verificata_il']),
+            'pubblicata_da' => $versione['pubblicata_da'], 'pubblicata_il' => $versione['pubblicata_il'] === null ? null : self::iso($versione['pubblicata_il']),
+            'creata_il' => self::iso($versione['creata_il']), 'aggiornata_il' => self::iso($versione['aggiornata_il']),
+        ];
     }
 
     // ———————————————————————————————————————— Conti
