@@ -1191,6 +1191,10 @@ return [
         'title' => 'This agent has subagents',
         'detail' => 'This agent has subagents that report to it: it cannot be deleted while they exist. Move them first (`aiboard.agents.modifica`, field `risponde_a`) or delete them. The method wrote nothing.',
     ],
+    'epic_con_figli_aperti' => [
+        'title' => 'This epic has open children',
+        'detail' => 'This epic has child assignments that are not finished (to do, in progress, waiting or blocked): it cannot be archived while they exist. Finish or archive them first. Nothing was written.',
+    ],
     'accesso_esistente' => [
         'title' => 'Access already granted',
         'detail' => 'This agent already has an access to this project (or this board): change the existing one with `aiboard.agents.accesses.modifica`. The method wrote nothing.',

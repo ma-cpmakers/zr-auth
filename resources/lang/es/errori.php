@@ -1191,6 +1191,10 @@ return [
         'title' => 'Este agente tiene subagentes',
         'detail' => 'Este agente tiene subagentes que responden ante él: no se elimina mientras existan. Primero se mueven (`aiboard.agents.modifica`, campo `risponde_a`) o se eliminan. El método no ha escrito nada.',
     ],
+    'epic_con_figli_aperti' => [
+        'title' => 'Este epic tiene hijos abiertos',
+        'detail' => 'Este epic tiene trabajos hijos sin concluir (por hacer, en curso, en espera o bloqueados): no se archiva mientras existan. Primero se concluyen o se archivan. No se escribió nada.',
+    ],
     'accesso_esistente' => [
         'title' => 'Acceso ya concedido',
         'detail' => 'Este agente ya tiene un acceso a este proyecto (o a esta board): se modifica el existente con `aiboard.agents.accesses.modifica`. El método no ha escrito nada.',

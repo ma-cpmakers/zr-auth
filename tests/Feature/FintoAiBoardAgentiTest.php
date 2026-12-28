@@ -99,6 +99,8 @@ it('la rotazione dà una chiave nuova e lascia la vecchia in rotazione per 24 or
 it('un accesso a un progetto con gli ambiti dalla lista chiusa, nell\'ordine della lista; lo stesso agente e progetto è 409; modifica ed elimina', function () {
     [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
     $percorso = "/v1/aiboard/agents/{$direttore['id']}/accesses";
+    $dipartenza = alFinto('GET', $percorso, null, $gettoni['anna'])->json('data.0.id');
+    expect(alFinto('DELETE', "{$percorso}/{$dipartenza}", null, $gettoni['anna'])->status())->toBe(204);
 
     $crea = alFinto('POST', $percorso, ['progetto_id' => $progetto['id'], 'ambiti' => ['materiali:leggere', 'lavori:leggere']], $gettoni['anna']);
     $doppio = alFinto('POST', $percorso, ['progetto_id' => $progetto['id'], 'ambiti' => ['lavori:leggere']], $gettoni['anna']);
@@ -139,7 +141,7 @@ it('con l\'app spenta è 403 app_non_attiva, anche per chi può gestire gli agen
 it('l\'agente di un altro workspace o inesistente è 404; eliminare l\'agente toglie le sue chiavi e i suoi accessi (404)', function () {
     [$finto, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
     $chiave = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/keys", [], $gettoni['anna'])->json('data');
-    $accesso = alFinto('POST', "/v1/aiboard/agents/{$direttore['id']}/accesses", ['progetto_id' => $progetto['id'], 'ambiti' => ['lavori:leggere']], $gettoni['anna'])->json('data');
+    $accesso = alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}/accesses", null, $gettoni['anna'])->json('data.0');
 
     $zeno = $finto->persona('zeno@example.com', PASSWORD, 'Zeno');
     $altroStudio = $finto->workspace('Altro', $zeno);
@@ -193,4 +195,17 @@ it('un ciclo in risponde_a è 422 su `/risponde_a`; un agente con sottoagenti no
         ->and(alFinto('GET', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna'])->status())->toBe(200)
         ->and(alFinto('DELETE', "/v1/aiboard/agents/{$c['id']}", null, $gettoni['anna'])->status())->toBe(204)
         ->and(alFinto('DELETE', "/v1/aiboard/agents/{$b['id']}", null, $gettoni['anna'])->status())->toBe(204);
+});
+
+it('l\'agente nasce con l\'accesso al progetto del suo team (#5823): tutto il progetto, senza board, tre ambiti; il sottoagente uguale, e un secondo accesso uguale è 409', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+    $sotto = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'Sandro', 'ruolo' => 'sottoagente', 'team_id' => $progetto['team']['id'], 'risponde_a' => $direttore['id']], $gettoni['anna'])->json('data');
+
+    foreach ([$direttore['id'], $sotto['id']] as $agente) {
+        $accessi = alFinto('GET', "/v1/aiboard/agents/{$agente}/accesses", null, $gettoni['anna'])->json('data');
+
+        expect($accessi)->toHaveCount(1)->and($accessi[0]['progetto_id'])->toBe($progetto['id'])->and($accessi[0]['board_id'])->toBeNull()
+            ->and($accessi[0]['ambiti'])->toBe(['lavori:leggere', 'lavori:scrivere', 'conversazioni:scrivere'])
+            ->and(alFinto('POST', "/v1/aiboard/agents/{$agente}/accesses", ['progetto_id' => $progetto['id'], 'ambiti' => ['lavori:leggere']], $gettoni['anna'])->json('codice'))->toBe('accesso_esistente');
+    }
 });
