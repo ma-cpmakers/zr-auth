@@ -142,7 +142,7 @@ trait Flow
 
     /**
      * Mette una versione di Finanze Business nel workspace (nel backoffice non c'è ancora un metodo che la crei, #5920 è la sola lettura): `tipo` (`settimanale`, `insoluti`), `stato` (`bozza`, `verificata`,
-     * `pubblicata`), `periodo_da` e `periodo_a` (`AAAA-MM-GG`) sono obbligatori; `osservata_il`, `fonte`, `nota`, `totali_di_controllo`, `caricata_da`, `caricata_il`, `verificata_da`, `pubblicata_da` hanno un default.
+     * `pubblicata`), `periodo_da` e `periodo_a` (`AAAA-MM-GG`) sono obbligatori; `numero` (la pubblicata prende il successivo per workspace e per tipo, come alla pubblicazione vera; bozza e verificata `null`), `osservata_il`, `fonte`, `nota`, `totali_di_controllo`, `caricata_da`, `caricata_il`, `verificata_da`, `pubblicata_da` hanno un default.
      * Torna l'id, in ordine di creazione (come gli ULID del backoffice).
      *
      * @param  array<string, mixed>  $campi
@@ -162,8 +162,11 @@ trait Flow
         $id = self::id();
         $adesso = self::istanteFlow();
         $stato = $campi['stato'];
+        $numero = array_key_exists('numero', $campi) || $stato !== 'pubblicata'
+            ? (is_int($campi['numero'] ?? null) ? $campi['numero'] : null)
+            : 1 + array_reduce($this->flow['business'], fn (int $massimo, array $versione) => $versione['workspace'] === $workspace && $versione['tipo'] === $campi['tipo'] ? max($massimo, (int) $versione['numero']) : $massimo, 0);
         $this->flow['business'][$id] = [
-            'id' => $id, 'workspace' => $workspace, 'tipo' => $campi['tipo'], 'stato' => $stato, 'periodo_da' => $campi['periodo_da'], 'periodo_a' => $campi['periodo_a'],
+            'id' => $id, 'workspace' => $workspace, 'tipo' => $campi['tipo'], 'stato' => $stato, 'numero' => $numero, 'periodo_da' => $campi['periodo_da'], 'periodo_a' => $campi['periodo_a'],
             'osservata_il' => isset($campi['osservata_il']) ? CarbonImmutable::parse(is_string($campi['osservata_il']) ? $campi['osservata_il'] : $adesso->toIso8601String())->startOfMillisecond() : $adesso, 'fonte' => $campi['fonte'] ?? 'Mero', 'nota' => $campi['nota'] ?? null, 'totali_di_controllo' => $campi['totali_di_controllo'] ?? null,
             'caricata_da' => $campi['caricata_da'] ?? null, 'caricata_il' => isset($campi['caricata_il']) && is_string($campi['caricata_il']) ? CarbonImmutable::parse($campi['caricata_il'])->startOfMillisecond() : $adesso, 'verificata_da' => $campi['verificata_da'] ?? null, 'pubblicata_da' => $campi['pubblicata_da'] ?? null,
             'verificata_il' => in_array($stato, ['verificata', 'pubblicata'], true) ? $adesso : null, 'pubblicata_il' => $stato === 'pubblicata' ? $adesso : null,
@@ -221,7 +224,7 @@ trait Flow
     private function voceVersioneBusinessFlow(array $versione): array
     {
         return [
-            'id' => $versione['id'], 'tipo' => $versione['tipo'], 'stato' => $versione['stato'], 'periodo_da' => $versione['periodo_da'], 'periodo_a' => $versione['periodo_a'],
+            'id' => $versione['id'], 'tipo' => $versione['tipo'], 'stato' => $versione['stato'], 'numero' => $versione['numero'], 'periodo_da' => $versione['periodo_da'], 'periodo_a' => $versione['periodo_a'],
             'osservata_il' => self::iso($versione['osservata_il']), 'fonte' => $versione['fonte'], 'nota' => $versione['nota'],
             'totali_di_controllo' => $versione['totali_di_controllo'] === null ? null : (object) $versione['totali_di_controllo'],
             'caricata_da' => $versione['caricata_da'], 'caricata_il' => self::iso($versione['caricata_il']),
