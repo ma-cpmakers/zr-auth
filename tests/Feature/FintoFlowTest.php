@@ -639,3 +639,31 @@ it('le esportazioni di Finanze: il CSV dei conti scelti, tutto o niente, e il ra
     expect(alFinto('GET', '/v1/flow/riepiloghi/1999-12/esportazione?visibilita=comune', null, $gettoni['anna'])->json('codice'))->toBe('non_trovato')
         ->and(alFinto('GET', "/v1/flow/riepiloghi/{$mese}/esportazione", null, $gettoni['anna'])->status())->toBe(422);
 });
+
+it('flow.movimenti.elenca ha senza_categoria e totale=true: il totale è quello dei filtri, qualunque limite, e senza totale=true non c\'è (FL.T)', function () {
+    [, $gettoni] = studioConFinanze();
+    $conto = contoDelFinto($gettoni['anna']);
+    $categorie = array_column(alFinto('GET', '/v1/flow/categorie', null, $gettoni['anna'])->json('data'), 'id', 'chiave');
+
+    foreach ([['ESSELUNGA Milano', -450], ['Bar Roma', -300], ['Cena fuori', -1200]] as [$descrizione, $importo]) {
+        alFinto('POST', '/v1/flow/movimenti', ['conto_id' => $conto['id'], 'data' => '2026-11-02', 'importo' => $importo, 'descrizione' => $descrizione], $gettoni['anna']);
+    }
+
+    $tutti = alFinto('GET', '/v1/flow/movimenti?visibilita=comune', null, $gettoni['anna']);
+    $senza = alFinto('GET', '/v1/flow/movimenti?visibilita=comune&senza_categoria=true&totale=true&limite=1', null, $gettoni['anna']);
+    $con = alFinto('GET', '/v1/flow/movimenti?visibilita=comune&senza_categoria=false&totale=true', null, $gettoni['anna']);
+    $nSenza = count(array_filter($tutti->json('data'), fn (array $m) => $m['categoria_id'] === null));
+
+    expect($tutti->json())->not->toHaveKey('totale')->not->toHaveKey('totale_almeno')
+        ->and($senza->status())->toBe(200, $senza->body())
+        ->and($senza->json('totale'))->toBe($nSenza)->and(count($senza->json('data')))->toBe(1)
+        ->and($senza->json())->not->toHaveKey('totale_almeno')
+        ->and($con->json('totale'))->toBe(count($tutti->json('data')) - $nSenza)
+        ->and(alFinto('GET', '/v1/flow/movimenti?visibilita=comune&totale=false', null, $gettoni['anna'])->json())->not->toHaveKey('totale');
+
+    $vietato = alFinto('GET', "/v1/flow/movimenti?visibilita=comune&senza_categoria=true&categoria={$categorie['spesa']}", null, $gettoni['anna']);
+    $valore = alFinto('GET', '/v1/flow/movimenti?visibilita=comune&senza_categoria=forse&totale=1', null, $gettoni['anna']);
+
+    expect($vietato->status())->toBe(422)->and($vietato->body())->toContain('senza_categoria')
+        ->and($valore->status())->toBe(422)->and($valore->body())->toContain('totale')->toContain('senza_categoria');
+});
