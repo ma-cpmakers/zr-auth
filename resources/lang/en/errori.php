@@ -442,6 +442,7 @@ return [
             'agenti_per_team' => 'This team already has the maximum of :tetto agents. Archive an agent and try again.',
             'accessi_per_agente' => 'This agent already has the maximum of :tetto accesses. Remove one and try again.',
             'proposte_da_approvare' => 'This agent already has the maximum of :tetto proposals waiting for approval. Wait until the person decides on some and try again.',
+            'proposte_in_attesa_per_regola' => 'This article already has the maximum of :tetto proposals waiting. Wait until the person decides on some and try again.',
         ],
     ],
     'esportazione_in_corso' => [
