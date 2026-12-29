@@ -227,3 +227,36 @@ it('scrive solo il proprietario o l\'amministratore (403 al membro); l\'id di un
     expect(alFinto('PATCH', '/v1/aiboard/projects/01j00000000000000000000000', ['nome' => 'X'], $gettoneSpento)->json('codice'))->toBe('app_non_attiva')
         ->and(alFinto('POST', '/v1/aiboard/teams/01j00000000000000000000000/phases', ['nome' => 'X'], $gettoneSpento, null, $chiave())->json('codice'))->toBe('app_non_attiva');
 });
+
+it('la fase ha agente, richiede_si e persona_del_si: nascono vuoti, si scrivono alla creazione e al PATCH, null li toglie (tranne richiede_si); un agente di un altro team e un estraneo sono 422 sul campo (#5772, #5742)', function () {
+    [$finto, $gettoni, $studio] = studioConAiBoardNelFinto();
+    $crea = alFinto('POST', '/v1/aiboard/projects', progettoDiAiBoardNelFinto(['team' => ['nome' => 'Contenuti', 'fasi' => [['nome' => 'Idea'], ['nome' => 'Fine']]]]), $gettoni['anna']);
+    $s = ['finto' => $finto, 'gettoni' => $gettoni, 'progetto' => $crea->json('data.id'), 'team' => $crea->json('data.team.id')];
+    $dario = $finto->persona('dario@example.com', PASSWORD, 'Dario');
+    $finto->membro($studio, $dario, 'membro');
+    $estraneo = $finto->persona('elena@example.com', PASSWORD, 'Elena');
+    $agente = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'Dora', 'ruolo' => 'direttore', 'team_id' => $s['team']], $s['gettoni']['anna'])->json('data');
+    $altro = alFinto('POST', '/v1/aiboard/projects', progettoDiAiBoardNelFinto(['nome' => 'Altro', 'team' => ['nome' => 'Altri', 'fasi' => [['nome' => 'Uno']]]]), $s['gettoni']['anna'])->json('data.team.id');
+    $estraneoAgente = alFinto('POST', '/v1/aiboard/agents', ['nome' => 'Edo', 'ruolo' => 'direttore', 'team_id' => $altro], $s['gettoni']['anna'])->json('data');
+
+    $esistente = alFinto('GET', "/v1/aiboard/projects/{$s['progetto']}", null, $s['gettoni']['anna'])->json('data.team.fasi.0');
+    expect($esistente['agente'])->toBeNull()->and($esistente['richiede_si'])->toBeFalse()->and($esistente['persona_del_si'])->toBeNull();
+
+    $nata = alFinto('POST', "/v1/aiboard/teams/{$s['team']}/phases", ['nome' => 'Revisione', 'agente_id' => $agente['id'], 'richiede_si' => true, 'persona_del_si' => $dario['id']], $s['gettoni']['anna']);
+    expect($nata->status())->toBe(201, $nata->body())
+        ->and($nata->json('data.agente'))->toBe(['id' => $agente['id'], 'nome' => 'Dora'])
+        ->and($nata->json('data.richiede_si'))->toBeTrue()->and($nata->json('data.persona_del_si'))->toBe($dario['id']);
+
+    $url = '/v1/aiboard/phases/'.$nata->json('data.id');
+    $tolta = alFinto('PATCH', $url, ['agente_id' => null, 'persona_del_si' => null], $s['gettoni']['anna']);
+    expect($tolta->json('data.agente'))->toBeNull()->and($tolta->json('data.persona_del_si'))->toBeNull()->and($tolta->json('data.richiede_si'))->toBeTrue()
+        ->and(alFinto('PATCH', $url, ['richiede_si' => false], $s['gettoni']['anna'])->json('data.richiede_si'))->toBeFalse();
+
+    $altroTeam = alFinto('PATCH', $url, ['agente_id' => $estraneoAgente['id']], $s['gettoni']['anna']);
+    $fuori = alFinto('PATCH', $url, ['persona_del_si' => $estraneo['id']], $s['gettoni']['anna']);
+    $nullo = alFinto('PATCH', $url, ['richiede_si' => null], $s['gettoni']['anna']);
+
+    expect($altroTeam->status())->toBe(422)->and($altroTeam->json('errors.0.pointer'))->toBe('#/agente_id')
+        ->and($fuori->status())->toBe(422)->and($fuori->json('errors.0.pointer'))->toBe('#/persona_del_si')
+        ->and($nullo->status())->toBe(422)->and($nullo->json('errors.0.pointer'))->toBe('#/richiede_si');
+});
