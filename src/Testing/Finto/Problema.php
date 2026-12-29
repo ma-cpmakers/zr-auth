@@ -33,6 +33,7 @@ final class Problema extends RuntimeException
         'codice_errato' => 403,
         'foto_assente' => 404,
         'app_in_arrivo' => 409,
+        'sospeso_dallo_staff' => 409,
         'gia_membro' => 409,
         'invito_esistente' => 409,
         'collegamento_esistente' => 409,

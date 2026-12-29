@@ -1053,6 +1053,13 @@ $this->post('/accedi', ['email' => 'anna@example.com', 'password' => $password])
 - **Le app.** Un'app `disponibile` del catalogo (oggi `pm` e `crm`) è `attivo` in un workspace dopo `app.modifica`
   (`{"stato": "attivo"}`, del proprietario o dell'amministratore) o, nel test, dopo `attivaApp($workspace, 'pm')`;
   `app.elenca` lo dice. Un membro è `403` `permesso_negato`, un'app `in_arrivo` `409` `app_in_arrivo`.
+- **Gli assistenti.** `assistenti.attivazioni.modifica` (`PATCH /v1/assistenti/attivazioni/{agente}`, #5880) cambia i soli campi mandati,
+  come JSON Merge Patch: `stato` (`attivo`, `spento`, `sospeso`) e `slack` (`messaggi_diretti` si fonde, `canali_permessi` si sostituisce:
+  fino a 50 id `C…` o `G…` in maiuscole e cifre, senza ripetizioni); `assistenti.attivazioni.elenca` ne riporta l'effetto. Nell'ordine del
+  backoffice: il ruolo (membro e ospite `403` `permesso_negato`), l'agente del catalogo (`404`), il corpo (`422` `dati_non_validi` col
+  `pointer`, e `#` se non c'è nessun campo), poi la sospensione. Il finto non ha le chiavi degli assistenti (`nessuna_chiave`). Per provare
+  il ramo della sospensione dello staff, nel test, `sospendiAssistenteDalloStaff($workspace, 'zed')`: `attivo` o `spento` è allora `409`
+  `sospeso_dallo_staff` e non scrive niente (nemmeno lo Slack mandato insieme), `sospeso` non cambia chi l'ha messa, e lo Slack si cambia lo stesso.
 - **Il CRM.** I 52 metodi `crm.*` del contratto rispondono come il backoffice, in memoria e per workspace: aziende, contatti,
   trattative (e il loro riepilogo per fase), pipeline e fasi, attività, note, impostazioni, utilizzo, le cronologie, le ricerche (il termine nel corpo), gli
   spostamenti, le eliminazioni (da lì `404`), le importazioni (con `prova`, `simili` dei contatti e `Location` sul `201`), la loro lettura e il loro

@@ -679,6 +679,7 @@ final class BackofficeFinto
         ['DELETE', '#^/v1/io/provider/([^/]+)$#', 'io.provider.elimina'],
         ['GET', '#^/v1/app$#', 'app.elenca'],
         ['PATCH', '#^/v1/app/([^/]+)$#', 'app.modifica'],
+        ['PATCH', '#^/v1/assistenti/attivazioni/([^/]+)$#', 'assistenti.attivazioni.modifica'],
         ['GET', '#^/v1/assistenti/attivazioni$#', 'assistenti.attivazioni.elenca'],
         ['GET', '#^/v1/assistenti/riepiloghi$#', 'assistenti.riepiloghi.elenca'],
         ['POST', '#^/v1/assistenti/riepiloghi$#', 'assistenti.riepiloghi.crea'],
@@ -1235,6 +1236,9 @@ final class BackofficeFinto
 
     /** @var array<string, array<string, true>> le app che il workspace ha attivato (app.modifica), per workspace e per codice */
     private array $attive = [];
+
+    /** @var array<string, array<string, array{stato: string, da: string|null, messaggi_diretti: bool, canali_permessi: list<string>}>> le attivazioni degli assistenti (assistenti.attivazioni.modifica), per workspace e agente; chi non ha una riga è spento (`da`: chi ha messo la sospensione, `workspace` o `staff`) */
+    private array $attivazioni = [];
 
     /** @var array<string, array<string, true>> le app non ancora disponibili nel catalogo che il workspace ha in anteprima (conBookings, conProject), per workspace e per codice */
     private array $anteprime = [];
@@ -2529,6 +2533,7 @@ final class BackofficeFinto
                 'app.elenca' => $this->elencaApp($richiesta),
                 'app.modifica' => $this->modificaApp($richiesta, $corpo, $parametri[0]),
                 'assistenti.attivazioni.elenca' => $this->elencaAttivazioniDegliAssistenti($richiesta),
+                'assistenti.attivazioni.modifica' => $this->modificaAttivazioneDiUnAssistente($richiesta, $corpo, $parametri[0]),
                 'assistenti.riepiloghi.elenca' => $this->elencaRiepiloghi($richiesta),
                 'assistenti.riepiloghi.crea' => $this->creaRiepilogo($richiesta, $corpo),
                 'assistenti.riepiloghi.mostra' => $this->mostraRiepilogo($richiesta, $parametri[0]),
@@ -7176,31 +7181,133 @@ final class BackofficeFinto
 
     /**
      * assistenti.attivazioni.elenca (AttivazioniController::elenca, #4289): gli assistenti AI del catalogo nell'ordine del catalogo, ognuno nel workspace
-     * del gettone. Il finto non ha né le accensioni né le chiavi degli assistenti: ognuno è `spento`, senza messaggi diretti, senza canali e senza una
-     * chiave valida (`nessuna_chiave`), come un assistente che nessuno ha mai acceso. Il filtro `agente` restringe a un assistente, e un codice fuori
+     * del gettone. Il finto non ha le chiavi degli assistenti (sempre `nessuna_chiave`); lo stato e lo Slack li dà assistenti.attivazioni.modifica, e chi
+     * nessuno ha mai toccato è `spento`, senza messaggi diretti e senza canali. Il filtro `agente` restringe a un assistente, e un codice fuori
      * dal catalogo è 422 sul parametro. Lo leggono i tre ruoli; l'ospite no (403, dalla guardia del workspace).
      *
      * @return array{int, array<string, mixed>}
      */
     private function elencaAttivazioniDegliAssistenti(Request $richiesta): array
     {
-        $this->delWorkspace($richiesta);
+        $workspace = $this->delWorkspace($richiesta);
         $posizione = fn (string $agente) => [sprintf('%02d', (int) array_search($agente, self::ASSISTENTI, true))];
 
         return $this->pagina($richiesta, 'assistenti.attivazioni.elenca', 'agente',
-            function () use ($richiesta): array {
+            function () use ($richiesta, $workspace): array {
                 $filtro = self::query($richiesta)['agente'] ?? null;
 
-                return array_map(fn (string $agente) => [
-                    'agente' => $agente,
-                    'stato' => 'spento',
-                    'slack' => ['messaggi_diretti' => false, 'canali_permessi' => []],
-                    'chiave' => ['valida' => false, 'motivo' => 'nessuna_chiave'],
-                ], $filtro === null ? self::ASSISTENTI : [$filtro]);
+                return array_map(fn (string $agente) => $this->voceAttivazione($workspace, $agente), $filtro === null ? self::ASSISTENTI : [$filtro]);
             },
             fn (array $voce) => $posizione($voce['agente']),
             fn (string $agente) => in_array($agente, self::ASSISTENTI, true) ? $posizione($agente) : null,
             regole: ['agente' => ['sometimes', 'string', 'max:40', Rule::in(self::ASSISTENTI)]]);
+    }
+
+    /**
+     * L'attivazione di un assistente com'è nella risposta (AttivazioniController::forma): codice, stato, Slack e la chiave, che il finto non ha.
+     *
+     * @return array<string, mixed>
+     */
+    private function voceAttivazione(string $workspace, string $agente): array
+    {
+        $riga = $this->attivazioni[$workspace][$agente] ?? null;
+
+        return [
+            'agente' => $agente,
+            'stato' => $riga['stato'] ?? 'spento',
+            'slack' => ['messaggi_diretti' => $riga['messaggi_diretti'] ?? false, 'canali_permessi' => $riga['canali_permessi'] ?? []],
+            'chiave' => ['valida' => false, 'motivo' => 'nessuna_chiave'],
+        ];
+    }
+
+    /**
+     * assistenti.attivazioni.modifica (AttivazioniController::modifica): i soli campi mandati, come JSON Merge Patch (`slack` si fonde, i canali si
+     * sostituiscono), a proprietario e amministratore. Nell'ordine del backoffice: il ruolo (403), l'agente del catalogo (404), il corpo chiuso e
+     * valido per intero (422, almeno un campo, col pointer `#`), poi la sospensione: `sospeso` mette la sospensione del workspace (non cambia quella
+     * dello staff), `attivo` e `spento` la tolgono, e su una sospensione dello staff sono 409 `sospeso_dallo_staff` senza scrivere niente.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>}
+     */
+    private function modificaAttivazioneDiUnAssistente(Request $richiesta, array $corpo, string $agente): array
+    {
+        $workspace = $this->conWorkspace($richiesta, ['proprietario', 'amministratore'])['workspace'];
+
+        if (! in_array($agente, self::ASSISTENTI, true)) {
+            throw new Problema('non_trovato');
+        }
+
+        $regole = [
+            'stato' => ['sometimes', 'string', Rule::in(['attivo', 'spento', 'sospeso'])],
+            'slack' => ['sometimes', 'array'],
+            'slack.messaggi_diretti' => ['sometimes', 'boolean:strict'],
+            'slack.canali_permessi' => ['bail', 'sometimes', 'array', 'list', 'max:50'],
+            'slack.canali_permessi.*' => ['string', 'max:32', 'regex:/^[CG][A-Z0-9]+$/D', 'distinct'],
+        ];
+        $campi = $this->testi->validaCorpo($corpo, $regole);
+
+        if ($campi === []) {
+            throw new Problema('dati_non_validi', [[
+                'detail' => $this->testi->testo('regole.almeno_un_campo', ['campi' => 'stato, slack']),
+                'regola' => 'obbligatorio',
+                'pointer' => '#',
+            ]]);
+        }
+
+        $riga = $this->attivazioni[$workspace][$agente] ?? ['stato' => 'spento', 'da' => null, 'messaggi_diretti' => false, 'canali_permessi' => []];
+        $stato = $campi['stato'] ?? null;
+
+        if ($stato !== null) {
+            if ($riga['da'] === 'staff' && $stato !== 'sospeso') {
+                throw new Problema('sospeso_dallo_staff');
+            }
+
+            if ($stato === 'sospeso') {
+                if ($riga['stato'] !== 'sospeso') {
+                    $riga['stato'] = 'sospeso';
+                    $riga['da'] = 'workspace';
+                }
+            } else {
+                $riga['stato'] = $stato;
+                $riga['da'] = null;
+            }
+        }
+
+        if (array_key_exists('messaggi_diretti', $campi['slack'] ?? [])) {
+            $riga['messaggi_diretti'] = (bool) $campi['slack']['messaggi_diretti'];
+        }
+
+        if (array_key_exists('canali_permessi', $campi['slack'] ?? [])) {
+            $riga['canali_permessi'] = array_values($campi['slack']['canali_permessi']);
+        }
+
+        $this->attivazioni[$workspace][$agente] = $riga;
+
+        return [200, ['data' => $this->voceAttivazione($workspace, $agente)]];
+    }
+
+    /**
+     * Sospende un assistente per conto dello staff, come lo staff del sistema (la sospensione che solo lo staff toglie): assistenti.attivazioni.modifica
+     * con `attivo` o `spento` è allora 409 `sospeso_dallo_staff`. Per provare quel ramo, che nessuna rotta del finto raggiunge.
+     *
+     * @param  array<string, mixed>  $workspace  un workspace di workspace()
+     */
+    public function sospendiAssistenteDalloStaff(array $workspace, string $agente): self
+    {
+        $id = $workspace['id'] ?? null;
+
+        if (! is_string($id) || ! isset($this->workspace[$id])) {
+            throw new InvalidArgumentException('Il workspace non è del finto: nasce con workspace().');
+        }
+
+        if (! in_array($agente, self::ASSISTENTI, true)) {
+            throw new InvalidArgumentException("L'assistente «{$agente}» non è del catalogo: ".implode(', ', self::ASSISTENTI).'.');
+        }
+
+        $riga = $this->attivazioni[$id][$agente] ?? ['stato' => 'spento', 'da' => null, 'messaggi_diretti' => false, 'canali_permessi' => []];
+        $this->attivazioni[$id][$agente] = ['stato' => 'sospeso', 'da' => 'staff'] + $riga;
+
+        return $this;
     }
 
     /**
