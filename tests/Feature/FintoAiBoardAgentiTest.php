@@ -209,3 +209,44 @@ it('l\'agente nasce con l\'accesso al progetto del suo team (#5823): tutto il pr
             ->and(alFinto('POST', "/v1/aiboard/agents/{$agente}/accesses", ['progetto_id' => $progetto['id'], 'ambiti' => ['lavori:leggere']], $gettoni['anna'])->json('codice'))->toBe('accesso_esistente');
     }
 });
+
+it('i team di un agente (#6044): nasce con quello principale; ne aggiunge uno (201, Location), lo stesso è 409, uno che non c\'è 422; il principale non si toglie (409), un altro sì', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+    $altro = alFinto('POST', '/v1/aiboard/projects', progettoDiAiBoardNelFinto(['nome' => 'Altro', 'team' => ['nome' => 'Altra', 'fasi' => []]]), $gettoni['anna'])->json('data');
+    $percorso = "/v1/aiboard/agents/{$direttore['id']}/teams";
+    $principale = $progetto['team']['id'];
+
+    $partenza = alFinto('GET', $percorso, null, $gettoni['anna'])->json();
+    $aggiunge = alFinto('POST', $percorso, ['team_id' => $altro['team']['id']], $gettoni['anna']);
+    $doppio = alFinto('POST', $percorso, ['team_id' => $altro['team']['id']], $gettoni['anna']);
+    $assente = alFinto('POST', $percorso, ['team_id' => Str::lower(Str::ulid())], $gettoni['anna']);
+    $elenco = alFinto('GET', $percorso, null, $gettoni['anna'])->json('data');
+    $togliePrincipale = alFinto('DELETE', "{$percorso}/{$principale}", null, $gettoni['anna']);
+
+    expect($partenza['data'])->toHaveCount(1)->and($partenza['data'][0]['team_id'])->toBe($principale)->and($partenza['data'][0]['principale'])->toBeTrue()
+        ->and($aggiunge->status())->toBe(201, $aggiunge->body())->and($aggiunge->header('Location'))->toBe("{$percorso}/{$altro['team']['id']}")
+        ->and($aggiunge->json('data.principale'))->toBeFalse()->and($aggiunge->json('data.agente_id'))->toBe($direttore['id'])
+        ->and($doppio->status())->toBe(409)->and($doppio->json('codice'))->toBe('team_dell_agente_esistente')
+        ->and($assente->status())->toBe(422)->and($assente->json('errors.0.pointer'))->toBe('#/team_id')
+        ->and(array_column($elenco, 'team_id'))->toBe([$principale, $altro['team']['id']])
+        ->and($togliePrincipale->status())->toBe(409)->and($togliePrincipale->json('codice'))->toBe('team_principale_dell_agente')
+        ->and(alFinto('DELETE', "{$percorso}/{$altro['team']['id']}", null, $gettoni['anna'])->status())->toBe(204)
+        ->and(alFinto('DELETE', "{$percorso}/{$altro['team']['id']}", null, $gettoni['anna'])->status())->toBe(404)
+        ->and(array_column(alFinto('GET', $percorso, null, $gettoni['anna'])->json('data'), 'team_id'))->toBe([$principale]);
+});
+
+it('i team di un agente: la lista è a cursore, il membro è 403, e un agente eliminato non ha più team', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+    $altro = alFinto('POST', '/v1/aiboard/projects', progettoDiAiBoardNelFinto(['nome' => 'Altro', 'team' => ['nome' => 'Altra', 'fasi' => []]]), $gettoni['anna'])->json('data');
+    $percorso = "/v1/aiboard/agents/{$direttore['id']}/teams";
+    alFinto('POST', $percorso, ['team_id' => $altro['team']['id']], $gettoni['anna']);
+
+    $prima = alFinto('GET', "{$percorso}?limite=1", null, $gettoni['anna'])->json();
+    $seconda = alFinto('GET', "{$percorso}?limite=1&cursore=".urlencode($prima['successivo']), null, $gettoni['anna'])->json();
+
+    expect(array_column($prima['data'], 'team_id'))->toBe([$progetto['team']['id']])->and($prima['successivo'])->toBeString()
+        ->and(array_column($seconda['data'], 'team_id'))->toBe([$altro['team']['id']])->and($seconda['successivo'])->toBeNull()
+        ->and(alFinto('GET', $percorso, null, $gettoni['carla'])->status())->toBe(403)
+        ->and(alFinto('DELETE', "/v1/aiboard/agents/{$direttore['id']}", null, $gettoni['anna'])->status())->toBe(204)
+        ->and(alFinto('GET', $percorso, null, $gettoni['anna'])->status())->toBe(404);
+});

@@ -441,6 +441,7 @@ return [
             'fasi_per_team' => 'This team already has the maximum of :tetto phases. Archive a phase and try again.',
             'agenti_per_team' => 'This team already has the maximum of :tetto agents. Archive an agent and try again.',
             'accessi_per_agente' => 'This agent already has the maximum of :tetto accesses. Remove one and try again.',
+            'team_per_agente' => 'This agent is already in :tetto teams, the maximum. Remove it from a team and try again.',
             'proposte_da_approvare' => 'This agent already has the maximum of :tetto proposals waiting for approval. Wait until the person decides on some and try again.',
             'proposte_in_attesa_per_regola' => 'This article already has the maximum of :tetto proposals waiting. Wait until the person decides on some and try again.',
         ],
@@ -1199,6 +1200,14 @@ return [
     'accesso_esistente' => [
         'title' => 'Access already granted',
         'detail' => 'This agent already has an access to this project (or this board): change the existing one with `aiboard.agents.accesses.modifica`. The method wrote nothing.',
+    ],
+    'team_dell_agente_esistente' => [
+        'title' => "Team already the agent's",
+        'detail' => 'The agent is already in this team: there is nothing to add. The method wrote nothing.',
+    ],
+    'team_principale_dell_agente' => [
+        'title' => "The agent's main team",
+        'detail' => "This is the agent's main team: it can't be removed, because the agent can't be left without a team. The main team is the one the agent was created with and it does not change; only a team added later can be removed. The method wrote nothing.",
     ],
     'team_incompleto' => [
         'title' => 'Team not ready',
