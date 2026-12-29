@@ -442,6 +442,7 @@ return [
             'agenti_per_team' => 'Questo team ha già il massimo di :tetto agenti. Archivia un agente e ripeti.',
             'accessi_per_agente' => 'Questo agente ha già il massimo di :tetto accessi. Togline uno e ripeti.',
             'proposte_da_approvare' => 'Questo agente ha già il massimo di :tetto proposte da approvare. Aspetta che la persona ne decida qualcuna e ripeti.',
+            'proposte_in_attesa_per_regola' => 'Questo articolo ha già il massimo di :tetto proposte in attesa. Aspetta che la persona ne decida qualcuna e ripeti.',
         ],
     ],
     'esportazione_in_corso' => [
