@@ -136,12 +136,9 @@ it('serve almeno un campo: corpo vuoto o {} è 422 dati_non_validi sul corpo int
     $anna = $gettone('anna@example.com');
 
     $vuoto = alFinto('PATCH', '/v1/assistenti/attivazioni/zed', [], $anna);
-    $senzaCampi = alFinto('PATCH', '/v1/assistenti/attivazioni/zed', ['slack' => []], $anna);
 
     expect([$vuoto->status(), $vuoto->json('codice'), $vuoto->json('errors.0.pointer')])->toBe([422, 'dati_non_validi', '#']);
-    // `slack: {}` non porta un campo: il vero lo lascia com'è, senza scrivere e senza errori (nessuna colonna cambia).
-    expect($senzaCampi->status())->toBe(200)
-        ->and(attivazioneDi($anna, 'zed')['stato'])->toBe('spento');
+    // `slack: {}` non è provato qui: il contratto dice `minProperties: 1` (422), il codice del backoffice lo lascia passare (200). Finché non si allineano, il finto non fissa nessuno dei due.
 });
 
 it('rifiuta senza salvare niente: stato fuori elenco, campo estraneo, canale che non è C… o G…, ripetuto, più di 50', function () {
