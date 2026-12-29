@@ -177,7 +177,7 @@ trait Flow
     }
 
     /**
-     * flow.business.versioni.elenca (BusinessVersioniController::elenca): le versioni del workspace, dalla più recente, a cursore. Il proprietario e gli amministratori vedono ogni stato, ogni altro membro
+     * flow.business.versions.elenca (BusinessVersioniController::elenca): le versioni del workspace, dalla più recente, a cursore. Il proprietario e gli amministratori vedono ogni stato, ogni altro membro
      * le sole `pubblicata` (chi chiede `bozza` o `verificata` ha la lista vuota, mai un errore). Filtri `tipo`, `stato`, `periodo_da` e `periodo_a` (il periodo sta per intero nell'intervallo); ogni altro
      * parametro è 422 `campo_estraneo`; il cursore è legato ai filtri.
      *
@@ -193,7 +193,7 @@ trait Flow
 
         return $this->pagina(
             $richiesta,
-            'flow.business.versioni.elenca:'.implode(':', array_map(fn (string $nome) => $filtro($nome) ?? '', ['tipo', 'stato', 'periodo_da', 'periodo_a'])),
+            'flow.business.versions.elenca:'.implode(':', array_map(fn (string $nome) => $filtro($nome) ?? '', ['tipo', 'stato', 'periodo_da', 'periodo_a'])),
             'id',
             fn () => array_map(
                 fn (array $versione) => $this->voceVersioneBusinessFlow($versione),
