@@ -167,7 +167,7 @@ trait Flow
             : 1 + array_reduce($this->flow['business'], fn (int $massimo, array $versione) => $versione['workspace'] === $workspace && $versione['tipo'] === $campi['tipo'] ? max($massimo, (int) $versione['numero']) : $massimo, 0);
         $this->flow['business'][$id] = [
             'id' => $id, 'workspace' => $workspace, 'tipo' => $campi['tipo'], 'stato' => $stato, 'numero' => $numero, 'periodo_da' => $campi['periodo_da'], 'periodo_a' => $campi['periodo_a'],
-            'osservata_il' => isset($campi['osservata_il']) ? CarbonImmutable::parse(is_string($campi['osservata_il']) ? $campi['osservata_il'] : $adesso->toIso8601String())->startOfMillisecond() : $adesso, 'fonte' => $campi['fonte'] ?? 'Mero', 'nota' => $campi['nota'] ?? null, 'totali_di_controllo' => $campi['totali_di_controllo'] ?? null,
+            'osservata_il' => isset($campi['osservata_il']) ? CarbonImmutable::parse(is_string($campi['osservata_il']) ? $campi['osservata_il'] : $adesso->toIso8601String())->startOfMillisecond() : $adesso, 'fonte' => $campi['fonte'] ?? 'Mero', 'nota' => $campi['nota'] ?? null, 'dati_fino_al' => $campi['dati_fino_al'] ?? null, 'totali_di_controllo' => $campi['totali_di_controllo'] ?? null,
             'caricata_da' => $campi['caricata_da'] ?? null, 'caricata_il' => isset($campi['caricata_il']) && is_string($campi['caricata_il']) ? CarbonImmutable::parse($campi['caricata_il'])->startOfMillisecond() : $adesso, 'verificata_da' => $campi['verificata_da'] ?? null, 'pubblicata_da' => $campi['pubblicata_da'] ?? null,
             'verificata_il' => in_array($stato, ['verificata', 'pubblicata'], true) ? $adesso : null, 'pubblicata_il' => $stato === 'pubblicata' ? $adesso : null,
             'creata_il' => $adesso, 'aggiornata_il' => $adesso,
@@ -225,7 +225,7 @@ trait Flow
     {
         return [
             'id' => $versione['id'], 'tipo' => $versione['tipo'], 'stato' => $versione['stato'], 'numero' => $versione['numero'], 'periodo_da' => $versione['periodo_da'], 'periodo_a' => $versione['periodo_a'],
-            'osservata_il' => self::iso($versione['osservata_il']), 'fonte' => $versione['fonte'], 'nota' => $versione['nota'],
+            'osservata_il' => self::iso($versione['osservata_il']), 'fonte' => $versione['fonte'], 'nota' => $versione['nota'], 'dati_fino_al' => $versione['dati_fino_al'],
             'totali_di_controllo' => $versione['totali_di_controllo'] === null ? null : (object) $versione['totali_di_controllo'],
             'caricata_da' => $versione['caricata_da'], 'caricata_il' => self::iso($versione['caricata_il']),
             'verificata_da' => $versione['verificata_da'], 'verificata_il' => $versione['verificata_il'] === null ? null : self::iso($versione['verificata_il']),
