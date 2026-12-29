@@ -106,6 +106,8 @@ final class Problema extends RuntimeException
         'proposta_non_annullabile' => 409,
         'agente_con_sottoagenti' => 409,
         'accesso_esistente' => 409,
+        'team_dell_agente_esistente' => 409,
+        'team_principale_dell_agente' => 409,
         'team_incompleto' => 409,
         'epic_con_figli_aperti' => 409,
         'incarico_esistente' => 409,

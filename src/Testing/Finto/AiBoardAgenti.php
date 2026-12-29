@@ -30,6 +30,18 @@ trait AiBoardAgenti
     /** @var array<string, array<string, mixed>> id => agente */
     private array $aiboardAgenti = [];
 
+    /**
+     * I team dell'agente (#6044): `agente|team` => appartenenza, in ordine di nascita (il principale per primo).
+     *
+     * @var array<string, array{agente: string, team_id: string, n: int, creato_il: \Carbon\CarbonImmutable}>
+     */
+    private array $aiboardAgentiTeam = [];
+
+    private int $aiboardTeamN = 0;
+
+    /** Il tetto dei team di un agente, il principale compreso (AgentiTeamController::MASSIMI_PER_AGENTE). */
+    private const AIBOARD_TEAM_PER_AGENTE = 10;
+
     /** @var array<string, array<string, mixed>> id => chiave */
     private array $aiboardChiavi = [];
 
@@ -84,6 +96,8 @@ trait AiBoardAgenti
                 'id' => $id, 'workspace' => $chi['workspace'], 'team_id' => $team, 'nome' => $campi['nome'], 'ruolo' => $campi['ruolo'],
                 'risponde_a' => $risponde, 'creato_il' => $ora, 'aggiornato_il' => $ora,
             ];
+
+            $this->daiTeamAllAgenteAiBoard($id, $team, $ora);
 
             // #5823: l'agente nasce con l'accesso al progetto del suo team (tutto il progetto, senza board, tre ambiti), come nel backoffice.
             foreach ($this->aiboardProgetti as $progettoId => $progetto) {
@@ -175,6 +189,7 @@ trait AiBoardAgenti
         }
 
         unset($this->aiboardAgenti[$trovato['id']]);
+        $this->aiboardAgentiTeam = array_filter($this->aiboardAgentiTeam, fn (array $riga) => $riga['agente'] !== $trovato['id']);
         $this->aiboardChiavi = array_filter($this->aiboardChiavi, fn (array $chiave) => $chiave['agente'] !== $trovato['id']);
         $this->aiboardAccessi = array_filter($this->aiboardAccessi, fn (array $accesso) => $accesso['agente'] !== $trovato['id']);
 
@@ -375,6 +390,106 @@ trait AiBoardAgenti
         unset($this->aiboardAccessi[$trovato['id']]);
 
         return [204, null];
+    }
+
+    /**
+     * aiboard.agents.teams.elenca (#6044): i team dell'agente, il principale per primo, dal più vecchio, a cursore.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaTeamAgenteAiBoard(Request $richiesta, string $agente): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+        $voci = array_values(array_filter($this->aiboardAgentiTeam, fn (array $riga) => $riga['agente'] === $trovato['id']));
+
+        $posto = fn (string $team): string => sprintf('%08d', $this->aiboardAgentiTeam["{$trovato['id']}|{$team}"]['n'] ?? 0);
+
+        // Il cursore tiene il `team_id` dell'ultima voce; l'ordine è quello di nascita delle righe, il principale per primo.
+        return $this->pagina(
+            $richiesta,
+            'aiboard.agents.teams.elenca',
+            'team_id',
+            array_map(fn (array $riga) => $this->voceTeamAgenteAiBoard($riga, $trovato), $voci),
+            fn (array $voce) => [$posto($voce['team_id'])],
+            fn (string $team) => isset($this->aiboardAgentiTeam["{$trovato['id']}|{$team}"]) ? [$posto($team)] : null,
+        );
+    }
+
+    /**
+     * aiboard.agents.teams.crea (#6044): aggiunge un team all'agente. Il team è uno del workspace (422 su `#/team_id` se no); uno già suo è 409 `team_dell_agente_esistente`;
+     * oltre dieci, il principale compreso, è 409 `limite_raggiunto` (`team_per_agente`).
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaTeamAgenteAiBoard(Request $richiesta, string $agente, array $corpo): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+
+        return $this->conIdempotenza($richiesta, 'aiboard.agents.teams.crea', $chi, ['agente' => $trovato['id'], 'corpo' => $corpo], function () use ($chi, $trovato, $corpo) {
+            $campi = $this->testi->validaCorpo($corpo, ['team_id' => ['bail', 'required', 'string', $this->regolaDelTeamAiBoard($chi['workspace'])]]);
+            $team = strtolower($campi['team_id']);
+
+            if (isset($this->aiboardAgentiTeam["{$trovato['id']}|{$team}"])) {
+                throw new Problema('team_dell_agente_esistente');
+            }
+
+            if (count(array_filter($this->aiboardAgentiTeam, fn (array $riga) => $riga['agente'] === $trovato['id'])) >= self::AIBOARD_TEAM_PER_AGENTE) {
+                throw new Problema('limite_raggiunto', estensioni: ['limite' => self::AIBOARD_TEAM_PER_AGENTE], limite: 'team_per_agente');
+            }
+
+            $riga = $this->daiTeamAllAgenteAiBoard($trovato['id'], $team, now()->toImmutable()->startOfMillisecond());
+
+            return [201, ['data' => $this->voceTeamAgenteAiBoard($riga, $trovato)], ['Location' => "/v1/aiboard/agents/{$trovato['id']}/teams/{$team}"]];
+        });
+    }
+
+    /**
+     * aiboard.agents.teams.elimina (#6044): 204. Toglie un team all'agente archiviando la riga: un team che non è suo è 404, il principale 409 `team_principale_dell_agente`.
+     *
+     * @return array{int, null}
+     */
+    private function eliminaTeamAgenteAiBoard(Request $richiesta, string $agente, string $team): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
+        $id = strtolower($team);
+
+        if (! isset($this->aiboardAgentiTeam["{$trovato['id']}|{$id}"])) {
+            throw new Problema('non_trovato');
+        }
+
+        if ($id === $trovato['team_id']) {
+            throw new Problema('team_principale_dell_agente');
+        }
+
+        unset($this->aiboardAgentiTeam["{$trovato['id']}|{$id}"]);
+
+        return [204, null];
+    }
+
+    /**
+     * Una riga di appartenenza nuova, in coda.
+     *
+     * @return array{agente: string, team_id: string, n: int, creato_il: \Carbon\CarbonImmutable}
+     */
+    private function daiTeamAllAgenteAiBoard(string $agente, string $team, \Carbon\CarbonImmutable $ora): array
+    {
+        return $this->aiboardAgentiTeam["{$agente}|{$team}"] = ['agente' => $agente, 'team_id' => $team, 'n' => ++$this->aiboardTeamN, 'creato_il' => $ora];
+    }
+
+    /**
+     * Un'appartenenza come la dà l'API: l'agente, il team, se è il principale, quando.
+     *
+     * @param  array{agente: string, team_id: string, n: int, creato_il: \Carbon\CarbonImmutable}  $riga
+     * @param  array<string, mixed>  $agente
+     * @return array<string, mixed>
+     */
+    private function voceTeamAgenteAiBoard(array $riga, array $agente): array
+    {
+        return ['agente_id' => $riga['agente'], 'team_id' => $riga['team_id'], 'principale' => $riga['team_id'] === $agente['team_id'], 'creato_il' => self::iso($riga['creato_il'])];
     }
 
     /**

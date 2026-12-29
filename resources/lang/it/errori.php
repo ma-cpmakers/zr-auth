@@ -441,6 +441,7 @@ return [
             'fasi_per_team' => 'Questo team ha già il massimo di :tetto fasi. Archivia una fase e ripeti.',
             'agenti_per_team' => 'Questo team ha già il massimo di :tetto agenti. Archivia un agente e ripeti.',
             'accessi_per_agente' => 'Questo agente ha già il massimo di :tetto accessi. Togline uno e ripeti.',
+            'team_per_agente' => 'Questo agente è già in :tetto team, il massimo. Toglilo da un team e ripeti.',
             'proposte_da_approvare' => 'Questo agente ha già il massimo di :tetto proposte da approvare. Aspetta che la persona ne decida qualcuna e ripeti.',
             'proposte_in_attesa_per_regola' => 'Questo articolo ha già il massimo di :tetto proposte in attesa. Aspetta che la persona ne decida qualcuna e ripeti.',
         ],
@@ -1199,6 +1200,14 @@ return [
     'accesso_esistente' => [
         'title' => 'Accesso già dato',
         'detail' => 'Questo agente ha già un accesso a questo progetto (o a questa board): si modifica quello esistente con `aiboard.agents.accesses.modifica`. Il metodo non ha scritto niente.',
+    ],
+    'team_dell_agente_esistente' => [
+        'title' => "Team già dell'agente",
+        'detail' => "L'agente è già in questo team: non serve aggiungerlo. Il metodo non ha scritto niente.",
+    ],
+    'team_principale_dell_agente' => [
+        'title' => "Team principale dell'agente",
+        'detail' => "Questo è il team principale dell'agente: non si toglie, perché l'agente non resta senza team. Il team principale è quello con cui l'agente è nato e non cambia; si toglie solo un team aggiunto dopo. Il metodo non ha scritto niente.",
     ],
     'team_incompleto' => [
         'title' => 'Team non pronto',
