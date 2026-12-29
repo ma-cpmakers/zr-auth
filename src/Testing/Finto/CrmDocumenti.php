@@ -612,13 +612,13 @@ trait CrmDocumenti
 
     /**
      * crm.documenti.link.elimina (DocumentiLinkController::elimina): revoca un link e risponde 204; da lì il suo token è 404. Uno già revocato o di un
-     * altro workspace è 404.
+     * altro workspace è 404. Lo spegne solo il proprietario o l'amministratore (#5884): un membro è 403 `permesso_negato` per qualunque id.
      *
      * @return array{int, null}
      */
     private function eliminaLinkDocumentoCrm(Request $richiesta, string $id): array
     {
-        $chi = $this->conCrm($richiesta);
+        $chi = $this->conCrm($richiesta, ['proprietario', 'amministratore']);
         $link = $this->rigaCrm('link_documenti', $chi['workspace'], $id);
         $this->crm['link_documenti'][$link['id']]['eliminata'] = true;
 
