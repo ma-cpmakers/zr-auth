@@ -113,6 +113,7 @@ trait AiBoard
                 'team.nome' => ['bail', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
                 'team.fasi' => ['bail', 'sometimes', 'array', 'max:'.self::AIBOARD_FASI],
                 'team.fasi.*.nome' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
+                'team.fasi.*.richiede_si' => ['bail', 'boolean:strict'],
             ]);
 
             $id = strtolower(self::id());
@@ -126,7 +127,7 @@ trait AiBoard
                     'board_id' => strtolower(self::id()),
                     'archiviazione' => null,
                     'fasi' => array_map(
-                        fn (array $fase, int $i) => ['id' => strtolower(self::id()), 'nome' => $fase['nome'], 'posizione' => $i + 1, 'archiviazione' => null],
+                        fn (array $fase, int $i) => ['id' => strtolower(self::id()), 'nome' => $fase['nome'], 'posizione' => $i + 1, 'archiviazione' => null, 'agente_id' => null, 'richiede_si' => $fase['richiede_si'] ?? false, 'persona_del_si' => null],
                         array_values($campi['team']['fasi'] ?? []),
                         array_keys(array_values($campi['team']['fasi'] ?? [])),
                     ),
@@ -212,11 +213,47 @@ trait AiBoard
 
     /**
      * @param  array<string, mixed>  $fase
-     * @return array{id: string, nome: string, posizione: int}
+     * @return array{id: string, nome: string, posizione: int, agente: array{id: string, nome: string}|null, richiede_si: bool, persona_del_si: string|null}
      */
     private function voceFaseAiBoard(array $fase): array
     {
-        return ['id' => $fase['id'], 'nome' => $fase['nome'], 'posizione' => $fase['posizione']];
+        $agente = isset($fase['agente_id']) ? ($this->aiboardAgenti[$fase['agente_id']] ?? null) : null;
+
+        return [
+            'id' => $fase['id'], 'nome' => $fase['nome'], 'posizione' => $fase['posizione'],
+            'agente' => $agente === null ? null : ['id' => $agente['id'], 'nome' => $agente['nome']],
+            'richiede_si' => $fase['richiede_si'] ?? false, 'persona_del_si' => $fase['persona_del_si'] ?? null,
+        ];
+    }
+
+    /** L'id di un agente del team (#5772): chi non c'è, è di un altro team o di un altro workspace è 422 `#/agente_id`, lo stesso per tutti. */
+    private function agenteDelTeamAiBoard(string $workspace, string $team, ?string $id): ?string
+    {
+        if ($id === null) {
+            return null;
+        }
+
+        $agente = $this->aiboardAgenti[strtolower($id)] ?? null;
+
+        if ($agente === null || $agente['workspace'] !== $workspace || $agente['team_id'] !== $team) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.exists', ['attribute' => 'agente_id']), 'regola' => 'non_trovato', 'pointer' => '#/agente_id']]);
+        }
+
+        return $agente['id'];
+    }
+
+    /** L'id utente di un membro del workspace (#5772): un altro è 422 `#/persona_del_si`, lo stesso per chi non c'è. */
+    private function personaDelSiAiBoard(string $workspace, ?string $id): ?string
+    {
+        if ($id === null) {
+            return null;
+        }
+
+        if (! isset($this->membri[$workspace][strtolower($id)])) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('validation.exists', ['attribute' => 'persona_del_si']), 'regola' => 'non_trovato', 'pointer' => '#/persona_del_si']]);
+        }
+
+        return strtolower($id);
     }
 
     /**
@@ -466,9 +503,14 @@ trait AiBoard
             $campi = $this->testi->validaCorpo($corpo, [
                 'nome' => ['bail', 'required', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
                 'posizione' => ['bail', 'sometimes', 'integer:strict', 'min:1'],
+                'agente_id' => ['bail', 'nullable', 'string', 'max:64'],
+                'richiede_si' => ['bail', 'boolean:strict'],
+                'persona_del_si' => ['bail', 'nullable', 'string', 'max:64'],
             ]);
             $id = $this->progettoDelTeamAiBoard($chi['workspace'], $team);
             $this->nonArchiviatoAiBoard($id);
+            $agente = $this->agenteDelTeamAiBoard($chi['workspace'], $this->aiboardProgetti[$id]['team']['id'], $campi['agente_id'] ?? null);
+            $persona = $this->personaDelSiAiBoard($chi['workspace'], $campi['persona_del_si'] ?? null);
             $attive = $this->fasiAttiveAiBoard($this->aiboardProgetti[$id]['team']);
 
             if (count($attive) >= self::AIBOARD_FASI_ATTIVE) {
@@ -477,7 +519,10 @@ trait AiBoard
 
             $posizione = $campi['posizione'] ?? count($attive) + 1;
             $this->posizioneOltreAiBoard($posizione, count($attive) + 1);
-            $fase = ['id' => strtolower(self::id()), 'nome' => $campi['nome'], 'posizione' => $posizione, 'archiviazione' => null];
+            $fase = [
+                'id' => strtolower(self::id()), 'nome' => $campi['nome'], 'posizione' => $posizione, 'archiviazione' => null,
+                'agente_id' => $agente, 'richiede_si' => $campi['richiede_si'] ?? false, 'persona_del_si' => $persona,
+            ];
             $ordine = array_column($attive, 'id');
             array_splice($ordine, $posizione - 1, 0, [$fase['id']]);
             $this->aiboardProgetti[$id]['team']['fasi'][] = $fase;
@@ -500,6 +545,9 @@ trait AiBoard
         $campi = $this->modificaAiBoard($corpo, [
             'nome' => ['bail', 'filled', 'string', 'max:'.self::AIBOARD_NOME, new NomeScritto],
             'posizione' => ['bail', 'filled', 'integer:strict', 'min:1'],
+            'agente_id' => ['bail', 'nullable', 'string', 'max:64'],
+            'richiede_si' => ['bail', 'filled', 'boolean:strict'],
+            'persona_del_si' => ['bail', 'nullable', 'string', 'max:64'],
         ]);
         [$id, $indice] = $this->progettoDellaFaseAiBoard($chi['workspace'], $fase);
         $this->nonArchiviatoAiBoard($id);
@@ -516,6 +564,18 @@ trait AiBoard
 
         if (isset($campi['nome'])) {
             $fasi[$indice]['nome'] = $campi['nome'];
+        }
+
+        if (array_key_exists('agente_id', $campi)) {
+            $fasi[$indice]['agente_id'] = $this->agenteDelTeamAiBoard($chi['workspace'], $this->aiboardProgetti[$id]['team']['id'], $campi['agente_id']);
+        }
+
+        if (array_key_exists('persona_del_si', $campi)) {
+            $fasi[$indice]['persona_del_si'] = $this->personaDelSiAiBoard($chi['workspace'], $campi['persona_del_si']);
+        }
+
+        if (isset($campi['richiede_si'])) {
+            $fasi[$indice]['richiede_si'] = $campi['richiede_si'];
         }
 
         return [200, ['data' => $this->voceFaseAiBoard($fasi[$indice])]];
