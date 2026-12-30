@@ -5823,7 +5823,8 @@ final class BackofficeFinto
             return self::OSPITE_APP;
         }
 
-        $codici = array_keys(self::CATALOGO);
+        // `business` (Amministrazione) non è concesso di default ai membri: lo hanno il proprietario e gli amministratori, o chi se lo vede dare.
+        $codici = array_values(array_diff(array_keys(self::CATALOGO), ['business']));
 
         if (in_array($ruolo, ['proprietario', 'amministratore'], true)) {
             $codici[] = 'business';
