@@ -866,6 +866,10 @@ return [
         'title' => 'Precondición fallida',
         'detail' => 'El recurso ya no es el que leíste: alguien más lo modificó después de tu lectura (o el `ETag` de `If-Match` no es el suyo). No se escribió nada. Vuelve a leerlo (su método `mostra` da el `ETag` actual), revisa qué cambió y, si aún quieres tu cambio, repite la solicitud con el nuevo `ETag`.',
     ],
+    'precondizione_richiesta' => [
+        'title' => 'Precondición requerida',
+        'detail' => 'Este cambio exige `If-Match`: la solicitud no lo trae, así que no se escribió nada. Lee el recurso (su método `elenca` o `mostra` da el `ETag`) y repite la solicitud con ese `ETag` en `If-Match`, o con `*` si quieres el cambio sea cual sea el estado.',
+    ],
     'collegamento_esistente' => [
         'title' => 'Vínculo ya existente',
         'detail' => 'La tarjeta ya espera a esa tarjeta: no repitas la solicitud. El vínculo lo encuentras en board.schede.collegamenti.elenca.',

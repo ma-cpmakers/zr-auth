@@ -295,25 +295,85 @@ trait AiBoardAgenti
     }
 
     /**
-     * aiboard.agents.accesses.elenca: gli accessi dell'agente, dal più recente.
+     * aiboard.agents.accesses.elenca: gli accessi dell'agente, dal più recente. L'`ETag` copre tutti gli accessi dell'agente (id e `aggiornato_il`), non la pagina
+     * chiesta: è il valore di `If-Match` di `modifica` (#5979). `If-None-Match` uguale è 304 senza corpo.
      *
-     * @return array{int, array<string, mixed>}
+     * @return array{int, ?array<string, mixed>, array<string, string>}
      */
     private function elencaAccessiAgenteAiBoard(Request $richiesta, string $agente): array
     {
         $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
         $trovato = $this->agenteAiBoard($chi['workspace'], $agente);
-        $voci = array_values(array_filter($this->aiboardAccessi, fn (array $accesso) => $accesso['agente'] === $trovato['id']));
+        $etag = $this->etagAccessiAiBoard($trovato['id']);
+        $chiesti = self::header($richiesta, 'If-None-Match');
 
-        return $this->pagina(
+        if ($chiesti !== null && self::trovaEtagCrm($chiesti, $etag, true)) {
+            return [304, null, ['ETag' => $etag]];
+        }
+
+        [$stato, $corpo] = $this->pagina(
             $richiesta,
             'aiboard.agents.accesses.elenca',
             'id',
-            array_map(fn (array $accesso) => $this->voceAccessoAiBoard($accesso), $voci),
+            $this->vociAccessiAiBoard($trovato['id']),
             fn (array $voce) => [$voce['id']],
             fn (string $id) => isset($this->aiboardAccessi[$id]) ? [$id] : null,
             true,
         );
+
+        return [$stato, $corpo, ['ETag' => $etag]];
+    }
+
+    /** @return list<array<string, mixed>> le voci degli accessi dell'agente, nell'ordine in cui sono nate */
+    private function vociAccessiAiBoard(string $agente): array
+    {
+        $voci = array_values(array_filter($this->aiboardAccessi, fn (array $accesso) => $accesso['agente'] === $agente));
+
+        return array_map(fn (array $accesso) => $this->voceAccessoAiBoard($accesso), $voci);
+    }
+
+    /** @return list<array<string, mixed>> le voci dal più recente (id decrescente), come `elenca` */
+    private function accessiDalPiuRecenteAiBoard(string $agente): array
+    {
+        $voci = $this->vociAccessiAiBoard($agente);
+        usort($voci, fn (array $a, array $b) => strcmp($b['id'], $a['id']));
+
+        return $voci;
+    }
+
+    /** L'`ETag` degli accessi di un agente: un'impronta di id e `aggiornato_il` di tutti, non degli ambiti (come nel backoffice). */
+    private function etagAccessiAiBoard(string $agente): string
+    {
+        $righe = array_map(fn (array $voce) => $voce['id'].'@'.$voce['aggiornato_il'], $this->vociAccessiAiBoard($agente));
+        sort($righe);
+
+        return '"'.hash('xxh128', 'accesso-v1|'.implode('|', $righe)).'"';
+    }
+
+    /**
+     * La precondizione di `modifica`: senza `If-Match` è 428 `precondizione_richiesta`; un valore malformato è 422 sull'header; uno stato superato è 412
+     * `precondizione_fallita` con `accessi` (la lista attuale, nella forma di `elenca`) e l'`ETag` nuovo. `*` vale sempre.
+     */
+    private function pretendiGliAccessiAiBoard(Request $richiesta, string $agente): void
+    {
+        $valore = self::header($richiesta, 'If-Match');
+
+        if ($valore === null) {
+            throw new Problema('precondizione_richiesta');
+        }
+
+        $valore = trim($valore);
+        $tag = '(?:W/)?"[\x21\x23-\x7E\x80-\xFF]*"';
+
+        if ($valore !== '*' && preg_match('~^'.$tag.'(?:\s*,\s*'.$tag.')*$~D', $valore) !== 1) {
+            throw new Problema('dati_non_validi', [['detail' => $this->testi->testo('regole.if_match'), 'regola' => Regola::FORMATO, 'header' => 'If-Match']]);
+        }
+
+        $etag = $this->etagAccessiAiBoard($agente);
+
+        if (! self::trovaEtagCrm($valore, $etag, false)) {
+            throw new Problema('precondizione_fallita', header: ['ETag' => $etag], estensioni: ['accessi' => $this->accessiDalPiuRecenteAiBoard($agente)]);
+        }
     }
 
     /**
@@ -356,15 +416,17 @@ trait AiBoardAgenti
     }
 
     /**
-     * aiboard.agents.accesses.modifica (Merge Patch): solo gli ambiti. Un corpo vuoto è 422 su `#`.
+     * aiboard.agents.accesses.modifica (Merge Patch): solo gli ambiti. Vuole `If-Match` (l'`ETag` di `elenca`, #5979), letto prima del corpo. Un corpo vuoto è 422 su `#`.
      *
      * @param  array<mixed>  $corpo
-     * @return array{int, array<string, mixed>}
+     * @return array{int, array<string, mixed>, array<string, string>}
      */
     private function modificaAccessoAgenteAiBoard(Request $richiesta, string $agente, string $accesso, array $corpo): array
     {
         $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
-        $trovato = $this->accessoAiBoard($this->agenteAiBoard($chi['workspace'], $agente)['id'], $accesso);
+        $dellAgente = $this->agenteAiBoard($chi['workspace'], $agente)['id'];
+        $trovato = $this->accessoAiBoard($dellAgente, $accesso);
+        $this->pretendiGliAccessiAiBoard($richiesta, $dellAgente);
         $campi = $this->testi->validaCorpo($corpo, $this->regoleDegliAmbitiAiBoard(false));
 
         if ($campi === []) {
@@ -374,7 +436,7 @@ trait AiBoardAgenti
         $this->aiboardAccessi[$trovato['id']]['ambiti'] = $this->ambitiInOrdineAiBoard($campi['ambiti']);
         $this->aiboardAccessi[$trovato['id']]['aggiornato_il'] = now()->toImmutable()->startOfMillisecond();
 
-        return [200, ['data' => $this->voceAccessoAiBoard($this->aiboardAccessi[$trovato['id']])]];
+        return [200, ['data' => $this->voceAccessoAiBoard($this->aiboardAccessi[$trovato['id']])], ['ETag' => $this->etagAccessiAiBoard($dellAgente)]];
     }
 
     /**

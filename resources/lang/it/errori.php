@@ -866,6 +866,10 @@ return [
         'title' => 'Precondizione fallita',
         'detail' => "La risorsa non è più quella che hai letto: qualcun altro l'ha modificata dopo la tua lettura (o l'`ETag` in `If-Match` non è il suo). Non è stato scritto niente. Rileggila (il suo metodo `mostra` dà l'`ETag` aggiornato), controlla cosa è cambiato e, se vuoi ancora la tua modifica, ripeti la richiesta con il nuovo `ETag`.",
     ],
+    'precondizione_richiesta' => [
+        'title' => 'Precondizione richiesta',
+        'detail' => "Questa modifica vuole `If-Match`: la richiesta non lo porta, quindi non è stato scritto niente. Leggi la risorsa (il suo metodo `elenca` o `mostra` dà l'`ETag`) e ripeti la richiesta con quell'`ETag` in `If-Match`, o con `*` se vuoi la modifica qualunque sia lo stato.",
+    ],
     'collegamento_esistente' => [
         'title' => 'Collegamento già presente',
         'detail' => 'La scheda aspetta già quella scheda: non ripetere la richiesta. Il collegamento lo trovi in board.schede.collegamenti.elenca.',

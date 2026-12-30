@@ -866,6 +866,10 @@ return [
         'title' => 'Precondition failed',
         'detail' => 'The resource is no longer the one you read: someone else changed it after you read it (or the `ETag` in `If-Match` is not its own). Nothing was written. Read it again (its `mostra` method gives the current `ETag`), check what changed and, if you still want your change, repeat the request with the new `ETag`.',
     ],
+    'precondizione_richiesta' => [
+        'title' => 'Precondition required',
+        'detail' => 'This change needs `If-Match`: the request does not carry it, so nothing was written. Read the resource (its `elenca` or `mostra` method gives the `ETag`) and repeat the request with that `ETag` in `If-Match`, or with `*` if you want the change whatever the state.',
+    ],
     'collegamento_esistente' => [
         'title' => 'Link already exists',
         'detail' => 'The card already waits for that card: do not repeat the request. You can find the link in board.schede.collegamenti.elenca.',

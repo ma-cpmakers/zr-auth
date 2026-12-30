@@ -27,6 +27,7 @@ final class Problema extends RuntimeException
         'accettazione_richiesta' => 403,
         'conferma_richiesta' => 403,
         'precondizione_fallita' => 412,
+        'precondizione_richiesta' => 428,
         'registrazione_non_aperta' => 403,
         'non_trovato' => 404,
         'link_non_valido' => 404,
