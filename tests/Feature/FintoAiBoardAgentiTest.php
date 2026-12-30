@@ -113,13 +113,45 @@ it('un accesso a un progetto con gli ambiti dalla lista chiusa, nell\'ordine del
         ->and(alFinto('GET', $percorso, null, $gettoni['anna'])->json('data'))->toHaveCount(1);
 
     $id = $crea->json('data.id');
-    $modifica = alFinto('PATCH', "{$percorso}/{$id}", ['ambiti' => ['memoria:scrivere']], $gettoni['anna']);
-    $vuoto = alFinto('PATCH', "{$percorso}/{$id}", ['x' => 1], $gettoni['anna']);
+    $etag = alFinto('GET', $percorso, null, $gettoni['anna'])->header('ETag');
+    $modifica = alFinto('PATCH', "{$percorso}/{$id}", ['ambiti' => ['memoria:scrivere']], $gettoni['anna'], null, ['If-Match' => $etag]);
+    $vuoto = alFinto('PATCH', "{$percorso}/{$id}", ['x' => 1], $gettoni['anna'], null, ['If-Match' => '*']);
 
     expect($modifica->status())->toBe(200)->and($modifica->json('data.ambiti'))->toBe(['memoria:scrivere'])
         ->and($vuoto->status())->toBe(422)
         ->and(alFinto('DELETE', "{$percorso}/{$id}", null, $gettoni['anna'])->status())->toBe(204)
         ->and(alFinto('DELETE', "{$percorso}/{$id}", null, $gettoni['anna'])->status())->toBe(404);
+});
+
+it('modifica un accesso solo con If-Match (#5979): 428 senza, 412 con la lista se lo stato è superato, * vale; elenca dà l\'ETag e il 304', function () {
+    [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
+    $percorso = "/v1/aiboard/agents/{$direttore['id']}/accesses";
+    $id = alFinto('GET', $percorso, null, $gettoni['anna'])->json('data.0.id');
+    $letto = alFinto('GET', $percorso, null, $gettoni['anna']);
+    $etag = $letto->header('ETag');
+
+    $senza = alFinto('PATCH', "{$percorso}/{$id}", ['ambiti' => ['lavori:leggere']], $gettoni['anna']);
+    $malformato = alFinto('PATCH', "{$percorso}/{$id}", ['ambiti' => ['lavori:leggere']], $gettoni['anna'], null, ['If-Match' => 'non-un-tag']);
+
+    expect($etag)->toStartWith('"')
+        ->and(alFinto('GET', $percorso, null, $gettoni['anna'], null, ['If-None-Match' => $etag])->status())->toBe(304)
+        ->and($senza->status())->toBe(428)->and($senza->json('codice'))->toBe('precondizione_richiesta')
+        ->and($malformato->status())->toBe(422);
+
+    $giusta = alFinto('PATCH', "{$percorso}/{$id}", ['ambiti' => ['lavori:leggere']], $gettoni['anna'], null, ['If-Match' => $etag]);
+    $dopo = alFinto('GET', $percorso, null, $gettoni['anna'])->header('ETag');
+    $vecchia = alFinto('PATCH', "{$percorso}/{$id}", ['ambiti' => ['materiali:leggere']], $gettoni['anna'], null, ['If-Match' => $etag]);
+    $conTutti = alFinto('PATCH', "{$percorso}/{$id}", ['ambiti' => ['materiali:leggere']], $gettoni['anna'], null, ['If-Match' => '*']);
+
+    expect($giusta->status())->toBe(200)->and($giusta->header('ETag'))->not->toBe($etag)
+        ->and($giusta->header('ETag'))->toBe($dopo)
+        ->and($vecchia->status())->toBe(412)->and($vecchia->json('codice'))->toBe('precondizione_fallita')
+        ->and($vecchia->json('accessi.0.id'))->toBe($id)->and($vecchia->json('accessi.0.ambiti'))->toBe(['lavori:leggere'])
+        ->and($vecchia->header('ETag'))->toBe($giusta->header('ETag'))
+        ->and($conTutti->status())->toBe(200)->and($conTutti->json('data.ambiti'))->toBe(['materiali:leggere']);
+
+    // Un accesso di un altro agente è 404 prima di ogni confronto.
+    expect(alFinto('PATCH', "{$percorso}/01j00000000000000000000000", ['ambiti' => ['lavori:leggere']], $gettoni['anna'])->status())->toBe(404);
 });
 
 it('tutti i metodi sono del proprietario e dell\'amministratore: il membro è 403 permesso_negato', function () {
