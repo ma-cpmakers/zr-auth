@@ -23,6 +23,7 @@ final class Problema extends RuntimeException
         'secondo_fattore_non_valido' => 401,
         'invito_non_valido' => 401,
         'app_non_attiva' => 403,
+        'modulo_non_concesso' => 403,
         'email_non_verificata' => 403,
         'accettazione_richiesta' => 403,
         'conferma_richiesta' => 403,
