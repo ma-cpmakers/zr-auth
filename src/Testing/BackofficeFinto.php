@@ -5807,7 +5807,31 @@ final class BackofficeFinto
             'ruolo' => $workspace === null ? null : $this->membri[$workspace][$chi['persona']],
             'notifiche_non_lette' => count(array_filter($this->notifiche, fn (array $notifica) => $this->notificaDelGettone($notifica, $chi) && $notifica['letta_il'] === null)),
             'primi_passi_nascosti' => $workspace === null ? null : ($this->primiPassiNascosti[$workspace][$chi['persona']] ?? false),
+            'moduli' => $workspace === null ? null : $this->moduliDellaPersona($this->membri[$workspace][$chi['persona']]),
         ];
+    }
+
+    /**
+     * I codici dei moduli che la persona ha nel workspace (IoController::moduliDellaPersona, in ordine): le app del catalogo e `business` al proprietario e
+     * agli amministratori; a un membro le app, senza `business` (concesso di default solo a loro: il finto non ha le concessioni); a un ospite le app di OSPITE_APP.
+     *
+     * @return list<string>
+     */
+    private function moduliDellaPersona(string $ruolo): array
+    {
+        if ($ruolo === 'ospite') {
+            return self::OSPITE_APP;
+        }
+
+        $codici = array_keys(self::CATALOGO);
+
+        if (in_array($ruolo, ['proprietario', 'amministratore'], true)) {
+            $codici[] = 'business';
+        }
+
+        sort($codici);
+
+        return $codici;
     }
 
     /**

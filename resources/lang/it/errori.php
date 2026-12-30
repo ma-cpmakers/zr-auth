@@ -44,6 +44,10 @@ return [
         'title' => 'App non attiva',
         'detail' => "Questo metodo è di un'app che non è attiva nel workspace del gettone: se è disponibile, la attiva un proprietario o un amministratore.",
     ],
+    'modulo_non_concesso' => [
+        'title' => 'Modulo non concesso',
+        'detail' => 'Questo metodo è di un modulo che non ti è stato concesso in questo workspace: lo concede un proprietario o un amministratore.',
+    ],
     'percorso_inesistente' => [
         'title' => 'Percorso inesistente',
         'detail' => 'Il percorso non è quello di nessun metodo di /v1.',

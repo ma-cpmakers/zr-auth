@@ -186,6 +186,13 @@ trait Flow
     private function elencaVersioniBusinessFlow(Request $richiesta): array
     {
         $chi = $this->conFlow($richiesta);
+
+        // Il modulo `business` (Amministrazione) è concesso di default al proprietario e agli amministratori, a un membro solo se glielo concedono
+        // (workspace.members.modules.*, che il finto non ha): `modulo:business` del backoffice, dopo `app:flow`.
+        if (! in_array($this->membri[$chi['workspace']][$chi['persona']] ?? null, ['proprietario', 'amministratore'], true)) {
+            throw new Problema('modulo_non_concesso');
+        }
+
         $grezzi = self::query($richiesta);
         $filtro = fn (string $nome): ?string => isset($grezzi[$nome]) && is_string($grezzi[$nome]) && $grezzi[$nome] !== '' ? $grezzi[$nome] : null;
         $scrive = in_array($this->membri[$chi['workspace']][$chi['persona']] ?? null, ['proprietario', 'amministratore'], true);
