@@ -7091,9 +7091,10 @@ final class BackofficeFinto
 
             $this->entra($id, $persona, 'proprietario');
             $this->nascitaDelWorkspace($id, $persona);
-            // Le app pm (#1577), flow (#3550), project (#4542), aiboard (#5550), crm e bookings (#5651) nascono attive, come nel backoffice
-            // quando il catalogo le dà disponibili (IoWorkspaceController::APP_CHE_NASCONO_ATTIVE): un workspace appena nato non ha anteprime.
-            foreach (['pm', 'flow', 'project', 'aiboard', 'crm', 'bookings'] as $app) {
+            // Le app pm (#1577), flow (#3550), project (#4542), aiboard (#5550), crm e bookings (#5651) e business (Amministrazione, zr-pm-ac 30/12)
+            // nascono attive, come nel backoffice quando il catalogo le dà disponibili (IoWorkspaceController::APP_CHE_NASCONO_ATTIVE):
+            // un workspace appena nato non ha anteprime.
+            foreach (['pm', 'flow', 'project', 'aiboard', 'crm', 'bookings', 'business'] as $app) {
                 if (self::CATALOGO[$app] === 'disponibile') {
                     $this->attive[$id][$app] = true;
                 }
