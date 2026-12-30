@@ -166,3 +166,25 @@ it('con l\'app AI Board spenta ogni metodo è 403 app_non_attiva', function () {
 
     expect($elenca->status())->toBe(403)->and($elenca->json('codice'))->toBe('app_non_attiva');
 });
+
+it('una proposta di lavoro porta fatto_quando (facoltativo, fino a 500 caratteri); troppo lungo o in un progetto è 422 sul suo pointer', function () {
+    [$finto, $gettoni, , $direttore, $studio] = agenteDiAiBoardNelFinto();
+    $errore = function (array $contenuto, string $tipo = 'work') use ($finto, $direttore, $studio): array {
+        try {
+            $finto->proponiAiBoard($studio, $direttore['id'], $tipo, $contenuto);
+        } catch (Throwable $eccezione) {
+            return array_column($eccezione->errori, 'pointer');
+        }
+
+        return [];
+    };
+
+    $con = $finto->proponiAiBoard($studio, $direttore['id'], 'work', ['titolo' => 'Tre post', 'fase' => 'Da fare', 'fatto_quando' => 'I tre post sono pubblicati']);
+    $nullo = $finto->proponiAiBoard($studio, $direttore['id'], 'work', ['titolo' => 'Due post', 'fase' => 'Da fare', 'fatto_quando' => null]);
+
+    expect($con['contenuto']['fatto_quando'])->toBe('I tre post sono pubblicati')
+        ->and(alFinto('GET', "/v1/aiboard/proposals/{$con['id']}", null, $gettoni['carla'])->json('data.contenuto.fatto_quando'))->toBe('I tre post sono pubblicati')
+        ->and($nullo['contenuto']['fatto_quando'])->toBeNull()
+        ->and($errore(['titolo' => 'Tre post', 'fase' => 'Da fare', 'fatto_quando' => str_repeat('a', 501)]))->toBe(['#/contenuto/fatto_quando'])
+        ->and($errore(progettoProposto(['fatto_quando' => 'x']), 'project'))->toBe(['#/contenuto/fatto_quando']);
+});
