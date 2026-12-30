@@ -646,6 +646,8 @@ trait Flow
                 'righe.*.importo' => ['required', 'integer:strict', 'between:'.-self::FLOW_IMPORTO.','.self::FLOW_IMPORTO],
                 'righe.*.descrizione' => ['required', 'string', 'max:'.self::FLOW_DESCRIZIONE],
                 'righe.*.saldo' => ['nullable', 'integer:strict', 'between:'.-self::FLOW_IMPORTO.','.self::FLOW_IMPORTO],
+                'righe.*.id' => ['bail', 'string', 'min:5', 'max:200', 'regex:/^fic:.+$/s'],
+                'righe.*.categoria_id' => ['bail', 'string', Rule::in(FlowCategorie::id())],
             ]);
             $prova = (bool) ($campi['prova'] ?? false);
             $lette = $this->analizzaLeRigheFlow($conto, $campi['righe']);
@@ -668,8 +670,8 @@ trait Flow
                 $movimento = self::id();
                 $this->flow['movimenti'][$movimento] = [
                     'id' => $movimento, 'workspace' => $conto['workspace'], 'conto' => $conto['id'], 'importazione' => $id, 'data' => $riga['data'], 'importo' => $riga['importo'], 'descrizione' => $riga['descrizione'],
-                    'impronta' => $riga['impronta'], 'categoria_id' => $riga['categoria_id'], 'categoria_fonte' => $riga['categoria_fonte'], 'regola_id' => $riga['regola_id'], 'nota' => null, 'escluso' => false, 'escluso_motivo' => null,
-                    'escluso_origine' => null, 'riconoscimento_rifiutato' => false, 'origine' => 'importazione', 'archiviato' => false,
+                    'impronta' => $riga['impronta'], 'id_esterno' => $riga['id_esterno'], 'categoria_id' => $riga['categoria_id'], 'categoria_fonte' => $riga['categoria_fonte'], 'regola_id' => $riga['regola_id'], 'nota' => null, 'escluso' => false, 'escluso_motivo' => null,
+                    'escluso_origine' => null, 'riconoscimento_rifiutato' => false, 'origine' => 'importazione', 'archiviato' => false, 'aggiornato_il' => $ora,
                 ];
             }
 
@@ -741,13 +743,23 @@ trait Flow
         $lette = [];
         $regole = $this->regoleDelContoFlow($conto);
         $esistenti = array_column(array_filter($this->flow['movimenti'], fn (array $movimento) => $movimento['conto'] === $conto['id'] && ! $movimento['archiviato']), 'id', 'impronta');
+        // Un movimento tolto a mano (archiviato, e non da un caricamento annullato) non torna con un caricamento (#6064, FIC.8).
+        $tolti = array_column(array_filter($this->flow['movimenti'], fn (array $movimento) => $movimento['conto'] === $conto['id'] && $movimento['archiviato']
+            && ($movimento['importazione'] === null || ! ($this->flow['importazioni'][$movimento['importazione']]['annullata_il'] ?? null))), 'id', 'impronta');
+        $viste = [];
 
         foreach ($righe as $riga) {
             $uguale = $riga['data'].'|'.$riga['importo'].'|'.trim((string) preg_replace('/\s+/u', ' ', mb_strtolower($riga['descrizione'])));
             $posti[$uguale] = ($posti[$uguale] ?? -1) + 1;
-            $impronta = hash('sha256', $uguale.'|'.$posti[$uguale]);
-            [$categoria, $fonte, $regola] = $this->categoriaDiUnaRigaFlow($regole, $riga['descrizione']);
-            $lette[] = ['data' => $riga['data'], 'importo' => $riga['importo'], 'descrizione' => $riga['descrizione'], 'impronta' => $impronta, 'doppione' => isset($esistenti[$impronta]), 'categoria_id' => $categoria, 'categoria_fonte' => $fonte, 'regola_id' => $regola];
+            $impronta = isset($riga['id']) ? hash('sha256', 'esterno|'.$riga['id']) : hash('sha256', $uguale.'|'.$posti[$uguale]);
+            // La categoria che la fonte porta vale solo con l'`id` (#6064): senza, è scartata e decide la regola.
+            [$categoria, $fonte, $regola] = isset($riga['id'], $riga['categoria_id']) ? [$riga['categoria_id'], 'utente', null] : $this->categoriaDiUnaRigaFlow($regole, $riga['descrizione']);
+            $doppione = isset($esistenti[$impronta]) || isset($tolti[$impronta]) || isset($viste[$impronta]);
+            $viste[$impronta] = true;
+            $lette[] = [
+                'data' => $riga['data'], 'importo' => $riga['importo'], 'descrizione' => $riga['descrizione'], 'impronta' => $impronta, 'id_esterno' => $riga['id'] ?? null, 'doppione' => $doppione,
+                'motivo' => ! isset($esistenti[$impronta]) && isset($tolti[$impronta]) ? 'tolto_a_mano' : null, 'categoria_id' => $categoria, 'categoria_fonte' => $fonte, 'regola_id' => $regola,
+            ];
         }
 
         return $lette;
@@ -769,7 +781,7 @@ trait Flow
         foreach (array_slice($lette, 0, self::FLOW_CAMPIONE, true) as $indice => $riga) {
             $campione[] = [
                 'indice' => $indice, 'data' => $riga['data'], 'importo' => $riga['importo'], 'descrizione' => $riga['descrizione'], 'esito' => $riga['doppione'] ? 'doppione' : 'nuova',
-                'categoria_id' => $riga['categoria_id'], 'categoria_fonte' => $riga['categoria_fonte'],
+                'motivo' => $riga['motivo'], 'categoria_id' => $riga['categoria_id'], 'categoria_fonte' => $riga['categoria_fonte'],
             ];
         }
 
@@ -1086,7 +1098,7 @@ trait Flow
             $id = self::id();
             $this->flow['movimenti'][$id] = [
                 'id' => $id, 'workspace' => $conto['workspace'], 'conto' => $conto['id'], 'importazione' => null, 'data' => $campi['data'], 'importo' => $campi['importo'], 'descrizione' => $campi['descrizione'],
-                'impronta' => null, 'categoria_id' => $categoria, 'categoria_fonte' => $fonte, 'regola_id' => $regola, 'nota' => $campi['nota'] ?? null, 'escluso' => false, 'escluso_motivo' => null, 'escluso_origine' => null, 'riconoscimento_rifiutato' => false, 'origine' => 'manuale', 'archiviato' => false,
+                'impronta' => null, 'categoria_id' => $categoria, 'categoria_fonte' => $fonte, 'regola_id' => $regola, 'nota' => $campi['nota'] ?? null, 'escluso' => false, 'escluso_motivo' => null, 'escluso_origine' => null, 'riconoscimento_rifiutato' => false, 'origine' => 'manuale', 'archiviato' => false, 'id_esterno' => null, 'aggiornato_il' => self::istanteFlow(),
             ];
             $voce = $this->voceMovimentoFlow($this->flow['movimenti'][$id]);
 
@@ -1192,7 +1204,7 @@ trait Flow
             $nuovo['escluso_motivo'] = $motivo;
         }
 
-        $this->flow['movimenti'][$movimento['id']] = $nuovo + $movimento;
+        $this->flow['movimenti'][$movimento['id']] = ['aggiornato_il' => self::istanteFlow()] + $nuovo + $movimento;
         $voce = $this->voceMovimentoFlow($this->flow['movimenti'][$movimento['id']]);
 
         return [200, ['data' => $voce], ['ETag' => self::etagCrm($voce)]];
@@ -1340,6 +1352,8 @@ trait Flow
             'escluso_origine' => $movimento['escluso'] ? ($movimento['escluso_origine'] ?? 'manuale') : null,
             'origine' => $movimento['origine'],
             'importazione_id' => $movimento['importazione'] ?? null,
+            'id_esterno' => $movimento['id_esterno'] ?? null,
+            'aggiornato_il' => self::iso($movimento['aggiornato_il']),
         ];
     }
 
@@ -1495,6 +1509,7 @@ trait Flow
             $this->flow['movimenti'][$movimento]['categoria_id'] = $regola['categoria_id'];
             $this->flow['movimenti'][$movimento]['categoria_fonte'] = 'regola';
             $this->flow['movimenti'][$movimento]['regola_id'] = $regola['id'];
+            $this->flow['movimenti'][$movimento]['aggiornato_il'] = self::istanteFlow();
         }
 
         return [200, ['movimenti_toccati' => count($da)]];
