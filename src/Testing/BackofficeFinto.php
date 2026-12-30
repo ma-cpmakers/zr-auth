@@ -195,7 +195,7 @@ final class BackofficeFinto
      * scambiare un codice nato per lei; i client di sistema (il monitoraggio e la UAT) scambiano quello di qualunque app. `finto` è il client di prova del finto, e
      * vale per ogni app: un modulo che nei suoi test firma come `finto` non cambia. Il finto firma con lo stesso segreto per tutti i nomi: quale nome firma lo decide il test.
      */
-    private const CLIENT_DELL_APP = ['aiboard' => ['aiboard'], 'bookings' => ['bookings'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board'], 'project' => ['project']];
+    private const CLIENT_DELL_APP = ['aiboard' => ['aiboard'], 'bookings' => ['bookings'], 'business' => ['business'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board'], 'project' => ['project']];
 
     private const CLIENT_DI_SISTEMA = ['monitor', 'uat'];
 
@@ -881,6 +881,8 @@ final class BackofficeFinto
         'aiboard' => 'in_arrivo',
         'automations' => 'in_arrivo',
         'bookings' => 'in_arrivo',
+        // Amministrazione (zr-business, zr-pm-ac 30/12): disponibile per tutti, senza anteprima; non nasce attiva nei workspace nuovi.
+        'business' => 'disponibile',
         'content' => 'in_arrivo',
         'crm' => 'disponibile',
         'flow' => 'disponibile',
@@ -898,6 +900,7 @@ final class BackofficeFinto
         'aiboard' => ['it' => 'AI Board', 'en' => 'AI Board', 'es' => 'AI Board'],
         'automations' => ['it' => 'Automations', 'en' => 'Automations', 'es' => 'Automations'],
         'bookings' => ['it' => 'Bookings', 'en' => 'Bookings', 'es' => 'Bookings'],
+        'business' => ['it' => 'Amministrazione', 'en' => 'Amministrazione', 'es' => 'Amministrazione'],
         'content' => ['it' => 'Content', 'en' => 'Content', 'es' => 'Content'],
         'crm' => ['it' => 'CRM', 'en' => 'CRM', 'es' => 'CRM'],
         'flow' => ['it' => 'Finanze', 'en' => 'Finance', 'es' => 'Finanzas'],

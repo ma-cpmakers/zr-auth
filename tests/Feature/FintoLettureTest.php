@@ -192,6 +192,7 @@ it('app.elenca dà il catalogo delle app in ordine di codice, pm, crm e flow (Fi
         ['codice' => 'aiboard', 'stato' => 'in_arrivo', 'nome' => $nome('AI Board')],
         ['codice' => 'automations', 'stato' => 'in_arrivo', 'nome' => $nome('Automations')],
         ['codice' => 'bookings', 'stato' => 'in_arrivo', 'nome' => $nome('Bookings')],
+        ['codice' => 'business', 'stato' => 'disponibile', 'nome' => $nome('Amministrazione')],
         ['codice' => 'content', 'stato' => 'in_arrivo', 'nome' => $nome('Content')],
         ['codice' => 'crm', 'stato' => 'disponibile', 'nome' => $nome('CRM')],
         ['codice' => 'flow', 'stato' => 'disponibile', 'nome' => ['it' => 'Finanze', 'en' => 'Finance', 'es' => 'Finanzas']],
