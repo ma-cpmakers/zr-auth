@@ -31,7 +31,7 @@ trait AiBoardProposte
      * `da_approvare`; un agente ne ha al più 50 (409 `limite_raggiunto`).
      *
      * @param  array<string, mixed>  $workspace  un workspace di workspace()
-     * @param  array<string, mixed>  $contenuto  i campi del tipo: `nome`, `obiettivo`, `finito` (project) o `titolo`, `fase` (work)
+     * @param  array<string, mixed>  $contenuto  i campi del tipo: `nome`, `obiettivo`, `finito` (project) o `titolo`, `fase` e, facoltativo, `fatto_quando` (work)
      * @return array<string, mixed> la proposta, come la dà aiboard.proposals.mostra
      */
     public function proponiAiBoard(array $workspace, string $agente, string $tipo, array $contenuto, ?string $fonte = null): array
@@ -297,6 +297,7 @@ trait AiBoardProposte
         $lavoro = [
             'contenuto.titolo' => ['bail', 'required', 'string', 'min:1', 'max:200'],
             'contenuto.fase' => ['bail', 'required', 'string', 'min:1', 'max:80'],
+            'contenuto.fatto_quando' => ['sometimes', 'nullable', 'string', 'min:1', 'max:500'],
         ];
 
         return match ($tipo) {
