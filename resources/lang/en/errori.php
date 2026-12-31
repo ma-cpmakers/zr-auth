@@ -1229,4 +1229,8 @@ return [
         'title' => 'Unknown subscription',
         'detail' => 'No sale in this workspace carries the given external subscription (or none was running on the event date). Nothing was written. Check `sistema` and `id`, or record the sale first with `abbonamento_esterno`.',
     ],
+    'bozza_gia_aperta' => [
+        'title' => 'Draft already open',
+        'detail' => 'This workspace already has an open draft of this type: its id is in `bozza_id`, an extra field of the problem. Carry on with that one (rows and header) instead of opening another. The method wrote nothing.',
+    ],
 ];

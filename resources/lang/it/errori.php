@@ -1229,4 +1229,8 @@ return [
         'title' => 'Abbonamento sconosciuto',
         'detail' => 'Nessuna vendita di questo workspace porta l\'abbonamento esterno indicato (o nessuna era in corso alla data dell\'evento). Non si è scritto niente. Controlla `sistema` e `id`, o registra prima la vendita con `abbonamento_esterno`.',
     ],
+    'bozza_gia_aperta' => [
+        'title' => 'Bozza già aperta',
+        'detail' => "C'è già una bozza aperta di questo tipo in questo workspace: il suo id è in `bozza_id`, un campo in più del problema. Si continua quella (righe e testata) e non se ne apre un'altra. Il metodo non ha scritto niente.",
+    ],
 ];
