@@ -39,7 +39,7 @@ trait StaffWorkspace
         $query = $this->testi->validaQuery(self::query($richiesta), [
             'limite' => ['sometimes', 'integer', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
             'cursore' => ['sometimes', 'string', $this->regolaDelCursoreDelloStaff($this->listaDeiWorkspace(self::query($richiesta)))],
-            // `stato` accetta più voci separate da virgola, in OR (#486 del backoffice); `app` è un codice del catalogo: i workspace dove quell'app si può usare. Nel corpo di ricerca `stato` resta a un valore e `app` non c'è.
+            // `stato` accetta più voci separate da virgola, in OR (#486 del backoffice); `app` è un codice del catalogo: i workspace dove quell'app si può usare. Anche nel corpo di ricerca `stato` porta più voci; `app` nel corpo non c'è.
             'stato' => Multipli::regola($this->testi, ammessi: self::STATI_DEL_WORKSPACE),
             'app' => ['bail', 'sometimes', 'string', 'in:'.implode(',', array_keys(self::CATALOGO))],
             'proprietario' => ['bail', 'sometimes', 'required', 'string', 'ulid'],
@@ -64,13 +64,15 @@ trait StaffWorkspace
         $this->contaLaLettura($chi);
         $campi = array_filter($this->testi->validaStretta($corpo, [
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'stato' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', self::STATI_DEL_WORKSPACE)],
+            'stato' => Multipli::regola($this->testi, ammessi: self::STATI_DEL_WORKSPACE),
             'proprietario' => ['sometimes', 'nullable', 'string', 'ulid'],
             'ordina' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', self::ORDINI_DEI_WORKSPACE)],
             'prova' => $this->regolaDellaProva(true),
             'limite' => ['sometimes', 'nullable', 'integer:strict', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
             'cursore' => ['sometimes', 'nullable', 'string'],
         ]), fn (mixed $valore) => $valore !== null);
+        // `stato` può portare più voci: ripulito come Multipli::testo (il cursore ne legge l'insieme: improntaDeiFiltriDeiWorkspace).
+        $campi = array_filter(array_replace($campi, isset($campi['stato']) ? ['stato' => Multipli::testo($campi['stato'])] : []), fn (mixed $valore) => $valore !== null);
         $filtri = array_diff_key($campi, ['limite' => 1, 'cursore' => 1, 'ordina' => 1]);
         // Il cursore è di questa ricerca, di questi filtri e di questo ordine: con altri non vale (422 su #/cursore).
         $lista = 'staff.workspace.ricerca:'.$this->improntaDeiFiltriDeiWorkspace($filtri).$this->ordineDeiWorkspace($campi['ordina'] ?? null)[1];

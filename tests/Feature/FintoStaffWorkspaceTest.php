@@ -235,8 +235,7 @@ it('più stati insieme sommano i workspace, il cursore non dipende dall\'ordine 
 
     expect(erroriDiWorkspaceStaff(fn () => Api::staff($gettone)->get('/v1/staff/workspace', ['stato' => 'attivo,attivo'])))->toBe([422, [['stato', 'duplicato']]])
         ->and(erroriDiWorkspaceStaff(fn () => Api::staff($gettone)->get('/v1/staff/workspace', ['stato' => 'attivo,chiuso'])))->toBe([422, [['stato', 'valore_non_ammesso']]])
-        // Nel corpo della ricerca `stato` resta a un valore solo.
-        ->and(esitoWorkspaceStaff(fn () => Api::staff($gettone)->post('/v1/staff/workspace/ricerca', ['stato' => 'attivo,sospeso'])))->toBe([422, 'dati_non_validi'])
+        // Anche nel corpo della ricerca `stato` porta più voci (provato nel test del corpo).
         ->and(array_column(Api::staff($gettone)->post('/v1/staff/workspace/ricerca', ['stato' => 'sospeso'])['data'], 'id'))->toBe([$fermo['id']]);
 });
 
@@ -272,4 +271,37 @@ it('app=<codice> tiene i workspace dove l\'app è attiva e disponibile; un codic
     expect($due)->not->toBeNull()
         ->and(erroriDiWorkspaceStaff(fn () => Api::staff($gettone)->get('/v1/staff/workspace', ['limite' => 1, 'app' => 'crm', 'cursore' => $due])))->toBe([422, [['cursore', 'formato']]])
         ->and($senza['id'])->not->toBe($conCrm['id']);
+});
+
+it('nel corpo della ricerca `stato` porta più voci in OR, il cursore non dipende dall\'ordine, ripetuto o fuori elenco è 422 su #/stato (#486)', function () {
+    $gettone = gettoneWorkspaceStaff($this->finto, 'sara@lucianocastro.com');
+    $vera = $this->finto->persona('vera@example.com', PASSWORD, nome: 'Vera');
+    $attivo = $this->finto->workspace('Attivo', $vera);
+    Carbon::setTestNow('2026-11-05 10:00:05');
+    $parte = $this->finto->workspace('Se ne va', $vera);
+    Carbon::setTestNow('2026-11-05 10:00:10');
+    $fermo = $this->finto->workspace('Fermo', $vera);
+    $accesso = entraNelFinto('vera@example.com')['gettone']['gettone'];
+    $gettoneVera = alFinto('POST', '/v1/gettoni', ['workspace_id' => $parte['id']], $accesso)->json('data.gettone');
+    expect(alFinto('DELETE', '/v1/workspace', gettone: $gettoneVera)->status())->toBe(202);
+    Api::staff($gettone)->post("/v1/staff/workspace/{$fermo['id']}/sospensione", ['motivo' => 'pagamento_non_riuscito']);
+
+    $cerca = fn (array $corpo) => Api::staff($gettone)->post('/v1/staff/workspace/ricerca', $corpo);
+    $ids = fn (array $corpo) => array_column($cerca($corpo)['data'], 'id');
+
+    expect($ids(['stato' => 'attivo,in_eliminazione']))->toBe([$parte['id'], $attivo['id']])
+        ->and($ids(['stato' => 'in_eliminazione,attivo']))->toBe([$parte['id'], $attivo['id']])
+        ->and($ids(['stato' => ' sospeso , ,in_eliminazione ']))->toBe([$fermo['id'], $parte['id']])
+        ->and($ids(['stato' => 'attivo,sospeso,in_eliminazione']))->toBe([$fermo['id'], $parte['id'], $attivo['id']])
+        ->and($ids(['stato' => 'sospeso']))->toBe([$fermo['id']]);
+
+    // Il cursore è legato all'insieme delle voci, non al loro ordine; con un altro insieme è 422 su `#/cursore`.
+    $prima = $cerca(['limite' => 1, 'stato' => 'attivo,in_eliminazione']);
+    $seconda = $cerca(['limite' => 1, 'stato' => 'in_eliminazione,attivo', 'cursore' => $prima['successivo']]);
+
+    expect(array_column($prima['data'], 'id'))->toBe([$parte['id']])->and(array_column($seconda['data'], 'id'))->toBe([$attivo['id']])
+        ->and(erroriDiWorkspaceStaff(fn () => $cerca(['limite' => 1, 'stato' => 'attivo', 'cursore' => $prima['successivo']])))->toBe([422, [['#/cursore', 'formato']]]);
+
+    expect(erroriDiWorkspaceStaff(fn () => $cerca(['stato' => 'attivo,attivo'])))->toBe([422, [['#/stato', 'duplicato']]])
+        ->and(erroriDiWorkspaceStaff(fn () => $cerca(['stato' => 'attivo,chiuso'])))->toBe([422, [['#/stato', 'valore_non_ammesso']]]);
 });

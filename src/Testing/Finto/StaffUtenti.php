@@ -141,7 +141,7 @@ trait StaffUtenti
         $this->contaLaLettura($chi);
         $grezza = self::query($richiesta);
         $regole = [
-            // `stato` accetta più voci separate da virgola, in OR (#486 del backoffice); `ultimo_accesso_dal` è compreso, `ultimo_accesso_al` escluso. Nei corpi di ricerca e di esportazione `stato` resta a un valore.
+            // `stato` accetta più voci separate da virgola, in OR (#486 del backoffice); `ultimo_accesso_dal` è compreso, `ultimo_accesso_al` escluso. Anche nei corpi di ricerca e di esportazione `stato` porta più voci.
             'stato' => Multipli::regola($this->testi, ammessi: self::STATI_DELL_UTENTE),
             'ultimo_accesso_dal' => $this->regolaDiUnIstanteDelloStaff(),
             'ultimo_accesso_al' => [...$this->regolaDiUnIstanteDelloStaff(), function (string $attributo, mixed $valore, \Closure $fail) use ($grezza) {
@@ -214,9 +214,11 @@ trait StaffUtenti
             'limite' => ['sometimes', 'nullable', 'integer:strict', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
             'cursore' => ['sometimes', 'nullable', 'string'],
         ]), fn (mixed $valore) => $valore !== null);
+        // `stato` può portare più voci: ripulito come Multipli::testo, e nel cursore entra l'insieme delle voci (Multipli::insieme), non il loro ordine.
+        $campi = array_filter(array_replace($campi, isset($campi['stato']) ? ['stato' => Multipli::testo($campi['stato'])] : []), fn (mixed $valore) => $valore !== null);
         $filtri = array_diff_key($campi, ['limite' => 1, 'cursore' => 1, 'ordina' => 1]);
         // Il cursore è di questa ricerca, di questi filtri e di questo ordine: con altri non vale (422 su #/cursore).
-        $lista = 'staff.utenti.ricerca:'.sha1(json_encode($filtri, JSON_THROW_ON_ERROR)).$this->ordineDegliUtenti($campi['ordina'] ?? null)[1];
+        $lista = 'staff.utenti.ricerca:'.sha1(json_encode(isset($filtri['stato']) ? ['stato' => Multipli::insieme($filtri['stato'])] + $filtri : $filtri, JSON_THROW_ON_ERROR)).$this->ordineDegliUtenti($campi['ordina'] ?? null)[1];
 
         $this->parametriDelCorpo = true;
 
@@ -468,6 +470,7 @@ trait StaffUtenti
     {
         [, $chi] = $this->autenticaLoStaff($richiesta, ['superadmin']);
         $filtri = array_filter($this->testi->validaStretta($corpo, $this->regoleDellaRicercaDegliUtenti()), fn (mixed $valore) => $valore !== null);
+        $filtri = array_filter(array_replace($filtri, isset($filtri['stato']) ? ['stato' => Multipli::testo($filtri['stato'])] : []), fn (mixed $valore) => $valore !== null);
         $this->contaUnaAzioneSensibile($chi);
         $esportazione = $this->avviaUnaEsportazioneDelloStaff($chi, 'elenco_utenti', null, $filtri);
         $this->scriviNelRegistroDelloStaff($chi, 'staff.utenti.ricerca.esportazioni.crea', 'esportazione', $esportazione);
@@ -539,7 +542,7 @@ trait StaffUtenti
         return [
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'email' => ['sometimes', 'nullable', 'string', 'max:254'],
-            'stato' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', self::STATI_DELL_UTENTE)],
+            'stato' => Multipli::regola($this->testi, ammessi: self::STATI_DELL_UTENTE),
             'mai_acceduto' => ['sometimes', 'nullable', 'boolean:strict'],
             'prova' => $this->regolaDellaProva(true),
         ];

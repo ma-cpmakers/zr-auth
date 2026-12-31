@@ -6,7 +6,7 @@ use Closure;
 
 /**
  * Un filtro delle liste dello staff che accetta più valori nella query (#486 del backoffice): `stato=attivo,sospeso`, separati da virgola, in OR. È la copia di `App\Staff\Multipli`: qui sta l'unico
- * punto che li legge e li controlla, così un 422 è lo stesso su ogni lista. Nei corpi di ricerca e di esportazione il filtro resta a un valore solo (le loro regole sono quelle di sempre).
+ * punto che li legge e li controlla, così un 422 è lo stesso su ogni lista. Vale anche nei corpi di ricerca e di esportazione (staff.utenti.ricerca.crea e la sua esportazione, staff.workspace.ricerca.crea, staff.registro.ricerca.crea e staff.registro.esportazioni.crea), con le stesse regole e gli stessi 422, su `#/campo`.
  */
 final class Multipli
 {
@@ -22,6 +22,14 @@ final class Multipli
         }
 
         return array_values(array_filter(array_map('trim', explode(',', $valore)), fn (string $voce) => $voce !== ''));
+    }
+
+    /** Il valore ripulito (voci senza spazi né vuote, in ordine) o null se non ne resta nessuna: ciò che dei filtri del corpo entra nella ricerca (Multipli::testo del backoffice). */
+    public static function testo(mixed $valore): ?string
+    {
+        $voci = self::elenco(is_string($valore) ? $valore : null);
+
+        return $voci === [] ? null : implode(',', $voci);
     }
 
     /** Le voci in minuscolo, ordinate e senza ripetizioni: ciò che entra nell'impronta del cursore, così lo stesso insieme in un altro ordine è la stessa lista. */

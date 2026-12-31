@@ -774,6 +774,37 @@ trait Staff
     // ── Il registro ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
+     * staff.app.elenca (StaffAppController::elenca): il catalogo delle app di Zeiras, anche quelle in arrivo, ognuna con `codice` e `nome` nelle tre lingue, in ordine di codice e a cursore sul codice
+     * (`limite` da 1 a 50, 25 se manca). Non guarda un workspace e non dice se un'app è accesa. Lo leggono superadmin e supporto; leggere conta nel tetto delle letture e non scrive nel registro.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function elencaLeAppDelloStaff(Request $richiesta): array
+    {
+        [, $chi] = $this->autenticaLoStaff($richiesta, ['superadmin', 'supporto']);
+        $this->contaLaLettura($chi);
+        $lista = 'staff.app.elenca';
+        $query = $this->testi->validaQuery(self::query($richiesta), [
+            'limite' => ['sometimes', 'integer', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
+            'cursore' => ['sometimes', 'string', function (string $attributo, mixed $valore, \Closure $fail) use ($lista) {
+                if ($this->leggiPosizione($lista, ['codice'], $valore) === null) {
+                    $this->testi->dichiara($attributo, 'formato');
+                    $fail('regole.cursore')->translate();
+                }
+            }],
+        ]);
+        $voci = [];
+
+        foreach (self::CATALOGO as $codice => $stato) {
+            $voci[] = ['codice' => (string) $codice, 'nome' => $this->voceApp((string) $codice, $stato)['nome']];
+        }
+
+        $query['limite'] ??= self::LIMITE_DELLO_STAFF;
+
+        return $this->impagina($query, $lista, 'codice', $voci, fn (array $voce) => [$voce['codice']], fn (string $codice) => [$codice]);
+    }
+
+    /**
      * staff.registro.elenca: il superadmin legge tutto, gli altri (e chi è solo_uat) le proprie righe; dal più recente, a cursore sulla posizione; i filtri della query.
      *
      * @return array{int, array<string, mixed>}
@@ -823,7 +854,16 @@ trait Staff
         $filtri = array_diff_key($campi, ['limite' => 1, 'cursore' => 1, 'q' => 1]);
         $parole = array_values(array_filter(preg_split('/\s+/u', Str::lower(trim((string) $campi['q']))) ?: []));
         // Il cursore è di questa ricerca, di questi filtri e di questo testo: con altri non vale (422 su #/cursore).
-        $lista = 'staff.registro.ricerca:'.sha1(json_encode([$parole, $filtri], JSON_THROW_ON_ERROR));
+        // `staff_id` e `azione` possono portare più voci: nel cursore entra l'insieme delle voci (Multipli::insieme), non il loro ordine.
+        $chiave = $filtri;
+
+        foreach (['staff_id', 'azione'] as $nome) {
+            if (isset($chiave[$nome])) {
+                $chiave[$nome] = Multipli::insieme((string) $chiave[$nome]);
+            }
+        }
+
+        $lista = 'staff.registro.ricerca:'.sha1(json_encode([$parole, $chiave], JSON_THROW_ON_ERROR));
 
         $voci = array_values(array_filter(
             array_map(fn (array $riga) => $this->voceDelRegistro($riga), $this->righeDelRegistro($chi, $filtri)),
@@ -922,11 +962,11 @@ trait Staff
         $id = ['sometimes', 'string', 'regex:/^[0-9A-Za-z]{26}$/'];
 
         return [
-            // Nella query `staff_id` e `azione` accettano più voci separate da virgola, in OR (#486 del backoffice); nel corpo di ricerca e di esportazione restano a un valore.
-            'staff_id' => $nelCorpo ? $id : Multipli::regola($this->testi, controllo: fn (string $voce) => preg_match('/^[0-9A-Za-z]{26}$/', $voce) === 1 ? null : [Regola::FORMATO, 'validation.regex']),
+            // `staff_id` e `azione` accettano più voci separate da virgola, in OR (#486 del backoffice), nella query come nel corpo di ricerca e di esportazione.
+            'staff_id' => Multipli::regola($this->testi, controllo: fn (string $voce) => preg_match('/^[0-9A-Za-z]{26}$/', $voce) === 1 ? null : [Regola::FORMATO, 'validation.regex']),
             'bersaglio_tipo' => ['sometimes', 'string', 'in:'.implode(',', self::BERSAGLI_DEL_REGISTRO)],
             'bersaglio_id' => $id,
-            'azione' => $nelCorpo ? ['sometimes', 'string', 'max:120'] : Multipli::regola($this->testi, controllo: fn (string $voce) => mb_strlen($voce) <= 120 ? null : [Regola::TROPPO_LUNGO, 'validation.max.string']),
+            'azione' => Multipli::regola($this->testi, controllo: fn (string $voce) => mb_strlen($voce) <= 120 ? null : [Regola::TROPPO_LUNGO, 'validation.max.string']),
             'dal' => ['sometimes', 'string', 'date'],
             'al' => ['sometimes', 'string', 'date'],
             'prova' => $this->regolaDellaProva($nelCorpo),
