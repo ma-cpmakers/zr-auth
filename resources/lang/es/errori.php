@@ -1183,7 +1183,7 @@ return [
     ],
     'ambito_non_concesso' => [
         'title' => 'Ámbito no concedido',
-        'detail' => "Esta clave no tiene el ámbito de esta aplicación: la clave del agente solo abre las aplicaciones de sus ámbitos. El método no ha escrito nada.",
+        'detail' => 'Esta clave no tiene el ámbito de esta aplicación: la clave del agente solo abre las aplicaciones de sus ámbitos. El método no ha escrito nada.',
     ],
     'chiave_gia_in_rotazione' => [
         'title' => 'Clave ya en rotación',
