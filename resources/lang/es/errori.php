@@ -1181,6 +1181,10 @@ return [
         'title' => 'Ámbito no permitido',
         'detail' => 'Esta clave de servicio no puede llamar a este método: solo abre las lecturas de los módulos de sus ámbitos. El método no ha escrito nada.',
     ],
+    'ambito_non_concesso' => [
+        'title' => 'Ámbito no concedido',
+        'detail' => "Esta clave no tiene el ámbito de esta aplicación: la clave del agente solo abre las aplicaciones de sus ámbitos. El método no ha escrito nada.",
+    ],
     'chiave_gia_in_rotazione' => [
         'title' => 'Clave ya en rotación',
         'detail' => 'Esta clave ya se ha rotado: la nueva está en uso y la antigua solo vale hasta que caduque. El método no ha escrito nada.',

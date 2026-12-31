@@ -1181,6 +1181,10 @@ return [
         'title' => 'Ambito non consentito',
         'detail' => 'Questa chiave di servizio non può chiamare questo metodo: apre solo le letture dei moduli dei suoi ambiti. Il metodo non ha scritto niente.',
     ],
+    'ambito_non_concesso' => [
+        'title' => 'Ambito non concesso',
+        'detail' => "Questa chiave non ha l'ambito di questa app: la chiave dell'agente apre solo le app dei suoi ambiti. Il metodo non ha scritto niente.",
+    ],
     'chiave_gia_in_rotazione' => [
         'title' => 'Chiave già in rotazione',
         'detail' => 'Questa chiave è già stata ruotata: la nuova è in uso e la vecchia vale solo fino alla sua scadenza. Il metodo non ha scritto niente.',
