@@ -5,13 +5,13 @@
     "es": "Resumen"
   },
   "barra.potenziali_clienti": {
-    "it": "Potenziali clienti",
-    "en": "Prospects",
-    "es": "Clientes potenciales"
+    "it": "Trattative",
+    "en": "Deals",
+    "es": "Negocios"
   },
   "barra.clienti": {
     "it": "Clienti",
-    "en": "Clients",
+    "en": "Customers",
     "es": "Clientes"
   },
   "barra.aziende": {
@@ -80,19 +80,19 @@
     "es": "Añade tu primera empresa"
   },
   "opportunita.titolo": {
-    "it": "Opportunità",
-    "en": "Opportunities",
-    "es": "Oportunidades"
+    "it": "Trattative",
+    "en": "Deals",
+    "es": "Negocios"
   },
   "opportunita.nuovo": {
-    "it": "Nuova opportunità",
-    "en": "New opportunity",
-    "es": "Nueva oportunidad"
+    "it": "Nuova trattativa",
+    "en": "New deal",
+    "es": "Nuevo negocio"
   },
   "opportunita.vuoto": {
-    "it": "Crea la prima opportunità",
-    "en": "Create your first opportunity",
-    "es": "Crea tu primera oportunidad"
+    "it": "Crea la prima trattativa",
+    "en": "Create your first deal",
+    "es": "Crea tu primer negocio"
   },
   "catalogo.titolo": {
     "it": "Catalogo",
@@ -175,9 +175,9 @@
     "es": "Contacto"
   },
   "opportunita.uno": {
-    "it": "Opportunità",
-    "en": "Opportunity",
-    "es": "Oportunidad"
+    "it": "Trattativa",
+    "en": "Deal",
+    "es": "Negocio"
   },
   "acquisto.uno": {
     "it": "Acquisto",
@@ -200,12 +200,12 @@
     "es": "Las personas y empresas con las que trabajas, cada una con su ficha."
   },
   "funzione.pipeline.nome": {
-    "it": "Opportunità",
-    "en": "Opportunities",
-    "es": "Oportunidades"
+    "it": "Trattative",
+    "en": "Deals",
+    "es": "Negocios"
   },
   "funzione.pipeline.descrizione": {
-    "it": "Le vendite possibili, in pipeline e fasi, con il loro valore.",
+    "it": "Le vendite possibili, in percorsi e fasi, con il loro valore.",
     "en": "Possible sales, in pipelines and stages, with their value.",
     "es": "Las ventas posibles, en pipelines y fases, con su valor."
   },
@@ -220,13 +220,13 @@
     "es": "Llamadas, correos y actividades, con sus fechas."
   },
   "funzione.lead.nome": {
-    "it": "Lead",
-    "en": "Leads",
-    "es": "Leads"
+    "it": "Potenziali",
+    "en": "Prospects",
+    "es": "Potenciales"
   },
   "funzione.lead.descrizione": {
     "it": "Chi ti ha cercato e non ha ancora comprato: lo segui finché diventa cliente.",
-    "en": "People who reached out and have not bought yet: you follow them until they become clients.",
+    "en": "People who reached out and have not bought yet: you follow them until they become customers.",
     "es": "Quien te ha buscado y aún no ha comprado: lo sigues hasta que sea cliente."
   },
   "funzione.catalogo.nome": {
@@ -246,7 +246,7 @@
   },
   "funzione.preventivi.descrizione": {
     "it": "Le offerte ai tuoi clienti, dalla bozza all'accettazione. Richiede il Catalogo.",
-    "en": "Offers to your clients, from draft to acceptance. Needs the Catalogue.",
+    "en": "Offers to your customers, from draft to acceptance. Needs the Catalogue.",
     "es": "Las ofertas a tus clientes, del borrador a la aceptación. Requiere el Catálogo."
   },
   "funzione.acquisti.nome": {
@@ -256,7 +256,7 @@
   },
   "funzione.acquisti.descrizione": {
     "it": "Cosa ha comprato ogni cliente, con crediti e consumi. Richiede il Catalogo.",
-    "en": "What each client has bought, with credits and usage. Needs the Catalogue.",
+    "en": "What each customer has bought, with credits and usage. Needs the Catalogue.",
     "es": "Lo que ha comprado cada cliente, con créditos y consumos. Requiere el Catálogo."
   },
   "funzione.incassi.nome": {
@@ -340,9 +340,9 @@
     "es": "Para hoy"
   },
   "dashboard.opportunita_aperte": {
-    "it": "Opportunità aperte",
-    "en": "Open opportunities",
-    "es": "Oportunidades abiertas"
+    "it": "Trattative aperte",
+    "en": "Open deals",
+    "es": "Negocios abiertos"
   },
   "dashboard.chiusure_scadute": {
     "it": "Chiusure scadute",
@@ -370,9 +370,9 @@
     "es": "Introdúcelos a mano o impórtalos desde un archivo."
   },
   "passo.primo_potenziale_cliente.titolo": {
-    "it": "Crea la prima opportunità",
-    "en": "Create your first opportunity",
-    "es": "Crea tu primera oportunidad"
+    "it": "Crea la prima trattativa",
+    "en": "Create your first deal",
+    "es": "Crea tu primer negocio"
   },
   "passo.primo_potenziale_cliente.testo": {
     "it": "Una vendita possibile: scegli la fase e segui il valore.",

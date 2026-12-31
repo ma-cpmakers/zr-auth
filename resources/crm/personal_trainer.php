@@ -119,9 +119,9 @@ return [
             'fasi' => [
                 [
                     'nome' => [
-                        'it' => 'Lead',
-                        'en' => 'Lead',
-                        'es' => 'Lead',
+                        'it' => 'Richiesta',
+                        'en' => 'Inquiry',
+                        'es' => 'Solicitud',
                     ],
                     'probabilita' => 10,
                 ],
