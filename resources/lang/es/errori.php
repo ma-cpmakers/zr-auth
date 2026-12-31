@@ -44,6 +44,10 @@ return [
         'title' => 'Aplicación no activa',
         'detail' => 'Este método es de una aplicación que no está activa en el espacio de trabajo del token: si está disponible, la activa un propietario o un administrador.',
     ],
+    'modulo_non_concesso' => [
+        'title' => 'Módulo no concedido',
+        'detail' => 'Este método es de un módulo que no se te ha concedido en este espacio de trabajo: lo concede un propietario o un administrador.',
+    ],
     'percorso_inesistente' => [
         'title' => 'Ruta inexistente',
         'detail' => 'La ruta no es la de ningún método de /v1.',
