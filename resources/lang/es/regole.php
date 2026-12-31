@@ -284,6 +284,7 @@ return [
     'prenotazione_calendario_non_trovato' => 'Este calendario no existe: elige uno de los que muestra `bookings.calendari.elenca`.',
     'prenotazione_calendario_senza_durata' => 'El elemento de este calendario no tiene duración: sin ella no se puede reservar.',
     'prenotazione_durata_non_offerta' => 'Esta duración no es una de las del calendario.',
+    'lavoro_fase_solo_indietro' => 'Con una modificación el trabajo solo puede volver a una fase anterior: para avanzar hace falta aprobar la entrega.',
     'prenotazione_persona_non_trovata' => 'Este contacto no existe: búscalo con `crm.persone.ricerca.crea` o créalo con `crm.persone.crea`.',
     'trasferimento_da_non_trovato' => 'Este profesional no ha dejado el workspace, o no existe.',
     'trasferimento_a_non_trovato' => 'Este profesional no está en el workspace, no tiene una página publicada, o es el mismo que se fue: elige otro miembro.',
