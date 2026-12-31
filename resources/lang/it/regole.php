@@ -285,6 +285,7 @@ return [
     'prenotazione_calendario_non_trovato' => "Questo calendario non c'è: scegline uno che `bookings.calendari.elenca` mostra.",
     'prenotazione_calendario_senza_durata' => 'La voce di questo calendario non ha una durata: senza non si prenota.',
     'prenotazione_durata_non_offerta' => 'Questa durata non è fra quelle del calendario.',
+    'lavoro_fase_solo_indietro' => 'Con una modifica il lavoro può solo tornare a una fase precedente: per andare avanti serve il sì sulla consegna.',
     'prenotazione_persona_non_trovata' => "Questo contatto non c'è: cercalo con `crm.persone.ricerca.crea` o crealo con `crm.persone.crea`.",
     'trasferimento_da_non_trovato' => "Questo professionista non ha lasciato il workspace, oppure non c'è.",
     'trasferimento_a_non_trovato' => "Questo professionista non c'è nel workspace, non ha una pagina pubblicata, oppure è lo stesso che lascia: scegli un altro membro.",
