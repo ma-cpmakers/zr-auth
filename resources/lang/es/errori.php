@@ -1229,4 +1229,8 @@ return [
         'title' => 'Suscripción desconocida',
         'detail' => 'Ninguna venta de este workspace lleva la suscripción externa indicada (o ninguna estaba en curso en la fecha del evento). No se ha escrito nada. Revisa `sistema` e `id`, o registra antes la venta con `abbonamento_esterno`.',
     ],
+    'bozza_gia_aperta' => [
+        'title' => 'Borrador ya abierto',
+        'detail' => 'Este workspace ya tiene un borrador abierto de este tipo: su id está en `bozza_id`, un campo más del problema. Continúa con ese (filas y cabecera) y no abras otro. El método no escribió nada.',
+    ],
 ];

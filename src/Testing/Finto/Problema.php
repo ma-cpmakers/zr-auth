@@ -100,6 +100,7 @@ final class Problema extends RuntimeException
         'voto_gia_dato' => 409,
         'scheda_non_di_retrospettiva' => 409,
         'limite_raggiunto' => 409,
+        'bozza_gia_aperta' => 409,
         'chiave_gia_in_rotazione' => 409,
         'chiave_agente_gia_attiva' => 409,
         'proposta_aiboard_gia_decisa' => 409,

@@ -167,7 +167,8 @@ trait Flow
             : 1 + array_reduce($this->flow['business'], fn (int $massimo, array $versione) => $versione['workspace'] === $workspace && $versione['tipo'] === $campi['tipo'] ? max($massimo, (int) $versione['numero']) : $massimo, 0);
         $this->flow['business'][$id] = [
             'id' => $id, 'workspace' => $workspace, 'tipo' => $campi['tipo'], 'stato' => $stato, 'numero' => $numero, 'periodo_da' => $campi['periodo_da'], 'periodo_a' => $campi['periodo_a'],
-            'osservata_il' => isset($campi['osservata_il']) ? CarbonImmutable::parse(is_string($campi['osservata_il']) ? $campi['osservata_il'] : $adesso->toIso8601String())->startOfMillisecond() : $adesso, 'fonte' => $campi['fonte'] ?? 'Mero', 'nota' => $campi['nota'] ?? null, 'dati_fino_al' => $campi['dati_fino_al'] ?? null, 'totali_di_controllo' => $campi['totali_di_controllo'] ?? null,
+            'osservata_il' => isset($campi['osservata_il']) ? CarbonImmutable::parse(is_string($campi['osservata_il']) ? $campi['osservata_il'] : $adesso->toIso8601String())->startOfMillisecond() : $adesso, 'fonte' => $campi['fonte'] ?? 'Mero', 'nota' => $campi['nota'] ?? null, 'dati_fino_al' => $campi['dati_fino_al'] ?? null,
+            'righe_attese' => is_int($campi['righe_attese'] ?? null) ? $campi['righe_attese'] : 0, 'righe_caricate' => is_int($campi['righe_caricate'] ?? null) ? $campi['righe_caricate'] : 0, 'totali_di_controllo' => $campi['totali_di_controllo'] ?? null,
             'caricata_da' => $campi['caricata_da'] ?? null, 'caricata_il' => isset($campi['caricata_il']) && is_string($campi['caricata_il']) ? CarbonImmutable::parse($campi['caricata_il'])->startOfMillisecond() : $adesso, 'verificata_da' => $campi['verificata_da'] ?? null, 'pubblicata_da' => $campi['pubblicata_da'] ?? null,
             'verificata_il' => in_array($stato, ['verificata', 'pubblicata'], true) ? $adesso : null, 'pubblicata_il' => $stato === 'pubblicata' ? $adesso : null,
             'creata_il' => $adesso, 'aggiornata_il' => $adesso,
@@ -225,6 +226,101 @@ trait Flow
     }
 
     /**
+     * flow.business.versions.crea (BusinessVersioniController::crea): apre la bozza di una versione (201, `Location`). Obbligatori `tipo`, `periodo_da`, `periodo_a` (non prima di `periodo_da`), `osservata_il`, `fonte` (1-100
+     * caratteri) e `righe_attese` (intero 0-10.000); facoltative `nota` (al più 2.000 caratteri) e `dati_fino_al` (dentro il periodo e prima del giorno di `osservata_il`, altrimenti 422 `fuori_intervallo`). Nasce `bozza`, senza
+     * `numero`; stato, autore e ora li scrive il server. Una sola bozza aperta per workspace e per `tipo`: se c'è già, 409 `bozza_gia_aperta` con `bozza_id`. Solo il proprietario e gli amministratori (ogni altro membro 403
+     * `permesso_negato`, prima ancora dell'app); con `Idempotency-Key` la richiesta si ripete senza aprire una seconda bozza.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @return array{int, array<string, mixed>, array<string, string>}
+     */
+    private function creaVersioneBusinessFlow(Request $richiesta, array $corpo): array
+    {
+        $chi = $this->conWorkspace($richiesta);
+
+        if (! in_array($this->membri[$chi['workspace']][$chi['persona']] ?? null, ['proprietario', 'amministratore'], true)) {
+            throw new Problema('permesso_negato');
+        }
+
+        if (! $this->appAttiva($chi['workspace'], 'flow')) {
+            throw new Problema('app_non_attiva');
+        }
+
+        return $this->conIdempotenza($richiesta, 'flow.business.versions.crea', $chi, $corpo, function () use ($chi, $corpo) {
+            $istante = function (mixed $valore): ?CarbonImmutable {
+                try {
+                    return is_string($valore) && $valore !== '' ? CarbonImmutable::parse($valore) : null;
+                } catch (\Throwable) {
+                    return null;
+                }
+            };
+            $campi = $this->testi->validaCorpo($corpo, [
+                'tipo' => ['bail', 'required', 'string', Rule::in(['settimanale', 'insoluti'])],
+                'periodo_da' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
+                'periodo_a' => ['bail', 'required', 'string', 'date_format:Y-m-d', 'after_or_equal:periodo_da'],
+                'osservata_il' => ['bail', 'required', 'string', function (string $attributo, mixed $valore, Closure $fail) use ($istante) {
+                    if ($istante($valore) === null) {
+                        $this->rifiutaCrm($fail, $attributo, Regola::FORMATO, 'validation.date', ['attribute' => $attributo]);
+                    }
+                }],
+                'fonte' => ['bail', 'required', 'string', 'min:1', 'max:100'],
+                'nota' => ['bail', 'nullable', 'string', 'max:2000'],
+                'righe_attese' => ['bail', 'required', 'integer:strict', 'between:0,10000'],
+                'dati_fino_al' => ['bail', 'nullable', 'string', 'date_format:Y-m-d', function (string $attributo, mixed $valore, Closure $fail) use ($corpo, $istante) {
+                    $da = $corpo['periodo_da'] ?? null;
+                    $a = $corpo['periodo_a'] ?? null;
+                    $osservata = $istante($corpo['osservata_il'] ?? null);
+
+                    if (! is_string($valore) || ! is_string($da) || ! is_string($a) || $osservata === null) {
+                        return;
+                    }
+
+                    $ultimo = min($a, $osservata->subDay()->toDateString());
+
+                    if ($valore < $da || $valore > $ultimo) {
+                        $this->rifiutaCrm($fail, $attributo, Regola::FUORI_INTERVALLO, 'validation.between.string', ['attribute' => $attributo, 'min' => $da, 'max' => $ultimo]);
+                    }
+                }],
+            ]);
+
+            foreach ($this->flow['business'] as $versione) {
+                if ($versione['workspace'] === $chi['workspace'] && $versione['tipo'] === $campi['tipo'] && $versione['stato'] === 'bozza') {
+                    throw new Problema('bozza_gia_aperta', estensioni: ['bozza_id' => $versione['id']]);
+                }
+            }
+
+            $id = $this->versioneBusinessFlow($chi['workspace'], [
+                'tipo' => $campi['tipo'], 'stato' => 'bozza', 'periodo_da' => $campi['periodo_da'], 'periodo_a' => $campi['periodo_a'], 'osservata_il' => $campi['osservata_il'], 'fonte' => $campi['fonte'],
+                'nota' => $campi['nota'] ?? null, 'dati_fino_al' => $campi['dati_fino_al'] ?? null, 'righe_attese' => $campi['righe_attese'], 'caricata_da' => $chi['persona'],
+            ]);
+
+            return [201, ['data' => $this->voceVersioneBusinessFlow($this->flow['business'][$id])], ['Location' => '/v1/flow/business/versions/'.$id]];
+        });
+    }
+
+    /**
+     * flow.business.versions.mostra (BusinessVersioniController::mostra): una versione del workspace, con la forma di una voce dell'elenco. Un id di un altro workspace, che non esiste o che non è un id è 404 `non_trovato`.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function mostraVersioneBusinessFlow(Request $richiesta, string $id): array
+    {
+        $chi = $this->conFlow($richiesta);
+
+        if (! in_array($this->membri[$chi['workspace']][$chi['persona']] ?? null, ['proprietario', 'amministratore'], true)) {
+            throw new Problema('modulo_non_concesso');
+        }
+
+        $versione = $this->flow['business'][strtolower($id)] ?? null;
+
+        if ($versione === null || $versione['workspace'] !== $chi['workspace']) {
+            throw new Problema('non_trovato');
+        }
+
+        return [200, ['data' => $this->voceVersioneBusinessFlow($versione)]];
+    }
+
+    /**
      * @param  array<string, mixed>  $versione
      * @return array<string, mixed>
      */
@@ -233,6 +329,7 @@ trait Flow
         return [
             'id' => $versione['id'], 'tipo' => $versione['tipo'], 'stato' => $versione['stato'], 'numero' => $versione['numero'], 'periodo_da' => $versione['periodo_da'], 'periodo_a' => $versione['periodo_a'],
             'osservata_il' => self::iso($versione['osservata_il']), 'fonte' => $versione['fonte'], 'nota' => $versione['nota'], 'dati_fino_al' => $versione['dati_fino_al'],
+            'righe_attese' => $versione['righe_attese'], 'righe_caricate' => $versione['righe_caricate'], 'completa' => $versione['righe_caricate'] === $versione['righe_attese'], 'problemi' => ['conta' => 0, 'codici' => []],
             'totali_di_controllo' => $versione['totali_di_controllo'] === null ? null : (object) $versione['totali_di_controllo'],
             'caricata_da' => $versione['caricata_da'], 'caricata_il' => self::iso($versione['caricata_il']),
             'verificata_da' => $versione['verificata_da'], 'verificata_il' => $versione['verificata_il'] === null ? null : self::iso($versione['verificata_il']),
