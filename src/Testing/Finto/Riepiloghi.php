@@ -16,6 +16,9 @@ trait Riepiloghi
 {
     private const SEZIONI_DEL_RIEPILOGO = 10;
 
+    /** La sezione del riepilogo settimanale del motore: un valore di `agente` accanto a quelli del catalogo, solo nella creazione. */
+    private const SETTIMANA = 'settimana';
+
     private const RIGHE_DEL_RIEPILOGO = 20;
 
     private const RIGA_DEL_RIEPILOGO = 500;
@@ -75,7 +78,7 @@ trait Riepiloghi
                     }
                 }],
                 'data' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
-                ...$this->regoleDelleSezioniDelRiepilogo(),
+                ...$this->regoleDelleSezioniDelRiepilogo(inCrea: true),
             ]);
             $id = self::id();
             $this->riepiloghi[$id] = [
@@ -122,16 +125,17 @@ trait Riepiloghi
     }
 
     /**
-     * Le regole delle `sezioni` di un riepilogo o di un'aggiunta: da 1 a 10, un agente del catalogo per sezione, da 1 a 20 righe da 1 a 500 caratteri senza il carattere nullo.
+     * Le regole delle `sezioni` di un riepilogo o di un'aggiunta: da 1 a 10, un agente del catalogo per sezione, da 1 a 20 righe da 1 a 500 caratteri senza il carattere nullo. Solo nella creazione
+     * (`$inCrea`) l'agente può essere anche `settimana`, e `righe` può essere vuoto — ma presente — se la sezione porta i `dati` (#5427); l'aggiunta ha sempre righe e gli agenti del catalogo.
      *
      * @return array<string, list<mixed>>
      */
-    private function regoleDelleSezioniDelRiepilogo(): array
+    private function regoleDelleSezioniDelRiepilogo(bool $inCrea = false): array
     {
         return [
             'sezioni' => ['bail', 'required', 'array', 'min:1', 'max:'.self::SEZIONI_DEL_RIEPILOGO, 'list'],
-            'sezioni.*.agente' => ['bail', 'required', 'string', 'distinct', Rule::in(self::AGENTI_ASSISTENTI)],
-            'sezioni.*.righe' => ['bail', 'required', 'array', 'min:1', 'max:'.self::RIGHE_DEL_RIEPILOGO, 'list'],
+            'sezioni.*.agente' => ['bail', 'required', 'string', 'distinct', Rule::in([...self::AGENTI_ASSISTENTI, ...($inCrea ? [self::SETTIMANA] : [])])],
+            'sezioni.*.righe' => ['bail', 'present', 'array', ...($inCrea ? ['required_without:sezioni.*.dati'] : ['required']), 'max:'.self::RIGHE_DEL_RIEPILOGO, 'list'],
             'sezioni.*.righe.*' => ['bail', 'required', 'string', 'max:'.self::RIGA_DEL_RIEPILOGO, new SenzaCarattereNullo],
             ...$this->regoleDeiDatiDelRiepilogo(),
         ];
