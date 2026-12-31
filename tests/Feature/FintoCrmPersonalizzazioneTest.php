@@ -249,7 +249,7 @@ it('il pacchetto personal_trainer: l\'anteprima dice i nomi e le chiavi, e l\'in
 
     $anteprima = alFinto('GET', '/v1/crm/personalizzazioni/personal_trainer', null, $gettoni['carla'])->json('data.anteprima');
 
-    expect($anteprima['vocabolario_chiavi'])->toHaveCount(34)
+    expect($anteprima['vocabolario_chiavi'])->toHaveCount(37)
         ->and($anteprima['pipeline'])->toBe(['Potenziali clienti', 'Personal training'])
         ->and($anteprima['campi'])->toBe([])
         ->and($anteprima['catalogo_bozza'])->toHaveCount(9)->and($anteprima['catalogo_bozza'][8])->toBe('Lezione di prova')
@@ -257,7 +257,7 @@ it('il pacchetto personal_trainer: l\'anteprima dice i nomi e le chiavi, e l\'in
         ->and($anteprima['funzioni_attive'])->toBe(['clienti', 'pipeline', 'attivita', 'lead', 'catalogo', 'acquisti', 'incassi', 'scadenze', 'documenti'])
         ->and($anteprima['barra'])->toBe(['dashboard', 'potenziali_clienti', 'clienti', 'aziende', 'da_fare', 'catalogo', 'incassi', 'scadenze'])
         ->and($anteprima['primi_passi'])->toBe(['primo_prodotto', 'primi_clienti', 'primo_potenziale_cliente', 'prima_attivita'])
-        ->and($anteprima['pipeline_dettaglio'][0])->toBe(['pipeline' => 'Potenziali clienti', 'nome' => 'Lead', 'probabilita' => 10, 'esempio' => ['titolo' => 'Lead', 'riga' => '10%', 'probabilita' => 10]])
+        ->and($anteprima['pipeline_dettaglio'][0])->toBe(['pipeline' => 'Potenziali clienti', 'nome' => 'Richiesta', 'probabilita' => 10, 'esempio' => ['titolo' => 'Richiesta', 'riga' => '10%', 'probabilita' => 10]])
         ->and(array_column($anteprima['catalogo_dettaglio'], 'nome'))->toBe($anteprima['catalogo_bozza'])
         ->and(array_column($anteprima['catalogo_dettaglio'], 'sottotitolo'))->toContain('Abbonamento')->toContain('Servizio · 60 minuti')
         ->and(array_keys($anteprima['catalogo_dettaglio'][0]))->toBe(['nome', 'sottotitolo', 'tipo', 'durata_minuti'])
