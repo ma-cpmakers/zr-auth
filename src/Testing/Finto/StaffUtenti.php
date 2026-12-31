@@ -645,6 +645,8 @@ trait StaffUtenti
                 'azienda' => $this->aziende[$this->workspace[$idWorkspace]['azienda_id']] ?? null,
                 'ruolo' => $membri[$id],
                 'proprietario_unico' => $membri[$id] === 'proprietario' && $proprietari === [$id],
+                'stato' => isset($this->eliminazioni[$idWorkspace]) && $this->eliminazioni[$idWorkspace]->isFuture() ? 'in_eliminazione' : (isset($this->sospensioniWorkspace[$idWorkspace]) ? 'sospeso' : 'attivo'),
+                'membri_n' => count($membri),
             ];
         }
 

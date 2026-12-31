@@ -106,6 +106,25 @@ it('la scheda ha aziende: {id, nome} per nome, una volta sola, vuota senza works
         ->and($senza['aziende'])->toBe([]);
 });
 
+it('ogni workspace della scheda porta stato e membri_n, come staff.workspace.elenca (#5208)', function () {
+    $gettone = gettoneDelloStaffDi($this->finto, 'sara@lucianocastro.com');
+    $giulia = $this->finto->persona('giulia@example.com', PASSWORD, nome: 'Giulia');
+    $marco = $this->finto->persona('marco@example.com', PASSWORD, nome: 'Marco');
+    $alfa = $this->finto->workspace('Alfa', $giulia);
+    $this->finto->membro($alfa, $marco, 'membro');
+    $this->finto->workspace('Beta', $giulia);
+
+    $dopo = fn () => collect(Api::staff($gettone)->get('/v1/staff/utenti/'.$giulia['id'])['data']['workspace'])->keyBy('nome');
+    $prima = $dopo();
+
+    expect($prima['Alfa'])->toMatchArray(['stato' => 'attivo', 'membri_n' => 2])
+        ->and($prima['Beta'])->toMatchArray(['stato' => 'attivo', 'membri_n' => 1]);
+
+    Api::staff($gettone)->post('/v1/staff/workspace/'.$alfa['id'].'/sospensione', ['motivo' => 'pagamento_non_riuscito']);
+
+    expect($dopo()['Alfa'])->toMatchArray(['stato' => 'sospeso', 'membri_n' => 2]);
+});
+
 it('Elenco porta totale se la risposta lo ha (un intero ≥ 0, dall\'ultima pagina), altrimenti null (#3773)', function () {
     $gettone = gettoneDelloStaffDi($this->finto, 'sara@lucianocastro.com');
     $giulia = $this->finto->persona('giulia@example.com', PASSWORD, nome: 'Giulia');
