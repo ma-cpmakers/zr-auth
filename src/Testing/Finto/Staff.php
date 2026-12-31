@@ -922,10 +922,11 @@ trait Staff
         $id = ['sometimes', 'string', 'regex:/^[0-9A-Za-z]{26}$/'];
 
         return [
-            'staff_id' => $id,
+            // Nella query `staff_id` e `azione` accettano più voci separate da virgola, in OR (#486 del backoffice); nel corpo di ricerca e di esportazione restano a un valore.
+            'staff_id' => $nelCorpo ? $id : Multipli::regola($this->testi, controllo: fn (string $voce) => preg_match('/^[0-9A-Za-z]{26}$/', $voce) === 1 ? null : [Regola::FORMATO, 'validation.regex']),
             'bersaglio_tipo' => ['sometimes', 'string', 'in:'.implode(',', self::BERSAGLI_DEL_REGISTRO)],
             'bersaglio_id' => $id,
-            'azione' => ['sometimes', 'string', 'max:120'],
+            'azione' => $nelCorpo ? ['sometimes', 'string', 'max:120'] : Multipli::regola($this->testi, controllo: fn (string $voce) => mb_strlen($voce) <= 120 ? null : [Regola::TROPPO_LUNGO, 'validation.max.string']),
             'dal' => ['sometimes', 'string', 'date'],
             'al' => ['sometimes', 'string', 'date'],
             'prova' => $this->regolaDellaProva($nelCorpo),
@@ -1329,10 +1330,14 @@ trait Staff
                 return false;
             }
 
-            return (! isset($filtri['staff_id']) || $riga['staff_id'] === strtolower($filtri['staff_id']))
+            // `staff_id` e `azione` possono portare più voci (nella query, separate da virgola): sono in OR fra loro (FiltriDelRegistro::applica).
+            $staff = Multipli::elenco(isset($filtri['staff_id']) ? strtolower((string) $filtri['staff_id']) : null);
+            $azioni = Multipli::elenco(isset($filtri['azione']) ? (string) $filtri['azione'] : null);
+
+            return ($staff === [] || in_array($riga['staff_id'], $staff, true))
                 && (! isset($filtri['bersaglio_tipo']) || $riga['bersaglio_tipo'] === $filtri['bersaglio_tipo'])
                 && (! isset($filtri['bersaglio_id']) || $riga['bersaglio_id'] === strtolower($filtri['bersaglio_id']))
-                && (! isset($filtri['azione']) || $riga['azione'] === $filtri['azione'])
+                && ($azioni === [] || in_array($riga['azione'], $azioni, true))
                 && (! isset($filtri['dal']) || $riga['quando']->gte(\Illuminate\Support\Carbon::parse($filtri['dal'])))
                 && (! isset($filtri['al']) || $riga['quando']->lte(\Illuminate\Support\Carbon::parse($filtri['al'])));
         }));

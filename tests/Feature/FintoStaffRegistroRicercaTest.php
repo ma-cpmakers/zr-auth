@@ -138,3 +138,61 @@ it('Elenco porta totale se la risposta lo ha (un intero ≥ 0, dall\'ultima pagi
     expect($registro->totale)->toBeInt()->toBeGreaterThanOrEqual(4)->and($registro->tagliato)->toBeTrue()->and($registro->elementi)->toHaveCount(2)
         ->and($staff->totale)->toBeNull();
 });
+
+// Il backoffice 12de6fbe3 (#486): `staff_id` e `azione` di staff.registro.elenca accettano più voci separate da virgola, in OR. Gli esempi sono quelli di RegistroStaffLetturaTest del backoffice.
+
+it('azione e staff_id accettano più voci separate da virgola, in OR: ripetute, troppo lunghe o non id sono 422 sul loro parametro; nel corpo restano a un valore (#486)', function () {
+    $sara = gettoneDelloStaffDi($this->finto, 'sara@lucianocastro.com');
+    $dora = $this->finto->staffDi($this->finto->persona('dora@lucianocastro.com', PASSWORD, nome: 'Dora'), 'superadmin', true);
+    $giulia = $this->finto->persona('giulia@example.com', PASSWORD, nome: 'Giulia');
+    $workspace = $this->finto->workspace('Studio Rossi', $giulia);
+    Api::staff($sara)->get('/v1/staff/utenti/'.$giulia['id']);
+    Api::staff($sara)->get('/v1/staff/workspace/'.$workspace['id']);
+    $registro = fn (array $query) => Api::staff($sara)->get('/v1/staff/registro', $query);
+    $azioni = fn (array $query) => collect($registro($query)['data'])->pluck('azione')->sort()->values()->all();
+    $errori = function (array $query) use ($registro) {
+        try {
+            $registro($query);
+        } catch (Zeiras\Auth\Errori\ErroreApi $errore) {
+            return [$errore->stato, array_map(fn (array $e) => [$e['parameter'] ?? null, $e['regola'] ?? null], $errore->errori)];
+        }
+
+        return ['ok', []];
+    };
+    $esito = function (Closure $chiamata) {
+        try {
+            $chiamata();
+        } catch (Zeiras\Auth\Errori\ErroreApi $errore) {
+            return [$errore->stato, $errore->codice];
+        }
+
+        return ['ok', null];
+    };
+    $miaId = $registro(['azione' => 'staff.utenti.mostra'])['data'][0]['staff_id'];
+
+    expect($azioni(['azione' => 'staff.utenti.mostra,staff.workspace.mostra']))->toBe(['staff.utenti.mostra', 'staff.workspace.mostra'])
+        ->and($azioni(['azione' => 'staff.utenti.mostra']))->toBe(['staff.utenti.mostra'])
+        ->and($azioni(['azione' => ' staff.workspace.mostra , staff.utenti.mostra ']))->toBe(['staff.utenti.mostra', 'staff.workspace.mostra'])
+        ->and($azioni(['azione' => 'staff.utenti.mostra,staff.inesistente']))->toBe(['staff.utenti.mostra'])
+        ->and($azioni(['staff_id' => $miaId.','.$dora['id'], 'azione' => 'staff.utenti.mostra,staff.workspace.mostra']))->toBe(['staff.utenti.mostra', 'staff.workspace.mostra'])
+        ->and($azioni(['staff_id' => $dora['id'].','.strtoupper($dora['id'])]))->toBe([])
+        ->and($registro(['staff_id' => $miaId.','.$dora['id']])['totale'])->toBe($registro([])['totale'])
+        ->and($registro(['staff_id' => $dora['id']])['totale'])->toBe(0);
+
+    // Il cursore nato con un ordine delle voci vale con l'altro.
+    $prima = $registro(['limite' => 1, 'azione' => 'staff.utenti.mostra,staff.workspace.mostra']);
+    $seconda = $registro(['limite' => 1, 'azione' => 'staff.workspace.mostra,staff.utenti.mostra', 'cursore' => $prima['successivo']]);
+
+    expect($prima['totale'])->toBe(2)->and($seconda['totale'])->toBe(2)->and($seconda['data'][0]['id'])->not->toBe($prima['data'][0]['id']);
+
+    expect($errori(['azione' => 'staff.utenti.mostra,staff.utenti.mostra']))->toBe([422, [['azione', 'duplicato']]])
+        ->and($errori(['staff_id' => $dora['id'].','.$dora['id']]))->toBe([422, [['staff_id', 'duplicato']]])
+        ->and($errori(['staff_id' => $dora['id'].',non-un-id']))->toBe([422, [['staff_id', 'formato']]])
+        ->and($errori(['azione' => str_repeat('a', 121).',staff.utenti.mostra']))->toBe([422, [['azione', 'troppo_lungo']]])
+        ->and($errori(['azione' => str_repeat('a', 120).',staff.utenti.mostra']))->toBe(['ok', []]);
+
+    // Nei corpi di ricerca e di esportazione restano a un valore solo (le loro regole sono quelle di sempre).
+    expect($esito(fn () => ricercaDelRegistro($sara, ['q' => 'giulia', 'staff_id' => $miaId.','.$dora['id']])))->toBe([422, 'dati_non_validi'])
+        ->and($esito(fn () => Api::staff($sara)->scaricaConPost('/v1/staff/registro/esportazioni', corpo: ['staff_id' => $miaId.','.$dora['id']])))->toBe([422, 'dati_non_validi'])
+        ->and(ricercaDelRegistro($sara, ['q' => 'giulia', 'staff_id' => $miaId])['totale'])->toBe(1);
+});

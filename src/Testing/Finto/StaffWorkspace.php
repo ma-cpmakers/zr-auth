@@ -39,7 +39,9 @@ trait StaffWorkspace
         $query = $this->testi->validaQuery(self::query($richiesta), [
             'limite' => ['sometimes', 'integer', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
             'cursore' => ['sometimes', 'string', $this->regolaDelCursoreDelloStaff($this->listaDeiWorkspace(self::query($richiesta)))],
-            'stato' => ['sometimes', 'string', 'in:'.implode(',', self::STATI_DEL_WORKSPACE)],
+            // `stato` accetta più voci separate da virgola, in OR (#486 del backoffice); `app` è un codice del catalogo: i workspace dove quell'app si può usare. Nel corpo di ricerca `stato` resta a un valore e `app` non c'è.
+            'stato' => Multipli::regola($this->testi, ammessi: self::STATI_DEL_WORKSPACE),
+            'app' => ['bail', 'sometimes', 'string', 'in:'.implode(',', array_keys(self::CATALOGO))],
             'proprietario' => ['bail', 'sometimes', 'required', 'string', 'ulid'],
             'ordina' => ['bail', 'sometimes', 'required', 'string', 'in:'.implode(',', self::ORDINI_DEI_WORKSPACE)],
             'prova' => $this->regolaDellaProva(),
@@ -49,7 +51,7 @@ trait StaffWorkspace
             'azienda' => ['prohibited'],
         ]);
 
-        return $this->impaginaIWorkspace($query, $this->listaDeiWorkspace(self::query($richiesta)), $this->righeDeiWorkspace($chi, array_intersect_key($query, ['stato' => 1, 'proprietario' => 1, 'prova' => 1])));
+        return $this->impaginaIWorkspace($query, $this->listaDeiWorkspace(self::query($richiesta)), $this->righeDeiWorkspace($chi, array_intersect_key($query, ['stato' => 1, 'app' => 1, 'proprietario' => 1, 'prova' => 1])));
     }
 
     /**
@@ -539,7 +541,7 @@ trait StaffWorkspace
     }
 
     /**
-     * La lista del cursore di staff.workspace.elenca: legata ai filtri `stato`, `proprietario` e `prova` e all'ordine con cui è nato, così preso con altri è 422 su `cursore` (#4299, #4305).
+     * La lista del cursore di staff.workspace.elenca: legata ai filtri `stato`, `app`, `proprietario` e `prova` e all'ordine con cui è nato, così preso con altri è 422 su `cursore` (#4299, #4305).
      *
      * @param  array<mixed>  $query  la query grezza
      */
@@ -549,7 +551,7 @@ trait StaffWorkspace
     }
 
     /**
-     * I filtri come li legge il backoffice (FiltriDeiWorkspace::impronta): le parole di `q`, `stato`, l'id di `proprietario` in minuscolo e `prova` solo se esclude. L'ordine dei parametri, le maiuscole
+     * I filtri come li legge il backoffice (FiltriDeiWorkspace::impronta): le parole di `q`, `stato` (l'insieme delle voci), l'id di `proprietario` in minuscolo e `prova` solo se esclude. L'ordine dei parametri, le maiuscole
      * dell'id e `prova=includi` non cambiano il cursore. I valori non sono ancora validati.
      *
      * @param  array<mixed>  $filtri
@@ -559,8 +561,10 @@ trait StaffWorkspace
         $testo = fn (string $nome) => is_string($filtri[$nome] ?? null) ? $filtri[$nome] : null;
         $parole = preg_split('/\s+/u', Str::lower((string) $testo('q')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $proprietario = $testo('proprietario');
+        $app = $testo('app');
 
-        return sha1((string) json_encode([$parole, $testo('stato'), $proprietario === null ? null : strtolower($proprietario), $this->escludiLaProva(array_filter(['prova' => $testo('prova')]))], JSON_INVALID_UTF8_SUBSTITUTE));
+        // `stato` entra come insieme (in minuscolo, ordinato, senza ripetizioni: Multipli::insieme), così lo stesso insieme in un altro ordine è lo stesso cursore.
+        return sha1((string) json_encode([$parole, Multipli::insieme($testo('stato')), $proprietario === null ? null : strtolower($proprietario), $this->escludiLaProva(array_filter(['prova' => $testo('prova')])), ...($app === null ? [] : ['app', $app])], JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     /**
@@ -598,7 +602,14 @@ trait StaffWorkspace
 
             $riga = $this->rigaDelWorkspace($id);
 
-            if ((isset($filtri['stato']) && $riga['stato'] !== $filtri['stato']) || (isset($filtri['proprietario']) && ($riga['proprietario']['id'] ?? null) !== strtolower((string) $filtri['proprietario']))) {
+            // `stato` può portare più voci (nella query, separate da virgola): sono in OR. `app`: i workspace dove l'app è attiva e si può usare (AppNelWorkspace::attiva).
+            $stati = Multipli::elenco(isset($filtri['stato']) ? (string) $filtri['stato'] : null);
+
+            if (isset($filtri['app']) && ! $this->appAttiva($id, (string) $filtri['app'])) {
+                continue;
+            }
+
+            if (($stati !== [] && ! in_array($riga['stato'], $stati, true)) || (isset($filtri['proprietario']) && ($riga['proprietario']['id'] ?? null) !== strtolower((string) $filtri['proprietario']))) {
                 continue;
             }
 
