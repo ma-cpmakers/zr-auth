@@ -53,7 +53,7 @@ it('le app di un workspace: le disponibili in ordine di codice, accese o no; il 
 
     $elenco = Api::staff($gettone)->get("/v1/staff/workspace/{$workspace['id']}/app");
 
-    expect($elenco)->toBe(['data' => [['codice' => 'business', 'attiva' => false], ['codice' => 'crm', 'attiva' => false], ['codice' => 'flow', 'attiva' => false], ['codice' => 'pm', 'attiva' => true]], 'successivo' => null]);
+    expect($elenco)->toBe(['data' => [['codice' => 'business', 'attiva' => false], ['codice' => 'crm', 'attiva' => false], ['codice' => 'flow', 'attiva' => false], ['codice' => 'pm', 'attiva' => true], ['codice' => 'support', 'attiva' => false]], 'successivo' => null]);
     expect(esitoAppEAssistenze(fn () => Api::staff(gettoneAppEAssistenze($this->finto, 'sup@lucianocastro.com', 'supporto'))->get("/v1/staff/workspace/{$workspace['id']}/app")))->toBe(['ok', null])
         ->and(esitoAppEAssistenze(fn () => Api::staff(gettoneAppEAssistenze($this->finto, 'fat@lucianocastro.com', 'fatturazione'))->get("/v1/staff/workspace/{$workspace['id']}/app")))->toBe([403, 'permesso_negato'])
         ->and(esitoAppEAssistenze(fn () => Api::staff($gettone)->get('/v1/staff/workspace/01k8x5c9y7f2r6q0s4t8v2w6z0/app')))->toBe([404, 'non_trovato']);

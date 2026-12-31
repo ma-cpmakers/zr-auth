@@ -195,7 +195,7 @@ final class BackofficeFinto
      * scambiare un codice nato per lei; i client di sistema (il monitoraggio e la UAT) scambiano quello di qualunque app. `finto` è il client di prova del finto, e
      * vale per ogni app: un modulo che nei suoi test firma come `finto` non cambia. Il finto firma con lo stesso segreto per tutti i nomi: quale nome firma lo decide il test.
      */
-    private const CLIENT_DELL_APP = ['aiboard' => ['aiboard'], 'bookings' => ['bookings'], 'business' => ['business'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board'], 'project' => ['project']];
+    private const CLIENT_DELL_APP = ['aiboard' => ['aiboard'], 'bookings' => ['bookings'], 'business' => ['business'], 'crm' => ['crm'], 'flow' => ['flow'], 'pm' => ['board'], 'project' => ['project'], 'support' => ['support']];
 
     private const CLIENT_DI_SISTEMA = ['monitor', 'uat'];
 
@@ -892,6 +892,8 @@ final class BackofficeFinto
         // Project (#4542): «in arrivo» come in produzione finché project.zeiras.com non è online; un test lo apre con conProject().
         'project' => 'in_arrivo',
         'reports' => 'in_arrivo',
+        // Supporto (zr-crm-ca, zr-pm-ac 30/12): disponibile per tutti, senza anteprima; non nasce attiva nei workspace nuovi.
+        'support' => 'disponibile',
     ];
 
     /**
@@ -909,6 +911,7 @@ final class BackofficeFinto
         'pm' => ['it' => 'Project Management', 'en' => 'Project Management', 'es' => 'Project Management'],
         'project' => ['it' => 'Project', 'en' => 'Project', 'es' => 'Project'],
         'reports' => ['it' => 'Reports', 'en' => 'Reports', 'es' => 'Reports'],
+        'support' => ['it' => 'Supporto', 'en' => 'Support', 'es' => 'Soporte'],
     ];
 
     /**
