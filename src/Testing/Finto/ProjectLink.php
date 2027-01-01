@@ -293,6 +293,34 @@ trait ProjectLink
         ]];
     }
 
+    /**
+     * `project.pubblico.link.pdf.lettura.crea` (#5149): il PDF del documento che il link dà. Si apre come la lettura (stessi errori, freno per gettone a parte);
+     * un link che non è di un documento, o col PDF spento, è 404 `non_trovato`. Mai in cache; il nome del file viene dal titolo, mai dal gettone.
+     *
+     * @param  array<mixed>  $corpo
+     * @return array{int, string, array<string, string>}
+     */
+    private function leggiIlPdfDelLinkDiProject(array $corpo): array
+    {
+        $dati = $this->testi->validaStretta($corpo, [
+            'gettone' => ['bail', 'required', 'string', 'max:512'],
+            'codice' => ['bail', 'sometimes', 'nullable', 'string', 'max:64'],
+        ]);
+        [$link, $progetto] = $this->apriIlLinkDiProject($dati, 'pdf', self::LINK_FILE_PER_GETTONE);
+
+        if ($link['cosa'] !== 'documento' || ! $link['scarica_pdf']) {
+            throw new Problema('non_trovato');
+        }
+
+        $byte = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
+        $nome = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $link['titolo'] ?? $progetto['nome']), '-') ?: 'documento';
+
+        return [200, $byte, [
+            'Content-Type' => 'application/pdf', 'Content-Length' => (string) strlen($byte), 'Content-Disposition' => 'attachment; filename="'.$nome.'.pdf"',
+            'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
+        ]];
+    }
+
     /** Il fuso dell'azienda del workspace, o Europe/Rome (#4897): in quello si leggono `scade_il` e «oggi». */
     private function fusoDelLinkDiProject(string $workspace): string
     {
@@ -610,6 +638,8 @@ trait ProjectLink
             'condiviso_da' => $this->autoreDiDocumento($progetto, $link['creato_da'])['nome'],
             'azienda' => $this->aziendaDelLinkDiProject($progetto),
             'scade_il' => $link['scade_il'] === null ? null : self::iso($link['scade_il']),
+            // Il PDF si scarica solo di un documento col PDF acceso alla creazione (#5149): per ogni altra cosa condivisa è sempre false.
+            'scarica_pdf' => $link['cosa'] === 'documento' && $link['scarica_pdf'],
             'fuso_orario' => $this->fusoDelLinkDiProject($progetto['workspace']),
             'contenuto' => $contenuto,
         ];

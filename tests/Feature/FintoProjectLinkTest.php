@@ -72,7 +72,7 @@ it('un link per chiunque dà il gettone di 43 caratteri e il codice di 6 cifre s
         ->and(array_keys($elenco->json()))->toBe(['data', 'successivo', 'scelte'])
         ->and(array_keys($elenco->json('scelte')))->toBe(['puo_creare', 'cosa', 'importi', 'scadenza_giorni', 'apertura', 'codice', 'documenti'])
         ->and($elenco->getBody()->getContents())->not->toContain($nato->json('data.gettone'))
-        ->and(array_keys($anteprima->json('data')))->toBe(['cosa', 'titolo', 'condiviso_da', 'azienda', 'scade_il', 'fuso_orario', 'contenuto'])
+        ->and(array_keys($anteprima->json('data')))->toBe(['cosa', 'titolo', 'condiviso_da', 'azienda', 'scade_il', 'scarica_pdf', 'fuso_orario', 'contenuto'])
         ->and($anteprima->json('data.fuso_orario'))->toBe('Europe/Rome')
         ->and($anteprima->json('data.condiviso_da'))->toBe('Anna Bianchi');
 
@@ -458,6 +458,35 @@ it('la pagina del link ha l’intestazione dell’azienda del workspace, e il lo
     $sconosciuto = $logo(['gettone' => str_repeat('d', 43)]);
     expect([$sconosciuto->status(), $sconosciuto->json('codice')])->toBe([404, 'link_non_valido'])
         ->and($logo([])->status())->toBe(422);
+});
+
+it('il PDF di un link si legge senza gettone di accesso solo se è di un documento creato con scarica_pdf: `scarica_pdf` lo dice nella lettura, il resto è 404 non_trovato, e il PDF non si mette in cache (#5149)', function () {
+    [, , $progetto, $anna] = conUnProgettoPerILink();
+    $documento = unDocumentoEmessoPerILink($progetto, $anna);
+    $crea = fn (array $corpo) => alFinto('POST', "/v1/project/progetti/{$progetto}/link", $corpo + ['per' => 'chiunque', 'con_codice' => false], $anna)->json('data');
+    $pdf = fn (array $corpo) => alFinto('POST', '/v1/project/pubblico/link/pdf/lettura', $corpo);
+    $conPdf = $crea(['cosa' => 'documento', 'documento_id' => $documento, 'scarica_pdf' => true]);
+    $senzaPdf = $crea(['cosa' => 'documento', 'documento_id' => $documento]);
+    $gantt = $crea(['cosa' => 'gantt']);
+
+    $scarica = $pdf(['gettone' => $conPdf['gettone']]);
+
+    expect(apriUnLinkDiProject(['gettone' => $conPdf['gettone']])->json('data.scarica_pdf'))->toBeTrue()
+        ->and(apriUnLinkDiProject(['gettone' => $senzaPdf['gettone']])->json('data.scarica_pdf'))->toBeFalse()
+        ->and(apriUnLinkDiProject(['gettone' => $gantt['gettone']])->json('data.scarica_pdf'))->toBeFalse()
+        ->and($scarica->status())->toBe(200)
+        ->and($scarica->header('Content-Type'))->toBe('application/pdf')
+        ->and($scarica->header('Content-Disposition'))->toStartWith('attachment; filename="')->not->toContain($conPdf['gettone'])
+        ->and($scarica->header('Cache-Control'))->toContain('no-store');
+
+    foreach ([$senzaPdf, $gantt] as $spento) {
+        $no = $pdf(['gettone' => $spento['gettone']]);
+        expect([$no->status(), $no->json('codice')])->toBe([404, 'non_trovato']);
+    }
+
+    $sconosciuto = $pdf(['gettone' => str_repeat('d', 43)]);
+    expect([$sconosciuto->status(), $sconosciuto->json('codice')])->toBe([404, 'link_non_valido'])
+        ->and($pdf([])->status())->toBe(422);
 });
 
 it('link.revoca.crea tiene il link nell’elenco con stato revocato e revocato_il, la pagina pubblica non lo apre più, la seconda revoca dà lo stesso istante, e un altro è 404 (#4717)', function () {
