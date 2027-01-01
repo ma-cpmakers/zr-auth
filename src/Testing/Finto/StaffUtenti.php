@@ -139,8 +139,20 @@ trait StaffUtenti
     {
         [, $chi] = $this->autenticaLoStaff($richiesta, ['superadmin', 'supporto']);
         $this->contaLaLettura($chi);
+        $grezza = self::query($richiesta);
         $regole = [
-            'stato' => ['sometimes', 'string', 'in:'.implode(',', self::STATI_DELL_UTENTE)],
+            // `stato` accetta più voci separate da virgola, in OR (#486 del backoffice); `ultimo_accesso_dal` è compreso, `ultimo_accesso_al` escluso. Anche nei corpi di ricerca e di esportazione `stato` porta più voci.
+            'stato' => Multipli::regola($this->testi, ammessi: self::STATI_DELL_UTENTE),
+            'ultimo_accesso_dal' => $this->regolaDiUnIstanteDelloStaff(),
+            'ultimo_accesso_al' => [...$this->regolaDiUnIstanteDelloStaff(), function (string $attributo, mixed $valore, \Closure $fail) use ($grezza) {
+                $dal = is_string($grezza['ultimo_accesso_dal'] ?? null) ? self::leggiUnIstanteDelloStaff(trim($grezza['ultimo_accesso_dal'])) : null;
+                $al = self::leggiUnIstanteDelloStaff((string) $valore);
+
+                if ($dal !== null && $al !== null && $al->lte($dal)) {
+                    $this->testi->dichiara($attributo, Regola::FUORI_INTERVALLO);
+                    $fail('regole.slot_al_dopo_dal')->translate();
+                }
+            }],
             'mai_acceduto' => ['sometimes', 'string', 'in:true,false'],
             'prova' => $this->regolaDellaProva(),
             'ordina' => ['bail', 'sometimes', 'required', 'string', 'in:'.implode(',', self::ORDINI_DEGLI_UTENTI)],
@@ -159,6 +171,37 @@ trait StaffUtenti
     }
 
     /**
+     * Un istante di un filtro: ISO 8601 in UTC con la Z (Istanti del backoffice); altrimenti 422 `formato`.
+     *
+     * @return list<mixed>
+     */
+    private function regolaDiUnIstanteDelloStaff(): array
+    {
+        return ['bail', 'sometimes', 'string', function (string $attributo, mixed $valore, \Closure $fail) {
+            if (self::leggiUnIstanteDelloStaff((string) $valore) === null) {
+                $this->testi->dichiara($attributo, Regola::FORMATO);
+                $fail('validation.date')->translate(['attribute' => $this->testi->nome($attributo)]);
+            }
+        }];
+    }
+
+    /** Un istante ISO 8601 in UTC con la Z, con o senza i millisecondi (fino a tre cifre), come App\Bookings\Istanti::leggi; quello che PHP sposterebbe in silenzio (il 30 febbraio, le 25:00) non lo è. */
+    private static function leggiUnIstanteDelloStaff(string $valore): ?\Carbon\CarbonImmutable
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/D', $valore) !== 1) {
+            return null;
+        }
+
+        try {
+            $istante = \Carbon\CarbonImmutable::parse($valore)->utc();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $istante->format('Y-m-d\TH:i:s') === substr($valore, 0, 19) ? $istante->startOfMillisecond() : null;
+    }
+
+    /**
      * @param  array<mixed>  $corpo
      * @return array{int, array<string, mixed>}
      */
@@ -171,9 +214,11 @@ trait StaffUtenti
             'limite' => ['sometimes', 'nullable', 'integer:strict', 'between:1,'.self::LIMITE_MASSIMO_DELLO_STAFF],
             'cursore' => ['sometimes', 'nullable', 'string'],
         ]), fn (mixed $valore) => $valore !== null);
+        // `stato` può portare più voci: ripulito come Multipli::testo, e nel cursore entra l'insieme delle voci (Multipli::insieme), non il loro ordine.
+        $campi = array_filter(array_replace($campi, isset($campi['stato']) ? ['stato' => Multipli::testo($campi['stato'])] : []), fn (mixed $valore) => $valore !== null);
         $filtri = array_diff_key($campi, ['limite' => 1, 'cursore' => 1, 'ordina' => 1]);
         // Il cursore è di questa ricerca, di questi filtri e di questo ordine: con altri non vale (422 su #/cursore).
-        $lista = 'staff.utenti.ricerca:'.sha1(json_encode($filtri, JSON_THROW_ON_ERROR)).$this->ordineDegliUtenti($campi['ordina'] ?? null)[1];
+        $lista = 'staff.utenti.ricerca:'.sha1(json_encode(isset($filtri['stato']) ? ['stato' => Multipli::insieme($filtri['stato'])] + $filtri : $filtri, JSON_THROW_ON_ERROR)).$this->ordineDegliUtenti($campi['ordina'] ?? null)[1];
 
         $this->parametriDelCorpo = true;
 
@@ -425,6 +470,7 @@ trait StaffUtenti
     {
         [, $chi] = $this->autenticaLoStaff($richiesta, ['superadmin']);
         $filtri = array_filter($this->testi->validaStretta($corpo, $this->regoleDellaRicercaDegliUtenti()), fn (mixed $valore) => $valore !== null);
+        $filtri = array_filter(array_replace($filtri, isset($filtri['stato']) ? ['stato' => Multipli::testo($filtri['stato'])] : []), fn (mixed $valore) => $valore !== null);
         $this->contaUnaAzioneSensibile($chi);
         $esportazione = $this->avviaUnaEsportazioneDelloStaff($chi, 'elenco_utenti', null, $filtri);
         $this->scriviNelRegistroDelloStaff($chi, 'staff.utenti.ricerca.esportazioni.crea', 'esportazione', $esportazione);
@@ -496,7 +542,7 @@ trait StaffUtenti
         return [
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'email' => ['sometimes', 'nullable', 'string', 'max:254'],
-            'stato' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', self::STATI_DELL_UTENTE)],
+            'stato' => Multipli::regola($this->testi, ammessi: self::STATI_DELL_UTENTE),
             'mai_acceduto' => ['sometimes', 'nullable', 'boolean:strict'],
             'prova' => $this->regolaDellaProva(true),
         ];
@@ -584,8 +630,22 @@ trait StaffUtenti
 
             $riga = $this->rigaDellUtente($id);
 
-            if ((isset($filtri['stato']) && $riga['stato'] !== $filtri['stato']) || (isset($filtri['mai_acceduto']) && $riga['mai_acceduto'] !== $filtri['mai_acceduto'])) {
+            // `stato` può portare più voci (nella query, separate da virgola): sono in OR.
+            $stati = Multipli::elenco(isset($filtri['stato']) ? (string) $filtri['stato'] : null);
+
+            if (($stati !== [] && ! in_array($riga['stato'], $stati, true)) || (isset($filtri['mai_acceduto']) && $riga['mai_acceduto'] !== $filtri['mai_acceduto'])) {
                 continue;
+            }
+
+            // L'ultimo accesso: `dal` compreso, `al` escluso. Chi non è mai entrato non ha un ultimo accesso e resta fuori.
+            if (isset($filtri['ultimo_accesso_dal']) || isset($filtri['ultimo_accesso_al'])) {
+                $ultimo = $riga['ultimo_accesso'] === null ? null : \Carbon\CarbonImmutable::parse($riga['ultimo_accesso']);
+                $dal = isset($filtri['ultimo_accesso_dal']) ? self::leggiUnIstanteDelloStaff((string) $filtri['ultimo_accesso_dal']) : null;
+                $al = isset($filtri['ultimo_accesso_al']) ? self::leggiUnIstanteDelloStaff((string) $filtri['ultimo_accesso_al']) : null;
+
+                if ($ultimo === null || ($dal !== null && $ultimo->lt($dal)) || ($al !== null && $ultimo->gte($al))) {
+                    continue;
+                }
             }
 
             $righe[] = $riga;

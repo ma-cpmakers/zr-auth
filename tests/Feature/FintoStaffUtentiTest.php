@@ -391,3 +391,124 @@ it('il registro dell\'utente: le sole righe su di lui, nome e cognome del bersag
         // Il registro letto non scrive nel registro.
         ->and(azioniUtentiStaff($this->finto))->toHaveCount(3);
 });
+
+// Il backoffice 12de6fbe3 (#486): `stato` a più voci nella query, e l'intervallo dell'ultimo accesso. Gli esempi sono quelli di UtentiStaffTest del backoffice.
+
+/** Lo stato e gli errori di campo di una chiamata che finisce in 422, o ['ok', []]. */
+function erroriDiUtentiStaff(Closure $chiamata): array
+{
+    try {
+        $chiamata();
+    } catch (ErroreApi $errore) {
+        return [$errore->stato, array_map(fn (array $e) => [$e['parameter'] ?? $e['pointer'] ?? null, $e['regola'] ?? null], $errore->errori)];
+    }
+
+    return ['ok', []];
+}
+
+it('più stati insieme: le voci separate da virgola si sommano in OR, gli spazi e le voci vuote non contano, ripetuta o fuori elenco è 422 su stato (#486)', function () {
+    $sara = gettoneDelloStaffDi($this->finto, 'sara@lucianocastro.com');
+    $anna = $this->finto->persona('anna@example.com', PASSWORD, nome: 'Anna');
+    $berta = $this->finto->persona('berta@example.com', PASSWORD, nome: 'Berta');
+    entraNelFinto('berta@example.com');
+    Api::staff($sara)->post("/v1/staff/utenti/{$berta['id']}/sospensione", ['motivo' => 'altro']);
+
+    $emails = fn (array $query) => collect(Api::staff($sara)->get('/v1/staff/utenti', $query)['data'])->pluck('email')->intersect(['anna@example.com', 'berta@example.com'])->sort()->values()->all();
+
+    expect($emails(['stato' => 'sospeso']))->toBe(['berta@example.com'])
+        ->and($emails(['stato' => 'attivo']))->toBe(['anna@example.com'])
+        ->and($emails(['stato' => 'attivo,sospeso']))->toBe(['anna@example.com', 'berta@example.com'])
+        ->and($emails(['stato' => 'sospeso,attivo']))->toBe(['anna@example.com', 'berta@example.com'])
+        ->and($emails(['stato' => ' sospeso , ,in_eliminazione ']))->toBe(['berta@example.com'])
+        ->and($emails(['stato' => 'in_eliminazione,sospeso']))->toBe(['berta@example.com'])
+        ->and($emails(['stato' => 'attivo,sospeso,in_eliminazione']))->toBe(['anna@example.com', 'berta@example.com']);
+
+    // Il cursore nato con un ordine delle voci vale con l'altro: l'insieme è lo stesso.
+    $prima = Api::staff($sara)->get('/v1/staff/utenti', ['limite' => 1, 'stato' => 'sospeso,attivo']);
+    expect($prima['successivo'])->not->toBeNull()
+        ->and(Api::staff($sara)->get('/v1/staff/utenti', ['limite' => 1, 'stato' => 'attivo,sospeso', 'cursore' => $prima['successivo']])['data'])->toHaveCount(1);
+
+    expect(erroriDiUtentiStaff(fn () => Api::staff($sara)->get('/v1/staff/utenti', ['stato' => 'attivo,attivo'])))->toBe([422, [['stato', 'duplicato']]])
+        ->and(erroriDiUtentiStaff(fn () => Api::staff($sara)->get('/v1/staff/utenti', ['stato' => 'attivo,pazzo'])))->toBe([422, [['stato', 'valore_non_ammesso']]])
+        ->and(erroriDiUtentiStaff(fn () => Api::staff($sara)->get('/v1/staff/utenti', ['stato' => 'archiviato'])))->toBe([422, [['stato', 'valore_non_ammesso']]]);
+
+    // Anche nei corpi di ricerca e di esportazione `stato` porta più voci (provato nel test dei corpi).
+    expect(array_column(Api::staff($sara)->post('/v1/staff/utenti/ricerca', ['stato' => 'sospeso'])['data'], 'email'))->toBe(['berta@example.com']);
+});
+
+it('ultimo_accesso_dal è compreso e ultimo_accesso_al è escluso; chi non è mai entrato resta fuori; un intervallo al contrario è 422 su `al`, un istante che non è ISO 8601 con la Z è 422 formato (#486)', function () {
+    $sara = gettoneDelloStaffDi($this->finto, 'sara@lucianocastro.com');
+    $this->finto->persona('anna@example.com', PASSWORD, nome: 'Anna');
+    $this->finto->persona('berta@example.com', PASSWORD, nome: 'Berta');
+    $this->finto->persona('chiara@example.com', PASSWORD, nome: 'Chiara');
+    Carbon::setTestNow('2026-11-02 12:00:00');
+    entraNelFinto('anna@example.com');
+    Carbon::setTestNow('2026-11-04 08:30:00');
+    entraNelFinto('berta@example.com');
+    Carbon::setTestNow('2026-11-05 10:00:00');
+
+    $emails = fn (array $query) => collect(Api::staff($sara)->get('/v1/staff/utenti', $query)['data'])->pluck('email')->intersect(['anna@example.com', 'berta@example.com', 'chiara@example.com'])->sort()->values()->all();
+
+    expect($emails(['ultimo_accesso_dal' => '2026-11-03T00:00:00Z']))->toBe(['berta@example.com'])
+        ->and($emails(['ultimo_accesso_al' => '2026-11-03T00:00:00Z']))->toBe(['anna@example.com'])
+        ->and($emails(['ultimo_accesso_dal' => '2026-11-02T12:00:00Z']))->toBe(['anna@example.com', 'berta@example.com'])
+        ->and($emails(['ultimo_accesso_al' => '2026-11-04T08:30:00Z']))->toBe(['anna@example.com'])
+        ->and($emails(['ultimo_accesso_dal' => '2000-01-01T00:00:00Z']))->toBe(['anna@example.com', 'berta@example.com'])
+        ->and($emails(['ultimo_accesso_dal' => '2026-11-01T00:00:00.000Z', 'ultimo_accesso_al' => '2026-11-03T00:00:00Z']))->toBe(['anna@example.com'])
+        ->and($emails(['ultimo_accesso_dal' => '2026-11-03T00:00:00Z', 'ultimo_accesso_al' => '2026-11-05T00:00:00Z', 'stato' => 'attivo']))->toBe(['berta@example.com']);
+
+    expect(erroriDiUtentiStaff(fn () => Api::staff($sara)->get('/v1/staff/utenti', ['ultimo_accesso_dal' => '2026-11-04T00:00:00Z', 'ultimo_accesso_al' => '2026-11-03T00:00:00Z'])))->toBe([422, [['ultimo_accesso_al', 'fuori_intervallo']]])
+        ->and(erroriDiUtentiStaff(fn () => Api::staff($sara)->get('/v1/staff/utenti', ['ultimo_accesso_dal' => '2026-11-04T00:00:00Z', 'ultimo_accesso_al' => '2026-11-04T00:00:00Z'])))->toBe([422, [['ultimo_accesso_al', 'fuori_intervallo']]])
+        ->and(erroriDiUtentiStaff(fn () => Api::staff($sara)->get('/v1/staff/utenti', ['ultimo_accesso_dal' => 'ieri'])))->toBe([422, [['ultimo_accesso_dal', 'formato']]])
+        ->and(erroriDiUtentiStaff(fn () => Api::staff($sara)->get('/v1/staff/utenti', ['ultimo_accesso_al' => '2026-11-03'])))->toBe([422, [['ultimo_accesso_al', 'formato']]])
+        ->and(erroriDiUtentiStaff(fn () => Api::staff($sara)->get('/v1/staff/utenti', ['ultimo_accesso_dal' => '2026-11-03T00:00:00+01:00'])))->toBe([422, [['ultimo_accesso_dal', 'formato']]])
+        ->and(erroriDiUtentiStaff(fn () => Api::staff($sara)->get('/v1/staff/utenti', ['ultimo_accesso_dal' => '2026-02-30T00:00:00Z'])))->toBe([422, [['ultimo_accesso_dal', 'formato']]]);
+
+    // Nei corpi di ricerca e di esportazione i due filtri non ci sono: sono campi estranei.
+    expect(esitoUtentiStaff(fn () => Api::staff($sara)->post('/v1/staff/utenti/ricerca', ['ultimo_accesso_dal' => '2026-11-03T00:00:00Z'])))->toBe([422, 'dati_non_validi']);
+});
+
+it('nei corpi di ricerca e di esportazione `stato` porta più voci in OR, il cursore non dipende dall\'ordine, ripetuto o fuori elenco è 422 su #/stato (#486)', function () {
+    $sara = gettoneDelloStaffDi($this->finto, 'sara@lucianocastro.com');
+    $this->finto->persona('anna@example.com', PASSWORD, nome: 'Anna');
+    $berta = $this->finto->persona('berta@example.com', PASSWORD, nome: 'Berta');
+    entraNelFinto('berta@example.com');
+    Api::staff($sara)->post("/v1/staff/utenti/{$berta['id']}/sospensione", ['motivo' => 'altro']);
+
+    $cerca = fn (array $corpo) => Api::staff($sara)->post('/v1/staff/utenti/ricerca', $corpo);
+    $emails = fn (array $corpo) => collect($cerca($corpo)['data'])->pluck('email')->intersect(['anna@example.com', 'berta@example.com'])->sort()->values()->all();
+
+    expect($emails(['stato' => 'attivo,sospeso']))->toBe(['anna@example.com', 'berta@example.com'])
+        ->and($emails(['stato' => ' sospeso , ,in_eliminazione ']))->toBe(['berta@example.com'])
+        ->and($emails(['stato' => 'in_eliminazione,sospeso']))->toBe(['berta@example.com'])
+        ->and($emails(['stato' => 'sospeso']))->toBe(['berta@example.com']);
+
+    // Il cursore nato con un ordine delle voci vale con l'altro: l'insieme è lo stesso.
+    $prima = $cerca(['limite' => 1, 'stato' => 'sospeso,attivo']);
+    expect($prima['successivo'])->not->toBeNull()
+        ->and($cerca(['limite' => 1, 'stato' => 'attivo,sospeso', 'cursore' => $prima['successivo']])['data'])->toHaveCount(1)
+        ->and(erroriDiUtentiStaff(fn () => $cerca(['limite' => 1, 'stato' => 'attivo', 'cursore' => $prima['successivo']])))->toBe([422, [['#/cursore', 'formato']]]);
+
+    expect(erroriDiUtentiStaff(fn () => $cerca(['stato' => 'attivo,attivo'])))->toBe([422, [['#/stato', 'duplicato']]])
+        ->and(erroriDiUtentiStaff(fn () => $cerca(['stato' => 'attivo,pazzo'])))->toBe([422, [['#/stato', 'valore_non_ammesso']]])
+        ->and(erroriDiUtentiStaff(fn () => Api::staff($sara)->post('/v1/staff/utenti/ricerca/esportazioni', ['stato' => 'attivo,attivo'])))->toBe([422, [['#/stato', 'duplicato']]])
+        ->and(erroriDiUtentiStaff(fn () => Api::staff($sara)->post('/v1/staff/utenti/ricerca/esportazioni', ['stato' => 'sospeso,pazzo'])))->toBe([422, [['#/stato', 'valore_non_ammesso']]]);
+
+    // L'esportazione: il CSV tiene le righe di tutte le voci (anna, berta e sara sono attive o sospese), non solo della prima.
+    $uno = Api::staff($sara)->post('/v1/staff/utenti/ricerca/esportazioni', ['stato' => 'sospeso'])['data'];
+    $due = Api::staff($sara)->post('/v1/staff/utenti/ricerca/esportazioni', ['stato' => 'attivo, sospeso'])['data'];
+    $this->finto->preparaLeEsportazioniDelloStaff();
+    $leggi = function (string $id) use ($sara) {
+        $contenuto = '';
+
+        foreach (Api::staff($sara)->scaricaConPost("/v1/staff/esportazioni/{$id}/scaricamento")->blocchi() as $blocco) {
+            $contenuto .= $blocco;
+        }
+
+        return $contenuto;
+    };
+
+    expect(substr_count($leggi($uno['id']), "\r\n"))->toBe(2)
+        ->and($leggi($due['id']))->toContain('anna@example.com')->toContain('berta@example.com')
+        ->and(substr_count($leggi($due['id']), "\r\n"))->toBe(4);
+});
