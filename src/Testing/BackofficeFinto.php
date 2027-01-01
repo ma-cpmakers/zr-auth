@@ -5819,7 +5819,26 @@ final class BackofficeFinto
             'notifiche_non_lette' => count(array_filter($this->notifiche, fn (array $notifica) => $this->notificaDelGettone($notifica, $chi) && $notifica['letta_il'] === null)),
             'primi_passi_nascosti' => $workspace === null ? null : ($this->primiPassiNascosti[$workspace][$chi['persona']] ?? false),
             'moduli' => $workspace === null ? null : $this->moduliDellaPersona($this->membri[$workspace][$chi['persona']]),
+            'puo_creare' => $workspace === null ? null : $this->puoCreare($workspace, $this->membri[$workspace][$chi['persona']]),
         ];
+    }
+
+    /**
+     * I codici delle cose che la persona crea nel CRM del workspace (App\Crm\PuoCreare::per): null senza workspace (il chiamante), lista vuota per
+     * l'ospite o con l'app `crm` spenta, i sette dei membri o i dieci di chi gestisce, nell'ordine del backoffice. Il finto non ha le concessioni dei
+     * moduli: un membro ha il modulo `crm`, come per `moduli`.
+     *
+     * @return list<string>
+     */
+    private function puoCreare(string $workspace, string $ruolo): array
+    {
+        if ($ruolo === 'ospite' || ! $this->appAttiva($workspace, 'crm')) {
+            return [];
+        }
+
+        $codici = ['persona', 'organizzazione', 'trattativa', 'attivita', 'preventivo', 'nota', 'documento'];
+
+        return in_array($ruolo, ['proprietario', 'amministratore'], true) ? [...$codici, 'acquisto', 'fattura', 'catalogo'] : $codici;
     }
 
     /**
