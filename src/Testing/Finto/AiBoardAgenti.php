@@ -5,6 +5,7 @@ namespace Zeiras\Auth\Testing\Finto;
 use Closure;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * Gli agenti di AI Board nel backoffice finto (#5551, F2a): i 13 metodi `aiboard.agents.*` — agenti, chiavi `zg_…` e accessi — con le regole, la forma e l'ordine
@@ -779,25 +780,95 @@ trait AiBoardAgenti
     }
 
     /**
-     * aiboard.teams.elenca: i team dei progetti del workspace, per id crescente, a cursore, ciascuno col nome del suo progetto.
+     * aiboard.teams.elenca (S2): i team del workspace per nome e id, a cursore, con i conteggi. `q` contiene senza badare a maiuscole e accenti,
+     * `archiviati` no|si|tutti (di partenza no), `totale=true` dà il totale. Lo legge chiunque sia nel workspace con l'app (anche il membro).
+     * Il finto non conosce le chiavi degli agenti: la lettura dell'agente con la sua chiave non c'è.
      *
      * @return array{int, array<string, mixed>}
      */
     private function elencaTeamAiBoard(Request $richiesta): array
     {
-        $chi = $this->conAiBoardAttiva($richiesta, ['proprietario', 'amministratore']);
+        $chi = $this->conAiBoardAttiva($richiesta);
+        $query = self::query($richiesta);
+        $archiviati = $query['archiviati'] ?? 'no';
+        $testo = isset($query['q']) ? Str::ascii(mb_strtolower((string) $query['q'])) : null;
         $voci = [];
 
         foreach ($this->aiboardProgetti as $progetto) {
-            if ($progetto['workspace'] === $chi['workspace'] && $progetto['team'] !== null) {
-                $voci[] = ['id' => $progetto['team']['id'], 'nome' => $progetto['team']['nome'], 'board_id' => $progetto['team']['board_id'] ?? null, 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']];
+            if ($progetto['workspace'] !== $chi['workspace'] || $progetto['team'] === null) {
+                continue;
+            }
+
+            $voce = $this->rigaTeamAiBoard($progetto);
+
+            if (($archiviati === 'no' && $voce['archiviato']) || ($archiviati === 'si' && ! $voce['archiviato']) || ($testo !== null && ! str_contains(Str::ascii(mb_strtolower($voce['nome'])), $testo))) {
+                continue;
+            }
+
+            $voci[] = $voce;
+        }
+
+        $per = array_column($voci, null, 'id');
+
+        return $this->pagina(
+            $richiesta,
+            'aiboard.teams.elenca',
+            'id',
+            $voci,
+            fn (array $voce) => [$voce['nome'], $voce['id']],
+            fn (string $id) => isset($per[$id]) ? [$per[$id]['nome'], $id] : null,
+            regole: [
+                'q' => ['sometimes', 'string', 'max:100'],
+                'archiviati' => ['sometimes', 'string', Rule::in(['no', 'si', 'tutti'])],
+                'totale' => ['sometimes', 'string', Rule::in(['true', 'false'])],
+            ],
+            limiteMassimo: 100,
+            conTotale: ($query['totale'] ?? null) === 'true',
+        );
+    }
+
+    /**
+     * aiboard.teams.mostra (S2): la riga dell'elenco con le fasi. Un altro workspace o un id che non c'è è 404.
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function mostraTeamAiBoard(Request $richiesta, string $team): array
+    {
+        $chi = $this->conAiBoardAttiva($richiesta);
+
+        foreach ($this->aiboardProgetti as $progetto) {
+            if ($progetto['workspace'] === $chi['workspace'] && ($progetto['team']['id'] ?? null) === strtolower($team)) {
+                return [200, ['data' => $this->rigaTeamAiBoard($progetto) + ['fasi' => $this->voceTeamAiBoard($progetto['team'])['fasi']]]];
             }
         }
 
-        usort($voci, fn (array $a, array $b) => strcmp($a['id'], $b['id']));
-        $ids = array_column($voci, 'id');
+        throw new Problema('non_trovato');
+    }
 
-        return $this->pagina($richiesta, 'aiboard.teams.elenca', 'id', $voci, fn (array $voce) => [$voce['id']], fn (string $id) => in_array($id, $ids, true) ? [$id] : null);
+    /**
+     * La riga di un team: il suo progetto, i conteggi (`n_membri` solo agenti: il principale e gli aggiunti, ciascuno una volta) e `archiviato` se il team o il suo progetto lo è.
+     *
+     * @param  array<string, mixed>  $progetto
+     * @return array<string, mixed>
+     */
+    private function rigaTeamAiBoard(array $progetto): array
+    {
+        $team = $progetto['team'];
+        $membri = array_keys(array_filter($this->aiboardAgenti, fn (array $agente) => $agente['team_id'] === $team['id']));
+
+        foreach ($this->aiboardAgentiTeam as $riga) {
+            if ($riga['team_id'] === $team['id']) {
+                $membri[] = $riga['agente'];
+            }
+        }
+
+        return [
+            'id' => $team['id'], 'nome' => $team['nome'], 'board_id' => $team['board_id'] ?? null,
+            'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome'],
+            'n_membri' => count(array_unique($membri)), 'n_progetti' => $progetto['archiviazione'] === null ? 1 : 0,
+            'archiviato' => $team['archiviazione'] !== null || $progetto['archiviazione'] !== null,
+            'creato_il' => self::iso($team['creato_il']),
+        ];
     }
 
     /**

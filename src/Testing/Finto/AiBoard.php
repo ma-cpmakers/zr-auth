@@ -125,6 +125,7 @@ trait AiBoard
                     'id' => strtolower(self::id()),
                     'nome' => $campi['team']['nome'],
                     'board_id' => strtolower(self::id()),
+                    'creato_il' => $ora,
                     'archiviazione' => null,
                     'fasi' => array_map(
                         fn (array $fase, int $i) => ['id' => strtolower(self::id()), 'nome' => $fase['nome'], 'posizione' => $i + 1, 'archiviazione' => null, 'agente_id' => null, 'richiede_si' => $fase['richiede_si'] ?? false, 'persona_del_si' => null],
