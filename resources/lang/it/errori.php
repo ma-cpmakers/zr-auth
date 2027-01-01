@@ -1180,6 +1180,11 @@ return [
     'ambito_non_consentito' => [
         'title' => 'Ambito non consentito',
         'detail' => 'Questa chiave di servizio non può chiamare questo metodo: apre solo le letture dei moduli dei suoi ambiti. Il metodo non ha scritto niente.',
+        'varianti' => [
+            'ambito_scrittura' => "Questa chiave non ha l'ambito necessario per questa operazione: serve :ambito. Il metodo non ha scritto niente.",
+            'ambito_lettura' => "Questa chiave non ha l'ambito necessario per questa operazione: serve :ambito.",
+            'nessun_ambito' => "Nessun ambito delle chiavi di servizio apre questa operazione: serve l'accesso di una persona.",
+        ],
     ],
     'ambito_non_concesso' => [
         'title' => 'Ambito non concesso',

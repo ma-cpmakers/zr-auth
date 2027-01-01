@@ -1180,6 +1180,11 @@ return [
     'ambito_non_consentito' => [
         'title' => 'Scope not allowed',
         'detail' => 'This service key cannot call this method: it only opens the read methods of the modules in its scopes. The method wrote nothing.',
+        'varianti' => [
+            'ambito_scrittura' => 'This key does not have the scope this operation needs: it needs :ambito. The method wrote nothing.',
+            'ambito_lettura' => 'This key does not have the scope this operation needs: it needs :ambito.',
+            'nessun_ambito' => "No scope of a service key opens this operation: it needs a person's access.",
+        ],
     ],
     'ambito_non_concesso' => [
         'title' => 'Scope not granted',

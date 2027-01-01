@@ -1180,6 +1180,11 @@ return [
     'ambito_non_consentito' => [
         'title' => 'Ámbito no permitido',
         'detail' => 'Esta clave de servicio no puede llamar a este método: solo abre las lecturas de los módulos de sus ámbitos. El método no ha escrito nada.',
+        'varianti' => [
+            'ambito_scrittura' => 'Esta clave no tiene el ámbito que necesita esta operación: hace falta :ambito. El método no ha escrito nada.',
+            'ambito_lettura' => 'Esta clave no tiene el ámbito que necesita esta operación: hace falta :ambito.',
+            'nessun_ambito' => 'Ningún ámbito de las claves de servicio abre esta operación: hace falta el acceso de una persona.',
+        ],
     ],
     'ambito_non_concesso' => [
         'title' => 'Ámbito no concedido',
