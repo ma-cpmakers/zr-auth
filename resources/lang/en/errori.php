@@ -1181,6 +1181,10 @@ return [
         'title' => 'Scope not allowed',
         'detail' => 'This service key cannot call this method: it only opens the read methods of the modules in its scopes. The method wrote nothing.',
     ],
+    'ambito_non_concesso' => [
+        'title' => 'Scope not granted',
+        'detail' => "This key does not have the scope of this app: an agent's key only opens the apps in its scopes. The method wrote nothing.",
+    ],
     'chiave_gia_in_rotazione' => [
         'title' => 'Key already rotating',
         'detail' => 'This key has already been rotated: the new one is in use and the old one is valid only until it expires. The method wrote nothing.',
