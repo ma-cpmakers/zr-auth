@@ -192,14 +192,29 @@ it('l\'agente di un altro workspace o inesistente è 404; eliminare l\'agente to
         ->and(alFinto('DELETE', "/v1/aiboard/agents/{$direttore['id']}/keys/{$chiave['id']}", null, $gettoni['anna'])->status())->toBe(404);
 });
 
-it('teams.elenca dà il team col nome del suo progetto; rejections.elenca è vuota per l\'agente del workspace e 404 per uno che non c\'è; la riga agente porta team_nome e la chiave', function () {
+it('teams.elenca dà il team con i conteggi, il nome del suo progetto e i filtri; teams.mostra aggiunge le fasi; rejections.elenca è vuota per l\'agente del workspace e 404 per uno che non c\'è; la riga agente porta team_nome e la chiave', function () {
     [, $gettoni, $progetto, $direttore] = agenteDiAiBoardNelFinto();
 
     $team = alFinto('GET', '/v1/aiboard/teams', null, $gettoni['anna']);
+    $riga = $team->json('data.0');
     expect($team->status())->toBe(200)
-        ->and($team->json('data'))->toBe([['id' => $progetto['team']['id'], 'nome' => 'Squadra', 'board_id' => $progetto['team']['board_id'], 'progetto_id' => $progetto['id'], 'progetto_nome' => $progetto['nome']]])
-        ->and($team->json('successivo'))->toBeNull()
-        ->and(alFinto('GET', '/v1/aiboard/teams', null, $gettoni['carla'])->status())->toBe(403);
+        ->and($team->json('data'))->toHaveCount(1)
+        ->and(array_keys($riga))->toBe(['id', 'nome', 'board_id', 'progetto_id', 'progetto_nome', 'n_membri', 'n_progetti', 'archiviato', 'creato_il'])
+        ->and($riga['id'])->toBe($progetto['team']['id'])->and($riga['nome'])->toBe('Squadra')->and($riga['progetto_id'])->toBe($progetto['id'])
+        ->and($riga['n_membri'])->toBeGreaterThanOrEqual(1)->and($riga['n_progetti'])->toBe(1)->and($riga['archiviato'])->toBeFalse()
+        ->and($team->json('successivo'))->toBeNull()->and($team->json('totale'))->toBeNull()
+        ->and(alFinto('GET', '/v1/aiboard/teams?totale=true', null, $gettoni['anna'])->json('totale'))->toBe(1)
+        ->and(alFinto('GET', '/v1/aiboard/teams?q=SQUADRA', null, $gettoni['anna'])->json('data'))->toHaveCount(1)
+        ->and(alFinto('GET', '/v1/aiboard/teams?q=altro', null, $gettoni['anna'])->json('data'))->toBe([])
+        ->and(alFinto('GET', '/v1/aiboard/teams?archiviati=si', null, $gettoni['anna'])->json('data'))->toBe([])
+        ->and(alFinto('GET', '/v1/aiboard/teams?archiviati=boh', null, $gettoni['anna'])->status())->toBe(422)
+        ->and(alFinto('GET', '/v1/aiboard/teams?limite=100', null, $gettoni['anna'])->status())->toBe(200)
+        ->and(alFinto('GET', '/v1/aiboard/teams?limite=101', null, $gettoni['anna'])->status())->toBe(422)
+        ->and(alFinto('GET', '/v1/aiboard/teams', null, $gettoni['carla'])->status())->toBe(200);
+
+    $uno = alFinto('GET', "/v1/aiboard/teams/{$progetto['team']['id']}", null, $gettoni['anna']);
+    expect($uno->status())->toBe(200)->and($uno->json('data.id'))->toBe($progetto['team']['id'])->and($uno->json('data.fasi'))->toBeArray()->and($uno->json('data.n_membri'))->toBe($riga['n_membri'])
+        ->and(alFinto('GET', '/v1/aiboard/teams/'.Str::lower((string) Str::ulid()), null, $gettoni['anna'])->status())->toBe(404);
 
     $rifiuti = alFinto('GET', "/v1/aiboard/agents/{$direttore['id']}/rejections", null, $gettoni['anna']);
     expect($rifiuti->status())->toBe(200)->and($rifiuti->json('data'))->toBe([])->and($rifiuti->json('successivo'))->toBeNull()
