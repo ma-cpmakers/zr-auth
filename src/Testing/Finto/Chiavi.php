@@ -169,7 +169,7 @@ trait Chiavi
 
             $adesso = now()->toImmutable()->startOfMillisecond();
             $durata = max(60, $nota['creata_il']->diffInSeconds($nota['scade_il']));
-            $scade = $adesso->addSeconds((int) $durata)->min($adesso->addDays(self::CHIAVI_GIORNI_MASSIMI));
+            $scade = $adesso->addSeconds($durata)->min($adesso->addDays(self::CHIAVI_GIORNI_MASSIMI));
             $nuova = $this->emettiChiaveDiServizio($chi['workspace'], $chi['persona'], $nota['nome'], $nota['ambiti'], $scade, $nota['id']);
 
             $this->chiaviDiServizio[$nota['id']]['sostituita_il'] = $adesso;
