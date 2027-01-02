@@ -113,7 +113,7 @@ trait Chiavi
                 'scade_il' => ['bail', 'required', 'string', $this->regolaDellaScadenzaDellaChiave()],
                 'termini' => ['bail', 'required', function (string $attributo, mixed $valore, Closure $fail) {
                     if ($valore !== true) {
-                        $this->testi->dichiara($attributo, 'valore_non_ammesso');
+                        $this->testi->dichiara($attributo, 'non_valida');
                         $fail('validation.accepted')->translate(['attribute' => $this->testi->nome($attributo)]);
                     }
                 }],
@@ -254,7 +254,7 @@ trait Chiavi
     {
         return function (string $attributo, mixed $valore, Closure $fail) {
             if ($this->scadenzaDellaChiave($valore) === null) {
-                $this->testi->dichiara($attributo, 'formato');
+                $this->testi->dichiara($attributo, 'non_valida');
                 $fail('validation.date_format')->translate(['attribute' => $this->testi->nome($attributo), 'format' => 'ISO 8601 UTC']);
             }
         };
