@@ -1,9 +1,13 @@
 name: CI
 
-# A ogni push, su ogni ramo: la guardia dei segreti deve vedere anche un ramo senza pull request.
+# Ordine di Luciano 02/01/2027 (Slack m601ce477dee4): i minuti di Actions finiti. CI solo sul push a main, un run alla volta; la prova completa si fa in locale prima del merge.
 on:
   push:
-  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ci:
