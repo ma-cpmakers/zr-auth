@@ -24,6 +24,7 @@ use Zeiras\Auth\Testing\Finto\AiBoard;
 use Zeiras\Auth\Testing\Finto\AiBoardProposte;
 use Zeiras\Auth\Testing\Finto\AiBoardRegole;
 use Zeiras\Auth\Testing\Finto\AiBoardAgenti;
+use Zeiras\Auth\Testing\Finto\Chiavi;
 use Zeiras\Auth\Testing\Finto\BookingsPrenotazioni;
 use Zeiras\Auth\Testing\Finto\Crm;
 use Zeiras\Auth\Testing\Finto\Flow;
@@ -111,6 +112,7 @@ final class BackofficeFinto
     use AiBoardProposte;
     use AiBoardRegole;
     use AiBoardAgenti;
+    use Chiavi;
     use BoardFunzioni;
     use BoardPadri;
     use BoardRuoliEpiche;
@@ -828,6 +830,10 @@ final class BackofficeFinto
         ['GET', '#^/v1/aiboard/rules/([^/]+)/versions$#', 'aiboard.rules.versions.elenca'],
         ['POST', '#^/v1/aiboard/rules/([^/]+)/versions$#', 'aiboard.rules.versions.crea'],
         ['POST', '#^/v1/aiboard/rules/([^/]+)/versions/([^/]+)/decision$#', 'aiboard.rules.versions.decision.crea'],
+        ['GET', '#^/v1/chiavi$#', 'chiavi.elenca'],
+        ['POST', '#^/v1/chiavi$#', 'chiavi.crea'],
+        ['DELETE', '#^/v1/chiavi/([^/]+)$#', 'chiavi.elimina'],
+        ['POST', '#^/v1/chiavi/([^/]+)/rotazione$#', 'chiavi.rotazione.crea'],
         ['GET', '#^/v1/aiboard/teams$#', 'aiboard.teams.elenca'],
         ['GET', '#^/v1/aiboard/agents/([^/]+)/rejections$#', 'aiboard.agents.rejections.elenca'],
         ['GET', '#^/v1/aiboard/agents$#', 'aiboard.agents.elenca'],
@@ -2659,6 +2665,10 @@ final class BackofficeFinto
                 'aiboard.agents.mostra' => $this->mostraAgenteAiBoard($richiesta, $parametri[0]),
                 'aiboard.agents.modifica' => $this->modificaAgenteAiBoard($richiesta, $parametri[0], $corpo),
                 'aiboard.agents.elimina' => $this->eliminaAgenteAiBoard($richiesta, $parametri[0]),
+                'chiavi.elenca' => $this->elencaChiaviDiServizio($richiesta),
+                'chiavi.crea' => $this->creaChiaveDiServizio($richiesta, $corpo),
+                'chiavi.elimina' => $this->revocaChiaveDiServizio($richiesta, $parametri[0]),
+                'chiavi.rotazione.crea' => $this->ruotaChiaveDiServizio($richiesta, $parametri[0], $corpo),
                 'aiboard.agents.keys.elenca' => $this->elencaChiaviAgenteAiBoard($richiesta, $parametri[0]),
                 'aiboard.agents.keys.crea' => $this->creaChiaveAgenteAiBoard($richiesta, $parametri[0], $corpo),
                 'aiboard.agents.keys.rotation.crea' => $this->ruotaChiaveAgenteAiBoard($richiesta, $parametri[0], $parametri[1], $corpo),
@@ -8678,6 +8688,10 @@ final class BackofficeFinto
 
             if (str_starts_with($operazione, 'aiboard.agents.keys.')) {
                 return $this->ripetiChiaveAgenteAiBoard($ricordata);
+            }
+
+            if (str_starts_with($operazione, 'chiavi.')) {
+                return $this->ripetiChiaveDiServizio($ricordata);
             }
 
             return [$ricordata['stato'], $ricordata['dati'], $senzaEtag ? array_diff_key($ricordata['header'], ['ETag' => true]) : $ricordata['header']];
